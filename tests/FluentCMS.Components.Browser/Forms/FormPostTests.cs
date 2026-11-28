@@ -107,16 +107,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("ReviewMode");
         await EditInitialDatesAsync(page, mode);
         var address = new Uri(page.Url);
-        try
-        {
-            await ClickSaveAsync(page);
-        }
-        catch (Xunit.Sdk.XunitException error)
-        {
-            var observed = await QuietTimeEvidence.ReadAsync(page, compact: true);
-            var comparison = await TimeBindingComparison.CompareAsync(gallery, mode);
-            throw new Xunit.Sdk.XunitException($"{error.Message}\nActual interactive: {observed}\n{comparison}");
-        }
+        await ClickSaveAsync(page);
         await AssertInvalidDraftAsync(page);
         await AssertReturnedControlsAsync(page);
         await AssertSharedReviewModeAsync(page);
@@ -216,7 +207,6 @@ public sealed class FormPostTests(GalleryFixture gallery)
         {
             await AssertDeliveryModelAsync(page, EditedStart, EditedEnd, "09:15:30");
         }
-        await QuietTimeEvidence.StartAsync(page, traceWrites: false);
         await EditTemporalAsync(page, mode, "quiet", "QuietTime", "time", "");
     }
 
