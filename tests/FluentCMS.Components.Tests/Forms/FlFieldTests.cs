@@ -128,14 +128,15 @@ public sealed class FlFieldTests : IDisposable
         const string message = "Enter a whole number.";
         var edit = new EditContext(_model);
         var messages = new ValidationMessageStore(edit);
+        int contentRenders = 0;
         var cut = _context.Render<CascadingValue<EditContext>>(p => p.Add(c => c.Value, edit)
             .AddChildContent<FlField>(field => field.Add(f => f.Label, "Size").Add(f => f.Help, "Width and height.")
                 .Add(f => f.ChildContent, (RenderFragment)(builder =>
                 {
+                    contentRenders++;
                     Input(builder, 0, () => _model.Width, "Width");
                     Input(builder, 10, () => _model.Height, "Height");
                 }))));
-        var field = cut.FindComponent<FlField>();
         string id = cut.Find("input[aria-label=Width]").Id!;
 
         await cut.InvokeAsync(() =>
@@ -145,7 +146,7 @@ public sealed class FlFieldTests : IDisposable
         });
         Assert.Equal(message, cut.Find($"#{id}__error").TextContent);
         Assert.Equal("true", cut.Find("input[aria-label=Width]").GetAttribute("aria-invalid"));
-        int rendersWithMessage = field.RenderCount;
+        int rendersWithMessage = contentRenders;
 
         await cut.InvokeAsync(() =>
         {
@@ -153,7 +154,7 @@ public sealed class FlFieldTests : IDisposable
             messages.Add(edit.Field(nameof(Project.Height)), message);
             edit.NotifyValidationStateChanged();
         });
-        Assert.Equal(rendersWithMessage, field.RenderCount);
+        Assert.Equal(rendersWithMessage, contentRenders);
         var group = cut.Find("[role=group]");
         Assert.Equal($"{id}__label", group.GetAttribute("aria-labelledby"));
         Assert.Equal($"{id}__error {id}__help", group.GetAttribute("aria-describedby"));
@@ -161,6 +162,14 @@ public sealed class FlFieldTests : IDisposable
         Assert.False(cut.Find("input[aria-label=Width]").HasAttribute("aria-invalid"));
         Assert.Equal("true", cut.Find("input[aria-label=Height]").GetAttribute("aria-invalid"));
         Assert.All(cut.FindAll("input"), input => Assert.False(input.HasAttribute("aria-describedby")));
+
+        await cut.InvokeAsync(() =>
+        {
+            messages.Clear();
+            messages.Add(edit.Field(nameof(Project.Height)), "Enter a positive height.");
+            edit.NotifyValidationStateChanged();
+        });
+        Assert.Equal("Enter a positive height.", cut.Find($"#{id}__error").TextContent);
 
         await cut.InvokeAsync(() =>
         {
@@ -181,14 +190,24 @@ public sealed class FlFieldTests : IDisposable
         var nextMessages = new ValidationMessageStore(next);
         originalMessages.Add(original.Field(nameof(Project.Email)), "Previous context error.");
         EditContext active = original;
-        var cut = _context.Render<CascadingValue<EditContext>>(p => p.Add(c => c.Value, active)
+        void Configure(ComponentParameterCollectionBuilder<CascadingValue<EditContext>> p) => p.Add(c => c.Value, active)
             .AddChildContent<FlField>(field => field.Add(f => f.Label, "Email").Add(f => f.Help, "Used for sign-in.")
-                .Add(f => f.ChildContent, (RenderFragment)(builder => Input(builder, 0, () => _model.Email, null, active)))));
+                .Add(f => f.ChildContent, (RenderFragment)(builder =>
+                {
+                    // InputBase requires a new input instance when its EditContext changes.
+                    builder.OpenComponent<CascadingValue<EditContext>>(0);
+                    builder.SetKey(active);
+                    builder.AddComponentParameter(1, nameof(CascadingValue<EditContext>.Value), active);
+                    builder.AddComponentParameter(2, nameof(CascadingValue<EditContext>.IsFixed), true);
+                    builder.AddComponentParameter(3, nameof(CascadingValue<EditContext>.ChildContent), (RenderFragment)(child => Input(child, 0, () => _model.Email, null)));
+                    builder.CloseComponent();
+                })));
+        var cut = _context.Render<CascadingValue<EditContext>>(Configure);
         var field = cut.FindComponent<FlField>().Instance;
         Assert.Equal("Previous context error.", cut.Find(".fl-field__error").TextContent);
 
         active = next;
-        cut.Render(p => p.Add(c => c.Value, active));
+        cut.Render(Configure);
         Assert.Same(field, cut.FindComponent<FlField>().Instance);
         Assert.Empty(cut.FindAll(".fl-field__error"));
         nextMessages.Add(next.Field(nameof(Project.Email)), "Current context error.");
@@ -308,10 +327,9 @@ public sealed class FlFieldTests : IDisposable
         builder.CloseComponent();
     }
 
-    private static void Input(RenderTreeBuilder builder, int sequence, Expression<Func<string?>> expression, string? ariaLabel, object? key = null)
+    private static void Input(RenderTreeBuilder builder, int sequence, Expression<Func<string?>> expression, string? ariaLabel)
     {
         builder.OpenComponent<FlTextInput>(sequence);
-        builder.SetKey(key);
         builder.AddComponentParameter(sequence + 1, nameof(FlTextInput.Value), expression.Compile()());
         builder.AddComponentParameter(sequence + 2, nameof(FlTextInput.ValueChanged), EventCallback.Factory.Create<string?>(new object(), _ => { }));
         builder.AddComponentParameter(sequence + 3, nameof(FlTextInput.ValueExpression), expression);

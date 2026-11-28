@@ -25,6 +25,7 @@ public sealed partial class FlField : IDisposable
     private readonly FlFieldContext _context;
     private EditContext? _subscribed;
     private string _rendered = "";
+    private string? _renderedError;
     private bool _disposed;
 
     public FlField() => _context = new FlFieldContext(this);
@@ -97,7 +98,14 @@ public sealed partial class FlField : IDisposable
     private string Snapshot() => string.Join("|", _context.Controls.Select(control =>
         $"{control.Id}:{control.GroupRole}:{control.MaxLength}:{control.Length}:{control.GroupRequired}:{control.GroupDescription}"));
 
-    private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs e) => StateHasChanged();
+    private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs e)
+    {
+        // The inputs update their own validation state. An unchanged field error need not replay the child content.
+        if (!_disposed && !string.Equals(_renderedError, _context.ErrorText, StringComparison.Ordinal))
+        {
+            StateHasChanged();
+        }
+    }
 
     void IDisposable.Dispose()
     {
