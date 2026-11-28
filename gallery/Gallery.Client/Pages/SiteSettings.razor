@@ -48,7 +48,7 @@
         <div id="settings-error" class="gallery-settings-notice fl-stack fl-stack--gap-2" role="alert" aria-labelledby="settings-error-title">
             <strong id="settings-error-title">The settings were not saved</strong>
             <p>Correct the highlighted field. Your other changes are still in the form.</p>
-            <div><FlButton id="settings-go-to-error" Href="@Context.Href("settings", correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))">Go to the field</FlButton></div>
+            <div><FlButton id="settings-go-to-error" Href="@Context.Href("settings", correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))" tabindex="0">Go to the field</FlButton></div>
         </div>
     }
     @if (_saved is not null)
