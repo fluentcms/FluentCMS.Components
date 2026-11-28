@@ -22,9 +22,10 @@ internal static class QuietTimeEvidence
           const record = (at, details) => {
             if (steps.length < 60) steps.push({t: Math.round(performance.now()), at, ...read(), details});
           };
-          for (const kind of ['keydown', 'keyup', 'input', 'change', 'focusin', 'focusout', 'invalid']) {
+          for (const kind of ['keydown', 'keyup', 'input', 'change', 'focusin', 'focusout', 'invalid', 'submit']) {
             form.addEventListener(kind, e => {
-              if (e.target.id === field.id) record(kind, {key: e.key, inputType: e.inputType, trusted: e.isTrusted});
+              if (e.target.id === field.id || (kind === 'submit' && e.target === form))
+                record(kind, {key: e.key, inputType: e.inputType, trusted: e.isTrusted, target: e.target.id});
             }, true);
           }
           let previous = JSON.stringify(outputs());
@@ -50,11 +51,16 @@ internal static class QuietTimeEvidence
         }
         """, traceWrites);
 
-    internal static Task<string> ReadAsync(IPage page) => page.EvaluateAsync<string>("""
-        () => JSON.stringify({
-          steps: window.integrationQuietTrace?.steps ?? [],
-          end: window.integrationQuietTrace?.read() ?? null,
-          nativeBlockers: [...document.querySelectorAll('#integration-form :invalid')].map(el => el.id)
-        })
-        """).WaitAsync(TimeSpan.FromSeconds(5));
+    internal static Task<string> ReadAsync(IPage page, bool compact = false) => page.EvaluateAsync<string>("""
+        compact => {
+          const all = window.integrationQuietTrace?.steps ?? [];
+          const lastClear = [...all].reverse().find(step => step.at === 'keyup' && step.details?.key === 'Backspace');
+          return JSON.stringify({
+            steps: compact ? all.filter(step => step === lastClear || step.at === 'before label' || step.at === 'change'
+              || step.at === 'focusout' || step.at === 'DOM render observed' || step.at.startsWith('author value write')) : all,
+            end: window.integrationQuietTrace?.read() ?? null,
+            nativeBlockers: [...document.querySelectorAll('#integration-form :invalid')].map(el => el.id)
+          });
+        }
+        """, compact).WaitAsync(TimeSpan.FromSeconds(5));
 }

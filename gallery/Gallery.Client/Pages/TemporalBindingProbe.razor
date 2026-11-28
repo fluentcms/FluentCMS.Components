@@ -1,0 +1,78 @@
+@page "/temporal-binding-probe"
+@implements IDisposable
+@using System.Globalization
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<EditForm id="integration-form" EditContext="_editContext" FormName="temporal-binding-probe" OnValidSubmit="Save" OnInvalidSubmit="Reject">
+    <DataAnnotationsValidator />
+    @if (FieldKind == "wrapped")
+    {
+        <FlField Label="Quiet time" Hint="Optional">
+            <FlTimeInput id="integration-quiet" Step="1" @bind-Value="Model.QuietTime" />
+        </FlField>
+    }
+    else
+    {
+        <label for="integration-quiet">Quiet time</label>
+        @if (FieldKind == "framework")
+        {
+            <InputDate TValue="TimeOnly?" id="integration-quiet" Type="InputDateType.Time" step="1" @bind-Value="Model.QuietTime" />
+        }
+        else
+        {
+            <FlTimeInput id="integration-quiet" Step="1" @bind-Value="Model.QuietTime" />
+        }
+    }
+    <output id="integration-change-count">@_changes</output>
+    <output id="integration-last-change">@_lastChanged</output>
+    <span id="integration-model-quiet">@Show(Model.QuietTime)</span>
+    <button id="integration-save" type="submit">Save</button>
+    <span id="probe-outcome">@_outcome</span>
+    <span id="probe-received">@_received</span>
+</EditForm>
+
+@code {
+    [SupplyParameterFromQuery(Name = "field")] private string? FieldKind { get; set; }
+    [SupplyParameterFromQuery(Name = "refresh")] private bool? RefreshHost { get; set; }
+
+    private Draft Model { get; } = new();
+    private EditContext _editContext = default!;
+    private int _changes;
+    private string _lastChanged = "(none)";
+    private string _outcome = "(not submitted)";
+    private string _received = "(not received)";
+
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(Model) { ShouldUseFieldIdentifiers = true };
+        _editContext.OnFieldChanged += OnFieldChanged;
+    }
+
+    private void OnFieldChanged(object? sender, FieldChangedEventArgs args)
+    {
+        _changes++;
+        _lastChanged = args.FieldIdentifier.FieldName;
+        if (RefreshHost != false)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private void Save()
+    {
+        _outcome = "Saved";
+        _received = Show(Model.QuietTime);
+    }
+
+    private void Reject() => _outcome = "Rejected by host";
+
+    private static string Show(TimeOnly? value) => value?.ToString("HH:mm:ss", CultureInfo.InvariantCulture) ?? "(empty)";
+
+    public void Dispose() => _editContext.OnFieldChanged -= OnFieldChanged;
+
+    private sealed class Draft
+    {
+        public TimeOnly? QuietTime { get; set; } = new TimeOnly(9, 15, 30);
+    }
+}
