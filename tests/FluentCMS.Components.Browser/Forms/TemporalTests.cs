@@ -65,42 +65,15 @@ public sealed class TemporalTests(GalleryFixture gallery)
             "Saved. Start: 2026-12-02. End: 2026-12-05. Local: 2026-12-02T18:35:00 (Unspecified). Time: 09:30:15. Audit: 2026-11-26.");
         await FieldIdentity.AssertAsync(page);
 
-        string beforeClear = await TemporalDiagnostics.FormStateAsync(page);
-        string? afterEnd = null;
-        string? beforeSecond = null;
-        string? request = null;
-        page.Request += (_, value) =>
+        await ClearOptionalTemporalAsync(page, "temporal-end");
+        await ClearOptionalTemporalAsync(page, "temporal-quiet");
+        ILocator save = page.Locator("#temporal-save");
+        if (!await save.EvaluateAsync<bool>("el => el === document.activeElement"))
         {
-            if (value.Method == "POST") request = new Uri(value.Url).AbsolutePath;
-        };
-        try
-        {
-            await ClearOptionalTemporalAsync(page, "temporal-end");
-            afterEnd = await TemporalDiagnostics.FormStateAsync(page);
-            await ClearOptionalTemporalAsync(page, "temporal-quiet");
-            ILocator save = page.Locator("#temporal-save");
-            if (!await save.EvaluateAsync<bool>("el => el === document.activeElement"))
-            {
-                await page.Keys().TabToAsync("#temporal-save", maxPresses: 40);
-            }
-            await Expect(save).ToBeFocusedAsync();
-            beforeSecond = await TemporalDiagnostics.FormStateAsync(page);
-            form = await PostAsync(page, "#temporal-save", keyboard: true);
+            await page.Keys().TabToAsync("#temporal-save", maxPresses: 40);
         }
-        catch (Exception error) when (error is TimeoutException or Xunit.Sdk.XunitException or PlaywrightException)
-        {
-            string atFailure = await TemporalDiagnostics.FormStateAsync(page);
-            string raw;
-            try
-            {
-                raw = await TemporalDiagnostics.RawClearingAsync(gallery.Browser, new Uri(gallery.BaseAddress, "static/date-time"));
-            }
-            catch (Exception rawError) when (rawError is InvalidOperationException or PlaywrightException)
-            {
-                raw = $"Raw HTML comparison could not complete: {rawError.GetType().Name}";
-            }
-            throw new Xunit.Sdk.XunitException($"{error.Message}\nSecond native POST observed: {request ?? "none"}\nBefore clear: {beforeClear}\nAfter end clear: {afterEnd ?? "not reached"}\nBefore Enter on Save: {beforeSecond ?? "not reached"}\nAt failure: {atFailure}\n{raw}");
-        }
+        await Expect(save).ToBeFocusedAsync();
+        form = await PostAsync(page, "#temporal-save", keyboard: true);
         Assert.Equal("", form["Settings.End"]);
         Assert.Equal("", form["Settings.QuietTime"]);
         await Expect(page.Locator("#temporal-saved")).ToHaveTextAsync(
@@ -216,17 +189,9 @@ public sealed class TemporalTests(GalleryFixture gallery)
         await keys.StartAtTopAsync();
         // The native controls before this example contribute several real segment stops each.
         await keys.TabToAsync(LiveLocal, maxPresses: 120);
-        ILocator time = page.Locator(LiveTime);
-        string before = await TemporalDiagnostics.FocusStateAsync(page, time);
-        try
-        {
-            await keys.TabToAndAssertPaintChangeAsync(LiveTime, 0, page.Locator(".fl-time-input:has(> #temporal-live-time)"));
-        }
-        catch (Xunit.Sdk.XunitException error)
-        {
-            throw new Xunit.Sdk.XunitException($"{error.Message}\nBefore focus: {before}\nAfter focus: {await TemporalDiagnostics.FocusStateAsync(page, time)}");
-        }
+        await keys.TabToAndAssertPaintChangeAsync(LiveTime, 0, page.Locator(".fl-time-input:has(> #temporal-live-time)"));
         await keys.AssertFocusAsync(LiveTime);
+        ILocator time = page.Locator(LiveTime);
         await Expect(time).ToHaveAccessibleNameAsync("Reminder time");
         bool native = await time.EvaluateAsync<bool>("el => el.type === 'time'");
         await Wcag.AssertNoMotionAsync(page, async () =>
@@ -265,7 +230,7 @@ public sealed class TemporalTests(GalleryFixture gallery)
         await route.FulfillAsync(new() { Response = response, Headers = headers });
     });
 
-    internal static async Task ClearOptionalTemporalAsync(IPage page, string id)
+    private static async Task ClearOptionalTemporalAsync(IPage page, string id)
     {
         ILocator input = page.Locator($"#{id}");
         await page.Locator($"label[for='{id}']").ClickAsync();
@@ -302,7 +267,7 @@ public sealed class TemporalTests(GalleryFixture gallery)
         IResponse response = await page.RunAndWaitForResponseAsync(
             () => keyboard ? page.Keyboard.PressAsync("Enter") : page.Locator(submitter).ClickAsync(),
             r => r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.EndsWith("/date-time", StringComparison.Ordinal));
-        Assert.True(response.Ok);
+        Assert.Equal(200, response.Status);
         return HttpUtility.ParseQueryString(response.Request.PostData ?? "");
     }
 }

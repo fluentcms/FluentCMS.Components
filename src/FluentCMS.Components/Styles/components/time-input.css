@@ -1,8 +1,6 @@
 /* Time input: the box of the text input around a native <input type="time">.
-   The class goes beside fl-input, and this file styles the one part of the
-   browser's own drawing that can be reached: the button that opens the
-   list of times. The parts of the value and the list of times itself stay as the
-   browser draws them. */
+   The class goes beside fl-input. The box and picker button can be styled;
+   the browser still draws the parts of the value and the list of times. */
 
 @layer fl.components {
   .fl-time-input {
