@@ -6,8 +6,8 @@
 
 @layer fl.components {
   .fl-time-input {
-    /* The control: beside fl-input__control on the <input>. */
-    & > .fl-time-input__control {
+    /* Keep tabular digits even when the joined stylesheet lists fl-input's font shorthand later. */
+    & > .fl-input__control.fl-time-input__control {
       font-variant-numeric: tabular-nums;
 
       /* A phone centres the value. */

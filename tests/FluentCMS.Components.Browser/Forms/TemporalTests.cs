@@ -30,6 +30,8 @@ public sealed class TemporalTests(GalleryFixture gallery)
         await GoToStrictAsync(page, mode);
         await Expect(page.Locator("#temporal-sample-date")).ToHaveValueAsync("2026-11-24");
         await Expect(page.Locator("#temporal-sample-time")).ToHaveValueAsync("09:30");
+        await Expect(page.Locator("#temporal-sample-date")).ToHaveCSSAsync("font-variant-numeric", "tabular-nums");
+        await Expect(page.Locator("#temporal-sample-time")).ToHaveCSSAsync("font-variant-numeric", "tabular-nums");
         // Painting the inputs forces browser-specific indicator mask loads.
         await page.Locator("#date-input .gallery-demo").ScreenshotAsync();
         await page.Locator("#time-input .gallery-demo").ScreenshotAsync();
@@ -92,8 +94,13 @@ public sealed class TemporalTests(GalleryFixture gallery)
 
         await field.FillAsync("2026-11-19");
         await page.Locator("#temporal-quiet").FillAsync("06:30:15");
-        Assert.True(await field.EvaluateAsync<bool>("el => el.validity.rangeUnderflow"));
-        Assert.True(await page.Locator("#temporal-quiet").EvaluateAsync<bool>("el => el.validity.rangeUnderflow"));
+        foreach (string selector in new[] { Start, "#temporal-quiet" })
+        {
+            ILocator input = page.Locator(selector);
+            // A text fallback has no native min/max; the server must still reject the posted value.
+            Assert.Equal(await input.EvaluateAsync<bool>("el => el.type !== 'text'"),
+                await input.EvaluateAsync<bool>("el => el.validity.rangeUnderflow"));
+        }
         posted = await PostAsync(page, "#temporal-check");
         Assert.Equal("2026-11-19", posted["Settings.Start"]);
         Assert.Equal("06:30:15", posted["Settings.QuietTime"]);
@@ -127,7 +134,20 @@ public sealed class TemporalTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData]
-    public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
+    public async Task GalleryPassesAxe(RenderMode mode)
+    {
+        foreach (string query in new[] { "?theme=light&dir=ltr", "?theme=dark&dir=ltr", "?theme=light&dir=rtl" })
+        {
+            await using GalleryPage sample = await gallery.OpenBlankAsync("");
+            IPage page = sample.Page;
+            await GoToStrictAsync(page, mode, query);
+            string scheme = query.Contains("theme=dark", StringComparison.Ordinal) ? "dark" : "light";
+            string direction = query.EndsWith("rtl", StringComparison.Ordinal) ? "rtl" : "ltr";
+            await Expect(page.Locator("html")).ToHaveCSSAsync("color-scheme", scheme);
+            await Expect(page.Locator("html")).ToHaveCSSAsync("direction", direction);
+            await Accessibility.AssertNoViolationsAsync(page);
+        }
+    }
 
     [Theory]
     [ModeData]
@@ -163,11 +183,21 @@ public sealed class TemporalTests(GalleryFixture gallery)
         await keys.StartAtTopAsync();
         await keys.TabToAndAssertPaintChangeAsync(LiveTime, 0, page.Locator(".fl-time-input:has(> #temporal-live-time)"));
         await keys.AssertFocusAsync(LiveTime);
-        await Expect(page.Locator(LiveTime)).ToHaveAccessibleNameAsync("Reminder time");
+        ILocator time = page.Locator(LiveTime);
+        await Expect(time).ToHaveAccessibleNameAsync("Reminder time");
+        bool native = await time.EvaluateAsync<bool>("el => el.type === 'time'");
         await Wcag.AssertNoMotionAsync(page, async () =>
         {
-            await keys.PressAsync("ArrowUp");
-            await Expect(page.Locator(LiveTime)).ToHaveValueAsync("10:30:15");
+            if (native)
+            {
+                await keys.PressAsync("ArrowUp");
+            }
+            else
+            {
+                await keys.PressAsync("Control+A");
+                await keys.TypeAsync("10:30:15");
+            }
+            await Expect(time).ToHaveValueAsync("10:30:15");
             await keys.AssertFocusAsync(LiveTime);
         });
     }
