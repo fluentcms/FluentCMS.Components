@@ -18,10 +18,8 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
 
     internal bool InSingleField => _field is { IsGroup: false };
 
-    // A control that needs an id outside a field too, such as a group whose radios share a name, passes its
-    // own accessible name as the label the generated id is made from.
-    internal void Update(FlFieldContext? field, FieldIdentifier identifier, IReadOnlyDictionary<string, object>? attributes, IServiceProvider services,
-        string? standaloneLabel = null)
+    internal void Update(FlFieldContext? field, FieldIdentifier identifier, IReadOnlyDictionary<string, object>? attributes,
+        IServiceProvider services, string? standaloneLabel = null)
     {
         if (!ReferenceEquals(_field, field))
         {
@@ -118,7 +116,8 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
     // names the id the control actually has. The control's own id wins over For, and For names the control
     // only while it is the one control of its field. Neither rule throws: within one update the field and its
     // control receive their new values at different moments, so a check here would reject a consistent change.
-    private string? ResolveId(FieldIdentifier identifier, IReadOnlyDictionary<string, object>? attributes, IServiceProvider services, string? standaloneLabel)
+    private string? ResolveId(FieldIdentifier identifier, IReadOnlyDictionary<string, object>? attributes,
+        IServiceProvider services, string? standaloneLabel)
     {
         string? hostId = HostValue(attributes, "id")?.ToString() is { } id && !string.IsNullOrWhiteSpace(id) ? id : null;
         string? forId = _field is { } field && field.Controls.All(control => ReferenceEquals(control, owner)) ? field.For : null;
@@ -127,7 +126,7 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
             Release(services);
             return chosen;
         }
-        string? label = _field?.Label ?? (string.IsNullOrWhiteSpace(standaloneLabel) ? null : standaloneLabel);
+        string? label = _field?.Label ?? standaloneLabel;
         if (label is null)
         {
             Release(services);
