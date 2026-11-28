@@ -92,6 +92,117 @@ public sealed class FlFieldTests : IDisposable
     }
 
     [Fact]
+    public async Task UnchangedValidationDoesNotRenderTheFieldContentAgain()
+    {
+        var edit = new EditContext(_model);
+        var messages = new ValidationMessageStore(edit);
+        var trace = new List<string>();
+        edit.OnValidationStateChanged += (_, _) => trace.Add("validation notification");
+        var cut = _context.Render<CascadingValue<EditContext>>(p => p.Add(c => c.Value, edit)
+            .AddChildContent<FlField>(field => field.Add(f => f.Label, "Quiet time")
+                .Add(f => f.ChildContent, (RenderFragment)(builder =>
+                {
+                    trace.Add($"field content: {_model.QuietTime:HH:mm:ss}");
+                    builder.OpenComponent<FlTimeInput<TimeOnly?>>(0);
+                    builder.AddComponentParameter(1, nameof(FlTimeInput<TimeOnly?>.Value), _model.QuietTime);
+                    builder.AddComponentParameter(2, nameof(FlTimeInput<TimeOnly?>.ValueExpression), (Expression<Func<TimeOnly?>>)(() => _model.QuietTime));
+                    builder.CloseComponent();
+                }))));
+        Assert.Equal("09:15:30", cut.Find("input").GetAttribute("value"));
+        trace.Clear();
+
+        await cut.InvokeAsync(edit.NotifyValidationStateChanged);
+        await cut.InvokeAsync(() =>
+        {
+            messages.Add(edit.Field(nameof(Project.Email)), "Enter an email.");
+            edit.NotifyValidationStateChanged();
+        });
+
+        Assert.Equal(["validation notification", "validation notification"], trace);
+        Assert.Empty(cut.FindAll(".fl-field__error"));
+    }
+
+    [Fact]
+    public async Task AnUnchangedGroupMessageKeepsItsOwnerWhileIndividualInvalidStatesChange()
+    {
+        const string message = "Enter a whole number.";
+        var edit = new EditContext(_model);
+        var messages = new ValidationMessageStore(edit);
+        var cut = _context.Render<CascadingValue<EditContext>>(p => p.Add(c => c.Value, edit)
+            .AddChildContent<FlField>(field => field.Add(f => f.Label, "Size").Add(f => f.Help, "Width and height.")
+                .Add(f => f.ChildContent, (RenderFragment)(builder =>
+                {
+                    Input(builder, 0, () => _model.Width, "Width");
+                    Input(builder, 10, () => _model.Height, "Height");
+                }))));
+        var field = cut.FindComponent<FlField>();
+        string id = cut.Find("input[aria-label=Width]").Id!;
+
+        await cut.InvokeAsync(() =>
+        {
+            messages.Add(edit.Field(nameof(Project.Width)), message);
+            edit.NotifyValidationStateChanged();
+        });
+        Assert.Equal(message, cut.Find($"#{id}__error").TextContent);
+        Assert.Equal("true", cut.Find("input[aria-label=Width]").GetAttribute("aria-invalid"));
+        int rendersWithMessage = field.RenderCount;
+
+        await cut.InvokeAsync(() =>
+        {
+            messages.Clear();
+            messages.Add(edit.Field(nameof(Project.Height)), message);
+            edit.NotifyValidationStateChanged();
+        });
+        Assert.Equal(rendersWithMessage, field.RenderCount);
+        var group = cut.Find("[role=group]");
+        Assert.Equal($"{id}__label", group.GetAttribute("aria-labelledby"));
+        Assert.Equal($"{id}__error {id}__help", group.GetAttribute("aria-describedby"));
+        Assert.Single(cut.FindAll(".fl-field__error"));
+        Assert.False(cut.Find("input[aria-label=Width]").HasAttribute("aria-invalid"));
+        Assert.Equal("true", cut.Find("input[aria-label=Height]").GetAttribute("aria-invalid"));
+        Assert.All(cut.FindAll("input"), input => Assert.False(input.HasAttribute("aria-describedby")));
+
+        await cut.InvokeAsync(() =>
+        {
+            messages.Clear();
+            edit.NotifyValidationStateChanged();
+        });
+        Assert.Empty(cut.FindAll(".fl-field__error"));
+        Assert.Equal($"{id}__help", cut.Find("[role=group]").GetAttribute("aria-describedby"));
+        Assert.False(cut.Find("input[aria-label=Height]").HasAttribute("aria-invalid"));
+    }
+
+    [Fact]
+    public async Task ReplacingTheEditContextKeepsOnlyTheCurrentValidationSubscription()
+    {
+        var original = new EditContext(_model);
+        var next = new EditContext(_model);
+        var originalMessages = new ValidationMessageStore(original);
+        var nextMessages = new ValidationMessageStore(next);
+        originalMessages.Add(original.Field(nameof(Project.Email)), "Previous context error.");
+        EditContext active = original;
+        var cut = _context.Render<CascadingValue<EditContext>>(p => p.Add(c => c.Value, active)
+            .AddChildContent<FlField>(field => field.Add(f => f.Label, "Email").Add(f => f.Help, "Used for sign-in.")
+                .Add(f => f.ChildContent, (RenderFragment)(builder => Input(builder, 0, () => _model.Email, null, active)))));
+        var field = cut.FindComponent<FlField>().Instance;
+        Assert.Equal("Previous context error.", cut.Find(".fl-field__error").TextContent);
+
+        active = next;
+        cut.Render(p => p.Add(c => c.Value, active));
+        Assert.Same(field, cut.FindComponent<FlField>().Instance);
+        Assert.Empty(cut.FindAll(".fl-field__error"));
+        nextMessages.Add(next.Field(nameof(Project.Email)), "Current context error.");
+
+        await cut.InvokeAsync(original.NotifyValidationStateChanged);
+        Assert.Empty(cut.FindAll(".fl-field__error"));
+
+        await cut.InvokeAsync(next.NotifyValidationStateChanged);
+        string id = cut.Find("input").Id!;
+        Assert.Equal("Current context error.", cut.Find($"#{id}__error").TextContent);
+        Assert.Equal($"{id}__error {id}__help", cut.Find("input").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
     public async Task TheCounterFollowsTypingAndMarksALongValue()
     {
         _model.Name = "A summary that runs past the limit of forty characters";
@@ -197,9 +308,10 @@ public sealed class FlFieldTests : IDisposable
         builder.CloseComponent();
     }
 
-    private static void Input(RenderTreeBuilder builder, int sequence, Expression<Func<string?>> expression, string? ariaLabel)
+    private static void Input(RenderTreeBuilder builder, int sequence, Expression<Func<string?>> expression, string? ariaLabel, object? key = null)
     {
         builder.OpenComponent<FlTextInput>(sequence);
+        builder.SetKey(key);
         builder.AddComponentParameter(sequence + 1, nameof(FlTextInput.Value), expression.Compile()());
         builder.AddComponentParameter(sequence + 2, nameof(FlTextInput.ValueChanged), EventCallback.Factory.Create<string?>(new object(), _ => { }));
         builder.AddComponentParameter(sequence + 3, nameof(FlTextInput.ValueExpression), expression);
@@ -217,5 +329,6 @@ public sealed class FlFieldTests : IDisposable
         public string? Company { get; set; }
         public string? Width { get; set; }
         public string? Height { get; set; }
+        public TimeOnly? QuietTime { get; set; } = new TimeOnly(9, 15, 30);
     }
 }
