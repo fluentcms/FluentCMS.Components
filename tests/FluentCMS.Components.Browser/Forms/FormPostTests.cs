@@ -35,7 +35,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
     {
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
         IPage page = await OpenStaticAsync(context, mode);
-        await EditDraftAsync(page);
+        await EditDraftAsync(page, mode);
         await EditInitialDatesAsync(page, mode);
         await Expect(page.Locator("#integration-locked")).ToBeDisabledAsync();
         Assert.True(await page.Locator("#integration-seats").EvaluateAsync<bool>("el => el.validity.valid"),
@@ -46,6 +46,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await AssertInvalidDraftAsync(page);
         await AssertReturnedControlsAsync(page);
         await AssertSharedReviewModeAsync(page);
+        await AssertNativeChoicesAsync(page);
 
         await CorrectDraftAsync(page, mode);
         NameValueCollection corrected = await PostAsync(page, "#integration-save");
@@ -53,6 +54,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await AssertSavedDraftAsync(page, mode);
         await AssertReturnedControlsAsync(page, successful: true);
         await AssertSharedReviewModeAsync(page);
+        await AssertNativeChoicesAsync(page);
         await FieldIdentity.AssertAsync(page);
     }
 
@@ -103,19 +105,21 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("Language");
         await Expect(page.Locator("#integration-change-count")).ToHaveTextAsync("2");
 
-        await EditDraftAsync(page);
-        await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("ReviewMode");
+        await EditDraftAsync(page, mode);
+        await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("Audience");
         await EditInitialDatesAsync(page, mode);
         var address = new Uri(page.Url);
         await ClickSaveAsync(page);
         await AssertInvalidDraftAsync(page);
         await AssertReturnedControlsAsync(page);
         await AssertSharedReviewModeAsync(page);
+        await AssertNativeChoicesAsync(page);
         await CorrectDraftAsync(page, mode);
         await ClickSaveAsync(page);
         await AssertSavedDraftAsync(page, mode);
         await AssertReturnedControlsAsync(page, successful: true);
         await AssertSharedReviewModeAsync(page);
+        await AssertNativeChoicesAsync(page);
         await Expect(page).ToHaveURLAsync(address.AbsoluteUri);
         Assert.True(int.Parse(await page.Locator("#integration-change-count").InnerTextAsync(), CultureInfo.InvariantCulture) > 2);
         await FieldIdentity.AssertAsync(page);
@@ -147,7 +151,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         return page;
     }
 
-    private static async Task EditDraftAsync(IPage page)
+    private static async Task EditDraftAsync(IPage page, RenderMode mode)
     {
         foreach (var (id, _, value) in DraftEdits)
         {
@@ -166,6 +170,24 @@ public sealed class FormPostTests(GalleryFixture gallery)
             }
         }
 
+        ILocator notify = page.GetByRole(AriaRole.Checkbox, new() { Name = "Notify owners" });
+        ILocator digest = page.GetByRole(AriaRole.Switch, new() { Name = "Daily digest" });
+        ILocator locked = page.GetByRole(AriaRole.Checkbox, new() { Name = "Required notice" });
+        await Expect(notify).Not.ToBeCheckedAsync();
+        await Expect(digest).ToBeCheckedAsync();
+        await Expect(locked).ToBeCheckedAsync();
+        await Expect(locked).ToBeDisabledAsync();
+        await notify.CheckAsync();
+        if (mode.IsInteractive())
+        {
+            await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("NotifyOwners");
+        }
+        await digest.UncheckAsync();
+        if (mode.IsInteractive())
+        {
+            await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("DailyDigest");
+        }
+
         var group = page.GetByRole(AriaRole.Radiogroup, new() { Name = "Review mode", Exact = true });
         await Expect(group).ToHaveCountAsync(1);
         await Expect(group.GetByRole(AriaRole.Radio, new() { Name = "Owners only" })).ToBeDisabledAsync();
@@ -176,6 +198,18 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await page.Keyboard.PressAsync("ArrowRight");
         await Expect(group.GetByRole(AriaRole.Radio, new() { Name = "Shared" })).ToBeFocusedAsync();
         await AssertSharedReviewModeAsync(page);
+        if (mode.IsInteractive())
+        {
+            await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("ReviewMode");
+        }
+
+        var audience = page.GetByRole(AriaRole.Radiogroup, new() { Name = "Who can see the draft", Exact = true });
+        await Expect(audience.GetByRole(AriaRole.Radio, new() { Name = "Owners only" })).ToBeDisabledAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(audience.GetByRole(AriaRole.Radio, new() { Name = "Authors" })).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("ArrowRight");
+        await Expect(audience.GetByRole(AriaRole.Radio, new() { Name = "Everyone" })).ToBeFocusedAsync();
+        await AssertNativeChoicesAsync(page);
     }
 
     private static async Task AssertSharedReviewModeAsync(IPage page)
@@ -187,6 +221,23 @@ public sealed class FormPostTests(GalleryFixture gallery)
         Assert.All(await radios.EvaluateAllAsync<string[]>("els => els.map(el => el.name)"), name => Assert.Equal("Model.ReviewMode", name));
         await Expect(group.Locator("input:checked")).ToHaveCountAsync(1);
         await Expect(group.GetByRole(AriaRole.Radio, new() { Name = "Shared" })).ToBeCheckedAsync();
+        ILocator disabled = group.GetByRole(AriaRole.Radio, new() { Name = "Owners only" });
+        await Expect(disabled).ToBeDisabledAsync();
+        await Expect(disabled).Not.ToBeCheckedAsync();
+    }
+
+    private static async Task AssertNativeChoicesAsync(IPage page)
+    {
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Notify owners" })).ToBeCheckedAsync();
+        await Expect(page.GetByRole(AriaRole.Switch, new() { Name = "Daily digest" })).Not.ToBeCheckedAsync();
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Required notice" })).ToBeDisabledAsync();
+        var group = page.GetByRole(AriaRole.Radiogroup, new() { Name = "Who can see the draft", Exact = true });
+        await Expect(group).ToHaveCountAsync(1);
+        ILocator radios = group.Locator("input[type=radio]");
+        await Expect(radios).ToHaveCountAsync(3);
+        Assert.All(await radios.EvaluateAllAsync<string[]>("els => els.map(el => el.name)"), name => Assert.Equal("Model.Audience", name));
+        await Expect(group.Locator("input:checked")).ToHaveCountAsync(1);
+        await Expect(group.GetByRole(AriaRole.Radio, new() { Name = "Everyone" })).ToBeCheckedAsync();
         ILocator disabled = group.GetByRole(AriaRole.Radio, new() { Name = "Owners only" });
         await Expect(disabled).ToBeDisabledAsync();
         await Expect(disabled).Not.ToBeCheckedAsync();
@@ -286,6 +337,10 @@ public sealed class FormPostTests(GalleryFixture gallery)
             AssertWireValue(form, name, Expected(id, value, successful));
         }
         AssertWireValue(form, "Model.ReviewMode", "shared");
+        AssertWireValue(form, "Model.NotifyOwners", "true");
+        AssertWireValue(form, "Model.Audience", "everyone");
+        Assert.Null(form["Model.DailyDigest"]);
+        Assert.Null(form["Model.LockedNotice"]);
         Assert.Null(form["Model.LockedReference"]);
         Assert.Null(form["Alias"]);
     }
@@ -339,6 +394,10 @@ public sealed class FormPostTests(GalleryFixture gallery)
         // An interactive submit uses the existing EditContext model, not a reconstruction from form data.
         await Expect(page.Locator("#integration-result-locked")).ToHaveTextAsync(mode.IsInteractive() ? "Managed by the host" : "(not sent)");
         await Expect(page.Locator("#integration-result-review")).ToHaveTextAsync("shared");
+        await Expect(page.Locator("#integration-result-audience")).ToHaveTextAsync("everyone");
+        await Expect(page.Locator("#integration-result-notify")).ToHaveTextAsync("on");
+        await Expect(page.Locator("#integration-result-digest")).ToHaveTextAsync("off");
+        await Expect(page.Locator("#integration-result-locked-notice")).ToHaveTextAsync(mode.IsInteractive() ? "on" : "off");
         await Expect(page.Locator("#integration-window")).ToHaveAttributeAsync("aria-describedby", "integration-start__help integration-window-policy");
         await AssertDeliveryModelAsync(page, EditedStart, CorrectedEnd, "(empty)");
     }

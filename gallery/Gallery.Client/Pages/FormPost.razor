@@ -49,6 +49,12 @@
                 <FlField Label="Review mode" Help="Choose who can review this draft.">
                     <FlSegmented id="integration-review" @bind-Value="Model!.ReviewMode" Options="ReviewModes" />
                 </FlField>
+                <FlField Label="Who can see the draft" Help="Choose the audience for this draft.">
+                    <FlRadioGroup id="integration-audience" @bind-Value="Model!.Audience" Options="Audiences" />
+                </FlField>
+                <FlCheckbox id="integration-notify" @bind-Value="Model!.NotifyOwners" Label="Notify owners" />
+                <FlSwitch id="integration-digest" @bind-Value="Model!.DailyDigest" Label="Daily digest" LabelStart />
+                <FlCheckbox id="integration-locked-notice" @bind-Value="Model!.LockedNotice" Label="Required notice" Disabled />
                 <FlField Label="Delivery window" id="integration-window" Help="The end date must be on or after the start."
                          aria-describedby="integration-window-policy integration-start__help integration-window-policy">
                     <div class="fl-stack">
@@ -75,7 +81,7 @@
                 </div>
             </EditForm>
         </Demo>
-        <p>The segmented review mode submits one choice. Checks for the dedicated checkbox, radio-group and switch controls are not in this fixture yet.</p>
+        <p>The review mode and audience each submit one choice. A checked checkbox submits true; unchecked or disabled toggles are omitted.</p>
     </Section>
 
     <Section Title="Manual binding" Id="manual-binding">
@@ -88,6 +94,7 @@
     private const string CityRequired = "Enter a city to use the nested check.";
     private static readonly FlSelectOption[] Languages = [new("en", "English"), new("fr", "French")];
     private static readonly FlSegmentedOption[] ReviewModes = [new("personal", "Personal"), new("owners", "Owners only") { Disabled = true }, new("shared", "Shared")];
+    private static readonly FlRadioOption[] Audiences = [new("authors", "Authors"), new("owners", "Owners only") { Disabled = true }, new("everyone", "Everyone")];
     private static readonly IReadOnlyDictionary<string, object> AliasAttributes = new Dictionary<string, object> { ["id"] = "integration-alias", ["NAME"] = "support_alias" };
     private static readonly RequiredAttribute CityRule = new();
 
@@ -116,6 +123,7 @@
                 Title = "Workspace handbook", Address = new AddressDraft { City = "Harbor" }, Tags = ["guide", "draft"],
                 Notes = "A short draft.", Seats = 6, Language = "en", ReviewMode = "personal", Start = new DateOnly(2026, 11, 24),
                 End = new DateOnly(2026, 11, 25), QuietTime = new TimeOnly(9, 15, 30), LockedReference = "Managed by the host",
+                Audience = "authors", DailyDigest = true, LockedNotice = true,
             };
             Alias = "settings-help";
         }
@@ -163,6 +171,8 @@
             ("tag-zero", "First tag", Display(result.Tags[0])), ("tag-one", "Second tag", Display(result.Tags[1])),
             ("notes", "Draft notes", Display(result.Notes)), ("seats", "Seats", result.Seats.ToString(CultureInfo.InvariantCulture)),
             ("language", "Language", Display(result.Language)), ("review", "Review mode", Display(result.ReviewMode)),
+            ("audience", "Audience", Display(result.Audience)), ("notify", "Notify owners", OnOff(result.NotifyOwners)),
+            ("digest", "Daily digest", OnOff(result.DailyDigest)), ("locked-notice", "Required notice", OnOff(result.LockedNotice)),
             ("alias", "Support alias", Display(Alias)),
             ("start", "Start date", DateText(result.Start)), ("end", "End date", DateText(result.End)),
             ("quiet", "Quiet time", TimeText(result.QuietTime)),
@@ -177,6 +187,8 @@
     private static string DateText(DateOnly? date) => Display(date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
     private static string TimeText(TimeOnly? time) => Display(time?.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
+
+    private static string OnOff(bool value) => value ? "on" : "off";
 
     public void Dispose()
     {
@@ -200,6 +212,10 @@
         public int Seats { get; set; }
         public string? Language { get; set; }
         public string? ReviewMode { get; set; }
+        public string? Audience { get; set; }
+        public bool NotifyOwners { get; set; }
+        public bool DailyDigest { get; set; }
+        public bool LockedNotice { get; set; }
         public DateOnly? Start { get; set; }
         public DateOnly? End { get; set; }
         public TimeOnly? QuietTime { get; set; }

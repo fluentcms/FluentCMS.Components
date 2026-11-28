@@ -33,7 +33,7 @@ public sealed class FormPostPrerenderTests(GalleryFixture gallery)
             await FieldIdentity.AssertAsync(page);
             before = await main.EvaluateAsync<string[]>("""
                 main => {
-                  const fields = root => [...root.querySelectorAll('#integration-form .fl-field')];
+                  const fields = root => [...root.querySelectorAll('#integration-form :is(.fl-field, .fl-checkbox, .fl-switch)')];
                   const capture = root => fields(root).map(el => {
                     const copy = el.cloneNode(true);
                     const walker = document.createTreeWalker(copy, NodeFilter.SHOW_COMMENT);
@@ -44,7 +44,7 @@ public sealed class FormPostPrerenderTests(GalleryFixture gallery)
                       [...copy.querySelectorAll('input, textarea, select')].forEach((input, i) => {
                         input.removeAttribute('value');
                         input.setAttribute('data-live-value', originals[i].value);
-                        if (input.type === 'radio') {
+                        if (input.type === 'radio' || input.type === 'checkbox') {
                           input.removeAttribute('checked');
                           input.setAttribute('data-live-checked', originals[i].checked);
                         }
@@ -81,7 +81,7 @@ public sealed class FormPostPrerenderTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(12, before.Length);
+        Assert.Equal(16, before.Length);
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractiveFormPost).replaced"));
         Assert.Equal(before, await page.EvaluateAsync<string[]>("async () => (await window.firstInteractiveFormPost).markup"));
@@ -89,6 +89,10 @@ public sealed class FormPostPrerenderTests(GalleryFixture gallery)
         await Expect(page.Locator("#integration-alias")).ToHaveAttributeAsync("name", "support_alias");
         await Expect(page.Locator("#integration-review input[name='Model.ReviewMode']")).ToHaveCountAsync(3);
         await Expect(page.Locator("#integration-review input[value=personal]")).ToBeCheckedAsync();
+        await Expect(page.Locator("#integration-audience input[name='Model.Audience']")).ToHaveCountAsync(3);
+        await Expect(page.Locator("#integration-audience input[value=authors]")).ToBeCheckedAsync();
+        await Expect(page.Locator("#integration-notify")).ToHaveAttributeAsync("name", "Model.NotifyOwners");
+        await Expect(page.Locator("#integration-digest")).ToBeCheckedAsync();
         await FieldIdentity.AssertAsync(page);
     }
 }
