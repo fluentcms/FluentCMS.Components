@@ -66,7 +66,7 @@
         <Demo>
             <FlNumberInput id="number-at-limit" Value="99" ValueExpression="() => _sample" Max="99" name="limit" class="gallery-narrow" aria-label="At the limit" />
         </Demo>
-        <p>At its maximum the Increase button is off.</p>
+        <p>At its maximum the Increase button is off. Unlike the design system page, this matrix forces only the states of the box; point at, press or focus a step button above to see its own states, which the browser tests drive for real.</p>
     </Section>
 
     <Section Title="Stepping" Id="stepping">
@@ -81,16 +81,17 @@
             </div>
         </Demo>
         <h3>Form reset</h3>
-        <p>Resetting a form brings back the value it was rendered with and checks the step buttons again.</p>
+        <p>In static mode this is the browser's own form reset: the input returns to the value it was rendered with, and the library's script checks the step buttons again. In an interactive mode Blazor sets the value as a property and leaves no rendered value for a native reset to return to, so here the page resets its own model from the same button, and the input follows the model. The library does not synchronise a native reset with .NET.</p>
         <Demo Column Narrow>
             <form class="fl-stack" id="number-reset-form">
                 <FlField Label="Tickets">
-                    <FlNumberInput id="number-reset" Value="48" ValueExpression="() => _sample" Max="50" name="tickets" />
+                    <FlNumberInput id="number-reset" @bind-Value="_tickets" Max="50" name="tickets" />
                 </FlField>
                 <div class="fl-cluster">
-                    <FlButton id="number-reset-button" Type="FlButtonType.Reset">Reset</FlButton>
+                    <FlButton id="number-reset-button" Type="@ResetType" OnClick="ResetTickets">Reset</FlButton>
                 </div>
             </form>
+            <p>Tickets in .NET: <output id="number-reset-value" for="number-reset">@_tickets</output></p>
         </Demo>
     </Section>
 
@@ -165,6 +166,8 @@
     private int _timeout = 900;
     private int _width = 1200;
     private int _height = 630;
+    private const int TicketsBaseline = 48;
+    private int _tickets = TicketsBaseline;
     private int _copies = 3;
     private int _changes;
     private readonly int _sample = 0;
@@ -179,6 +182,11 @@
     }
 
     private void SetCopiesToMax() => _copies = 10;
+
+    // Native reset in static mode; in an interactive one the host owns the baseline and resets its model.
+    private FlButtonType ResetType => RendererInfo.IsInteractive ? FlButtonType.Button : FlButtonType.Reset;
+
+    private void ResetTickets() => _tickets = TicketsBaseline;
 
     private void CopiesChanged(int value)
     {

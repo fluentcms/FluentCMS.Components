@@ -128,22 +128,73 @@ public sealed class NumberInputTests(GalleryFixture gallery)
         await Expect(page.Locator("#number-copies-changes")).ToHaveTextAsync("0");
     }
 
+    // Static: the browser's own form reset. Interactive: Blazor sets the value as a property, so a native reset
+    // has no rendered value to return to; the page resets its own model on the same button.
     [Theory]
-    [ModeData(RenderMode.Static)]
-    public async Task AFormResetBringsBackTheValueAndRechecksTheSteps(RenderMode mode)
+    [ModeData]
+    public async Task TheResetButtonBringsBackTheValueTheModelAndTheSteps(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "number-input");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         await FormsPage.ScriptReadyAsync(page);
         ILocator input = page.Locator("#number-reset");
+        ILocator model = page.Locator("#number-reset-value");
         (_, ILocator up) = Steps(page, "#number-reset");
         await up.ClickAsync();
         await up.ClickAsync();
         await Expect(input).ToHaveValueAsync("50");
         await Expect(up).ToBeDisabledAsync();
+        await Expect(model).ToHaveTextAsync(mode.IsInteractive() ? "50" : "48");
+
         await page.Locator("#number-reset-button").ClickAsync();
         await Expect(input).ToHaveValueAsync("48");
+        await Expect(model).ToHaveTextAsync("48");
         await Expect(up).ToBeEnabledAsync();
+
+        // Another change after the reset starts from the reset value and reaches the limit again.
+        await up.ClickAsync();
+        await Expect(input).ToHaveValueAsync("49");
+        await Expect(model).ToHaveTextAsync(mode.IsInteractive() ? "49" : "48");
+        await Expect(up).ToBeEnabledAsync();
+        await up.ClickAsync();
+        await Expect(input).ToHaveValueAsync("50");
+        await Expect(up).ToBeDisabledAsync();
+        await Expect(model).ToHaveTextAsync(mode.IsInteractive() ? "50" : "48");
+    }
+
+    // The gallery matrix forces only the box's states; a step's own hover, pressed and focus are real here.
+    [Theory]
+    [ModeData]
+    public async Task AStepButtonShowsHoverPressAndFocus(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "number-input");
+        IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        await FormsPage.ScriptReadyAsync(page);
+        (_, ILocator up) = Steps(page, "#number-copies");
+        await up.ScrollIntoViewIfNeededAsync();
+        const string paint = "el => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color, getComputedStyle(el).outlineStyle].join('|')";
+        string rest = await up.EvaluateAsync<string>(paint);
+
+        await up.HoverAsync();
+        await Expect(page.Locator(".fl-number-input:has(> #number-copies) > .fl-number-input__step:hover")).ToHaveCountAsync(1);
+        string hover = await up.EvaluateAsync<string>(paint);
+        await page.Mouse.DownAsync();
+        string pressed = await up.EvaluateAsync<string>(paint);
+        await page.Mouse.UpAsync();
+        await page.Mouse.MoveAsync(0, 0);
+
+        // Out of the tab order, so focus comes from script after a key press, as a keyboard user's tool would.
+        await page.Keyboard.PressAsync("Shift");
+        await up.EvaluateAsync("el => el.focus()");
+        Assert.True(await up.EvaluateAsync<bool>("el => el.matches(':focus-visible')"));
+        string focus = await up.EvaluateAsync<string>(paint);
+
+        Assert.NotEqual(rest, hover);
+        Assert.NotEqual(hover, pressed);
+        Assert.EndsWith("|none", rest, StringComparison.Ordinal);
+        Assert.EndsWith("|solid", focus, StringComparison.Ordinal);
     }
 
     [Theory]
