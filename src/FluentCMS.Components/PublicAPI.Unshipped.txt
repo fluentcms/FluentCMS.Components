@@ -104,6 +104,28 @@ FluentCMS.Components.FlIconDefinition.Content.get -> string!
 FluentCMS.Components.FlIconDefinition.FlIconDefinition() -> void
 FluentCMS.Components.FlIconDefinition.FlIconDefinition(string! content) -> void
 FluentCMS.Components.FlIcons
+FluentCMS.Components.FlNumberInput<TValue>
+FluentCMS.Components.FlNumberInput<TValue>.AlignEnd.get -> bool
+FluentCMS.Components.FlNumberInput<TValue>.AlignEnd.set -> void
+FluentCMS.Components.FlNumberInput<TValue>.Disabled.get -> bool
+FluentCMS.Components.FlNumberInput<TValue>.Disabled.set -> void
+FluentCMS.Components.FlNumberInput<TValue>.FlNumberInput() -> void
+FluentCMS.Components.FlNumberInput<TValue>.Max.get -> decimal?
+FluentCMS.Components.FlNumberInput<TValue>.Max.set -> void
+FluentCMS.Components.FlNumberInput<TValue>.Min.get -> decimal?
+FluentCMS.Components.FlNumberInput<TValue>.Min.set -> void
+FluentCMS.Components.FlNumberInput<TValue>.Prefix.get -> string?
+FluentCMS.Components.FlNumberInput<TValue>.Prefix.set -> void
+FluentCMS.Components.FlNumberInput<TValue>.ReadOnly.get -> bool
+FluentCMS.Components.FlNumberInput<TValue>.ReadOnly.set -> void
+FluentCMS.Components.FlNumberInput<TValue>.ShowSteps.get -> bool
+FluentCMS.Components.FlNumberInput<TValue>.ShowSteps.set -> void
+FluentCMS.Components.FlNumberInput<TValue>.Size.get -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlNumberInput<TValue>.Size.set -> void
+FluentCMS.Components.FlNumberInput<TValue>.Step.get -> decimal?
+FluentCMS.Components.FlNumberInput<TValue>.Step.set -> void
+FluentCMS.Components.FlNumberInput<TValue>.Suffix.get -> string?
+FluentCMS.Components.FlNumberInput<TValue>.Suffix.set -> void
 FluentCMS.Components.FlSelect
 FluentCMS.Components.FlSelect.Disabled.get -> bool
 FluentCMS.Components.FlSelect.Disabled.set -> void
@@ -129,8 +151,26 @@ FluentCMS.Components.FlSize.Small = 0 -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Increase = 5 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Loading = 1 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowPassword = 3 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlTextArea
+FluentCMS.Components.FlTextArea.AutoGrow.get -> bool
+FluentCMS.Components.FlTextArea.AutoGrow.set -> void
+FluentCMS.Components.FlTextArea.Disabled.get -> bool
+FluentCMS.Components.FlTextArea.Disabled.set -> void
+FluentCMS.Components.FlTextArea.FlTextArea() -> void
+FluentCMS.Components.FlTextArea.MaxLength.get -> int?
+FluentCMS.Components.FlTextArea.MaxLength.set -> void
+FluentCMS.Components.FlTextArea.Mono.get -> bool
+FluentCMS.Components.FlTextArea.Mono.set -> void
+FluentCMS.Components.FlTextArea.ReadOnly.get -> bool
+FluentCMS.Components.FlTextArea.ReadOnly.set -> void
+FluentCMS.Components.FlTextArea.Rows.get -> int
+FluentCMS.Components.FlTextArea.Rows.set -> void
+FluentCMS.Components.FlTextArea.Size.get -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlTextArea.Size.set -> void
 FluentCMS.Components.FlTextInput
 FluentCMS.Components.FlTextInput.Clearable.get -> bool
 FluentCMS.Components.FlTextInput.Clearable.set -> void

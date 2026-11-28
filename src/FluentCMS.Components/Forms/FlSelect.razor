@@ -3,7 +3,7 @@
 @inherits Microsoft.AspNetCore.Components.Forms.InputBase<string?>
 
 <span class="@BoxClass">
-    <select @attributes="ControlAttributes" class="@ControlClass" id="@_id" name="@NameAttribute"
+    <select @attributes="ControlAttributes" class="@ControlClass" id="@_binding.Id" name="@NameAttribute"
             @bind:get="SelectedValue" @bind:set="SetSelection" disabled="@Disabled" required="@IsRequired"
             aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy">
         @if (Placeholder is not null || SelectedValue.Length == 0)
