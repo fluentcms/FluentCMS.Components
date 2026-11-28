@@ -36,6 +36,13 @@ public sealed class DataPrerenderTests(GalleryFixture gallery)
                   const parts = () => [...document.querySelectorAll(selector)];
                   const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
+                    // Blazor adds one framework-owned marker attribute (_bl_*) to an element whose reference is captured.
+                    // Remove exactly those; every other attribute is compared as it is.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) {
+                      for (const name of node.getAttributeNames()) {
+                        if (/^_bl_/.test(name)) node.removeAttribute(name);
+                      }
+                    }
                     // Strip only Blazor's <!--!--> comment nodes, never text or attribute values.
                     for (const parent of [copy, ...copy.querySelectorAll('*')]) {
                       for (const child of [...parent.childNodes]) {

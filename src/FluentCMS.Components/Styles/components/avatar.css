@@ -36,18 +36,11 @@
       inline-size: calc(100% + 2 * var(--fl-border-width));
       block-size: calc(100% + 2 * var(--fl-border-width));
       object-fit: cover;
-
-      /* A browser draws a broken image with an icon of its own. The pseudo-element exists only for a broken
-         image, and it covers that icon with the initials, which the image carries in data-initials. */
-      &::before {
-        content: attr(data-initials);
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        background-color: var(--fl-avatar-bg);
-        color: var(--fl-avatar-fg);
-      }
+      /* FlAvatar draws its picture as a background: a picture that fails to load then paints nothing over the
+         initials, where an img draws a broken-image icon in every engine. */
+      background-position: center;
+      background-repeat: no-repeat;
+      background-size: cover;
     }
 
     /* Sizes set tokens only. */

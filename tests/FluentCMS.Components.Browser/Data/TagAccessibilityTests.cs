@@ -20,7 +20,7 @@ public sealed class TagAccessibilityTests(GalleryFixture gallery)
             await using GalleryPage sample = await gallery.OpenAsync(mode, "tag", new GalleryOptions { Density = density });
             IPage page = sample.Page;
             await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", density);
-            await Expect(page.Locator("#tag-list")).ToBeVisibleAsync();
+            await Expect(page.Locator("#tag-wrap-list")).ToBeVisibleAsync();
             string[] small = await page.Locator("main .fl-tag__remove").EvaluateAllAsync<string[]>("""
                 buttons => buttons.flatMap(button => {
                   const {width, height} = button.getBoundingClientRect();
@@ -67,6 +67,8 @@ public sealed class TagAccessibilityTests(GalleryFixture gallery)
         await using GalleryPage sample = await gallery.OpenAsync(mode, "tag");
         IPage page = sample.Page;
         await Expect(page.Locator("#tag-states .fl-tag__remove")).ToHaveCountAsync(5);
+        // The matrix is a picture: inert, so no simulated state is an operable button.
+        await Expect(page.Locator("#tag-states-pictures")).ToHaveAttributeAsync("inert", "");
         await Expect(page.Locator("[data-force]")).ToHaveCountAsync(3);
         await page.WaitForFunctionAsync("""
             () => {
@@ -75,7 +77,7 @@ public sealed class TagAccessibilityTests(GalleryFixture gallery)
               return fill(rest) !== fill(hover) && fill(hover) !== fill(pressed) && getComputedStyle(focus).outlineStyle !== 'none';
             }
             """);
-        Assert.True(await page.Locator("#tag-removable .fl-tag__remove").EvaluateAsync<bool>("""
+        Assert.True(await page.Locator("#tag-variant-design .fl-tag__remove").EvaluateAsync<bool>("""
             el => {
               const paint = () => getComputedStyle(el).backgroundColor + getComputedStyle(el).outlineStyle;
               const rest = paint();
@@ -94,10 +96,11 @@ public sealed class TagAccessibilityTests(GalleryFixture gallery)
         await using GalleryPage sample = await gallery.OpenAsync(mode, "tag");
         IPage page = sample.Page;
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ForcedColors = ForcedColors.Active });
+        Assert.SkipUnless(await page.EvaluateAsync<bool>("() => matchMedia('(forced-colors: active)').matches"), $"{page.Context.Browser?.BrowserType.Name} does not emulate forced colours.");
         KeyboardDriver keys = page.Keys();
         await keys.StartAtTopAsync();
-        await keys.TabToAsync("#tag-removable .fl-tag__remove", maxPresses: 150);
-        Assert.NotEqual("none", await page.Locator("#tag-removable .fl-tag__remove").EvaluateAsync<string>("el => getComputedStyle(el).outlineStyle"));
+        await keys.TabToAsync("#tag-variant-design .fl-tag__remove", maxPresses: 150);
+        Assert.NotEqual("none", await page.Locator("#tag-variant-design .fl-tag__remove").EvaluateAsync<string>("el => getComputedStyle(el).outlineStyle"));
         Assert.NotEqual("rgba(0, 0, 0, 0)", await page.Locator("#tag-disabled").EvaluateAsync<string>("el => getComputedStyle(el).borderTopColor"));
     }
 
@@ -107,7 +110,7 @@ public sealed class TagAccessibilityTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "tag", new GalleryOptions { ReducedMotion = true });
         IPage page = sample.Page;
-        ILocator button = page.Locator("#tag-removable .fl-tag__remove");
+        ILocator button = page.Locator("#tag-variant-design .fl-tag__remove");
         await button.ScrollIntoViewIfNeededAsync();
         var resting = await button.BoundingBoxAsync();
         Assert.NotNull(resting);
@@ -117,7 +120,7 @@ public sealed class TagAccessibilityTests(GalleryFixture gallery)
             await page.Mouse.DownAsync();
             try
             {
-                await Expect(page.Locator("#tag-removable .fl-tag__remove:hover:active")).ToBeVisibleAsync();
+                await Expect(page.Locator("#tag-variant-design .fl-tag__remove:hover:active")).ToBeVisibleAsync();
                 var pressed = await button.BoundingBoxAsync();
                 Assert.NotNull(pressed);
                 Assert.Equal((resting.X, resting.Y, resting.Width, resting.Height), (pressed.X, pressed.Y, pressed.Width, pressed.Height));

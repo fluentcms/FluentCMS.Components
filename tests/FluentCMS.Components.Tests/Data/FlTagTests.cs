@@ -157,20 +157,15 @@ public sealed class FlTagTests : IDisposable
     }
 
     [Fact]
-    public async Task ThePrerenderedMarkupGainsNoElementReferenceUntilTheHostAsksForFocus()
+    public void TheRemoveButtonCarriesNoAttributeBeyondItsOwnAndTheFrameworksElementReferenceMarker()
     {
-        _context.JSInterop.Mode = JSRuntimeMode.Loose;
         var cut = _context.Render<FlTag>(p => p.Add(t => t.Text, "Design").Add(t => t.Removable, true).Add(t => t.OnRemove, () => { }));
-        Assert.DoesNotContain("blazor:elementReference", cut.Markup, StringComparison.Ordinal);
-        var before = cut.Find("button").OuterHtml;
 
-        await cut.Instance.FocusRemoveAsync();
-
-        Assert.Contains("blazor:elementReference", cut.Markup, StringComparison.Ordinal);
-        Assert.Single(cut.FindAll("button"));
-        Assert.StartsWith(before[..^"</button>".Length][..20], cut.Find("button").OuterHtml, StringComparison.Ordinal);
+        string[] names = [.. cut.Find("button").Attributes.Select(attribute => attribute.Name)];
+        // The marker is the only attribute that Blazor adds in an interactive render for a captured reference.
+        Assert.Single(names, name => name.Equals("blazor:elementreference", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(["aria-label", "class", "type"], names.Where(name => !name.StartsWith("blazor:", StringComparison.Ordinal)).Order());
     }
-
     [Fact]
     public void ADisabledTagIsMarkedDisabledAndAnEnabledOneIsNot()
     {

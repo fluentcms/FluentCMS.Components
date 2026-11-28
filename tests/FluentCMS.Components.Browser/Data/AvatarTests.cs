@@ -43,24 +43,36 @@ public sealed class AvatarTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "avatar");
         IPage page = sample.Page;
-        ILocator avatar = page.Locator("#avatar-failed");
-        await avatar.ScrollIntoViewIfNeededAsync();
-        await page.WaitForFunctionAsync("() => { const i = document.querySelector('#avatar-failed img'); return i.complete && i.naturalWidth === 0; }");
-        await Expect(avatar).ToHaveTextAsync("PN");
-        string markup = await avatar.InnerHTMLAsync();
-        string cover = await avatar.Locator("img").EvaluateAsync<string>("img => getComputedStyle(img, '::before').content");
-        Assert.Equal("\"PN\"", cover);
-        byte[] withBrokenImage = await avatar.ScreenshotAsync();
-        await avatar.Locator("img").EvaluateAsync("img => img.remove()");
-        byte[] initialsOnly = await avatar.ScreenshotAsync();
+        ILocator failed = page.Locator("#avatar-failed");
+        ILocator working = page.Locator("#avatar-image");
+        await failed.ScrollIntoViewIfNeededAsync();
+        // The server answers for the missing file, and the page has had time to act on its own request for it.
+        Assert.Equal(404, await page.EvaluateAsync<int>("async () => (await fetch('/missing-avatar.png')).status"));
+        await page.WaitForTimeoutAsync(1000);
+        await Expect(failed).ToHaveTextAsync("PN");
 
-        // The browser's own broken-image icon would change about a quarter of the pixels. The cover draws the
-        // initials itself, so only antialiasing may differ.
-        double changed = await page.EvaluateAsync<double>("""
+        byte[] failedPixels = await failed.ScreenshotAsync();
+        byte[] workingPixels = await working.ScreenshotAsync();
+        await failed.Locator(".fl-avatar__image").EvaluateAsync("image => image.remove()");
+        await working.Locator(".fl-avatar__image").EvaluateAsync("image => image.remove()");
+        byte[] failedInitialsOnly = await failed.ScreenshotAsync();
+        byte[] workingInitialsOnly = await working.ScreenshotAsync();
+
+        double failedChange = await ChangedFractionAsync(page, failedPixels, failedInitialsOnly);
+        // Positive control: the same comparison does see a working image painting over its initials.
+        double workingChange = await ChangedFractionAsync(page, workingPixels, workingInitialsOnly);
+        Evidence(page, "failed-avatar", failedPixels, failedInitialsOnly, workingPixels, failedChange, workingChange);
+
+        Assert.True(workingChange > 0.2, $"The comparison did not see the working image ({workingChange:P1} changed), so it proves nothing.");
+        Assert.True(failedChange < 0.001, $"A failed image changed {failedChange:P1} of the avatar: something is painted over the initials.");
+    }
+
+    private static async Task<double> ChangedFractionAsync(IPage page, byte[] first, byte[] second) =>
+        await page.EvaluateAsync<double>("""
             async ([a, b]) => {
               const load = async png => {
                 const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob());
-                const canvas = new OffscreenCanvas(image.width, image.height);
+                const canvas = Object.assign(document.createElement('canvas'), {width: image.width, height: image.height});
                 const context = canvas.getContext('2d');
                 context.drawImage(image, 0, 0);
                 return context.getImageData(0, 0, image.width, image.height).data;
@@ -72,10 +84,22 @@ public sealed class AvatarTests(GalleryFixture gallery)
               }
               return different / (x.length / 4);
             }
-            """, new[] { Convert.ToBase64String(withBrokenImage), Convert.ToBase64String(initialsOnly) });
-        Assert.True(changed < 0.03, $"A failed image changed {changed:P1} of the avatar; the broken-image icon shows. Markup: {markup}");
-        // The working image does cover its initials: it is a real image.
-        Assert.True(await page.Locator("#avatar-image img").EvaluateAsync<bool>("i => i.complete && i.naturalWidth > 0"));
+            """, new[] { Convert.ToBase64String(first), Convert.ToBase64String(second) });
+
+    // With FLUENTCMS_EVIDENCE set, the pixels that were compared are kept for a person to look at.
+    private static void Evidence(IPage page, string name, byte[] failed, byte[] initialsOnly, byte[] working, double failedChange, double workingChange)
+    {
+        if (Environment.GetEnvironmentVariable("FLUENTCMS_EVIDENCE") is not { Length: > 0 } folder)
+        {
+            return;
+        }
+
+        string engine = page.Context.Browser?.BrowserType.Name ?? "unknown";
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(Path.Combine(folder, $"{name}-{engine}-failed-image.png"), failed);
+        File.WriteAllBytes(Path.Combine(folder, $"{name}-{engine}-initials-only.png"), initialsOnly);
+        File.WriteAllBytes(Path.Combine(folder, $"{name}-{engine}-working-image.png"), working);
+        File.AppendAllText(Path.Combine(folder, $"{name}.txt"), $"{engine} {page.Url}: failed changed {failedChange:P2}, working changed {workingChange:P2}{Environment.NewLine}");
     }
 
     [Theory]
@@ -85,6 +109,9 @@ public sealed class AvatarTests(GalleryFixture gallery)
         await using GalleryPage sample = await gallery.OpenAsync(mode, "avatar");
         IPage page = sample.Page;
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ForcedColors = ForcedColors.Active });
+        Assert.SkipUnless(await page.EvaluateAsync<bool>("() => matchMedia('(forced-colors: active)').matches"), $"{page.Context.Browser?.BrowserType.Name} does not emulate forced colours.");
+        // WebKit matches the media query but keeps the author colour, a transparent border, in computed style.
+        Assert.SkipWhen(page.Context.Browser?.BrowserType.Name == "webkit", "WebKit does not apply forced colours to borders.");
         Assert.NotEqual("rgba(0, 0, 0, 0)", await page.Locator("#avatar-initials").EvaluateAsync<string>("el => getComputedStyle(el).borderTopColor"));
         Assert.NotEqual("rgba(0, 0, 0, 0)", await page.Locator("#avatar-group .fl-avatar").First.EvaluateAsync<string>("el => getComputedStyle(el).borderTopColor"));
     }

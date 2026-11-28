@@ -79,23 +79,41 @@ public sealed class FlAvatarTests : IDisposable
     }
 
     [Fact]
-    public void ImageCoversTheInitialsWhichStayAsItsFallbackAndTheImageHasNoAlt()
+    public void ImageIsABackgroundOverTheInitialsAndHiddenFromAssistiveTechnology()
     {
         var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Ada Lindqvist").Add(a => a.Src, "/people/ada.png"));
 
         var avatar = cut.Find("span.fl-avatar");
         Assert.Equal("AL", avatar.ChildNodes[0].TextContent);
-        var image = cut.Find("span.fl-avatar > img.fl-avatar__image");
-        Assert.Equal("/people/ada.png", image.GetAttribute("src"));
-        Assert.Equal(" ", image.GetAttribute("alt"));
-        Assert.Equal("true", image.GetAttribute("aria-hidden"));
-        // The initials travel with the image so that a broken one can be covered by them.
-        Assert.Equal("AL", image.GetAttribute("data-initials"));
-        Assert.Equal("Ada Lindqvist", avatar.GetAttribute("aria-label"));
+        var image = cut.Find("span.fl-avatar > span.fl-avatar__image[aria-hidden='true']");
+        Assert.Equal("background-image:url(\"/people/ada.png\")", image.GetAttribute("style"));
+        Assert.Empty(cut.FindAll("img"));
         // The name is spoken once, on the avatar, not by its initials or its image.
+        Assert.Equal("Ada Lindqvist", avatar.GetAttribute("aria-label"));
         Assert.Single(cut.FindAll("[aria-label]"));
     }
 
+    [Theory]
+    [InlineData("/a b.png", "/a b.png")]
+    [InlineData("/a\"b.png", "/a\\\"b.png")]
+    [InlineData("/a\\b.png", "/a\\\\b.png")]
+    [InlineData("x\");} body{display:none} /*", "x\\\");} body{display:none} /*")]
+    [InlineData("/a\nb\r.png", "/a\\a b\\d .png")]
+    public void TheAddressIsWrittenAsACssStringThatItCannotLeave(string src, string escaped)
+    {
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Ada Lindqvist").Add(a => a.Src, src));
+
+        Assert.Equal($"background-image:url(\"{escaped}\")", cut.Find(".fl-avatar__image").GetAttribute("style"));
+    }
+
+    [Fact]
+    public void AnImageCanSitOverAnIconWhichShowsWhenTheImageFails()
+    {
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Automation").Add(a => a.Icon, FlIcons.Bot).Add(a => a.Src, "/bot.png"));
+
+        Assert.Single(cut.FindAll("span.fl-avatar > svg.fl-icon"));
+        Assert.Single(cut.FindAll("span.fl-avatar > span.fl-avatar__image"));
+    }
     [Fact]
     public void IconTakesThePlaceOfInitialsAsADecorativeDrawing()
     {
@@ -155,13 +173,6 @@ public sealed class FlAvatarTests : IDisposable
     public void ADecorativeAvatarWithNothingToShowIsRejected()
     {
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlAvatar>(p => p.Add(a => a.Decorative, true)));
-    }
-
-    [Fact]
-    public void AnImageOverAnIconIsRejectedBecauseABrokenOneCouldNotBeCoveredByInitials()
-    {
-        Assert.Throws<InvalidOperationException>(() => _context.Render<FlAvatar>(p => p
-            .Add(a => a.Name, "Automation").Add(a => a.Icon, FlIcons.Bot).Add(a => a.Src, "/bot.png")));
     }
 
     [Fact]

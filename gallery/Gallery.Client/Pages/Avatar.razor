@@ -94,7 +94,7 @@
             <ParameterRow Name="Name" Type="string?" Default="null">The accessible name, and the source of the initials and the category. Required unless the avatar is decorative.</ParameterRow>
             <ParameterRow Name="Initials" Type="string?" Default="null">Text to show in place of the initials taken from the name, such as <code>+3</code>.</ParameterRow>
             <ParameterRow Name="Src" Type="string?" Default="null">An image over the initials. The initials stay visible while it loads and if it fails. The image is decorative: the avatar is already named.</ParameterRow>
-            <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A drawing in place of initials. Not with <code>Initials</code> or <code>Src</code>.</ParameterRow>
+            <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A drawing in place of initials. Not with <code>Initials</code>. An <code>Src</code> image may cover it.</ParameterRow>
             <ParameterRow Name="Size" Type="FlAvatarSize" Default="Medium">Small, Medium, Large or ExtraLarge.</ParameterRow>
             <ParameterRow Name="Category" Type="int?" Default="null">1 to 6, or 0 for neutral. When absent, chosen from the name for initials, and neutral for an icon.</ParameterRow>
             <ParameterRow Name="Decorative" Type="bool" Default="false">Hide it from assistive technology. Use beside the name or inside a named link.</ParameterRow>
@@ -104,7 +104,7 @@
 
     <Section Title="Spec">
         <SpecTable>
-            <SpecRow Name="Element">A <code>span</code> around the initials or an icon, with an optional <code>img.fl-avatar__image</code>. When it fails to load, the browser's broken-image icon is covered by the initials, which the image carries in <code>data-initials</code>; this is checked in Chromium only. The image's <code>alt</code> is a single space so that Chromium applies that cover.</SpecRow>
+            <SpecRow Name="Element">A <code>span</code> around the initials or an icon, with an optional <code>span.fl-avatar__image</code> whose background is the picture. It is not an <code>img</code>: in measured runs, an <code>img</code> that fails to load drew a broken-image icon over the initials in Chromium, Firefox and WebKit, and so did an SVG image in Chromium and WebKit, where a background painted nothing in all three. The address is written as an escaped CSS string in an inline <code>style</code> attribute, so a host whose content security policy refuses inline styles shows the initials only. The span is hidden from assistive technology.</SpecRow>
             <SpecRow Name="ARIA and keys">Alone: <code>role="img"</code> with the name in <code>aria-label</code>, so the initials and the image are not spoken again. Decorative: <code>aria-hidden="true"</code>. It takes no focus and has no keys.</SpecRow>
             <SpecRow Name="Level">Static. It renders the same markup in every render mode; the category comes from the name by a fixed rule, so it does not change at interactive takeover.</SpecRow>
             <SpecRow Name="Classes"><code>fl-avatar</code>; <code>--s</code>, <code>--l</code>, <code>--xl</code>; <code>--category-1</code> to <code>--category-6</code>; part <code>fl-avatar__image</code>; <code>fl-avatar-group</code> for your own group markup.</SpecRow>

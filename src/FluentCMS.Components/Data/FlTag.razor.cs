@@ -19,8 +19,6 @@ public sealed partial class FlTag
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
     private ElementReference _remove;
-    private bool _captureRemove;
-    private TaskCompletionSource? _focusRequest;
 
     private static readonly HashSet<string> OwnedRemoveAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -44,45 +42,11 @@ public sealed partial class FlTag
         ? default
         : EventCallback.Factory.Create<MouseEventArgs>(this, () => OnRemove.InvokeAsync());
 
-    // The host owns focus after a removal: it knows which tag is next or previous, or where "add" is.
-    public async ValueTask FocusRemoveAsync()
-    {
-        if (!Removable)
-        {
-            throw new InvalidOperationException("This tag has no remove button to focus.");
-        }
-        if (_captureRemove)
-        {
-            await _remove.FocusAsync();
-            return;
-        }
-
-        // The first request renders the button with its reference, then focuses it.
-        _captureRemove = true;
-        var request = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _focusRequest = request;
-        await InvokeAsync(StateHasChanged);
-        await request.Task;
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (_focusRequest is { } request)
-        {
-            _focusRequest = null;
-            try
-            {
-                // In WebAssembly this render runs inside the host's own after-render, before the reference is filled in.
-                await Task.Yield();
-                await _remove.FocusAsync();
-                request.SetResult();
-            }
-            catch (Exception error)
-            {
-                request.SetException(error);
-            }
-        }
-    }
+    // The host owns focus after a removal: it knows which tag is next or previous, or where "add" is. Call this after
+    // the host has rendered, and only in an interactive mode; without one the framework throws instead of waiting.
+    public ValueTask FocusRemoveAsync() => Removable
+        ? _remove.FocusAsync()
+        : throw new InvalidOperationException("This tag has no remove button to focus.");
 
     protected override void OnParametersSet()
     {

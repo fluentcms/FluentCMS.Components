@@ -12,9 +12,10 @@
     }
     @if (!string.IsNullOrEmpty(Src))
     {
-        @* A broken image is drawn by the browser with an icon; avatar.css covers it with data-initials. The alt is one space
-           because a broken image with an empty alt gets no such cover in Chromium. Hiding the image keeps it out of the
-           accessibility tree; the avatar itself carries the name. *@
-        <img class="fl-avatar__image" src="@Src" alt=" " aria-hidden="true" data-initials="@InitialsText" />
+        @* A picture that fails to load must leave the initials visible. An img or an SVG image draws a broken-image
+           icon in Chromium, WebKit or both; a background paints nothing in all three. It needs an inline style
+           attribute, so a host that refuses those shows the initials. The drawing is hidden from assistive technology;
+           the avatar itself carries the name. *@
+        <span class="fl-avatar__image" aria-hidden="true" style="@ImageStyle"></span>
     }
 </span>
