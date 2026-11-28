@@ -1,0 +1,294 @@
+@page "/settings"
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+
+<PageTitle>Site settings — FluentCMS Components</PageTitle>
+
+<SectionContent SectionName="@GalleryPage.Contents">
+    <strong>Settings sections</strong>
+    @foreach (var section in Sections)
+    {
+        <a href="@Context.Href("settings", section.Id)">@section.Title</a>
+    }
+</SectionContent>
+
+<div class="gallery-settings fl-stack">
+    <header class="fl-page-header">
+        <div class="fl-page-header__main">
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title">Site settings</h1></div>
+            <p class="fl-page-header__subtitle">@_accepted.SiteName · Sample site</p>
+        </div>
+        <div class="fl-page-header__actions">
+            @* Blazor cancels the click's native reset while the host restores the accepted model. *@
+            <div @onclick:preventDefault="true">
+                <FlButton id="settings-discard" Type="FlButtonType.Reset" form="settings-form" OnClick="Discard">Discard changes</FlButton>
+            </div>
+            <FlButton id="settings-save" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary" Icon="FlIcons.Save" form="settings-form">Save changes</FlButton>
+        </div>
+    </header>
+
+    <nav class="gallery-settings-section-links fl-cluster" aria-label="Settings sections">
+        @foreach (var section in Sections)
+        {
+            <a class="fl-link fl-link--standalone" href="@Context.Href("settings", section.Id)">@section.Title</a>
+        }
+    </nav>
+
+    @if (CorrectionId is { } correction)
+    {
+        <div id="settings-error" class="gallery-settings-notice fl-stack fl-stack--gap-2" role="alert" aria-labelledby="settings-error-title">
+            <strong id="settings-error-title">The settings were not saved</strong>
+            <p>Correct the highlighted field. Your other changes are still in the form.</p>
+            <div><FlButton id="settings-go-to-error" Href="@Context.Href("settings", correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))">Go to the field</FlButton></div>
+        </div>
+    }
+    @if (_saved is not null)
+    {
+        <div id="settings-saved" class="gallery-settings-notice fl-stack fl-stack--gap-2" role="status" aria-label="Save status">
+            <strong>Settings saved</strong>
+            <p><span id="settings-saved-name">@_saved.SiteName</span>: <span id="settings-saved-size">@_saved.ItemsPerPage</span> items per page.</p>
+            <p>Default locale: <span id="settings-saved-locale">@_saved.Locale</span>. Publication time: <span id="settings-saved-time">@TimeValue(_saved.PublishTime)</span>.</p>
+        </div>
+    }
+    @if (_discarded)
+    {
+        <p id="settings-discarded" class="gallery-settings-notice" role="status" aria-label="Reset status">Changes discarded.</p>
+    }
+
+    <EditForm id="settings-form" EditContext="_editContext" FormName="settings-sample" OnValidSubmit="Save" OnInvalidSubmit="NotSaved"
+              novalidate class="fl-stack">
+        <DataAnnotationsValidator />
+        <FlCard id="settings-identity" Title="Identity">
+            <div class="fl-stack">
+                <FlField Label="Site name" Required Horizontal Help="Shown in the browser tab, in emails and in the admin.">
+                    <FlTextInput id="set-name" @bind-Value="Settings!.SiteName" MaxLength="60" />
+                </FlField>
+                <hr class="fl-divider" />
+                <FlField Label="Description" Horizontal Help="One or two sentences for search engines and link previews.">
+                    <FlTextArea id="set-description" @bind-Value="Settings!.Description" Rows="3" MaxLength="160" class="gallery-settings-tall" />
+                </FlField>
+                <hr class="fl-divider" />
+                <FlField Label="Logo" For="set-logo" Horizontal Help="Preview the native chooser. Files are not submitted or saved in this demonstration.">
+                    <input id="set-logo" type="file" accept="image/png,image/svg+xml" aria-describedby="set-logo__help" class="gallery-settings-file" />
+                </FlField>
+            </div>
+        </FlCard>
+
+        <FlCard id="settings-region" Title="Language and region">
+            <div class="fl-stack">
+                <FlField Label="Default locale" Horizontal Help="An entry without a translation is shown in this locale.">
+                    <FlSelect id="set-locale" Options="Locales" @bind-Value="Settings!.Locale" />
+                </FlField>
+                <hr class="fl-divider" />
+                <div class="fl-field fl-field--horizontal" role="group" aria-labelledby="set-locales-label" aria-describedby="set-locales-help">
+                    <div class="fl-field__label" id="set-locales-label">Locales</div>
+                    <div class="fl-stack fl-stack--gap-1 gallery-settings-tall">
+                        <label class="gallery-settings-check"><input id="set-locale-en" type="checkbox" name="Settings.English" value="true" @bind="Settings!.English" />English</label>
+                        <label class="gallery-settings-check"><input id="set-locale-fr" type="checkbox" name="Settings.French" value="true" @bind="Settings!.French" />Français</label>
+                        <label class="gallery-settings-check"><input id="set-locale-de" type="checkbox" name="Settings.German" value="true" @bind="Settings!.German" />Deutsch</label>
+                    </div>
+                    <p class="fl-field__help" id="set-locales-help">The languages that editors can write an entry in.</p>
+                </div>
+                <hr class="fl-divider" />
+                <FlField Label="Time zone" Horizontal Help="Schedules and the dates of the admin are in this zone.">
+                    <FlSelect id="set-zone" Options="Zones" @bind-Value="Settings!.TimeZone" />
+                </FlField>
+                <hr class="fl-divider" />
+                <FlField Label="Date format" Horizontal Help="How a date is written in lists and in the editor.">
+                    <FlSelect id="set-date-style" Options="DateFormats" @bind-Value="Settings!.DateFormat" />
+                </FlField>
+            </div>
+        </FlCard>
+
+        <FlCard id="settings-content" Title="Content">
+            <div class="fl-stack">
+                <FlField Label="Items per page" Required Horizontal Help="The length of a list of entries, in the admin and in the API.">
+                    <FlNumberInput id="set-page-size" @bind-Value="Settings!.ItemsPerPage" Min="5" Max="100" Step="5" Suffix="items" class="gallery-settings-short" />
+                </FlField>
+                <hr class="fl-divider" />
+                <FlField Label="Time of a publication" Horizontal Help="The time an entry gets when its schedule names a day only. In the time zone of the site.">
+                    <FlTimeInput id="set-publish-time" @bind-Value="Settings!.PublishTime" Step="900" class="gallery-settings-short" />
+                </FlField>
+                <hr class="fl-divider" />
+                <div class="fl-field fl-field--horizontal" role="group" aria-labelledby="set-editors-label" aria-describedby="set-editors-help">
+                    <div class="fl-field__label" id="set-editors-label">For editors</div>
+                    <div class="fl-stack fl-stack--gap-3 gallery-settings-tall">
+                        <div>
+                            <label class="gallery-settings-check gallery-settings-check-end">Version history<input id="set-versions" type="checkbox" name="locked_versions" value="true" checked disabled aria-describedby="set-versions-help" /></label>
+                            <p id="set-versions-help" class="gallery-settings-choice-help">Always on. A version is kept on every save.</p>
+                        </div>
+                        <hr class="fl-divider" />
+                        <div>
+                            <label class="gallery-settings-check gallery-settings-check-end">Scheduled publishing<input id="set-schedule" type="checkbox" name="Settings.ScheduledPublishing" value="true" @bind="Settings!.ScheduledPublishing" aria-describedby="set-schedule-help" /></label>
+                            <p id="set-schedule-help" class="gallery-settings-choice-help">An entry can be published or unpublished at a set time, per locale.</p>
+                        </div>
+                        <hr class="fl-divider" />
+                        <div>
+                            <label class="gallery-settings-check gallery-settings-check-end">AI assist<input id="set-ai" type="checkbox" name="Settings.AiAssist" value="true" @bind="Settings!.AiAssist" aria-describedby="set-ai-help" /></label>
+                            <p id="set-ai-help" class="gallery-settings-choice-help">Suggestions in the editor count toward the daily token budget.</p>
+                        </div>
+                        <hr class="fl-divider" />
+                        <div>
+                            <label class="gallery-settings-check gallery-settings-check-end">Comments on drafts<input id="set-comments" type="checkbox" name="Settings.DraftComments" value="true" @bind="Settings!.DraftComments" aria-describedby="set-comments-help" /></label>
+                            <p id="set-comments-help" class="gallery-settings-choice-help">Editors can leave notes for each other on an entry.</p>
+                        </div>
+                    </div>
+                    <p class="fl-field__help" id="set-editors-help">What the editor of an entry offers.</p>
+                </div>
+            </div>
+        </FlCard>
+
+        <FlCard id="settings-access" Title="Access">
+            <div class="fl-stack">
+                <FlField Label="Who can sign up" Horizontal Help="For the admin of this site. Readers of the site need no account.">
+                    <FlSelect id="set-signup" Options="SignupChoices" @bind-Value="Settings!.Signup" />
+                </FlField>
+                <hr class="fl-divider" />
+                <div class="fl-field fl-field--horizontal" role="group" aria-labelledby="set-email-label" aria-describedby="set-email-help">
+                    <div class="fl-field__label" id="set-email-label">Email the owners when</div>
+                    <div class="fl-stack fl-stack--gap-1 gallery-settings-tall">
+                        <label class="gallery-settings-check"><input id="set-mail-signup" type="checkbox" name="Settings.MailSignup" value="true" @bind="Settings!.MailSignup" />Somebody signs up</label>
+                        <label class="gallery-settings-check"><input id="set-mail-failure" type="checkbox" name="Settings.MailFailure" value="true" @bind="Settings!.MailFailure" />A scheduled publication fails</label>
+                        <label class="gallery-settings-check"><input id="set-mail-key" type="checkbox" name="Settings.MailApiKey" value="true" @bind="Settings!.MailApiKey" />An API key is created or rotated</label>
+                    </div>
+                    <p class="fl-field__help" id="set-email-help">Sent to the owners of the site, at most once an hour.</p>
+                </div>
+                <hr class="fl-divider" />
+                <FlField Label="Maintenance mode" For="set-maintenance" Horizontal Help="Show the maintenance page to visitors. Signed-in owners keep their admin access.">
+                    <input id="set-maintenance" class="gallery-settings-toggle" type="checkbox" name="Settings.Maintenance" value="true" @bind="Settings!.Maintenance" aria-describedby="set-maintenance__help" />
+                </FlField>
+            </div>
+        </FlCard>
+    </EditForm>
+
+    <FlCard id="settings-danger" Title="Danger zone">
+        <details id="settings-delete-preview" class="gallery-settings-preview">
+            <summary id="settings-preview-trigger" class="fl-button fl-button--danger" aria-describedby="settings-preview-help"><FlIcon Icon="FlIcons.Trash2" />Preview deleting the site</summary>
+            <p id="settings-preview-help">This sample has no delete operation.</p>
+            <p id="settings-preview-result" role="status" aria-label="Delete preview">Preview only. Nothing has been deleted.</p>
+        </details>
+    </FlCard>
+
+    <section class="gallery-settings-staging" aria-labelledby="settings-staging-heading">
+        <h2 id="settings-staging-heading">Scope of this preview</h2>
+        <ul>
+            <li>Native section links and the gallery navigation stand in for the shared shell, tabs and alert in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/85">#85</a>.</li>
+            <li>The inline save status, select and checkbox choices, and harmless delete preview stand in for notifications, searchable choices and the dialog in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a>.</li>
+            <li>The native logo chooser does not upload files. Upload and global search are planned in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/95">#95</a> and <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>.</li>
+            <li>The site badge and the library radio, checkbox and switch choices still depend on <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/67">#67</a> and <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/72">#72</a>.</li>
+        </ul>
+    </section>
+</div>
+
+@code {
+    private static readonly (string Id, string Title)[] Sections =
+    [
+        ("settings-identity", "Identity"), ("settings-region", "Language and region"), ("settings-content", "Content"),
+        ("settings-access", "Access"), ("settings-danger", "Danger zone"),
+    ];
+    private static readonly FlSelectOption[] Locales = [new("en", "English (EN)"), new("fr", "Français (FR)"), new("de", "Deutsch (DE)")];
+    private static readonly FlSelectOption[] Zones = [new("Europe/Berlin", "Europe/Berlin"), new("Europe/Lisbon", "Europe/Lisbon"), new("America/New_York", "America/New_York")];
+    private static readonly FlSelectOption[] DateFormats =
+    [
+        new("written", "26 November 2026"), new("day-first", "26/11/2026"), new("month-first", "11/26/2026"), new("iso", "2026-11-26"),
+    ];
+    private static readonly FlSelectOption[] SignupChoices =
+    [
+        new("invited", "Invited people only"), new("domain", "People with an address at northwind.example"), new("anyone", "Anyone"),
+    ];
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "settings-sample")]
+    private SampleSettings? Settings { get; set; }
+    private EditContext _editContext = default!;
+    private SampleSettings _accepted = new()
+    {
+        SiteName = "Northwind Journal", Description = "Stories, release notes and guides from the people who build Northwind.",
+        Locale = "en", English = true, French = true, German = true, TimeZone = "Europe/Berlin", DateFormat = "written",
+        ItemsPerPage = 25, PublishTime = new TimeOnly(9, 0), ScheduledPublishing = true, AiAssist = true,
+        Signup = "invited", MailSignup = true, MailFailure = true,
+    };
+    private SampleSettings? _saved;
+    private bool _submitted;
+    private bool _discarded;
+
+    private string? CorrectionId => !_submitted ? null
+        : HasError(nameof(SampleSettings.ItemsPerPage)) ? "set-page-size"
+        : HasError(nameof(SampleSettings.SiteName)) ? "set-name"
+        : HasError(nameof(SampleSettings.Description)) ? "set-description" : null;
+
+    protected override void OnInitialized()
+    {
+        Settings ??= _accepted with { };
+        _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private bool HasError(string field) => _editContext.GetValidationMessages(_editContext.Field(field)).Any();
+
+    private async Task FocusCorrectionAsync(string id)
+    {
+        // The interactive router scrolls to the hash but does not focus its target.
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./settings-focus.js");
+        await module.InvokeVoidAsync("focusCorrection", id);
+    }
+
+    private void Save()
+    {
+        _accepted = Settings! with { };
+        _saved = _accepted;
+        _submitted = false;
+        _discarded = false;
+    }
+
+    private void NotSaved()
+    {
+        _submitted = true;
+        _discarded = false;
+        _saved = null;
+    }
+
+    private void Discard()
+    {
+        Settings = _accepted with { };
+        _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
+        _saved = null;
+        _submitted = false;
+        _discarded = true;
+    }
+
+    private static string TimeValue(TimeOnly? value) => value?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "(empty)";
+
+    private sealed record SampleSettings
+    {
+        [Required(ErrorMessage = "Enter a site name.")]
+        [StringLength(60, ErrorMessage = "Use no more than 60 characters for the site name.")]
+        public string? SiteName { get; set; }
+
+        [StringLength(160, ErrorMessage = "Use no more than 160 characters for the description.")]
+        public string? Description { get; set; }
+
+        public string? Locale { get; set; }
+        public bool English { get; set; }
+        public bool French { get; set; }
+        public bool German { get; set; }
+        public string? TimeZone { get; set; }
+        public string? DateFormat { get; set; }
+
+        [Required(ErrorMessage = "Enter the number of items per page.")]
+        [Range(5, 100, ErrorMessage = "Enter a number from 5 to 100.")]
+        public int? ItemsPerPage { get; set; }
+
+        public TimeOnly? PublishTime { get; set; }
+        public bool ScheduledPublishing { get; set; }
+        public bool AiAssist { get; set; }
+        public bool DraftComments { get; set; }
+        public string? Signup { get; set; }
+        public bool MailSignup { get; set; }
+        public bool MailFailure { get; set; }
+        public bool MailApiKey { get; set; }
+        public bool Maintenance { get; set; }
+    }
+}
