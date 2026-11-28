@@ -59,6 +59,16 @@ FluentCMS.Components.FlCard.Href.get -> string?
 FluentCMS.Components.FlCard.Href.set -> void
 FluentCMS.Components.FlCard.Title.get -> string?
 FluentCMS.Components.FlCard.Title.set -> void
+FluentCMS.Components.FlCheckbox
+FluentCMS.Components.FlCheckbox.Description.get -> string?
+FluentCMS.Components.FlCheckbox.Description.set -> void
+FluentCMS.Components.FlCheckbox.Disabled.get -> bool
+FluentCMS.Components.FlCheckbox.Disabled.set -> void
+FluentCMS.Components.FlCheckbox.FlCheckbox() -> void
+FluentCMS.Components.FlCheckbox.Indeterminate.get -> bool
+FluentCMS.Components.FlCheckbox.Indeterminate.set -> void
+FluentCMS.Components.FlCheckbox.Label.get -> string?
+FluentCMS.Components.FlCheckbox.Label.set -> void
 FluentCMS.Components.FlDensity
 FluentCMS.Components.FlDensity.Comfortable = 0 -> FluentCMS.Components.FlDensity
 FluentCMS.Components.FlDensity.Compact = 1 -> FluentCMS.Components.FlDensity
@@ -104,10 +114,36 @@ FluentCMS.Components.FlIconDefinition.Content.get -> string!
 FluentCMS.Components.FlIconDefinition.FlIconDefinition() -> void
 FluentCMS.Components.FlIconDefinition.FlIconDefinition(string! content) -> void
 FluentCMS.Components.FlIcons
+FluentCMS.Components.FlRadioGroup
+FluentCMS.Components.FlRadioGroup.Disabled.get -> bool
+FluentCMS.Components.FlRadioGroup.Disabled.set -> void
+FluentCMS.Components.FlRadioGroup.FlRadioGroup() -> void
+FluentCMS.Components.FlRadioGroup.Horizontal.get -> bool
+FluentCMS.Components.FlRadioGroup.Horizontal.set -> void
+FluentCMS.Components.FlRadioGroup.Options.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlRadioOption!>!
+FluentCMS.Components.FlRadioGroup.Options.set -> void
+FluentCMS.Components.FlRadioOption
+FluentCMS.Components.FlRadioOption.Description.get -> string?
+FluentCMS.Components.FlRadioOption.Description.init -> void
+FluentCMS.Components.FlRadioOption.Disabled.get -> bool
+FluentCMS.Components.FlRadioOption.Disabled.init -> void
+FluentCMS.Components.FlRadioOption.FlRadioOption(string! value, string! label) -> void
+FluentCMS.Components.FlRadioOption.Label.get -> string!
+FluentCMS.Components.FlRadioOption.Value.get -> string!
 FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Large = 2 -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Medium = 1 -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Small = 0 -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlSwitch
+FluentCMS.Components.FlSwitch.Description.get -> string?
+FluentCMS.Components.FlSwitch.Description.set -> void
+FluentCMS.Components.FlSwitch.Disabled.get -> bool
+FluentCMS.Components.FlSwitch.Disabled.set -> void
+FluentCMS.Components.FlSwitch.FlSwitch() -> void
+FluentCMS.Components.FlSwitch.Label.get -> string?
+FluentCMS.Components.FlSwitch.Label.set -> void
+FluentCMS.Components.FlSwitch.LabelStart.get -> bool
+FluentCMS.Components.FlSwitch.LabelStart.set -> void
 FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText

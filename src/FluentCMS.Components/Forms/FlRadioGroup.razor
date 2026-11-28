@@ -1,0 +1,22 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<string?>
+
+<div @attributes="GroupAttributes" class="@FlChoiceBinding.WithHostClass(Horizontal ? "fl-radio-group fl-radio-group--horizontal" : "fl-radio-group", AdditionalAttributes)"
+     id="@_binding.Id" role="@(Field is null ? "radiogroup" : null)" aria-label="@StandaloneAttribute("aria-label")"
+     aria-labelledby="@StandaloneAttribute("aria-labelledby")" aria-describedby="@StandaloneDescribedBy"
+     aria-required="@(Field is null && Required ? "true" : null)" aria-invalid="@StandaloneInvalid">
+    @foreach (FlRadioOption option in Options)
+    {
+        string id = OptionId(option);
+        string? descriptionId = string.IsNullOrWhiteSpace(option.Description) ? null : $"{id}__description";
+        <div class="fl-radio-group__item" @key="option.Value">
+            @Radio(option, id, descriptionId)
+            <label class="fl-radio-group__label" for="@id">@option.Label</label>
+            @if (descriptionId is not null)
+            {
+                <p class="fl-radio-group__description" id="@descriptionId">@option.Description</p>
+            }
+        </div>
+    }
+</div>
