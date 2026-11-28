@@ -16,6 +16,7 @@ public static class GalleryPages
         new("text-area", "Text area"),
         new("number-input", "Number input"),
         new("select", "Select"),
+        new("segmented", "Segmented"),
         new("tokens", "Tokens"),
         new("theme-provider", "Theme provider"),
         new("patterns", "Patterns"),

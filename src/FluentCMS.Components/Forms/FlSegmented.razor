@@ -1,0 +1,25 @@
+@namespace FluentCMS.Components
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<string?>
+
+<div @attributes="GroupAttributes" class="@GroupClass" id="@_binding.Id" role="@(Standalone ? "radiogroup" : null)"
+     aria-label="@StandaloneAttribute("aria-label")" aria-labelledby="@StandaloneAttribute("aria-labelledby")"
+     aria-describedby="@StandaloneDescribedBy" aria-required="@(Standalone && Required ? "true" : null)" aria-invalid="@StandaloneInvalid">
+    @foreach (FlSegmentedOption option in Options)
+    {
+        <label class="fl-segmented__item" @key="option.Value">
+            @Radio(option)
+            @if (option.Icon is { } icon)
+            {
+                <FlIcon Icon="icon" />
+            }
+            @if (!IconOnly)
+            {
+                <span class="fl-segmented__label">@option.Label</span>
+                @if (option.Count is { } count)
+                {
+                    <span class="fl-segmented__count">@count</span>
+                }
+            }
+        </label>
+    }
+</div>
