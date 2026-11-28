@@ -4,6 +4,7 @@
 @using FluentCMS.Components
 @using Microsoft.AspNetCore.Components.Forms
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <PageTitle>Site settings — FluentCMS Components</PageTitle>
 
@@ -11,7 +12,7 @@
     <strong>Settings sections</strong>
     @foreach (var section in Sections)
     {
-        <a href="@Context.Href("settings", section.Id)">@section.Title</a>
+        <a href="@FragmentHref(section.Id)">@section.Title</a>
     }
 </SectionContent>
 
@@ -39,7 +40,7 @@
     <nav class="gallery-settings-section-links fl-cluster" aria-label="Settings sections">
         @foreach (var section in Sections)
         {
-            <a class="fl-link fl-link--standalone" href="@Context.Href("settings", section.Id)">@section.Title</a>
+            <a class="fl-link fl-link--standalone" href="@FragmentHref(section.Id)">@section.Title</a>
         }
     </nav>
 
@@ -48,7 +49,7 @@
         <div id="settings-error" class="gallery-settings-notice fl-stack fl-stack--gap-2" role="alert" aria-labelledby="settings-error-title">
             <strong id="settings-error-title">The settings were not saved</strong>
             <p>Correct the highlighted field. Your other changes are still in the form.</p>
-            <div><FlButton id="settings-go-to-error" Href="@Context.Href("settings", correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))" tabindex="0">Go to the field</FlButton></div>
+            <div><FlButton id="settings-go-to-error" Href="@FragmentHref(correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))" tabindex="0">Go to the field</FlButton></div>
         </div>
     }
     @if (_saved is not null)
@@ -193,7 +194,6 @@
         new("anyone", "Anyone") { Description = "A new account can read drafts until it is given a role." },
     ];
 
-    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "settings-sample")]
     private SampleSettings? Settings { get; set; }
     private EditContext _editContext = default!;
@@ -210,6 +210,9 @@
 
     private bool VersionHistory => true;
     private bool HasUnsavedChanges => Settings != _accepted;
+
+    // The base points at the mode root; keep the exact settings document URL for a same-page link.
+    private string FragmentHref(string id) => $"{Navigation.Uri.Split('#', 2)[0]}#{id}";
 
     private string? CorrectionId => !_submitted ? null
         : HasError(nameof(SampleSettings.ItemsPerPage)) ? "set-page-size"
