@@ -50,21 +50,87 @@ public sealed class SegmentedTests(GalleryFixture gallery)
         await keys.AssertFocusAsync("#segmented-bound input[value='day']:checked");
         await keys.AssertFocusNameAsync("Day");
 
+        async Task ExpectChoiceAsync(string value)
+        {
+            await keys.AssertFocusAsync($"#segmented-bound input[value='{value}']:checked");
+            await Expect(page.Locator("#segmented-bound input:checked")).ToHaveCountAsync(1);
+            await Expect(output).ToHaveTextAsync(mode.IsInteractive() ? value : "day");
+        }
+
         await keys.PressAsync("ArrowDown");
-        await keys.AssertFocusAsync("#segmented-bound input[value='month']:checked");
         await Expect(page.Locator("#segmented-bound input[value='week']")).ToBeDisabledAsync();
-        await Expect(output).ToHaveTextAsync(mode.IsInteractive() ? "month" : "day");
+        await ExpectChoiceAsync("month");
         await keys.PressAsync("ArrowDown");
-        await keys.AssertFocusAsync("#segmented-bound input[value='year']:checked");
+        await ExpectChoiceAsync("year");
+
+        // At either end the arrow keys do what the same browser does for plain radios: some wrap, some stop.
+        (string afterLast, string afterFirst) = await PlainRadioBoundariesAsync(page);
         await keys.PressAsync("ArrowDown");
-        await keys.AssertFocusAsync("#segmented-bound input[value='day']:checked");
+        await ExpectChoiceAsync(afterLast);
+        if (afterLast == "year")
+        {
+            await keys.PressAsync("ArrowUp");
+            await ExpectChoiceAsync("month");
+            await keys.PressAsync("ArrowUp");
+            await ExpectChoiceAsync("day");
+        }
         await keys.PressAsync("ArrowUp");
-        await keys.AssertFocusAsync("#segmented-bound input[value='year']:checked");
-        await Expect(output).ToHaveTextAsync(mode.IsInteractive() ? "year" : "day");
-        await Expect(page.Locator("#segmented-bound input:checked")).ToHaveCountAsync(1);
+        await ExpectChoiceAsync(afterFirst);
 
         await keys.TabAsync();
         await keys.AssertFocusAsync("#segmented-bound-month");
+    }
+
+    // The same choices as the bound example, as plain HTML radios in the same document and direction, outside
+    // the Blazor root. Returns the value the browser moves to with ArrowDown from the last enabled radio and with
+    // ArrowUp from the first, and checks that it skips the disabled one and keeps exactly one checked.
+    private static readonly string[] EnabledChoices = ["day", "month", "year"];
+    private static readonly string[] Ends = ["day", "year"];
+
+    private static async Task<(string AfterLast, string AfterFirst)> PlainRadioBoundariesAsync(IPage page)
+    {
+        IElementHandle? previous = await page.EvaluateHandleAsync("() => document.activeElement") as IElementHandle;
+        await page.EvaluateAsync("""
+            () => {
+              const form = document.createElement('form');
+              form.id = 'plain-radios';
+              for (const [value, disabled] of [['day', false], ['week', true], ['month', false], ['year', false]]) {
+                const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'plain-period', value, disabled });
+                form.append(input);
+              }
+              document.body.append(form);
+            }
+            """);
+        async Task<string> FromAsync(string value, string key)
+        {
+            await page.Locator($"#plain-radios input[value='{value}']").EvaluateAsync("el => { el.checked = true; el.focus(); }");
+            await page.Keyboard.PressAsync(key);
+            string[] state = await page.EvaluateAsync<string[]>("""
+                () => [document.activeElement.value, ...[...document.querySelectorAll('#plain-radios :checked')].map(el => el.value)]
+                """);
+            Assert.Equal(2, state.Length);
+            Assert.Equal(state[0], state[1]);
+            Assert.Contains(state[0], EnabledChoices);
+            return state[0];
+        }
+
+        try
+        {
+            Assert.Equal("month", await FromAsync("day", "ArrowDown"));
+            string afterLast = await FromAsync("year", "ArrowDown");
+            string afterFirst = await FromAsync("day", "ArrowUp");
+            Assert.Contains(afterLast, Ends);
+            Assert.Contains(afterFirst, Ends);
+            return (afterLast, afterFirst);
+        }
+        finally
+        {
+            await page.EvaluateAsync("() => document.querySelector('#plain-radios').remove()");
+            if (previous is not null)
+            {
+                await previous.EvaluateAsync("el => el.focus()");
+            }
+        }
     }
 
     [Theory]

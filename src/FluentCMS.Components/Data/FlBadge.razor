@@ -1,0 +1,9 @@
+@namespace FluentCMS.Components
+
+<span class="@CssClass" @attributes="HostAttributes">
+    @if (Icon is { } icon)
+    {
+        <FlIcon Icon="icon" Size="FlSize.Small" />
+    }
+    @ChildContent
+</span>
