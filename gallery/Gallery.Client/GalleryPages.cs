@@ -14,6 +14,7 @@ public static class GalleryPages
         new("field", "Field"),
         new("text-input", "Text input"),
         new("select", "Select"),
+        new("date-time", "Date and time"),
         new("tokens", "Tokens"),
         new("theme-provider", "Theme provider"),
         new("patterns", "Patterns"),

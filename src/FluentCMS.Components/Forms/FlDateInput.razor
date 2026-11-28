@@ -1,0 +1,10 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+@typeparam TValue
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<TValue>
+
+<span class="@FlTemporalValue.BoxClass("fl-date-input", Size)">
+    <input @attributes="AdditionalAttributes" class="fl-input__control fl-date-input__control"
+           type="@(WithTime ? "datetime-local" : "date")" name="@Name" @bind="CurrentValueAsString"
+           min="@Min" max="@Max" readonly="@ReadOnly" disabled="@Disabled" />
+</span>

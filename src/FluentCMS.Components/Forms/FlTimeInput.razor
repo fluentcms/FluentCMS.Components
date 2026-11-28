@@ -1,0 +1,10 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+@typeparam TValue
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<TValue>
+
+<span class="@FlTemporalValue.BoxClass("fl-time-input", Size)">
+    <input @attributes="AdditionalAttributes" class="fl-input__control fl-time-input__control"
+           type="@NativeType" name="@Name" @bind="CurrentValueAsString" min="@Min" max="@Max" step="@StepValue"
+           readonly="@ReadOnly" disabled="@Disabled" />
+</span>
