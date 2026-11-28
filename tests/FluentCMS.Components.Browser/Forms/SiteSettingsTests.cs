@@ -97,13 +97,24 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await AssertSavedAsync(page);
 
         await page.Locator("#set-name").FillAsync("Discard this temporary name");
+        await page.Locator("#set-name").PressAsync("Tab");
+        await Expect(page.Locator("#settings-unsaved")).ToHaveTextAsync("Unsaved changes");
         await page.Locator("#set-locale").SelectOptionAsync("de");
-        await RadioGroup(page, "Date format").Locator("input[value=day-first]").CheckAsync();
-        await RadioGroup(page, "Who can sign up").Locator("input[value=anyone]").CheckAsync();
+        ILocator date = RadioGroup(page, "Date format").Locator("input[value=day-first]");
+        ILocator signup = RadioGroup(page, "Who can sign up").Locator("input[value=anyone]");
+        await date.ClickAsync();
+        await Expect(date).ToBeCheckedAsync();
+        await signup.ClickAsync();
+        await Expect(signup).ToBeCheckedAsync();
         await page.Locator("#set-maintenance").UncheckAsync();
         await page.Locator("#set-page-size").FillAsync("500");
         await page.Locator("#settings-save").ClickAsync();
         await AssertRangeErrorAsync(page);
+        await Expect(page.Locator("#set-name")).ToHaveValueAsync("Discard this temporary name");
+        await Expect(page.Locator("#set-locale")).ToHaveValueAsync("de");
+        await Expect(date).ToBeCheckedAsync();
+        await Expect(signup).ToBeCheckedAsync();
+        await Expect(page.Locator("#set-maintenance")).Not.ToBeCheckedAsync();
         var keys = page.Keys();
         await keys.StartAtTopAsync();
         await keys.TabToAsync("#settings-discard");
