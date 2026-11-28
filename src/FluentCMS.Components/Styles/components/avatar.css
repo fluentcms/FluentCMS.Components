@@ -30,17 +30,16 @@
     unicode-bidi: plaintext;
 
     /* The image covers the initials, which stay as its fallback. */
+    /* The picture is fitted to the width of the avatar and centred, and it has no height of its own. An img with a
+       definite height draws the browser's broken-image glyph over the initials when it fails, in WebKit as a box that
+       hides them; one that sizes itself draws nothing. A square picture fills the avatar, a taller one is cropped, a
+       wider one leaves a band of the avatar's fill above and below. */
     & > .fl-avatar__image {
       position: absolute;
       inset: calc(-1 * var(--fl-border-width));
+      margin-block: auto;
       inline-size: calc(100% + 2 * var(--fl-border-width));
-      block-size: calc(100% + 2 * var(--fl-border-width));
-      object-fit: cover;
-      /* FlAvatar draws its picture as a background: a picture that fails to load then paints nothing over the
-         initials, where an img draws a broken-image icon in every engine. */
-      background-position: center;
-      background-repeat: no-repeat;
-      background-size: cover;
+      block-size: auto;
     }
 
     /* Sizes set tokens only. */
@@ -68,6 +67,11 @@
     &.fl-avatar--category-4 { --fl-avatar-bg: var(--fl-color-category-4); --fl-avatar-fg: var(--fl-color-on-category); }
     &.fl-avatar--category-5 { --fl-avatar-bg: var(--fl-color-category-5); --fl-avatar-fg: var(--fl-color-on-category); }
     &.fl-avatar--category-6 { --fl-avatar-bg: var(--fl-color-category-6); --fl-avatar-fg: var(--fl-color-on-category); }
+
+    /* The system draws the edge in forced colours; the transparent border is given a system colour so that it shows. */
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
   }
 
   /* Avatar group: avatars that overlap, each with a ring in the colour of the

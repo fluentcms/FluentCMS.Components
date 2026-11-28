@@ -32,30 +32,6 @@ public sealed partial class FlAvatar
 
     private string InitialsText => !string.IsNullOrWhiteSpace(Initials) ? Initials! : DeriveInitials(Name);
 
-    // The address is written as a CSS string, so that no character of it can end the string or the declaration.
-    private string ImageStyle => "background-image:url(\"" + EscapeCssString(Src!) + "\")";
-
-    internal static string EscapeCssString(string value)
-    {
-        var text = new System.Text.StringBuilder(value.Length);
-        foreach (char c in value)
-        {
-            if (c is '"' or '\\')
-            {
-                text.Append('\\').Append(c);
-            }
-            else if (char.IsControl(c))
-            {
-                text.Append('\\').Append(((int)c).ToString("x", CultureInfo.InvariantCulture)).Append(' ');
-            }
-            else
-            {
-                text.Append(c);
-            }
-        }
-        return text.ToString();
-    }
-
     // Stable across renders and render modes; string.GetHashCode is randomized per process.
     private int? ResolvedCategory
     {

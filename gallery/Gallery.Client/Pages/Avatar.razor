@@ -1,5 +1,6 @@
 @page "/avatar"
 @using FluentCMS.Components
+@inject NavigationManager Navigation
 
 <GalleryPage Title="Avatar" Level="ComponentLevel.Static">
     <Lede>A person, or a thing that acts like one, as initials, an image or an icon. Beside a name it is decoration. Alone it carries the name, spoken once. It never takes focus: put it in a link or a button when it should do something.</Lede>
@@ -9,7 +10,7 @@
         <Demo>
             <FlAvatar id="avatar-initials" Name="Jonas Weber" Category="1" />
             <FlAvatar id="avatar-image" Name="Ada Lindqvist" Src="@PortraitSrc" />
-            <FlAvatar id="avatar-failed" Name="Priya Nair" Src="/missing-avatar.png" />
+            <FlAvatar id="avatar-failed" Name="Priya Nair" Src="@Site("missing-avatar.png")" />
             <FlAvatar id="avatar-icon" Name="Automation" Icon="FlIcons.Bot" />
             <FlAvatar Name="Unknown member" Icon="FlIcons.User" />
             <FlAvatar Name="Priya Nair" Category="0" />
@@ -116,7 +117,10 @@
 @code {
     [CascadingParameter] public GalleryContext Context { get; set; } = default!;
 
-    private const string PortraitSrc = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23c7d2e8'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%23586a8e'/%3E%3Cpath d='M6 40c0-9 6-14 14-14s14 5 14 14z' fill='%23586a8e'/%3E%3C/svg%3E";
+    // The pictures are files of this site, so they load under a policy of img-src 'self'. Under the host the base is /static/, /server/ or /wasm/ and the files are at the root.
+    private string PortraitSrc => Site("avatar-ada.svg");
+
+    private string Site(string file) => (GalleryMode.FromBase(Navigation.BaseUri) is null ? "" : "../") + file;
 
     private static readonly FlAvatarSize[] Sizes = [FlAvatarSize.Small, FlAvatarSize.Medium, FlAvatarSize.Large, FlAvatarSize.ExtraLarge];
     private static readonly string[] People = ["Jonas Weber", "Ada Lindqvist", "Priya Nair", "Elena Marsh", "Tomas Okafor", "Rin Sato"];

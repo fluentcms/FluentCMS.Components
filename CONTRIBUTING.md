@@ -115,7 +115,7 @@ A page is one file in `gallery/Gallery.Client/Pages` and one line in `GalleryPag
 | `SpecTable`, `SpecRow` | The element, the ARIA attributes and keys, the classes and the tokens |
 | `PageLink` | A link to another page of the gallery |
 
-- A page has no `@rendermode`, no inline `style` attribute and no inline script, so the gallery runs under the content security policy the library is made for. The one exception is the `style` attribute that `FlAvatar` writes for its `Src` picture (see the Avatar page): under a policy that refuses inline styles the picture is not drawn and the initials stay.
+- A page has no `@rendermode`, no inline `style` attribute and no inline script, so the gallery runs under the content security policy the library is made for.
 - The gallery's own classes start with `gallery-` and are in `wwwroot/gallery.css`. The `fl-` prefix is the library's.
 - What a page shows must hold in the three modes, in dark, in compact density, in right to left and at 320 pixels wide.
 

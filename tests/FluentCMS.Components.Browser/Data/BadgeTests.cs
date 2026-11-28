@@ -35,7 +35,7 @@ public sealed class BadgeTests(GalleryFixture gallery)
         await using GalleryPage sample = await gallery.OpenAsync(mode, "badge");
         IPage page = sample.Page;
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ForcedColors = ForcedColors.Active });
-        Assert.SkipUnless(await page.EvaluateAsync<bool>("() => matchMedia('(forced-colors: active)').matches"), $"{page.Context.Browser?.BrowserType.Name} does not emulate forced colours.");
+        Assert.SkipUnless(await page.EvaluateAsync<bool>("() => matchMedia('(forced-colors: active)').matches"), "The forced-colors media query did not become active, so there is nothing forced to check.");
         ILocator dot = page.Locator(".fl-badge--dot").First;
         string mark = await dot.EvaluateAsync<string>("el => getComputedStyle(el, '::before').backgroundColor");
         Assert.NotEqual("rgba(0, 0, 0, 0)", mark);

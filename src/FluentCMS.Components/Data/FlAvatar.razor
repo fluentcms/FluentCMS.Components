@@ -12,10 +12,8 @@
     }
     @if (!string.IsNullOrEmpty(Src))
     {
-        @* A picture that fails to load must leave the initials visible. An img or an SVG image draws a broken-image
-           icon in Chromium, WebKit or both; a background paints nothing in all three. It needs an inline style
-           attribute, so a host that refuses those shows the initials. The drawing is hidden from assistive technology;
-           the avatar itself carries the name. *@
-        <span class="fl-avatar__image" aria-hidden="true" style="@ImageStyle"></span>
+        @* The picture is a decorative img over the initials: its alt is empty and the avatar carries the name. If it fails,
+           the browser's own fallback is all there is, and the initials underneath stay. *@
+        <img class="fl-avatar__image" src="@Src" alt="" />
     }
 </span>

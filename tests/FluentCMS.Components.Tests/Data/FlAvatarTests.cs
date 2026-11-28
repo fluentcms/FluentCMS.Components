@@ -79,40 +79,29 @@ public sealed class FlAvatarTests : IDisposable
     }
 
     [Fact]
-    public void ImageIsABackgroundOverTheInitialsAndHiddenFromAssistiveTechnology()
+    public void PhotoIsADecorativeImgOverTheInitialsWithNoInlineStyle()
     {
         var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Ada Lindqvist").Add(a => a.Src, "/people/ada.png"));
 
         var avatar = cut.Find("span.fl-avatar");
         Assert.Equal("AL", avatar.ChildNodes[0].TextContent);
-        var image = cut.Find("span.fl-avatar > span.fl-avatar__image[aria-hidden='true']");
-        Assert.Equal("background-image:url(\"/people/ada.png\")", image.GetAttribute("style"));
-        Assert.Empty(cut.FindAll("img"));
-        // The name is spoken once, on the avatar, not by its initials or its image.
+        var image = cut.Find("span.fl-avatar > img.fl-avatar__image");
+        Assert.Equal("/people/ada.png", image.GetAttribute("src"));
+        Assert.Equal("", image.GetAttribute("alt"));
+        // A strict policy refuses every inline style, so the markup carries none.
+        Assert.Empty(cut.FindAll("[style]"));
+        // The name is spoken once, on the avatar, not by its initials or its photo.
         Assert.Equal("Ada Lindqvist", avatar.GetAttribute("aria-label"));
         Assert.Single(cut.FindAll("[aria-label]"));
     }
 
-    [Theory]
-    [InlineData("/a b.png", "/a b.png")]
-    [InlineData("/a\"b.png", "/a\\\"b.png")]
-    [InlineData("/a\\b.png", "/a\\\\b.png")]
-    [InlineData("x\");} body{display:none} /*", "x\\\");} body{display:none} /*")]
-    [InlineData("/a\nb\r.png", "/a\\a b\\d .png")]
-    public void TheAddressIsWrittenAsACssStringThatItCannotLeave(string src, string escaped)
-    {
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Ada Lindqvist").Add(a => a.Src, src));
-
-        Assert.Equal($"background-image:url(\"{escaped}\")", cut.Find(".fl-avatar__image").GetAttribute("style"));
-    }
-
     [Fact]
-    public void AnImageCanSitOverAnIconWhichShowsWhenTheImageFails()
+    public void APhotoCanSitOverAnIconWhichShowsWhenTheImageFails()
     {
         var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Automation").Add(a => a.Icon, FlIcons.Bot).Add(a => a.Src, "/bot.png"));
 
         Assert.Single(cut.FindAll("span.fl-avatar > svg.fl-icon"));
-        Assert.Single(cut.FindAll("span.fl-avatar > span.fl-avatar__image"));
+        Assert.Single(cut.FindAll("span.fl-avatar > img.fl-avatar__image"));
     }
     [Fact]
     public void IconTakesThePlaceOfInitialsAsADecorativeDrawing()
