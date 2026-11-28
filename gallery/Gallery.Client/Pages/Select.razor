@@ -1,0 +1,148 @@
+@page "/select"
+@using System.ComponentModel.DataAnnotations
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Select" Level="ComponentLevel.Static">
+    <Lede>Pick one value from a short list. The browser opens its own picker, and the control works in a form without JavaScript.</Lede>
+
+    <Section Title="Choices">
+        <Demo Column Narrow>
+            <FlSelect Options="Roles" @bind-Value="_role" name="sample_role" aria-label="Role" />
+            <FlSelect Options="Roles" @bind-Value="_promptRole" name="sample_prompt" Placeholder="Choose a role" aria-label="Role with a prompt" />
+            <label for="select-city">City</label>
+            <FlSelect Options="Cities" @bind-Value="_city" id="select-city" name="sample_city" />
+        </Demo>
+        <p>Give the control a label, either in a field or with a native label and matching id. A placeholder is not a label. Consecutive choices with the same group label appear inside one native option group. Owner is disabled in this example.</p>
+    </Section>
+
+    <Section Title="Sizes and states" Id="sizes">
+        <Demo Column Narrow>
+            <FlSelect id="select-small" Options="Roles" @bind-Value="_role" name="small_role" Size="FlSize.Small" aria-label="Small role" />
+            <FlSelect id="select-medium" Options="Roles" @bind-Value="_role" name="medium_role" aria-label="Medium role" />
+            <FlSelect id="select-large" Options="Roles" @bind-Value="_role" name="large_role" Size="FlSize.Large" aria-label="Large role" />
+            <FlSelect id="select-disabled-sample" Options="Roles" @bind-Value="_role" name="disabled_role" Disabled aria-label="Disabled role" />
+        </Demo>
+        <p>The select has no read-only state. Disable it if it cannot be changed. A disabled control, or an option selected by the host but marked disabled, does not post its value.</p>
+    </Section>
+
+    <Section Title="Binding" Id="binding">
+        <p>In Server or WASM mode, change the choice and see the bound value. The buttons show a value changed by the host, including one no longer offered by the list.</p>
+        <Demo Column Narrow>
+            <form id="select-binding-form" class="fl-stack">
+                <FlField Label="Project role" Help="A member can edit; a viewer can only read.">
+                    <FlSelect id="select-binding" name="project_role" Options="Roles" @bind-Value="_boundRole" Placeholder="Choose a role" />
+                </FlField>
+                <p>Bound value: <output id="select-current" for="select-binding">@(_boundRole ?? "(none)")</output></p>
+                <div class="fl-cluster">
+                    <FlButton id="select-set-viewer" OnClick="SetViewer">Set to Viewer</FlButton>
+                    <FlButton id="select-set-old" OnClick="SetOldRole">Load an old value</FlButton>
+                </div>
+            </form>
+        </Demo>
+        <p>A value matches an option exactly, including case. Null, an empty string, or a value absent from the list shows the empty choice. If the placeholder is omitted and no option matches, the empty choice has no text. Rendering never changes your model or selects another option on its behalf. The empty choice posts an empty string; choosing it interactively sets a nullable string binding to <code>null</code>.</p>
+    </Section>
+
+    <Section Title="In a form" Id="form">
+        <p>Save the workspace language. Native validation requires a language before Save; Check on server lets the form reach its validator even with an empty choice. The fallback uses a host-supplied name; the disabled billing field is not submitted.</p>
+        @if (_saved)
+        {
+            <p class="gallery-note" role="status" id="select-saved">Saved. Language: <strong>@Settings!.Locale</strong>. Fallback: <strong>@(Fallback ?? "(none)")</strong>.</p>
+        }
+        <Demo Column Narrow>
+            <EditForm id="select-form" EditContext="_editContext" FormName="select-settings" OnValidSubmit="Save" OnInvalidSubmit="NotSaved" class="fl-stack">
+                <DataAnnotationsValidator />
+                <FlField Label="Default language" For="select-locale" Required Help="New content starts in this language.">
+                    <FlSelect Options="Locales" @bind-Value="Settings!.Locale" Placeholder="Choose a language" aria-describedby="select-language-policy" />
+                </FlField>
+                <p id="select-language-policy">This choice applies to new content only.</p>
+                <FlField Label="Language fallback">
+                    <FlSelect Options="Fallbacks" @bind-Value="Fallback" AdditionalAttributes="FallbackAttributes" />
+                </FlField>
+                <FlField Label="Billing language">
+                    <FlSelect Options="Locales" @bind-Value="_billingLocale" name="billing_locale" Disabled />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="select-save" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary">Save</FlButton>
+                    <FlButton id="select-server-check" Type="FlButtonType.Submit" formnovalidate>Check on server</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <Example Code="@ExampleCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Options" Type="IReadOnlyList<FlSelectOption>">The single source of choices. Give each option a unique nonempty string value and a label, with optional Group and Disabled settings. No child option markup.</ParameterRow>
+            <ParameterRow Name="Value / ValueChanged / ValueExpression" Type="string?">Use <code>@@bind-Value</code>, or give the expression explicitly for a one-way value.</ParameterRow>
+            <ParameterRow Name="Placeholder" Type="string?" Default="null">Text for the empty choice. Providing it keeps a way to clear an optional choice.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Disable the whole select. Disabled options are shown but cannot be chosen.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Pass an <code>id</code>, <code>name</code>, or label and description references to the native select. A host <code>name</code> wins in any case; your class goes on the box.</ParameterRow>
+        </ParameterTable>
+        <SpecTable>
+            <SpecRow Name="Element">One native select with options, optional optgroups, and a decorative chevron that takes no pointer or keyboard input.</SpecRow>
+            <SpecRow Name="ARIA and keys">The browser owns the picker and its keys. The field connects the label, messages and required state; the select has no custom popup or keyboard handling.</SpecRow>
+            <SpecRow Name="Level">Static: options and selected value are in the document and post without JavaScript.</SpecRow>
+            <SpecRow Name="Classes">fl-select, fl-select--s, fl-select--l; parts fl-select__control and fl-select__chevron.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly FlSelectOption[] Roles = [new("owner", "Owner") { Disabled = true }, new("administrator", "Administrator"), new("member", "Member"), new("viewer", "Viewer")];
+    private static readonly FlSelectOption[] Cities = [new("berlin", "Berlin") { Group = "Europe" }, new("lisbon", "Lisbon") { Group = "Europe" }, new("new-york", "New York") { Group = "Americas" }, new("toronto", "Toronto") { Group = "Americas" }];
+    private static readonly FlSelectOption[] Locales = [new("en", "English (EN)"), new("fr", "French (FR)"), new("de", "German (DE)")];
+    private static readonly FlSelectOption[] Fallbacks = [new("fr & en", "French, then English"), new("en", "English only")];
+    private static readonly IReadOnlyDictionary<string, object> FallbackAttributes = new Dictionary<string, object> { ["NAME"] = "fallback_locale" };
+
+    [SupplyParameterFromForm(FormName = "select-settings")] private SelectSettings? Settings { get; set; }
+    [SupplyParameterFromForm(FormName = "select-settings", Name = "fallback_locale")] private string? Fallback { get; set; }
+
+    private EditContext _editContext = default!;
+    private string? _role = "member";
+    private string? _promptRole;
+    private string? _city = "lisbon";
+    private string? _boundRole = "member";
+    private string? _billingLocale = "en";
+    private bool _saved;
+
+    protected override void OnInitialized()
+    {
+        if (Settings is null)
+        {
+            Settings = new SelectSettings { Locale = "en" };
+            Fallback = "fr & en";
+        }
+        _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void Save() => _saved = true;
+    private void NotSaved() => _saved = false;
+    private void SetViewer() => _boundRole = "viewer";
+    private void SetOldRole() => _boundRole = "retired";
+
+    private sealed class SelectSettings
+    {
+        [Required(ErrorMessage = "Choose a default language.")]
+        public string? Locale { get; set; }
+    }
+
+    private const string ExampleCode = """
+        @using FluentCMS.Components
+
+        <FlField Label="Default language" Required>
+            <FlSelect Options="Languages" @bind-Value="_language" Placeholder="Choose a language" />
+        </FlField>
+
+        @code {
+            private string? _language = "en";
+            private static readonly FlSelectOption[] Languages =
+            [
+                new("en", "English (EN)"),
+                new("fr", "French (FR)"),
+                new("de", "German (DE)"),
+            ];
+        }
+        """;
+}
