@@ -131,6 +131,87 @@ body.gallery {
 
 /* Page */
 
+/* Settings reference: the gallery keeps its own shell until the shared shell is available. */
+.gallery-settings {
+  max-inline-size: var(--fl-size-xl);
+  margin-inline: auto;
+}
+
+.gallery-settings-section-links {
+  display: none;
+}
+
+@media (max-width: 60rem) {
+  .gallery-settings-section-links {
+    display: flex;
+  }
+}
+
+.gallery-settings-notice {
+  margin: 0;
+  padding: var(--fl-inset-m);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-inline-start-width: var(--fl-border-width-strong);
+  border-inline-start-color: var(--fl-color-accent);
+  border-radius: var(--fl-radius-m);
+  background-color: var(--fl-color-surface);
+}
+
+.gallery-settings-notice[role="alert"] {
+  border-inline-start-color: var(--fl-color-danger-solid);
+}
+
+.gallery-settings-notice p {
+  margin: 0;
+}
+
+.gallery-settings-short {
+  max-inline-size: var(--fl-size-2xs);
+}
+
+/* Keep help near the label for tall rows, the reference workaround tracked in #27. */
+.gallery-settings .fl-field--horizontal:has(> .gallery-settings-tall) {
+  grid-template-rows: auto 1fr;
+}
+
+@container (min-inline-size: 30rem) {
+  .gallery-settings .fl-field--horizontal > .gallery-settings-tall {
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+
+  .gallery-settings .fl-field--horizontal:has(> .gallery-settings-tall) > .fl-field__help {
+    grid-row: 2;
+  }
+}
+
+.gallery-settings-file {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--fl-target-min);
+  font: inherit;
+
+  &::file-selector-button {
+    min-block-size: var(--fl-target-min);
+    margin-inline-end: var(--fl-space-2);
+    padding-inline: var(--fl-space-2);
+    border: var(--fl-border-width) solid var(--fl-color-border-control);
+    border-radius: var(--fl-control-radius);
+    background: var(--fl-color-surface);
+    color: var(--fl-color-text);
+    font: inherit;
+  }
+}
+
+.gallery-settings-file:focus-visible {
+  outline: var(--fl-focus-ring);
+  outline-offset: var(--fl-focus-ring-offset);
+}
+
+.gallery-settings-preview p {
+  margin-block-end: 0;
+}
+
 .gallery-layout {
   display: grid;
   grid-template-columns: 13rem minmax(0, 1fr);
