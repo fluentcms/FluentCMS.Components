@@ -1,0 +1,19 @@
+@namespace FluentCMS.Components
+
+<span class="@CssClass" role="@(Decorative ? null : "img")" aria-label="@(Decorative ? null : Name)"
+      aria-hidden="@(Decorative ? "true" : null)" @attributes="HostAttributes">
+    @if (Icon is { } icon)
+    {
+        <FlIcon Icon="icon" Size="IconSize" />
+    }
+    else
+    {
+        @InitialsText
+    }
+    @if (!string.IsNullOrEmpty(Src))
+    {
+        @* The picture is a decorative img over the initials: its alt is empty and the avatar carries the name. If it fails,
+           the browser's own fallback is all there is, and the initials underneath stay. *@
+        <img class="fl-avatar__image" src="@Src" alt="" />
+    }
+</span>

@@ -92,7 +92,7 @@
     </Section>
 
     <Section Title="Binding" Id="binding">
-        <p>The bound value reaches .NET when a choice changes; the arrow keys skip the disabled Week. A host that sets the value moves the selection; the ids stay.</p>
+        <p>The bound value reaches .NET when a choice changes; the arrow keys skip the disabled Week, and at either end they wrap or stop as the browser does for any radios. A host that sets the value moves the selection; the ids stay.</p>
         <Demo Column Narrow>
             <FlField Label="Period">
                 <FlSegmented id="segmented-bound" @bind-Value="_bound" Options="BoundPeriods" name="bound" />
@@ -139,7 +139,7 @@
     <Section Title="Spec">
         <SpecTable>
             <SpecRow Name="Element">A <code>div</code> with <code>role="radiogroup"</code>, or in a field the field takes the role. For each option a <code>label</code> around a native radio, an optional icon, the label and an optional count.</SpecRow>
-            <SpecRow Name="ARIA and keys">The native radio group: Tab enters on the chosen item, or the first when none is chosen; the arrow keys move and choose, skipping disabled items. Required puts <code>required</code> on the first enabled radio and <code>aria-required</code> on the group.</SpecRow>
+            <SpecRow Name="ARIA and keys">The native radio group: Tab enters on the chosen item, or the first when none is chosen; the arrow keys move and choose, skipping disabled items. At the first or the last item the browser decides whether they wrap round, as it does for any radios: Chromium and Firefox wrap, WebKit stops. Required puts <code>required</code> on the first enabled radio and <code>aria-required</code> on the group.</SpecRow>
             <SpecRow Name="Names and ids">The radios post under the framework's name or yours. Where the framework gives none (WebAssembly, outside a form that asks for field names) they share one made from the group id, so they stay exclusive. Each radio's id is the group id with <code>__choice-</code> and its value, so it survives a reorder.</SpecRow>
             <SpecRow Name="Level">Static. Posts as a form field; showing another part of the page on a change needs an interactive mode, or a form that is sent. It never navigates.</SpecRow>
             <SpecRow Name="Classes"><code>fl-segmented</code> with <code>--s</code>, <code>--l</code>, <code>--icon</code>, <code>--block</code>; parts <code>fl-segmented__item</code>, <code>__control</code>, <code>__label</code>, <code>__count</code>.</SpecRow>

@@ -398,6 +398,13 @@ body.gallery {
   unicode-bidi: plaintext;
 }
 
+/* Tag specimens: the width of a row that wraps. */
+
+.gallery-tag-width {
+  inline-size: 100%;
+  max-inline-size: 26rem;
+}
+
 /* Matrix: variants down, states across. */
 
 .gallery-matrix {
