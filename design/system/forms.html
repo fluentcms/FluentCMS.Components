@@ -600,7 +600,7 @@ X-Request-Source: console</textarea>
 
 <section class="docs-section" id="date-input">
 <h2>Date input</h2>
-<p>A day, or a day and a time. It is the native <code>&lt;input type="date"&gt;</code> or <code>&lt;input type="datetime-local"&gt;</code> in the box of the text input. The parts of the value, the keys and the calendar are the ones of the browser, in the format of the reader's own settings; the library styles what can be reached, which is the box, the type and the button that opens the calendar.</p>
+<p>A day, or a day and a time. It is the native <code>&lt;input type="date"&gt;</code> or <code>&lt;input type="datetime-local"&gt;</code> in the box of the text input. The browser owns the editable parts, keys, picker and glyph. The library styles the box and type, and sizes the picker target and its focus outline where the browser exposes them to CSS.</p>
 
 <h3>Types</h3>
 <div class="docs-demo docs-demo--column docs-demo--narrow">
@@ -675,11 +675,12 @@ X-Request-Source: console</textarea>
 <ul class="docs-facts">
 <li>An empty input shows its pattern, such as mm/dd/yyyy, in the colour of a value. No selector tells an empty date from a filled one, so it cannot take the colour of a placeholder.</li>
 <li>The part of the value that has focus is painted in the highlight colour of the system, not in the accent: the browser does not let that rule be replaced.</li>
-<li>The format, the first day of the week and the twelve or twenty-four hour clock come from the language of the browser, not from the page or from the culture of the application.</li>
+<li>The browser and operating system decide the display format, the first day of the week and the twelve or twenty-four hour clock. The application cannot set those through its server culture.</li>
 <li>In Chromium the direction comes from the language of the browser too: in a right-to-left page seen in a left-to-right browser, the value stays at the left of the box and the button at the right. Firefox follows the page.</li>
-<li>The calendar and the list of times are drawn by the browser. They follow the theme through <code>color-scheme</code>, and nothing else of them can be styled: not the accent, the radius or the type.</li>
-<li>Only Chromium and Safari let the button be reached, so only there it shows the icon of the library; Firefox draws its own calendar button and has no list for a time. Safari was not checked.</li>
-<li>There is no range in one control, no shortcut such as Today or Last 7 days, no time zone, and no way to mark single days as unavailable: only <code>min</code> and <code>max</code>.</li>
+<li>The calendar and the list of times are drawn by the browser. Where supported, they follow <code>color-scheme</code>; the application does not style their accent, radius or type.</li>
+<li>The button keeps its native glyph. Replacing it with an image-data mask hid the glyph under <code>img-src 'self'</code>; the library now sizes the target to 24 CSS pixels and styles its focus outline where the picker indicator can be reached, without replacing the icon.</li>
+<li>The picker and its keyboard stops vary by browser and operating system. On Windows, Playwright Chromium visibly opened date, date-and-time and time pickers. Firefox drew native glyphs, but the popup was not captured in the page screenshots. The Windows WebKit build used text fields; this is not a Safari result. Safari and physical mobile and touch pickers still need a real-device pass.</li>
+<li>There is no range in one control, no way to add application shortcuts such as Last 7 days, no time zone, and no way to mark single days as unavailable: only <code>min</code> and <code>max</code>.</li>
 </ul>
 <p><strong>A custom calendar is needed</strong> where one of these is required: a range of dates in one control, such as the filter of a table; a format that the application fixes whatever the browser; or a calendar that must look like the product. It would be an Interactive component of its own, a date picker with this input as its static fallback, and it is not part of this lane.</p>
 </div>
@@ -688,18 +689,18 @@ X-Request-Source: console</textarea>
 <caption>Spec</caption>
 <tbody>
 <tr><th scope="row">Element</th><td><code>&lt;span class="fl-input fl-date-input"&gt;</code> around <code>&lt;input class="fl-input__control fl-date-input__control"&gt;</code> with <code>type="date"</code> or <code>"datetime-local"</code>. The value is <code>2026-11-24</code> or <code>2026-11-24T10:00</code>, whatever the format on screen.</td></tr>
-<tr><th scope="row">ARIA and keys</th><td><ul><li>The native control, named by the label of its field. Each part of the value is a spin button of the browser.</li><li>Tab and the Arrow left and right keys move between the parts; Arrow up and down step a part; digits type it; Backspace clears it.</li><li>The button of the calendar is in the tab order after the parts. Space or Enter on it, or Alt with Arrow down anywhere in the control, opens the calendar; Escape closes it.</li><li><code>min</code> and <code>max</code> limit the days that can be chosen. Invalid: <code>aria-invalid="true"</code>. Read-only: <code>readonly</code>. Disabled: <code>disabled</code>.</li></ul></td></tr>
-<tr><th scope="row">Level</th><td>Static. Posts as a form field in static rendering, and the calendar needs no script.</td></tr>
-<tr><th scope="row">Parameters</th><td><ul><li><code>Value</code> with <code>@bind-Value</code>, a <code>DateOnly</code> or a <code>DateTime</code>; <code>Name</code></li><li><code>WithTime</code>: a date and a time</li><li><code>Min</code>; <code>Max</code></li><li><code>Size</code>: Small, Medium (default), Large; <code>ReadOnly</code>; <code>Disabled</code></li></ul></td></tr>
+<tr><th scope="row">ARIA and keys</th><td><ul><li>The native control, named by the label of its field. Where the browser uses separate parts, the arrow keys move between and change them; digits type the value.</li><li>Focus, opening and closing the picker follow the browser. The library supplies no keyboard handlers or extra Tab stops.</li><li>Native <code>min</code> and <code>max</code> limit the value. Invalid: <code>aria-invalid="true"</code>. Read-only: <code>readonly</code>. Disabled: <code>disabled</code>.</li></ul></td></tr>
+<tr><th scope="row">Level</th><td>Static. Posts as a form field in static rendering. Where available, the browser's picker needs no application script.</td></tr>
+<tr><th scope="row">Parameters</th><td><ul><li>Bind <code>DateOnly</code> or <code>DateOnly?</code> for a date. Set <code>WithTime</code> and bind <code>DateTime</code> or <code>DateTime?</code> for a local date and time without an offset.</li><li><code>Min</code> and <code>Max</code> are strings in the same HTML format as the value. Set a host <code>name</code> when needed.</li><li><code>Size</code>: Small, Medium (default), Large; <code>ReadOnly</code>; <code>Disabled</code></li></ul></td></tr>
 <tr><th scope="row">Classes</th><td><code>fl-date-input</code> beside <code>fl-input</code>; part <code>fl-date-input__control</code>. Sizes are the ones of <code>fl-input</code>.</td></tr>
-<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>text-subtle</code> for the button, <code>focus</code> for its ring, <code>disabled-text</code></li><li>Size: <code>--fl-target-min</code>, <code>--fl-icon-size-m</code>, <code>--fl-space-1</code>, <code>--fl-radius-s</code>, <code>--fl-focus-ring-width</code></li><li>Own: <code>--fl-date-input-indicator</code>, <code>-shape</code>, <code>-edge</code></li></ul></td></tr>
+<tr><th scope="row">Tokens</th><td>The box uses the text-input tokens. Where accessible to CSS, the native picker button uses <code>--fl-target-min</code>, <code>--fl-icon-size-m</code>, <code>--fl-space-1</code> and <code>--fl-radius-s</code>; its inset focus outline uses <code>--fl-focus-ring</code> and <code>--fl-border-width</code>.</td></tr>
 </tbody>
 </table>
 </section>
 
 <section class="docs-section" id="time-input">
 <h2>Time input</h2>
-<p>A time of day. It is the native <code>&lt;input type="time"&gt;</code> in the box of the text input, with twelve or twenty-four hours as the reader's settings say. What is said about the date input holds here too.</p>
+<p>A time of day. It is the native <code>&lt;input type="time"&gt;</code> in the box of the text input, with twelve or twenty-four hours as the reader's browser settings say. The clock glyph stays native so it does not depend on a data URL. The <a class="fl-link" href="#date-input">date input</a> describes the same focus treatment and browser limitations.</p>
 
 <h3>Types</h3>
 <div class="docs-demo docs-demo--column docs-demo--narrow">
@@ -761,11 +762,11 @@ X-Request-Source: console</textarea>
 <caption>Spec</caption>
 <tbody>
 <tr><th scope="row">Element</th><td><code>&lt;span class="fl-input fl-time-input"&gt;</code> around <code>&lt;input class="fl-input__control fl-time-input__control" type="time"&gt;</code>. The value is <code>09:30</code>, in twenty-four hours, whatever the format on screen.</td></tr>
-<tr><th scope="row">ARIA and keys</th><td><ul><li>The native control, named by the label of its field. Each part of the value is a spin button of the browser.</li><li>Tab and the Arrow left and right keys move between the parts; Arrow up and down step a part; digits type it.</li><li>Where the browser has a list of times, its button is in the tab order after the parts.</li><li><code>min</code>, <code>max</code> and <code>step</code> limit the value. Invalid: <code>aria-invalid="true"</code>. Read-only: <code>readonly</code>. Disabled: <code>disabled</code>.</li></ul></td></tr>
+<tr><th scope="row">ARIA and keys</th><td><ul><li>The native control, named by the label of its field. Where the browser uses separate parts, the arrow keys move between and change them; digits type the value.</li><li>Where the browser has a picker, the native button and its keyboard behavior belong to the browser.</li><li>Native <code>min</code>, <code>max</code> and <code>step</code> limit the value. Invalid: <code>aria-invalid="true"</code>. Read-only: <code>readonly</code>. Disabled: <code>disabled</code>.</li></ul></td></tr>
 <tr><th scope="row">Level</th><td>Static. Posts as a form field in static rendering.</td></tr>
-<tr><th scope="row">Parameters</th><td><ul><li><code>Value</code> with <code>@bind-Value</code>, a <code>TimeOnly</code>; <code>Name</code></li><li><code>Min</code>; <code>Max</code>; <code>Step</code>: in seconds, and below sixty it shows the seconds</li><li><code>Size</code>: Small, Medium (default), Large; <code>ReadOnly</code>; <code>Disabled</code></li></ul></td></tr>
+<tr><th scope="row">Parameters</th><td><ul><li>Bind <code>TimeOnly</code> or <code>TimeOnly?</code>. Set a host <code>name</code> when needed.</li><li><code>Min</code> and <code>Max</code> are HTML time strings. <code>Step</code> is in positive whole seconds; one second shows seconds in browsers that support a segmented time input.</li><li><code>Size</code>: Small, Medium (default), Large; <code>ReadOnly</code>; <code>Disabled</code></li></ul></td></tr>
 <tr><th scope="row">Classes</th><td><code>fl-time-input</code> beside <code>fl-input</code>; part <code>fl-time-input__control</code>. Sizes are the ones of <code>fl-input</code>.</td></tr>
-<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>text-subtle</code> for the button, <code>focus</code> for its ring, <code>disabled-text</code></li><li>Size: <code>--fl-target-min</code>, <code>--fl-icon-size-m</code>, <code>--fl-space-1</code>, <code>--fl-radius-s</code>, <code>--fl-focus-ring-width</code></li><li>Own: <code>--fl-time-input-indicator</code>, <code>-shape</code>, <code>-edge</code></li></ul></td></tr>
+<tr><th scope="row">Tokens</th><td>The box uses the text-input tokens. Where accessible to CSS, the native picker button uses <code>--fl-target-min</code>, <code>--fl-icon-size-m</code>, <code>--fl-space-1</code> and <code>--fl-radius-s</code>; its inset focus outline uses <code>--fl-focus-ring</code> and <code>--fl-border-width</code>.</td></tr>
 </tbody>
 </table>
 </section>

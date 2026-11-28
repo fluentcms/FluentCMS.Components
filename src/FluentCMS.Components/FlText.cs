@@ -8,4 +8,7 @@ public enum FlText
     ShowPassword,
     Decrease,
     Increase,
+    InvalidDate,
+    InvalidDateTime,
+    InvalidTime,
 }
