@@ -7,12 +7,12 @@ namespace FluentCMS.Components.Browser.Forms;
 public sealed class FormsAccessibilityTests(GalleryFixture gallery)
 {
     [Theory]
-    [ModeData(Pages = ["field", "text-input"])]
+    [ModeData(Pages = ["field", "text-input", "text-area", "number-input"])]
     public Task GalleryPassesAxe(RenderMode mode, string page) =>
         Accessibility.AssertNoViolationsAsync(gallery, mode, page);
 
     [Theory]
-    [ModeData(Pages = ["field", "text-input"])]
+    [ModeData(Pages = ["field", "text-input", "text-area", "number-input"])]
     public async Task BothDensitiesReflowAndKeepEveryControlAtLeast24By24(RenderMode mode, string path)
     {
         foreach (string density in new[] { "comfortable", "compact" })
@@ -21,7 +21,7 @@ public sealed class FormsAccessibilityTests(GalleryFixture gallery)
             IPage page = sample.Page;
             await FormsPage.FocusSettledAsync(page, mode);
             await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", density);
-            string[] small = await page.Locator("main :is(.fl-input__control, .fl-input__action)").EvaluateAllAsync<string[]>("""
+            string[] small = await page.Locator("main :is(.fl-input__control, .fl-input__action, .fl-number-input__step, .fl-textarea)").EvaluateAllAsync<string[]>("""
                 controls => controls.flatMap(control => {
                   if (getComputedStyle(control).display === 'none') return [];
                   const {width, height} = control.getBoundingClientRect();

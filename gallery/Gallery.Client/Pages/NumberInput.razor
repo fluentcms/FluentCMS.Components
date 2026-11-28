@@ -1,0 +1,230 @@
+@page "/number-input"
+@using System.ComponentModel.DataAnnotations
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Number input" Level="ComponentLevel.Static">
+    <Lede>A quantity that is typed or stepped. It is the box of the text input around a native number input, with two step buttons of its own. A number that is a name, such as a code or a phone number, is a text input.</Lede>
+
+    <Section Title="Parts">
+        <p>With the step buttons; with a unit as an affix; with a prefix and the digits at the end, for amounts compared down a column; without step buttons. The step buttons stay out of the tab order: the arrow keys do their work.</p>
+        <Demo Column Narrow>
+            <FlNumberInput @bind-Value="_quantity" Min="0" Max="99" name="quantity" aria-label="Quantity" />
+            <FlNumberInput @bind-Value="_weight" Min="0" Step="0.5m" Suffix="kg" name="weight" aria-label="Weight" />
+            <FlNumberInput @bind-Value="_price" Min="0" Step="0.01m" Prefix="USD" AlignEnd name="price" aria-label="Price" />
+            <FlNumberInput @bind-Value="_quality" Min="0" Max="100" Suffix="%" ShowSteps="false" name="quality" aria-label="Quality" />
+        </Demo>
+        <Example Code="@PartsCode" />
+    </Section>
+
+    <Section Title="In a field" Id="in-a-field">
+        <p>In a field the unit is part of the description, after the help. A group of two numbers names each one.</p>
+        <Demo Column Narrow>
+            <FlField Label="Seats" Help="From 1 to 50. Each seat is one member.">
+                <FlNumberInput @bind-Value="_seats" Min="1" Max="50" name="seats" />
+            </FlField>
+            <FlField Label="Timeout" Required Error="Enter a number of seconds from 5 to 600.">
+                <FlNumberInput @bind-Value="_timeout" Min="5" Max="600" Step="5" Suffix="seconds" name="timeout" />
+            </FlField>
+            <FlField Label="Size" Help="Width and height of the preview.">
+                <div class="fl-cluster fl-cluster--nowrap">
+                    <FlNumberInput @bind-Value="_width" Min="1" Suffix="px" ShowSteps="false" name="width" aria-label="Width" />
+                    <FlNumberInput @bind-Value="_height" Min="1" Suffix="px" ShowSteps="false" name="height" aria-label="Height" />
+                </div>
+            </FlField>
+        </Demo>
+    </Section>
+
+    <Section Title="Sizes">
+        <Demo>
+            @foreach (FlSize size in Sizes)
+            {
+                <FlNumberInput Size="size" Value="12" ValueExpression="() => _sample" name="size" class="gallery-narrow" aria-label="@size.ToString()" />
+                <FlButton Size="size">Apply</FlButton>
+            }
+        </Demo>
+    </Section>
+
+    <Section Title="States" Id="number-matrix">
+        <p>Read across a row to compare states. While the input is read-only or disabled its step buttons are off, and at a limit of the range the script turns that step off.</p>
+        <StateMatrix States="States">
+            @foreach (string row in Rows)
+            {
+                <StateRow Label="@row">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            <FlNumberInput Value="@(row == "Empty" ? null : row == "Unit, steps" ? 12.5m : 12m)" ValueExpression="() => _sampleDecimal"
+                                           Step="@(row == "Unit, steps" ? 0.5m : 1m)" Suffix="@(row == "Unit, steps" ? "kg" : null)"
+                                           ReadOnly="@(state == "Read-only")" Disabled="@(state == "Disabled")" class="gallery-narrow" name="sample"
+                                           placeholder="0" aria-label="Sample" aria-invalid="@(state == "Invalid" ? "true" : null)" data-force="@Force(state)" />
+                        </td>
+                    }
+                </StateRow>
+            }
+        </StateMatrix>
+        <Demo>
+            <FlNumberInput id="number-at-limit" Value="99" ValueExpression="() => _sample" Max="99" name="limit" class="gallery-narrow" aria-label="At the limit" />
+        </Demo>
+        <p>At its maximum the Increase button is off. Unlike the design system page, this matrix forces only the states of the box; point at, press or focus a step button above to see its own states, which the browser tests drive for real.</p>
+    </Section>
+
+    <Section Title="Stepping" Id="stepping">
+        <p>A step button calls the input's own <code>stepUp()</code> or <code>stepDown()</code> and sends one change, so each press changes the bound value once. In static mode nothing reaches .NET until the form is posted.</p>
+        <Demo Column Narrow>
+            <FlField Label="Copies" Help="From 0 to 10.">
+                <FlNumberInput TValue="int" id="number-copies" Value="_copies" ValueChanged="CopiesChanged" ValueExpression="() => _copies" Min="0" Max="10" name="copies" />
+            </FlField>
+            <p>Value in .NET: <output id="number-copies-value" for="number-copies">@_copies</output>; changes: <output id="number-copies-changes" for="number-copies">@_changes</output></p>
+            <div class="fl-cluster">
+                <FlButton id="number-copies-max" OnClick="SetCopiesToMax">Set to 10 from .NET</FlButton>
+            </div>
+        </Demo>
+        <h3>Form reset</h3>
+        <p>In static mode this is the browser's own form reset: the input returns to the value it was rendered with, and the library's script checks the step buttons again. In an interactive mode Blazor sets the value as a property and leaves no rendered value for a native reset to return to, so here the page resets its own model from the same button, and the input follows the model. The library does not synchronise a native reset with .NET.</p>
+        <Demo Column Narrow>
+            <form class="fl-stack" id="number-reset-form">
+                <FlField Label="Tickets">
+                    <FlNumberInput id="number-reset" @bind-Value="_tickets" Max="50" name="tickets" />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="number-reset-button" Type="@ResetType" OnClick="ResetTickets">Reset</FlButton>
+                </div>
+            </form>
+            <p>Tickets in .NET: <output id="number-reset-value" for="number-reset">@_tickets</output></p>
+        </Demo>
+    </Section>
+
+    <Section Title="In a form" Id="form">
+        <p>This <code>EditForm</code> posts as an ordinary form in static mode. The browser shows a number in its own locale and posts it with a dot, so .NET reads it the same in every culture. Blank is no value; 0 is zero. Your plan allows 20 seats, so the server refuses more even where the input allows 50.</p>
+        @if (_saved is not null)
+        {
+            <p class="gallery-note" role="status" id="number-saved"><strong>Saved.</strong> @_saved</p>
+        }
+        <Demo Column Narrow>
+            <EditForm EditContext="_editContext" FormName="number-plan" OnValidSubmit="Save" class="fl-stack">
+                <DataAnnotationsValidator />
+                <FlField Label="Seats" Required Help="Up to 20 on your plan.">
+                    <FlNumberInput @bind-Value="Plan!.Seats" Min="1" Max="50" />
+                </FlField>
+                <FlField Label="Daily limit" Help="Leave blank for no limit.">
+                    <FlNumberInput @bind-Value="Plan!.Limit" Min="0" />
+                </FlField>
+                <FlField Label="Weight">
+                    <FlNumberInput @bind-Value="Plan!.Weight" Min="0" Step="0.5m" Suffix="kg" />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="number-submit" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <Example Code="@FormCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Value" Type="TValue" Default="default">Bind with <code>@@bind-Value</code>. <code>TValue</code> is <code>int</code>, <code>long</code>, <code>short</code>, <code>float</code>, <code>double</code> or <code>decimal</code>, or one of them nullable; any other type throws. Blank is <code>null</code> for a nullable type and a parsing error otherwise.</ParameterRow>
+            <ParameterRow Name="Min" Type="decimal?" Default="null">The native <code>min</code>.</ParameterRow>
+            <ParameterRow Name="Max" Type="decimal?" Default="null">The native <code>max</code>.</ParameterRow>
+            <ParameterRow Name="Step" Type="decimal?" Default="null">The native <code>step</code>. Without it a whole-number type steps by 1, and a fractional type accepts any value and has no step buttons.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
+            <ParameterRow Name="Prefix" Type="string?" Default="null">Fixed text before the value, such as a currency.</ParameterRow>
+            <ParameterRow Name="Suffix" Type="string?" Default="null">Fixed text after the value, such as a unit.</ParameterRow>
+            <ParameterRow Name="ShowSteps" Type="bool" Default="true">The two step buttons.</ParameterRow>
+            <ParameterRow Name="AlignEnd" Type="bool" Default="false">The digits at the end.</ParameterRow>
+            <ParameterRow Name="ReadOnly" Type="bool" Default="false">Focusable and posted, but not editable; the steps are off.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Not focusable and not posted.</ParameterRow>
+            <ParameterRow Name="ParsingErrorMessage" Type="string" Default="The {0} field must be a number.">From the framework's <code>InputNumber</code>: the message for text that is not a number.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null"><code>class</code> goes on the box; the rest on the input. A <code>name</code> of your own, in any case, replaces the one from the expression.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>span</code> box around a native <code>input type="number"</code>, an optional affix, then two step <code>button</code>s: decrease, increase.</SpecRow>
+            <SpecRow Name="ARIA and keys">A native spin button with <code>min</code>, <code>max</code> and <code>step</code>. Arrow up and down step the value. The step buttons are named Decrease and Increase, have <code>tabindex="-1"</code> and are <code>disabled</code> at a limit. In a field the affix is in <code>aria-describedby</code>, after the help.</SpecRow>
+            <SpecRow Name="Level">Static. The input types, steps with the arrow keys and posts. The step buttons use the library's script and are left out where scripting is off.</SpecRow>
+            <SpecRow Name="Ids">In a field the affixes are <code>&lt;control id&gt;__prefix</code> and <code>__suffix</code>, beside the field's own parts.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-number-input</code> beside <code>fl-input</code>, <code>--end</code>; parts <code>fl-number-input__control</code>, <code>__step</code>. Sizes and affixes are those of <code>fl-input</code>.</SpecRow>
+            <SpecRow Name="Tokens">The box's tokens, and <code>--fl-number-input-step-size</code> and <code>-align</code> of its own.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [SupplyParameterFromForm(FormName = "number-plan")] private PlanSettings? Plan { get; set; }
+
+    private static readonly FlSize[] Sizes = [FlSize.Small, FlSize.Medium, FlSize.Large];
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Read-only", "Invalid", "Disabled"];
+    private static readonly string[] Rows = ["Steps", "Unit, steps", "Empty"];
+
+    private int _quantity = 12;
+    private decimal _weight = 12.5m;
+    private decimal _price = 240.00m;
+    private int _quality = 80;
+    private int _seats = 5;
+    private int _timeout = 900;
+    private int _width = 1200;
+    private int _height = 630;
+    private const int TicketsBaseline = 48;
+    private int _tickets = TicketsBaseline;
+    private int _copies = 3;
+    private int _changes;
+    private readonly int _sample = 0;
+    private readonly decimal? _sampleDecimal = null;
+    private string? _saved;
+    private EditContext _editContext = default!;
+
+    protected override void OnInitialized()
+    {
+        Plan ??= new();
+        _editContext = new EditContext(Plan) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void SetCopiesToMax() => _copies = 10;
+
+    // Native reset in static mode; in an interactive one the host owns the baseline and resets its model.
+    private FlButtonType ResetType => RendererInfo.IsInteractive ? FlButtonType.Button : FlButtonType.Reset;
+
+    private void ResetTickets() => _tickets = TicketsBaseline;
+
+    private void CopiesChanged(int value)
+    {
+        _copies = value;
+        _changes++;
+    }
+
+    private void Save() => _saved = $"Seats {Plan!.Seats}, daily limit {(Plan.Limit is { } limit ? limit.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}, weight {Plan.Weight.ToString(System.Globalization.CultureInfo.InvariantCulture)} kg.";
+
+    private static string? Force(string state) => state switch { "Hover" => "hover", "Focus" => "focus-visible", _ => null };
+
+    public sealed class PlanSettings
+    {
+        [Range(1, 20, ErrorMessage = "Your plan allows from 1 to 20 seats.")]
+        public int Seats { get; set; } = 5;
+
+        public int? Limit { get; set; }
+
+        [Range(0d, 1000d, ErrorMessage = "Enter a weight up to 1000 kg.")]
+        public decimal Weight { get; set; } = 12.5m;
+    }
+
+    private const string PartsCode = """
+        <FlNumberInput @bind-Value="quantity" Min="0" Max="99" aria-label="Quantity" />
+        <FlNumberInput @bind-Value="weight" Min="0" Step="0.5m" Suffix="kg" aria-label="Weight" />
+        <FlNumberInput @bind-Value="price" Step="0.01m" Prefix="USD" AlignEnd aria-label="Price" />
+        """;
+
+    private const string FormCode = """
+        <EditForm EditContext="editContext" FormName="plan" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <FlField Label="Seats" Required Help="Up to 20 on your plan.">
+                <FlNumberInput @bind-Value="Plan!.Seats" Min="1" Max="50" />
+            </FlField>
+            <FlField Label="Daily limit" Help="Leave blank for no limit.">
+                <FlNumberInput @bind-Value="Plan!.Limit" Min="0" />
+            </FlField>
+            <FlButton Type="FlButtonType.Submit">Save</FlButton>
+        </EditForm>
+        """;
+}

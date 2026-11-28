@@ -7,7 +7,7 @@ namespace FluentCMS.Components.Browser.Forms;
 public sealed class FormsPrerenderTests(GalleryFixture gallery)
 {
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm, Pages = ["field", "text-input"])]
+    [ModeData(RenderMode.Server, RenderMode.Wasm, Pages = ["field", "text-input", "text-area", "number-input"])]
     public async Task FirstInteractiveFieldsAndInputsMatchThePrerenderTheyReplaced(RenderMode mode, string path)
     {
         await using GalleryPage sample = await gallery.OpenBlankAsync("");
@@ -58,7 +58,13 @@ public sealed class FormsPrerenderTests(GalleryFixture gallery)
         else
         {
             Assert.Empty(before.Defaults);
-            Assert.Contains(after.Parts, html => html.Contains("name=\"q\"", StringComparison.Ordinal));
+            string marker = path switch
+            {
+                "text-input" => "name=\"q\"",
+                "text-area" => "name=\"Notes.Body\"",
+                _ => "name=\"Plan.Seats\"",
+            };
+            Assert.Contains(after.Parts, html => html.Contains(marker, StringComparison.Ordinal));
         }
     }
 
@@ -84,16 +90,22 @@ public sealed class FormsPrerenderTests(GalleryFixture gallery)
                 if (child.nodeType === Node.COMMENT_NODE && child.data === '!') child.remove();
               }
             }
-            // Blazor sets an input's value as a property, so compare the live value, not the attribute.
-            const live = el.matches('input') ? [el] : [...el.querySelectorAll('input')];
-            (copy.matches('input') ? [copy] : [...copy.querySelectorAll('input')]).forEach((input, i) => {
-              input.removeAttribute('value');
-              input.setAttribute('data-live-value', live[i].value);
+            // Blazor sets a control's value as a property, so compare the live value, not the attribute or text.
+            const controls = node => node.matches('input, textarea') ? [node] : [...node.querySelectorAll('input, textarea')];
+            const live = controls(el);
+            controls(copy).forEach((control, i) => {
+              control.removeAttribute('value');
+              control.textContent = '';
+              control.setAttribute('data-live-value', live[i].value);
+              // FlNumberInput fills InputNumber.Element, which Blazor marks with a _bl_ attribute once interactive.
+              if (control.matches('.fl-number-input__control')) {
+                for (const attr of [...control.attributes]) if (attr.name.startsWith('_bl_')) control.removeAttribute(attr.name);
+              }
             });
             return copy;
           };
           const capture = () => ({
-            parts: [...document.querySelectorAll('main .fl-field, main .fl-input')].filter(el => !el.closest('#names')).map(el => clean(el).outerHTML),
+            parts: [...document.querySelectorAll('main .fl-field, main .fl-input, main textarea.fl-textarea')].filter(el => !el.closest('#names')).map(el => clean(el).outerHTML),
             defaults: [...document.querySelectorAll('#names input')].map(el => {
               const copy = clean(el);
               const name = copy.getAttribute('name');

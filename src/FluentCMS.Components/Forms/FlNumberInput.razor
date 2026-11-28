@@ -1,0 +1,28 @@
+@namespace FluentCMS.Components
+@typeparam TValue
+@using Microsoft.AspNetCore.Components.Web
+@inherits Microsoft.AspNetCore.Components.Forms.InputNumber<TValue>
+
+<span class="@BoxClass">
+    @if (Prefix is not null)
+    {
+        <span class="fl-input__affix" id="@PartId("prefix")">@Prefix</span>
+    }
+    <input @attributes="ControlAttributes" class="@ControlClass" type="number" id="@_binding.Id" name="@NameAttribute"
+           min="@Format(Min)" max="@Format(Max)" step="@StepAttribute" data-fl-value="@CurrentValueAsString"
+           @bind="CurrentValueAsString" readonly="@ReadOnly" disabled="@Disabled" required="@IsRequired"
+           aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" @ref="Element" />
+    @if (Suffix is not null)
+    {
+        <span class="fl-input__affix" id="@PartId("suffix")">@Suffix</span>
+    }
+    @if (HasSteps)
+    {
+        <button class="fl-number-input__step" type="button" tabindex="-1" aria-label="@Services.GetText(FlText.Decrease)" disabled="@StepsLocked">
+            <FlIcon Icon="FlIcons.Minus" />
+        </button>
+        <button class="fl-number-input__step" type="button" tabindex="-1" aria-label="@Services.GetText(FlText.Increase)" disabled="@StepsLocked">
+            <FlIcon Icon="FlIcons.Plus" />
+        </button>
+    }
+</span>

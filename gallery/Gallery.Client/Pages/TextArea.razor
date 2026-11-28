@@ -1,0 +1,159 @@
+@page "/text-area"
+@using System.ComponentModel.DataAnnotations
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Text area" Level="ComponentLevel.Static">
+    <Lede>Several lines of text. It has the border, the padding and the states of the text input, and a field gives it its label and its counter. It posts as a form field in static rendering.</Lede>
+
+    <Section Title="In a field" Id="in-a-field">
+        <p>The number of rows comes from <code>Rows</code>. With <code>MaxLength</code> in a field, the counter is part of the field's description. Enter starts a new line; Tab leaves the control.</p>
+        <Demo Column Narrow>
+            <FlField Label="Description" Help="Shown under the name in lists.">
+                <FlTextArea @bind-Value="_description" Rows="4" MaxLength="500" name="description" />
+            </FlField>
+            <FlField Label="Reason" Required Error="Shorten the reason to 80 characters.">
+                <FlTextArea @bind-Value="_reason" MaxLength="80" name="reason" />
+            </FlField>
+        </Demo>
+        <Example Code="@FieldCode" />
+    </Section>
+
+    <Section Title="Sizes">
+        <Demo>
+            @foreach (FlSize size in Sizes)
+            {
+                <FlTextArea Size="size" Rows="2" Value="@size.ToString()" ValueExpression="() => _sample" name="size" class="gallery-narrow" aria-label="@size.ToString()" />
+            }
+        </Demo>
+        <Demo>
+            <FlTextArea Rows="1" Value="One row" ValueExpression="() => _sample" name="note" class="gallery-narrow" aria-label="Note" />
+            <FlTextInput Value="Text input" ValueExpression="() => _sample" name="text" class="gallery-narrow" aria-label="Text input" />
+            <FlButton>Button</FlButton>
+        </Demo>
+        <p>A text area of one row is as tall as a text input of the same size, and its first line sits where the value of the input sits.</p>
+    </Section>
+
+    <Section Title="Growing, and code" Id="growing">
+        <p><code>AutoGrow</code> starts at three lines and grows with its content where the browser has <code>field-sizing</code>; elsewhere it keeps three lines and scrolls. <code>Mono</code> is for code.</p>
+        <Demo Column Narrow>
+            <FlTextArea id="area-grow" AutoGrow @bind-Value="_comment" name="comment" placeholder="Write a comment" aria-label="Comment" />
+            <FlTextArea Mono Rows="4" @bind-Value="_headers" name="headers" spellcheck="false" aria-label="Headers" />
+        </Demo>
+    </Section>
+
+    <Section Title="States" Id="textarea-matrix">
+        <p>Read across a row to compare states. Read-only keeps the value in the tab order and in the form; disabled leaves both.</p>
+        <StateMatrix States="States">
+            @foreach (string row in Rows)
+            {
+                <StateRow Label="@row">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            <FlTextArea Value="@(row == "Empty" ? null : "Two lines of text that wrap in the box")" ValueExpression="() => _sample" Rows="2"
+                                        ReadOnly="@(state == "Read-only")" Disabled="@(state == "Disabled")" class="gallery-narrow" name="sample"
+                                        placeholder="Placeholder" aria-label="Sample" aria-invalid="@(state == "Invalid" ? "true" : null)" data-force="@Force(state)" />
+                        </td>
+                    }
+                </StateRow>
+            }
+        </StateMatrix>
+    </Section>
+
+    <Section Title="In a form" Id="form">
+        <p>This <code>EditForm</code> posts as an ordinary form in static mode. The lines you type arrive as they are; the browser sends each line break as CR LF.</p>
+        @if (_saved is not null)
+        {
+            <p class="gallery-note" role="status" id="area-saved"><strong>Saved.</strong> @_saved</p>
+        }
+        <Demo Column Narrow>
+            <EditForm EditContext="_editContext" FormName="area-notes" OnValidSubmit="Save" class="fl-stack">
+                <DataAnnotationsValidator />
+                <FlField Label="Release notes" Required Help="One change per line.">
+                    <FlTextArea id="area-notes" @bind-Value="Notes!.Body" Rows="4" MaxLength="200" />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="area-submit" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <Example Code="@FormCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Value" Type="string?" Default="null">Bind with <code>@@bind-Value</code>. A one-way value also needs <code>ValueExpression</code>.</ParameterRow>
+            <ParameterRow Name="Rows" Type="int" Default="3">The height at rest, in lines. 1 or more.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
+            <ParameterRow Name="AutoGrow" Type="bool" Default="false">Grows with its content and has no handle.</ParameterRow>
+            <ParameterRow Name="Mono" Type="bool" Default="false">For a value that is code.</ParameterRow>
+            <ParameterRow Name="ReadOnly" Type="bool" Default="false">Focusable and posted, but not editable.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Not focusable and not posted.</ParameterRow>
+            <ParameterRow Name="MaxLength" Type="int?" Default="null">The native limit. In a field it also shows the counter.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>textarea</code>; your <code>class</code> joins its own and a <code>name</code> of your own, in any case, replaces the one from the expression.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A native <code>textarea</code> with the class itself: it needs no box, since it holds no icon, affix or action.</SpecRow>
+            <SpecRow Name="ARIA and keys">A native multi-line text box, named by its field's label or by <code>aria-label</code>. Enter starts a new line; Tab leaves. Invalid: <code>aria-invalid="true"</code>. The counter is the field's meta, listed in <code>aria-describedby</code>.</SpecRow>
+            <SpecRow Name="Level">Static. Posts as a form field. The counter shows the rendered length in static mode and follows typing in an interactive one.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-textarea</code> with <code>--s</code>, <code>--l</code>, <code>--mono</code>, <code>--auto</code>.</SpecRow>
+            <SpecRow Name="Tokens">Control height, padding and radius; the surface, border, text, danger and disabled colours; the focus ring on the border. Own: <code>--fl-textarea-height</code>, <code>-padding</code>, <code>-padding-block</code>, <code>-font-size</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [SupplyParameterFromForm(FormName = "area-notes")] private ReleaseNotes? Notes { get; set; }
+
+    private static readonly FlSize[] Sizes = [FlSize.Small, FlSize.Medium, FlSize.Large];
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Read-only", "Invalid", "Disabled"];
+    private static readonly string[] Rows = ["Empty", "Filled"];
+
+    private string? _description = "Figures and notes for the first quarter, with the plan for the next one.";
+    private string? _reason = "The request came in after the review, and the team had already agreed on the scope of the work for this month.";
+    private string? _comment;
+    private string? _headers = "Accept: application/json\nCache-Control: no-store\nX-Request-Source: console";
+    private readonly string? _sample = null;
+    private string? _saved;
+    private EditContext _editContext = default!;
+
+    protected override void OnInitialized()
+    {
+        Notes ??= new() { Body = "Faster search\nA new theme" };
+        _editContext = new EditContext(Notes) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void Save()
+    {
+        string[] lines = Notes!.Body?.Split('\n') ?? [];
+        _saved = $"{lines.Length} lines: {string.Join(" | ", lines.Select(line => line.TrimEnd('\r')))}.";
+    }
+
+    private static string? Force(string state) => state switch { "Hover" => "hover", "Focus" => "focus-visible", _ => null };
+
+    public sealed class ReleaseNotes
+    {
+        [Required(ErrorMessage = "Write at least one change.")]
+        public string? Body { get; set; }
+    }
+
+    private const string FieldCode = """
+        <FlField Label="Description" Help="Shown under the name in lists.">
+            <FlTextArea @bind-Value="project.Description" Rows="4" MaxLength="500" />
+        </FlField>
+        """;
+
+    private const string FormCode = """
+        <EditForm EditContext="editContext" FormName="notes" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <FlField Label="Release notes" Required>
+                <FlTextArea @bind-Value="Notes!.Body" Rows="4" MaxLength="200" />
+            </FlField>
+            <FlButton Type="FlButtonType.Submit">Save</FlButton>
+        </EditForm>
+        """;
+}

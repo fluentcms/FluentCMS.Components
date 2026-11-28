@@ -2,7 +2,7 @@
 const sheetLink = 'link[data-gallery-button-states]';
 const processed = new WeakSet();
 
-// The button and card matrices force states on the element itself. The input matrix puts the
+// The button, card and text area matrices force states on the element itself. The input matrix puts the
 // attribute on the native control, since the host's other attributes go there, and the box reads it through :has().
 const blocks = {
   '.fl-button': {
@@ -15,7 +15,11 @@ const blocks = {
   },
   '.fl-input': {
     pattern: /^&(?::(hover)|:has\(> \.fl-input__control:(focus-visible)\))$/,
-    twin: state => `&:has(> .fl-input__control[data-force~="${state}"]):where(#input-matrix .gallery-matrix .fl-input)`,
+    twin: state => `&:has(> .fl-input__control[data-force~="${state}"]):where(:is(#input-matrix, #number-matrix) .gallery-matrix .fl-input)`,
+  },
+  '.fl-textarea': {
+    pattern: /^&:(hover|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#textarea-matrix .gallery-matrix textarea)`,
   },
 };
 
