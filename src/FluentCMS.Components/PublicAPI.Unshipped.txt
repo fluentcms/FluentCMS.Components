@@ -59,6 +59,20 @@ FluentCMS.Components.FlCard.Href.get -> string?
 FluentCMS.Components.FlCard.Href.set -> void
 FluentCMS.Components.FlCard.Title.get -> string?
 FluentCMS.Components.FlCard.Title.set -> void
+FluentCMS.Components.FlDateInput<TValue>
+FluentCMS.Components.FlDateInput<TValue>.Disabled.get -> bool
+FluentCMS.Components.FlDateInput<TValue>.Disabled.set -> void
+FluentCMS.Components.FlDateInput<TValue>.FlDateInput() -> void
+FluentCMS.Components.FlDateInput<TValue>.Max.get -> string?
+FluentCMS.Components.FlDateInput<TValue>.Max.set -> void
+FluentCMS.Components.FlDateInput<TValue>.Min.get -> string?
+FluentCMS.Components.FlDateInput<TValue>.Min.set -> void
+FluentCMS.Components.FlDateInput<TValue>.ReadOnly.get -> bool
+FluentCMS.Components.FlDateInput<TValue>.ReadOnly.set -> void
+FluentCMS.Components.FlDateInput<TValue>.Size.get -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlDateInput<TValue>.Size.set -> void
+FluentCMS.Components.FlDateInput<TValue>.WithTime.get -> bool
+FluentCMS.Components.FlDateInput<TValue>.WithTime.set -> void
 FluentCMS.Components.FlDensity
 FluentCMS.Components.FlDensity.Comfortable = 0 -> FluentCMS.Components.FlDensity
 FluentCMS.Components.FlDensity.Compact = 1 -> FluentCMS.Components.FlDensity
@@ -153,6 +167,9 @@ FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Increase = 5 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.InvalidDate = 6 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.InvalidDateTime = 7 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.InvalidTime = 8 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Loading = 1 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowPassword = 3 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlTextArea
@@ -215,6 +232,20 @@ FluentCMS.Components.FlThemeProvider.Direction.set -> void
 FluentCMS.Components.FlThemeProvider.FlThemeProvider() -> void
 FluentCMS.Components.FlThemeProvider.Theme.get -> FluentCMS.Components.FlTheme?
 FluentCMS.Components.FlThemeProvider.Theme.set -> void
+FluentCMS.Components.FlTimeInput<TValue>
+FluentCMS.Components.FlTimeInput<TValue>.Disabled.get -> bool
+FluentCMS.Components.FlTimeInput<TValue>.Disabled.set -> void
+FluentCMS.Components.FlTimeInput<TValue>.FlTimeInput() -> void
+FluentCMS.Components.FlTimeInput<TValue>.Max.get -> string?
+FluentCMS.Components.FlTimeInput<TValue>.Max.set -> void
+FluentCMS.Components.FlTimeInput<TValue>.Min.get -> string?
+FluentCMS.Components.FlTimeInput<TValue>.Min.set -> void
+FluentCMS.Components.FlTimeInput<TValue>.ReadOnly.get -> bool
+FluentCMS.Components.FlTimeInput<TValue>.ReadOnly.set -> void
+FluentCMS.Components.FlTimeInput<TValue>.Size.get -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlTimeInput<TValue>.Size.set -> void
+FluentCMS.Components.FlTimeInput<TValue>.Step.get -> int?
+FluentCMS.Components.FlTimeInput<TValue>.Step.set -> void
 FluentCMS.Components.IFlTextProvider
 FluentCMS.Components.IFlTextProvider.GetText(FluentCMS.Components.FlText text) -> string?
 Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions
