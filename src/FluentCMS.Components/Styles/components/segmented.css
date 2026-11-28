@@ -12,6 +12,8 @@
     --fl-segmented-reach: calc(var(--fl-segmented-inset) + var(--fl-border-width));
 
     display: inline-flex;
+    /* As a grid item, such as the control of a field, it keeps the width of its items. */
+    justify-self: start;
     gap: var(--fl-segmented-inset);
     max-inline-size: 100%;
     min-inline-size: 0;
@@ -137,6 +139,7 @@
       --fl-segmented-item-flex: 1 1 0;
 
       display: flex;
+      justify-self: stretch;
       inline-size: 100%;
     }
 
