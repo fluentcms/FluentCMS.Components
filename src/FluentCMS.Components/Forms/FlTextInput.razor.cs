@@ -213,10 +213,11 @@ public sealed partial class FlTextInput : IFlFieldControl
         var copy = new Dictionary<string, object>(attributes.Count, StringComparer.Ordinal);
         foreach (var attribute in attributes)
         {
-            copy[ReferenceEquals(attribute.Key, variant) ? "name" : attribute.Key] = attribute.Value;
+            copy[string.Equals(attribute.Key, variant, StringComparison.Ordinal) ? "name" : attribute.Key] = attribute.Value;
         }
         return copy;
     }
+
     private void OnInput(ChangeEventArgs args)
     {
         _typed = args.Value?.ToString()?.Length ?? 0;

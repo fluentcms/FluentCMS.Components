@@ -19,7 +19,7 @@ public sealed class FormsAccessibilityTests(GalleryFixture gallery)
         {
             await using GalleryPage sample = await gallery.OpenAsync(mode, path, new GalleryOptions { Density = density });
             IPage page = sample.Page;
-        await FormsPage.FocusSettledAsync(page, mode);
+            await FormsPage.FocusSettledAsync(page, mode);
             await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", density);
             string[] small = await page.Locator("main :is(.fl-input__control, .fl-input__action)").EvaluateAllAsync<string[]>("""
                 controls => controls.flatMap(control => {

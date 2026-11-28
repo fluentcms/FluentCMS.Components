@@ -141,7 +141,7 @@
             <ParameterRow Name="Required" Type="bool" Default="false">Shows the mark and makes the control <code>required</code>.</ParameterRow>
             <ParameterRow Name="Hint" Type="string?" Default="null">Short text at the end of the label row, such as Optional. A counter takes its place.</ParameterRow>
             <ParameterRow Name="Horizontal" Type="bool" Default="false">The layout for settings.</ParameterRow>
-            <ParameterRow Name="For" Type="string?" Default="null">The id of the one control of the field, or of a native control of your own. An <code>id</code> on the control does the same; if both are set they must match. A group of controls takes an id on each control instead.</ParameterRow>
+            <ParameterRow Name="For" Type="string?" Default="null">The id of the one control of the field, or of a native control of your own. An <code>id</code> on the control does the same and wins when both are set; the label always names the id the control has. A group of controls takes an id on each control instead.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The control, or the controls of a group.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the field's <code>div</code>; your classes are added to its own.</ParameterRow>
         </ParameterTable>
