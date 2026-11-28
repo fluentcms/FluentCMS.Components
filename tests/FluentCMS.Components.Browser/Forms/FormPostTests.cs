@@ -93,6 +93,76 @@ public sealed class FormPostTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task NestedCityValidationFollowsInteractiveLinksWithoutResettingTheDraft(RenderMode mode)
+    {
+        const string title = "Retain this edited draft title";
+        const string cityError = "Enter a city to use the nested check.";
+        const string include = "Include the city in submit validation";
+        const string exclude = "Use default validation";
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = sample.Page;
+        ILocator city = page.Locator("#integration-city");
+        ILocator error = page.Locator("#integration-city__error");
+        ILocator changes = page.Locator("#integration-change-count");
+        int edits = 0;
+
+        async Task EditAsync(string id, string field, string value)
+        {
+            ILocator input = page.Locator($"#integration-{id}");
+            await input.FillAsync(value);
+            await input.PressAsync("Tab");
+            await Expect(changes).ToHaveTextAsync((++edits).ToString(CultureInfo.InvariantCulture));
+            await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync(field);
+        }
+
+        async Task ToggleAsync(string link, string nextLink, string address)
+        {
+            await page.GetByRole(AriaRole.Link, new() { Name = link, Exact = true }).ClickAsync();
+            await Expect(page.GetByRole(AriaRole.Link, new() { Name = nextLink, Exact = true })).ToBeVisibleAsync();
+            await Expect(page).ToHaveURLAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/{Path}{address}").AbsoluteUri);
+            await Expect(page.Locator("#integration-title")).ToHaveValueAsync(title);
+            await Expect(city).ToHaveValueAsync("");
+            await Expect(changes).ToHaveTextAsync(edits.ToString(CultureInfo.InvariantCulture));
+        }
+
+        await EditAsync("title", "Title", title);
+        await EditAsync("city", "City", "");
+        await ToggleAsync(include, exclude, "?validate-city=true#form");
+        await EditAsync("seats", "Seats", "18");
+        await ClickSaveAsync(page);
+        // Seats is valid in HTML. Its fresh host error proves this Save ran validation, not just field-edit validation.
+        ILocator seatsError = page.Locator("#integration-seats__error");
+        await Expect(seatsError).ToHaveTextAsync("Choose between 1 and 12 seats for this draft.");
+        await Expect(error).ToHaveTextAsync(cityError);
+        await Expect(city).ToHaveAttributeAsync("aria-describedby", "integration-city__error integration-city__help");
+        await Expect(page.Locator("#integration-saved")).ToHaveCountAsync(0);
+
+        await ToggleAsync(exclude, include, "#form");
+        await Expect(error).ToHaveCountAsync(0);
+        await Expect(city).ToHaveAttributeAsync("aria-describedby", "integration-city__help");
+        Assert.Null(await city.GetAttributeAsync("aria-invalid"));
+        await Expect(seatsError).ToHaveTextAsync("Choose between 1 and 12 seats for this draft.");
+        await EditAsync("seats", "Seats", "8");
+        await ClickSaveAsync(page);
+        await Expect(page.Locator("#integration-result-city")).ToHaveTextAsync("(empty)");
+        await Expect(page.Locator("#integration-result-title")).ToHaveTextAsync(title);
+        await Expect(page.Locator("#integration-result-seats")).ToHaveTextAsync("8");
+
+        await ToggleAsync(include, exclude, "?validate-city=true#form");
+        await ClickSaveAsync(page);
+        await Expect(error).ToHaveCountAsync(1);
+        await Expect(error).ToHaveTextAsync(cityError);
+        await Expect(page.Locator("#integration-saved")).ToHaveCountAsync(0);
+        await EditAsync("city", "City", "Riverside");
+        await ClickSaveAsync(page);
+        await Expect(page.Locator("#integration-result-city")).ToHaveTextAsync("Riverside");
+        await Expect(page.Locator("#integration-result-title")).ToHaveTextAsync(title);
+        await Expect(error).ToHaveCountAsync(0);
+        await FieldIdentity.AssertAsync(page);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task InteractiveChangesNotifyAndUseTheSameValidationAndReceiver(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
