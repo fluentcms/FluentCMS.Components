@@ -26,5 +26,5 @@
 </div>
 
 @code {
-    private RenderFragment? RequiredMark => Required ? @<text> <span class="fl-field__required" aria-hidden="true">*</span></text> : null;
+    private RenderFragment? RequiredMark => ShowRequiredMark ? @<text> <span class="fl-field__required" aria-hidden="true">*</span></text> : null;
 }

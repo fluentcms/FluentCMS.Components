@@ -33,7 +33,7 @@
                 <FlRadioGroup id="choice-weekday" name="weekday" Options="Weekdays" @bind-Value="_weekday" Horizontal />
             </FlField>
         </Demo>
-        <p>Use an ordered list of options with unique string values. Supply a label for each choice, plus any description or disabled state. Give a standalone group an accessible name; a field supplies its own group label, help and error instead. Every radio shares the explicit or framework form name. When the renderer supplies no name, the group uses its stable ID to keep the choices linked. Set a name if it must match across rendering modes.</p>
+        <p>Use an ordered list of options with unique string values. Supply a label for each choice, plus any description or disabled state. A standalone group requires a nonblank <code>aria-label</code> or <code>aria-labelledby</code>. Inside a field, the field supplies the label and holds the descriptions. Every radio shares the explicit or framework form name. When the renderer supplies no name, the group uses its stable ID to keep the choices linked. Set a name if it must match across rendering modes.</p>
     </Section>
 
     <Section Title="Switch" Id="switch">
@@ -55,8 +55,8 @@
         <Demo Column Narrow>
             <EditForm id="choice-form" class="fl-stack" EditContext="_editContext" FormName="choice-settings" OnValidSubmit="Save" OnInvalidSubmit="NotSaved">
                 <DataAnnotationsValidator />
-                <FlField Label="Who can sign up" Required Help="This applies to new accounts." aria-describedby="choice-signup-policy">
-                    <FlRadioGroup id="choice-signup" Options="SignupChoices" @bind-Value="Settings!.Signup" />
+                <FlField Label="Who can sign up" Required Help="This applies to new accounts.">
+                    <FlRadioGroup id="choice-signup" Options="SignupChoices" @bind-Value="Settings!.Signup" aria-describedby="choice-signup-policy" />
                 </FlField>
                 <p id="choice-signup-policy">Only workspace owners can change this setting.</p>
                 <FlCheckbox id="choice-notify" @bind-Value="Settings!.Notify" Label="Email me about new accounts" />
@@ -83,6 +83,7 @@
             <ParameterRow Name="Indeterminate" Type="bool" Default="false">Checkbox only. Toggle the mixed appearance without changing what the boolean submits.</ParameterRow>
             <ParameterRow Name="LabelStart" Type="bool" Default="false">Switch only. Put the label first and the switch at the end of the row.</ParameterRow>
             <ParameterRow Name="Options / Horizontal" Type="IReadOnlyList&lt;FlRadioOption&gt; / bool">Radio group only. Supply choices in order, and optionally lay them out in a wrapping row.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?">Use <code>name</code> to set the form name. A radio group's <code>aria-describedby</code> is kept on the element with the group role, and <code>required</code> marks an enabled choice as required even inside a field.</ParameterRow>
         </ParameterTable>
         <SpecTable>
             <SpecRow Name="Element">Native checkbox, or native radios with one shared name and separate option IDs. A switch adds the switch role. A field with radios owns one radiogroup; there is no nested group role or legend.</SpecRow>

@@ -101,20 +101,55 @@ public sealed class FlNativeChoiceTests : IDisposable
     {
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Who can sign up").Add(f => f.Required, true)
             .Add(f => f.Help, "This applies to new accounts.").Add(f => f.Error, "Choose who can sign up.")
-            .AddUnmatched("aria-describedby", "policy\tpolicy").AddChildContent<FlRadioGroup>(g => Bind(g).AddUnmatched("id", "signup")));
+            .AddUnmatched("aria-describedby", "policy\tpolicy").AddChildContent<FlRadioGroup>(g => Bind(g)
+                .AddUnmatched("id", "signup").AddUnmatched("aria-describedby", "policy\textra-policy extra-policy")));
 
         var group = Assert.Single(cut.FindAll("[role=radiogroup]"));
         Assert.Equal("signup__label", group.GetAttribute("aria-labelledby"));
-        Assert.Equal("signup__error signup__help policy", group.GetAttribute("aria-describedby"));
+        Assert.Equal("signup__error signup__help policy extra-policy", group.GetAttribute("aria-describedby"));
         Assert.Equal("true", group.GetAttribute("aria-required"));
         Assert.Equal("true", group.GetAttribute("aria-invalid"));
         Assert.Empty(cut.FindAll("fieldset, legend, input[aria-invalid]"));
         Assert.Single(cut.FindAll("input[required]"));
         var invited = cut.Find("input[value=invited]");
         Assert.Equal(cut.Find(".fl-radio-group__description").Id, invited.GetAttribute("aria-describedby"));
+        Assert.DoesNotContain("policy", cut.Find(".fl-radio-group").GetAttribute("aria-describedby") ?? "", StringComparison.Ordinal);
         Assert.Equal(3, cut.FindAll("label[for]").Count);
         cut.Render(p => p.Add(f => f.Error, null));
-        Assert.Equal("signup__help policy", cut.Find("[role=radiogroup]").GetAttribute("aria-describedby"));
+        Assert.Equal("signup__help policy extra-policy", cut.Find("[role=radiogroup]").GetAttribute("aria-describedby"));
+
+        cut.FindComponent<FlRadioGroup>().Render(p => p.Add(g => g.AdditionalAttributes,
+            new Dictionary<string, object> { ["id"] = "signup", ["aria-describedby"] = "new-policy\tnew-policy" }));
+        Assert.Equal("signup__help policy new-policy", cut.Find("[role=radiogroup]").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void StandaloneRadioGroupRequiresANameWithoutResolvingHostIdRefs()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlRadioGroup>(p => Bind(p)
+            .AddUnmatched("aria-label", " \t ").AddUnmatched("aria-labelledby", " ")));
+        Assert.Contains("aria-labelledby", error.Message, StringComparison.Ordinal);
+
+        var named = _context.Render<FlRadioGroup>(p => Bind(p).AddUnmatched("aria-labelledby", "caption-from-host"));
+        Assert.Equal("caption-from-host", named.Find("[role=radiogroup]").GetAttribute("aria-labelledby"));
+    }
+
+    [Fact]
+    public void FieldAndNativeRequiredFollowTheGroupAndSuppressRequiredWhileDisabled()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Who can sign up")
+            .AddChildContent<FlRadioGroup>(g => Bind(g).AddUnmatched("id", "signup").AddUnmatched("REQUIRED", true)));
+
+        Assert.Equal("true", cut.Find("[role=radiogroup]").GetAttribute("aria-required"));
+        Assert.Single(cut.FindAll("[role=radiogroup] .fl-field__required"));
+        Assert.Equal("invited", Assert.Single(cut.FindAll("input[required]")).GetAttribute("value"));
+
+        cut.Render(p => p.Add(f => f.Required, true).AddChildContent<FlRadioGroup>(g => Bind(g)
+            .AddUnmatched("id", "signup").AddUnmatched("required", true).Add(g => g.Disabled, true)));
+
+        Assert.Null(cut.Find("[role=radiogroup]").GetAttribute("aria-required"));
+        Assert.Empty(cut.FindAll("input[required], .fl-field__required"));
+        Assert.Equal(3, cut.FindAll("input[disabled]").Count);
     }
 
     [Fact]

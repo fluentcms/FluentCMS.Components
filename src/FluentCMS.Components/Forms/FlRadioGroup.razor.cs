@@ -30,12 +30,16 @@ public sealed partial class FlRadioGroup : IFlFieldControl
     int? IFlFieldControl.MaxLength => null;
     int IFlFieldControl.Length => 0;
     string? IFlFieldControl.GroupRole => "radiogroup";
+    string? IFlFieldControl.GroupDescription => GroupDescription;
+    bool? IFlFieldControl.GroupRequired => Required;
 
     private string Name => string.IsNullOrEmpty(NameAttributeValue) ? $"__fl_radio_{_binding.Id}" : NameAttributeValue;
-    private bool Required => Field?.Required ?? _binding.IsRequired(AdditionalAttributes);
+    private bool Required => _firstEnabled is not null &&
+        (Field?.Required == true || FlChoiceBinding.HostValue(AdditionalAttributes, "required") is not (null or false));
     private IEnumerable<KeyValuePair<string, object>>? GroupAttributes => FlChoiceBinding.Except(AdditionalAttributes, OwnedAttributes);
     private object? StandaloneAttribute(string name) => Field is null ? FlChoiceBinding.HostValue(AdditionalAttributes, name) : null;
-    private string? StandaloneDescribedBy => FlIdRefs.Merge([], StandaloneAttribute("aria-describedby"));
+    private string? GroupDescription => FlChoiceBinding.HostValue(AdditionalAttributes, "aria-describedby")?.ToString();
+    private string? StandaloneDescribedBy => Field is null ? FlIdRefs.Merge([], GroupDescription) : null;
     private string? StandaloneInvalid => Field is null && FlChoiceBinding.IsInvalid(EditContext, FieldIdentifier, AdditionalAttributes) ? "true" : null;
 
     private string OptionId(FlRadioOption option) => $"{_binding.Id}__choice-{Convert.ToHexStringLower(Encoding.UTF8.GetBytes(option.Value))}";
@@ -53,8 +57,13 @@ public sealed partial class FlRadioGroup : IFlFieldControl
             }
         }
         _firstEnabled = Disabled ? null : Options.FirstOrDefault(option => !option.Disabled);
-        string fallbackLabel = FlChoiceBinding.HostValue(AdditionalAttributes, "aria-label")?.ToString()
-            ?? FlChoiceBinding.HostValue(AdditionalAttributes, "aria-labelledby")?.ToString() ?? "";
+        string? ariaLabel = FlChoiceBinding.HostValue(AdditionalAttributes, "aria-label")?.ToString();
+        string? labelledBy = FlChoiceBinding.HostValue(AdditionalAttributes, "aria-labelledby")?.ToString();
+        string? fallbackLabel = !string.IsNullOrWhiteSpace(ariaLabel) ? ariaLabel : labelledBy;
+        if (Field is null && string.IsNullOrWhiteSpace(fallbackLabel))
+        {
+            throw new InvalidOperationException("A standalone FlRadioGroup needs a nonblank aria-label or aria-labelledby.");
+        }
         _binding.Update(Field, FieldIdentifier, AdditionalAttributes, Services, fallbackLabel);
     }
 
