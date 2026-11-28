@@ -107,7 +107,17 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("ReviewMode");
         await EditInitialDatesAsync(page, mode);
         var address = new Uri(page.Url);
-        await ClickSaveAsync(page);
+        try
+        {
+            await ClickSaveAsync(page);
+        }
+        catch (Xunit.Sdk.XunitException error)
+        {
+            var observed = await QuietTimeEvidence.ReadAsync(page);
+            string plain = await ReplayQuietTimeAsync(RenderMode.Static, traceWrites: false);
+            string binding = await ReplayQuietTimeAsync(mode, traceWrites: true);
+            throw new Xunit.Sdk.XunitException($"{error.Message}\nActual interactive: {observed}\nObservation-only static: {plain}\nInteractive setter witness: {binding}");
+        }
         await AssertInvalidDraftAsync(page);
         await AssertReturnedControlsAsync(page);
         await AssertSharedReviewModeAsync(page);
@@ -192,7 +202,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(disabled).Not.ToBeCheckedAsync();
     }
 
-    private static async Task EditInitialDatesAsync(IPage page, RenderMode mode)
+    private static async Task EditInitialDatesAsync(IPage page, RenderMode mode, bool traceWrites = false)
     {
         await AssertDeliveryModelAsync(page, "2026-11-24", "2026-11-25", "09:15:30");
         await EditTemporalAsync(page, mode, "start", "Start", "date", EditedStart);
@@ -207,7 +217,28 @@ public sealed class FormPostTests(GalleryFixture gallery)
         {
             await AssertDeliveryModelAsync(page, EditedStart, EditedEnd, "09:15:30");
         }
+        await QuietTimeEvidence.StartAsync(page, traceWrites);
         await EditTemporalAsync(page, mode, "quiet", "QuietTime", "time", "");
+    }
+
+    private async Task<string> ReplayQuietTimeAsync(RenderMode mode, bool traceWrites)
+    {
+        try
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+            sample.Page.SetDefaultTimeout(5000);
+            await EditDraftAsync(sample.Page);
+            if (mode.IsInteractive())
+            {
+                await Expect(sample.Page.Locator("#integration-last-change")).ToHaveTextAsync("ReviewMode");
+            }
+            await EditInitialDatesAsync(sample.Page, mode, traceWrites);
+            return await QuietTimeEvidence.ReadAsync(sample.Page);
+        }
+        catch (Exception error)
+        {
+            return $"Witness failed: {error.GetType().Name}: {error.Message}";
+        }
     }
 
     private static async Task EditTemporalAsync(IPage page, RenderMode mode, string id, string field, string type, string value)
