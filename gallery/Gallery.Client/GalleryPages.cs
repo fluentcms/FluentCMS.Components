@@ -13,6 +13,8 @@ public static class GalleryPages
         new("card", "Card"),
         new("field", "Field"),
         new("text-input", "Text input"),
+        new("text-area", "Text area"),
+        new("number-input", "Number input"),
         new("select", "Select"),
         new("choices", "Checkbox, radio and switch"),
         new("tokens", "Tokens"),

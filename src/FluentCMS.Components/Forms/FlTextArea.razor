@@ -1,0 +1,7 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<string?>
+
+<textarea @attributes="ControlAttributes" class="@CssClasses" rows="@Rows" id="@_binding.Id" name="@NameAttribute"
+          @bind="CurrentValueAsString" @oninput="InputHandler" maxlength="@MaxLength" readonly="@ReadOnly" disabled="@Disabled"
+          required="@IsRequired" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy"></textarea>
