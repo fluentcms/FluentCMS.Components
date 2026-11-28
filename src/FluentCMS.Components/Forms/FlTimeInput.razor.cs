@@ -1,10 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 
 namespace FluentCMS.Components;
 
-public sealed partial class FlTimeInput<TValue>
+public sealed partial class FlTimeInput<TValue> : IFlFieldControl
 {
     [Parameter] public string? Min { get; set; }
     [Parameter] public string? Max { get; set; }
@@ -14,6 +15,18 @@ public sealed partial class FlTimeInput<TValue>
     [Parameter] public bool Disabled { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
+    [CascadingParameter] private FlFieldContext? Field { get; set; }
+
+    private static readonly HashSet<string> OwnedAttributes = new(FlTemporalValue.OwnedAttributes, StringComparer.OrdinalIgnoreCase) { "step" };
+    private readonly FlFieldBinding _field;
+
+    public FlTimeInput() => _field = new(this);
+
+    string? IFlFieldControl.Id => _field.Id;
+    FieldIdentifier IFlFieldControl.FieldIdentifier => FieldIdentifier;
+    int? IFlFieldControl.MaxLength => null;
+    int IFlFieldControl.Length => 0;
+    string? IFlFieldControl.GroupRole => null;
 
     // Keep the string binder rather than Razor's automatic typed binder for a literal input type.
     private const string NativeType = "time";
@@ -30,6 +43,8 @@ public sealed partial class FlTimeInput<TValue>
         {
             throw new InvalidOperationException("FlTimeInput Step must be a positive number of seconds.");
         }
+        AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);
+        _field.Update(Field, FieldIdentifier, AdditionalAttributes, Services);
     }
 
     protected override string FormatValueAsString(TValue? value) => FlTemporalValue.Format(value);
@@ -42,7 +57,16 @@ public sealed partial class FlTimeInput<TValue>
             validationErrorMessage = null;
             return true;
         }
-        validationErrorMessage = Services.GetText(FlText.InvalidTime, DisplayName ?? FieldIdentifier.FieldName);
+        validationErrorMessage = Services.GetText(FlText.InvalidTime, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName);
         return false;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _field.Dispose(Services);
+        }
+        base.Dispose(disposing);
     }
 }

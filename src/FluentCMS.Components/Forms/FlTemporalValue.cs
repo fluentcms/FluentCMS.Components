@@ -5,6 +5,11 @@ namespace FluentCMS.Components;
 
 internal static class FlTemporalValue
 {
+    internal static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "class", "type", "id", "name", "value", "min", "max", "readonly", "disabled", "required", "aria-invalid", "aria-describedby", "onchange",
+    };
+
     private const string Date = "yyyy-MM-dd";
     private const string LocalDateTime = "yyyy-MM-dd'T'";
     private const string Minutes = "HH:mm";
