@@ -88,11 +88,19 @@ public sealed class FlSegmentedTests : IDisposable
             .Add(s => s.Options, options).AddUnmatched("aria-label", "Choice")));
     }
 
-    [Fact]
-    public void AStandaloneGroupNeedsAName()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void AStandaloneGroupNeedsANonblankName(string? name)
     {
-        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlSegmented>(p => Bind(p, () => _model.Period, _ => { })
-            .Add(s => s.Options, Periods)));
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlSegmented>(p =>
+        {
+            Bind(p, () => _model.Period, _ => { }).Add(s => s.Options, Periods);
+            if (name is not null)
+            {
+                p.AddUnmatched("aria-label", name).AddUnmatched("aria-labelledby", name);
+            }
+        }));
         Assert.Contains("aria-label", error.Message, StringComparison.Ordinal);
     }
 
