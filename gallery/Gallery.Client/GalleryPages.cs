@@ -19,6 +19,7 @@ public static class GalleryPages
         new("text-area", "Text area"),
         new("number-input", "Number input"),
         new("select", "Select"),
+        new("choices", "Checkbox, radio and switch"),
         new("segmented", "Segmented"),
         new("date-time", "Date and time"),
         new("form-post", "Form submission"),

@@ -1,0 +1,208 @@
+using System.Linq.Expressions;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+
+namespace FluentCMS.Components.Tests.Forms;
+
+public sealed class FlNativeChoiceTests : IDisposable
+{
+    private static readonly FlRadioOption[] Choices =
+    [
+        new("invited", "Invited people only") { Description = "An administrator sends each invitation." },
+        new("public", "Anyone") { Disabled = true },
+        new("domain", "Verified domain") { Description = "Members verify their work address." },
+    ];
+
+    private readonly BunitContext _context = new();
+    private readonly Settings _settings = new();
+
+    [Fact]
+    public async Task CheckboxSendsBooleanChangesAndMixedDoesNotChangeTheWireValue()
+    {
+        var cut = _context.Render<FlCheckbox>(p => p.Add(c => c.Value, _settings.Mail).Add(c => c.ValueExpression, () => _settings.Mail)
+            .Add(c => c.ValueChanged, v => _settings.Mail = v).Add(c => c.Indeterminate, true)
+            .Add(c => c.Label, "Weekly summary").Add(c => c.Description, "One email on Monday.").AddUnmatched("NAME", "weekly_mail"));
+
+        var input = cut.Find("input[type=checkbox]");
+        Assert.Equal("true", input.GetAttribute("value"));
+        Assert.Equal("weekly_mail", input.GetAttribute("name"));
+        Assert.True(input.HasAttribute("data-fl-indeterminate"));
+        Assert.False(input.HasAttribute("checked"));
+        Assert.Equal(input.Id, cut.Find("label").GetAttribute("for"));
+        Assert.Equal(cut.Find(".fl-checkbox__description").Id, input.GetAttribute("aria-describedby"));
+        await input.ChangeAsync(true);
+        Assert.True(_settings.Mail);
+        cut.Render(p => p.Add(c => c.Indeterminate, false));
+        Assert.False(cut.Find("input").HasAttribute("data-fl-indeterminate"));
+        Assert.True(cut.Find("input").HasAttribute("checked"));
+    }
+
+    [Fact]
+    public async Task SwitchKeepsOneNameAndUsesTheNativeCheckboxState()
+    {
+        var cut = _context.Render<FlSwitch>(p => p.Add(s => s.Value, _settings.Schedule).Add(s => s.ValueExpression, () => _settings.Schedule)
+            .Add(s => s.ValueChanged, v => _settings.Schedule = v).Add(s => s.Label, "Scheduled publishing").Add(s => s.LabelStart, true)
+            .AddUnmatched("ID", "schedule"));
+
+        Assert.Equal("switch", cut.Find("input").GetAttribute("role"));
+        Assert.NotNull(cut.Find(".fl-switch--label-start"));
+        Assert.Equal("schedule", cut.Find("input").Id);
+        Assert.Equal("Scheduled publishing", cut.Find("label[for=schedule]").TextContent);
+        await cut.Find("input").ChangeAsync(true);
+        Assert.True(_settings.Schedule);
+        Assert.True(cut.Find("input").HasAttribute("checked"));
+        Assert.Equal("Scheduled publishing", cut.Find("label[for=schedule]").TextContent);
+    }
+
+    [Fact]
+    public void AFieldSuppliesTheSingleCheckboxLabelAndKeepsOrderedDescriptions()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Weekly summary").Add(f => f.For, "weekly")
+            .Add(f => f.Error, "Confirm your choice.").Add(f => f.Help, "One email on Monday.")
+            .AddChildContent<FlCheckbox>(c => c.Add(x => x.Value, _settings.Mail).Add(x => x.ValueExpression, () => _settings.Mail)
+                .Add(x => x.Label, "Do not repeat this label").Add(x => x.Description, "Preferences can change.")
+                .AddUnmatched("aria-describedby", "policy\tpolicy")));
+
+        Assert.Equal("weekly", cut.Find("input").Id);
+        Assert.Equal("Weekly summary", Assert.Single(cut.FindAll("label")).TextContent);
+        Assert.Equal("weekly__error weekly__help weekly__description policy", cut.Find("input").GetAttribute("aria-describedby"));
+        cut.Render(p => p.Add(f => f.For, "weekly-next").Add(f => f.Error, null));
+        Assert.Equal("weekly-next", cut.Find("input").Id);
+        Assert.Equal("weekly-next__help weekly-next__description policy", cut.Find("input").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public async Task RadiosHaveOneNativeNameAndKeepIdsByValueWhenTheHostReorders()
+    {
+        _settings.Signup = "invited";
+        var cut = _context.Render<FlRadioGroup>(p => Bind(p).AddUnmatched("ID", "signup").AddUnmatched("NAME", "signup_mode")
+            .AddUnmatched("aria-label", "Who can sign up"));
+
+        var radios = cut.FindAll("input[type=radio]");
+        Assert.Equal(3, radios.Count);
+        Assert.All(radios, input => Assert.Equal("signup_mode", input.GetAttribute("name")));
+        Assert.Equal("invited", Assert.Single(cut.FindAll("input[checked]")).GetAttribute("value"));
+        Assert.Equal("public", Assert.Single(cut.FindAll("input[disabled]")).GetAttribute("value"));
+        var ids = radios.ToDictionary(input => input.GetAttribute("value")!, input => input.Id);
+        Assert.Equal(3, ids.Values.Distinct().Count());
+        Assert.Equal("Who can sign up", cut.Find("[role=radiogroup]").GetAttribute("aria-label"));
+
+        await cut.Find("input[value=domain]").ChangeAsync("domain");
+        Assert.Equal("domain", _settings.Signup);
+        cut.Render(p => p.Add(g => g.Options, [Choices[2], Choices[1], Choices[0]]).Add(g => g.Disabled, true));
+        Assert.Equal(ids["domain"], cut.Find("input[value=domain]").Id);
+        Assert.Equal(ids["invited"], cut.Find("input[value=invited]").Id);
+        Assert.All(cut.FindAll("input"), input => Assert.True(input.HasAttribute("disabled")));
+        Assert.Equal("domain", Assert.Single(cut.FindAll("input[checked]")).GetAttribute("value"));
+    }
+
+    [Fact]
+    public void RadioFieldHasOneGroupLabelDescriptionAndValidationOwner()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Who can sign up").Add(f => f.Required, true)
+            .Add(f => f.Help, "This applies to new accounts.").Add(f => f.Error, "Choose who can sign up.")
+            .AddUnmatched("aria-describedby", "policy\tpolicy").AddChildContent<FlRadioGroup>(g => Bind(g)
+                .AddUnmatched("id", "signup").AddUnmatched("aria-describedby", "policy\textra-policy extra-policy")));
+
+        var group = Assert.Single(cut.FindAll("[role=radiogroup]"));
+        Assert.Equal("signup__label", group.GetAttribute("aria-labelledby"));
+        Assert.Equal("signup__error signup__help policy extra-policy", group.GetAttribute("aria-describedby"));
+        Assert.Equal("true", group.GetAttribute("aria-required"));
+        Assert.Equal("true", group.GetAttribute("aria-invalid"));
+        Assert.Empty(cut.FindAll("fieldset, legend, input[aria-invalid]"));
+        Assert.Single(cut.FindAll("input[required]"));
+        var invited = cut.Find("input[value=invited]");
+        Assert.Equal(cut.Find(".fl-radio-group__description").Id, invited.GetAttribute("aria-describedby"));
+        Assert.DoesNotContain("policy", cut.Find(".fl-radio-group").GetAttribute("aria-describedby") ?? "", StringComparison.Ordinal);
+        Assert.Equal(3, cut.FindAll("label[for]").Count);
+        cut.Render(p => p.Add(f => f.Error, null));
+        Assert.Equal("signup__help policy extra-policy", cut.Find("[role=radiogroup]").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void AChildHostCanUpdateTheGroupDescriptionWithoutRebindingTheField()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Who can sign up").Add(f => f.Help, "Choose one.")
+            .AddUnmatched("aria-describedby", "policy").AddChildContent<NestedRadioHost>());
+        Assert.Equal("signup__help policy first-policy", cut.Find("[role=radiogroup]").GetAttribute("aria-describedby"));
+
+        cut.Find("button").Click();
+
+        Assert.Equal("signup__help policy new-policy", cut.Find("[role=radiogroup]").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void StandaloneRadioGroupRequiresANameWithoutResolvingHostIdRefs()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlRadioGroup>(p => Bind(p)
+            .AddUnmatched("aria-label", " \t ").AddUnmatched("aria-labelledby", " ")));
+        Assert.Contains("aria-labelledby", error.Message, StringComparison.Ordinal);
+
+        var named = _context.Render<FlRadioGroup>(p => Bind(p).AddUnmatched("aria-labelledby", "caption-from-host"));
+        Assert.Equal("caption-from-host", named.Find("[role=radiogroup]").GetAttribute("aria-labelledby"));
+    }
+
+    [Fact]
+    public void FieldAndNativeRequiredFollowTheGroupAndSuppressRequiredWhileDisabled()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Who can sign up")
+            .AddChildContent<FlRadioGroup>(g => Bind(g).AddUnmatched("id", "signup").AddUnmatched("REQUIRED", true)));
+
+        Assert.Equal("true", cut.Find("[role=radiogroup]").GetAttribute("aria-required"));
+        Assert.Single(cut.FindAll("[role=radiogroup] .fl-field__required"));
+        Assert.Equal("invited", Assert.Single(cut.FindAll("input[required]")).GetAttribute("value"));
+
+        cut.Render(p => p.Add(f => f.Required, true).AddChildContent<FlRadioGroup>(g => Bind(g)
+            .AddUnmatched("id", "signup").AddUnmatched("required", true).Add(g => g.Disabled, true)));
+
+        Assert.Null(cut.Find("[role=radiogroup]").GetAttribute("aria-required"));
+        Assert.Empty(cut.FindAll("input[required], .fl-field__required"));
+        Assert.Equal(3, cut.FindAll("input[disabled]").Count);
+    }
+
+    [Fact]
+    public void RadioRejectsDuplicateWireValues()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlRadioGroup>(p => Bind(p,
+            [new("one", "First"), new("one", "Second")]).AddUnmatched("aria-label", "Options")));
+        Assert.Contains("unique", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void Dispose() => _context.Dispose();
+
+    private ComponentParameterCollectionBuilder<FlRadioGroup> Bind(ComponentParameterCollectionBuilder<FlRadioGroup> parameters, IReadOnlyList<FlRadioOption>? options = null)
+    {
+        Expression<Func<string?>> expression = () => _settings.Signup;
+        return parameters.Add(c => c.Options, options ?? Choices).Add(c => c.Value, _settings.Signup)
+            .Add(c => c.ValueExpression, expression).Add(c => c.ValueChanged, v => _settings.Signup = v);
+    }
+
+    private sealed class Settings
+    {
+        public bool Mail { get; set; }
+        public bool Schedule { get; set; }
+        public string? Signup { get; set; }
+    }
+
+    private sealed class NestedRadioHost : ComponentBase
+    {
+        private string _description = "first-policy";
+        private string? Signup { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<FlRadioGroup>(0);
+            builder.AddComponentParameter(1, nameof(FlRadioGroup.Options), Choices);
+            builder.AddComponentParameter(2, nameof(FlRadioGroup.Value), Signup);
+            builder.AddComponentParameter(3, nameof(FlRadioGroup.ValueExpression), (Expression<Func<string?>>)(() => Signup));
+            builder.AddComponentParameter(4, nameof(FlRadioGroup.AdditionalAttributes),
+                new Dictionary<string, object> { ["id"] = "signup", ["aria-describedby"] = _description });
+            builder.CloseComponent();
+            builder.OpenElement(5, "button");
+            builder.AddAttribute(6, "onclick", EventCallback.Factory.Create(this, () => _description = "new-policy\tnew-policy"));
+            builder.AddContent(7, "Change description");
+            builder.CloseElement();
+        }
+    }
+}
