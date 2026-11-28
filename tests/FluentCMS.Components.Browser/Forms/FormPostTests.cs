@@ -1,0 +1,232 @@
+using System.Collections.Specialized;
+using System.Globalization;
+using System.Web;
+using FluentCMS.Components.Browser.Harness;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace FluentCMS.Components.Browser.Forms;
+
+public sealed class FormPostTests(GalleryFixture gallery)
+{
+    private const string Path = "form-post";
+    private const string FormName = "integration-draft";
+    private static readonly (string Id, string Name, string Value)[] DraftEdits =
+    [
+        ("title", "Model.Title", "Team handbook"),
+        ("city", "Model.Address.City", "Riverside"),
+        ("tag-zero", "Model.Tags[0]", "team guide"),
+        ("tag-one", "Model.Tags[1]", "release notes"),
+        ("notes", "Model.Notes", "Review & publish"),
+        ("seats", "Model.Seats", "18"),
+        ("language", "Model.Language", "fr"),
+        ("start", "Model.Start", "2026-12-03"),
+        ("end", "Model.End", "2026-12-01"),
+        ("quiet", "Model.QuietTime", ""),
+        ("alias", "support_alias", "draft-help"),
+    ];
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task NativePostPreservesValuesAfterValidationAndSavesCorrected(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await OpenStaticAsync(context, mode);
+        await EditDraftAsync(page);
+        await Expect(page.Locator("#integration-locked")).ToBeDisabledAsync();
+        Assert.True(await page.Locator("#integration-seats").EvaluateAsync<bool>("el => el.validity.valid"),
+            "The numeric value must be valid in the browser so that this test reaches host validation.");
+
+        NameValueCollection first = await PostAsync(page, "#integration-save");
+        AssertWire(first);
+        await AssertInvalidDraftAsync(page);
+        await AssertReturnedControlsAsync(page);
+
+        await CorrectDraftAsync(page);
+        NameValueCollection corrected = await PostAsync(page, "#integration-save");
+        AssertWire(corrected, successful: true);
+        await AssertSavedDraftAsync(page, mode);
+        await AssertReturnedControlsAsync(page, successful: true);
+        await FieldIdentity.AssertAsync(page);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task TopLevelValidationDoesNotImplyNestedValidation(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await OpenStaticAsync(context, mode);
+        await page.Locator("#integration-title").FillAsync("");
+        await page.Locator("#integration-city").FillAsync("");
+        var empty = await PostAsync(page, "#integration-check");
+        AssertWireValue(empty, "Model.Title", "");
+        AssertWireValue(empty, "Model.Address.City", "");
+        await Expect(page.Locator("#integration-title__error")).ToHaveTextAsync("Enter a draft title.");
+        await Expect(page.Locator("#integration-city__error")).ToHaveCountAsync(0);
+
+        await page.Locator("#integration-title").FillAsync("Guide without a city");
+        await PostAsync(page, "#integration-save");
+        await Expect(page.Locator("#integration-result-city")).ToHaveTextAsync("(empty)");
+        await Expect(page.Locator("#integration-saved")).ToBeVisibleAsync();
+
+        page = await OpenStaticAsync(context, mode, "?validate-city=true");
+        await page.Locator("#integration-city").FillAsync("");
+        var nested = await PostAsync(page, "#integration-save");
+        AssertWireValue(nested, "Model.Address.City", "");
+        await Expect(page.Locator("#integration-city__error")).ToHaveTextAsync("Enter a city to use the nested check.");
+        Assert.Contains("validate-city=true", page.Url, StringComparison.Ordinal);
+        await Expect(page.Locator("#integration-city")).ToHaveAttributeAsync("aria-describedby", "integration-city__error integration-city__help");
+        await Expect(page.Locator("#integration-saved")).ToHaveCountAsync(0);
+        await page.Locator("#integration-city").FillAsync("Riverside");
+        await PostAsync(page, "#integration-save");
+        await Expect(page.Locator("#integration-result-city")).ToHaveTextAsync("Riverside");
+        await FieldIdentity.AssertAsync(page);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task InteractiveChangesNotifyAndUseTheSameValidationAndReceiver(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = sample.Page;
+        await page.Locator("#integration-title").FillAsync("Team handbook");
+        await page.Locator("#integration-title").PressAsync("Tab");
+        await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("Title");
+        await Expect(page.Locator("#integration-change-count")).ToHaveTextAsync("1");
+        await page.Locator("#integration-language").SelectOptionAsync("fr");
+        await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("Language");
+        await Expect(page.Locator("#integration-change-count")).ToHaveTextAsync("2");
+
+        await EditDraftAsync(page);
+        var address = new Uri(page.Url);
+        await page.Locator("#integration-save").ClickAsync();
+        await AssertInvalidDraftAsync(page);
+        await AssertReturnedControlsAsync(page);
+        await CorrectDraftAsync(page);
+        await page.Locator("#integration-save").ClickAsync();
+        await AssertSavedDraftAsync(page, mode);
+        await Expect(page).ToHaveURLAsync(address.AbsoluteUri);
+        Assert.True(int.Parse(await page.Locator("#integration-change-count").InnerTextAsync(), CultureInfo.InvariantCulture) > 2);
+        await FieldIdentity.AssertAsync(page);
+    }
+
+    [Theory]
+    [ModeData]
+    public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
+
+    [Theory]
+    [ModeData]
+    public async Task BothDensitiesKeepTargetsAndReflow(RenderMode mode)
+    {
+        foreach (string density in new[] { "comfortable", "compact" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = 320, Density = density, Theme = "dark", Direction = "rtl" });
+            await Wcag.AssertTargetSizesAsync(sample.Page);
+            await Wcag.AssertNoHorizontalScrollAsync(sample.Page);
+            await FieldIdentity.AssertAsync(sample.Page);
+        }
+    }
+
+    private async Task<IPage> OpenStaticAsync(IBrowserContext context, RenderMode mode, string query = "")
+    {
+        IPage page = await context.NewPageAsync();
+        var address = new Uri(gallery.BaseAddress, $"{mode.Segment()}/{Path}{query}");
+        Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
+        Assert.True(await page.EvaluateAsync<bool>("matchMedia('(scripting: none)').matches"));
+        return page;
+    }
+
+    private static async Task EditDraftAsync(IPage page)
+    {
+        foreach (var (id, _, value) in DraftEdits)
+        {
+            ILocator input = page.Locator($"#integration-{id}");
+            if (id == "language")
+            {
+                await input.SelectOptionAsync(value);
+            }
+            else
+            {
+                await input.FillAsync(value);
+            }
+        }
+    }
+
+    private static async Task CorrectDraftAsync(IPage page)
+    {
+        await page.Locator("#integration-seats").FillAsync("8");
+        await page.Locator("#integration-end").FillAsync("2026-12-04");
+    }
+
+    private static async Task<NameValueCollection> PostAsync(IPage page, string submitter)
+    {
+        IResponse response = await page.RunAndWaitForResponseAsync(() => page.Locator(submitter).ClickAsync(),
+            r => r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.EndsWith("/static/form-post", StringComparison.Ordinal));
+        Assert.True(response.Ok && response.Request.IsNavigationRequest, $"Expected successful POST document, got HTTP {response.Status}.");
+        await Expect(page.Locator("main[data-render-mode=static] #integration-form")).ToBeVisibleAsync();
+        var form = HttpUtility.ParseQueryString(response.Request.PostData ?? "");
+        Assert.Equal(FormName, form["_handler"]);
+        Assert.False(string.IsNullOrWhiteSpace(form["__RequestVerificationToken"]), "The browser POST must carry an antiforgery token.");
+        return form;
+    }
+
+    private static void AssertWire(NameValueCollection form, bool successful = false)
+    {
+        foreach (var (id, name, value) in DraftEdits)
+        {
+            AssertWireValue(form, name, Expected(id, value, successful));
+        }
+        Assert.Null(form["Model.LockedReference"]);
+        Assert.Null(form["Alias"]);
+    }
+
+    private static void AssertWireValue(NameValueCollection form, string name, string expected)
+    {
+        string[] actual = form.GetValues(name) ?? [];
+        Assert.True(actual.Length == 1, $"Expected exactly one submitted value for {name}; received {actual.Length}.");
+        Assert.Equal(expected, actual[0]);
+    }
+
+    private static string Expected(string id, string value, bool successful) => (successful, id) switch
+    {
+        (true, "seats") => "8",
+        (true, "end") => "2026-12-04",
+        _ => value,
+    };
+
+    private static async Task AssertReturnedControlsAsync(IPage page, bool successful = false)
+    {
+        foreach (var (id, _, value) in DraftEdits)
+        {
+            await Expect(page.Locator($"#integration-{id}")).ToHaveValueAsync(Expected(id, value, successful));
+        }
+    }
+
+    private static async Task AssertInvalidDraftAsync(IPage page)
+    {
+        await Expect(page.Locator("#integration-saved")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#integration-seats__error")).ToHaveTextAsync("Choose between 1 and 12 seats for this draft.");
+        await Expect(page.Locator("#integration-seats")).ToHaveAttributeAsync("aria-invalid", "true");
+        var group = page.GetByRole(AriaRole.Group, new() { Name = "Delivery window", Exact = true });
+        await Expect(group).ToHaveCountAsync(1);
+        await Expect(group.Locator(".fl-field__error")).ToHaveCountAsync(1);
+        await Expect(group.Locator(".fl-field__error")).ToHaveTextAsync("Choose an end date on or after the start date.");
+        await Expect(group).ToHaveAttributeAsync("aria-describedby",
+            "integration-start__error integration-start__help integration-window-policy", new() { Timeout = 3000 });
+        await Expect(group.Locator("input[aria-describedby*='__error']")).ToHaveCountAsync(0);
+        await FieldIdentity.AssertAsync(page);
+    }
+
+    private static async Task AssertSavedDraftAsync(IPage page, RenderMode mode)
+    {
+        await Expect(page.Locator("#integration-saved")).ToHaveTextAsync("Saved. Values received:");
+        foreach (var (id, _, value) in DraftEdits)
+        {
+            string expected = Expected(id, value, successful: true);
+            await Expect(page.Locator($"#integration-result-{id}")).ToHaveTextAsync(expected.Length == 0 ? "(empty)" : expected);
+        }
+        // An interactive submit uses the existing EditContext model, not a reconstruction from form data.
+        await Expect(page.Locator("#integration-result-locked")).ToHaveTextAsync(mode.IsInteractive() ? "Managed by the host" : "(not sent)");
+        await Expect(page.Locator("#integration-window")).ToHaveAttributeAsync("aria-describedby", "integration-start__help integration-window-policy");
+    }
+}

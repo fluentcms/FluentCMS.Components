@@ -1,0 +1,221 @@
+@page "/form-post"
+@implements IDisposable
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Form submission" Level="ComponentLevel.Static">
+    <Lede>Save a draft with the browser's form submission or with interactive Blazor. This example keeps only in-memory sample data.</Lede>
+
+    <Section Title="Draft settings" Id="form">
+        <p>Save posts this named form. The sample allows up to 12 seats even though the number input accepts up to 100. If the host rejects a value, correct it and save again without re-entering the other fields.</p>
+        <p>@(CheckCity ? "The host also validates the nested city on submit." : "The default submit validator checks the top-level draft, not the nested city.")
+            <a class="fl-link" href="@CityValidationHref" data-enhance-nav="false">@(CheckCity ? "Use default validation" : "Include the city in submit validation")</a></p>
+        @if (_saved is not null)
+        {
+            <p class="gallery-note" role="status" id="integration-saved">Saved. Values received:</p>
+            <dl class="fl-description-list" id="integration-received">
+                @foreach (var value in _saved)
+                {
+                    <div class="fl-description-list__item"><dt>@value.Label</dt><dd id="@($"integration-result-{value.Key}")">@value.Text</dd></div>
+                }
+            </dl>
+        }
+        <Demo Column Narrow>
+            <EditForm id="integration-form" EditContext="_editContext" FormName="integration-draft" OnValidSubmit="Save" OnInvalidSubmit="NotSaved" class="fl-stack">
+                <DataAnnotationsValidator />
+                <FlField Label="Draft title" Required>
+                    <FlTextInput id="integration-title" @bind-Value="Model!.Title" />
+                </FlField>
+                <FlField Label="City" Help="Part of the draft address.">
+                    <FlTextInput id="integration-city" @bind-Value="Model!.Address.City" />
+                </FlField>
+                <FlField Label="First tag">
+                    <FlTextInput id="integration-tag-zero" @bind-Value="Model!.Tags[0]" />
+                </FlField>
+                <FlField Label="Second tag">
+                    <FlTextInput id="integration-tag-one" @bind-Value="Model!.Tags[1]" />
+                </FlField>
+                <FlField Label="Draft notes">
+                    <FlTextArea id="integration-notes" @bind-Value="Model!.Notes" Rows="2" />
+                </FlField>
+                <FlField Label="Seats" Help="The draft can use up to 12 seats.">
+                    <FlNumberInput id="integration-seats" @bind-Value="Model!.Seats" Min="1" Max="100" />
+                </FlField>
+                <FlField Label="Language">
+                    <FlSelect id="integration-language" @bind-Value="Model!.Language" Options="Languages" />
+                </FlField>
+                <FlField Label="Delivery window" id="integration-window" Help="The end date must be on or after the start."
+                         aria-describedby="integration-window-policy integration-start__help integration-window-policy">
+                    <div class="fl-stack">
+                        <FlDateInput id="integration-start" @bind-Value="Model!.Start" aria-label="Start date" />
+                        <FlDateInput id="integration-end" @bind-Value="Model!.End" aria-label="End date" />
+                    </div>
+                </FlField>
+                <p id="integration-window-policy">Dates are local to the workspace.</p>
+                <FlField Label="Quiet time" Hint="Optional">
+                    <FlTimeInput id="integration-quiet" @bind-Value="Model!.QuietTime" Step="1" />
+                </FlField>
+                <FlField Label="Support alias" Help="Posted under a name supplied by the host.">
+                    <FlTextInput Value="@Alias" ValueChanged="SetAlias" ValueExpression="() => Alias" AdditionalAttributes="AliasAttributes" />
+                </FlField>
+                <FlField Label="Locked reference" Help="This value is disabled and is not submitted.">
+                    <FlTextInput id="integration-locked" @bind-Value="Model!.LockedReference" Disabled />
+                </FlField>
+                <p>Changes: <output id="integration-change-count">@_changes</output>. Latest field: <output id="integration-last-change">@_lastChanged</output>.</p>
+                <div class="fl-cluster">
+                    <FlButton id="integration-save" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save draft</FlButton>
+                    <FlButton id="integration-check" Type="FlButtonType.Submit" formnovalidate>Check on server</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <p>Checks for native checkbox, radio, switch and segmented inputs are not in this fixture yet.</p>
+    </Section>
+
+    <Section Title="Manual binding" Id="manual-binding">
+        <p><code>@@bind-Value</code> supplies the expression for you. If you set <code>Value</code> and <code>ValueChanged</code> yourself, you must also give <code>ValueExpression</code>. The form receiver must use the same name as an explicit <code>name</code> override.</p>
+        <Example Code="@ManualCode" />
+    </Section>
+</GalleryPage>
+
+@code {
+    private const string CityRequired = "Enter a city to use the nested check.";
+    private static readonly FlSelectOption[] Languages = [new("en", "English"), new("fr", "French")];
+    private static readonly IReadOnlyDictionary<string, object> AliasAttributes = new Dictionary<string, object> { ["id"] = "integration-alias", ["NAME"] = "support_alias" };
+    private static readonly RequiredAttribute CityRule = new();
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "validate-city")] private bool CheckCity { get; set; }
+    [SupplyParameterFromForm(FormName = "integration-draft")]
+    private DraftSettings? Model { get; set; }
+    [SupplyParameterFromForm(FormName = "integration-draft", Name = "support_alias")]
+    private string? Alias { get; set; }
+
+    private EditContext _editContext = default!;
+    private ValidationMessageStore? _cityMessages;
+    private (string Key, string Label, string Text)[]? _saved;
+    private int _changes;
+    private string _lastChanged = "(none)";
+
+    private string CityValidationHref => CheckCity ? Context.Href("form-post", "form")
+        : Context.Href("form-post") + (Context.Settings.Query.Length == 0 ? "?" : "&") + "validate-city=true#form";
+
+    protected override void OnInitialized()
+    {
+        if (Model is null)
+        {
+            Model = new DraftSettings
+            {
+                Title = "Workspace handbook", Address = new AddressDraft { City = "Harbor" }, Tags = ["guide", "draft"],
+                Notes = "A short draft.", Seats = 6, Language = "en", Start = new DateOnly(2026, 11, 24),
+                End = new DateOnly(2026, 11, 25), QuietTime = new TimeOnly(9, 15, 30), LockedReference = "Managed by the host",
+            };
+            Alias = "settings-help";
+        }
+        if (Model.Tags.Length < 2)
+        {
+            // Both slots remain editable even when a submitted form omits an index.
+            string?[] tags = Model.Tags;
+            Array.Resize(ref tags, 2);
+            Model.Tags = tags;
+        }
+        _editContext = new EditContext(Model) { ShouldUseFieldIdentifiers = true };
+        _editContext.OnFieldChanged += OnFieldChanged;
+        if (CheckCity)
+        {
+            _cityMessages = new ValidationMessageStore(_editContext);
+            _editContext.OnValidationRequested += ValidateCity;
+        }
+    }
+
+    private void SetAlias(string? value) => Alias = value;
+
+    private void OnFieldChanged(object? sender, FieldChangedEventArgs args)
+    {
+        _changes++;
+        _lastChanged = args.FieldIdentifier.FieldName;
+        StateHasChanged();
+    }
+
+    private void ValidateCity(object? sender, ValidationRequestedEventArgs args)
+    {
+        _cityMessages!.Clear();
+        AddressDraft address = Model!.Address;
+        if (!CityRule.IsValid(address.City))
+        {
+            _cityMessages.Add(new FieldIdentifier(address, nameof(AddressDraft.City)), CityRequired);
+        }
+    }
+
+    private void Save()
+    {
+        DraftSettings result = Model!;
+        _saved =
+        [
+            ("title", "Draft title", Display(result.Title)), ("city", "City", Display(result.Address.City)),
+            ("tag-zero", "First tag", Display(result.Tags[0])), ("tag-one", "Second tag", Display(result.Tags[1])),
+            ("notes", "Draft notes", Display(result.Notes)), ("seats", "Seats", result.Seats.ToString(CultureInfo.InvariantCulture)),
+            ("language", "Language", Display(result.Language)), ("alias", "Support alias", Display(Alias)),
+            ("start", "Start date", Display(result.Start?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
+            ("end", "End date", Display(result.End?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
+            ("quiet", "Quiet time", Display(result.QuietTime?.ToString("HH:mm:ss", CultureInfo.InvariantCulture))),
+            ("locked", "Locked reference", result.LockedReference ?? "(not sent)"),
+        ];
+    }
+
+    private void NotSaved() => _saved = null;
+
+    private static string Display(string? text) => string.IsNullOrEmpty(text) ? "(empty)" : text;
+
+    public void Dispose()
+    {
+        _editContext.OnFieldChanged -= OnFieldChanged;
+        _editContext.OnValidationRequested -= ValidateCity;
+    }
+
+    private sealed class AddressDraft
+    {
+        [Required(ErrorMessage = CityRequired)]
+        public string? City { get; set; }
+    }
+
+    private sealed class DraftSettings : IValidatableObject
+    {
+        [Required(ErrorMessage = "Enter a draft title.")]
+        public string? Title { get; set; }
+        public AddressDraft Address { get; set; } = new();
+        public string?[] Tags { get; set; } = [];
+        public string? Notes { get; set; }
+        public int Seats { get; set; }
+        public string? Language { get; set; }
+        public DateOnly? Start { get; set; }
+        public DateOnly? End { get; set; }
+        public TimeOnly? QuietTime { get; set; }
+        public string? LockedReference { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (Seats is < 1 or > 12)
+            {
+                yield return new ValidationResult("Choose between 1 and 12 seats for this draft.", [nameof(Seats)]);
+            }
+            if (End < Start)
+            {
+                yield return new ValidationResult("Choose an end date on or after the start date.", [nameof(Start), nameof(End)]);
+            }
+        }
+    }
+
+    private const string ManualCode = """
+        <FlTextInput Value="@Alias" ValueChanged="SetAlias"
+                     ValueExpression="() => Alias" name="support_alias" />
+
+        @code {
+            [SupplyParameterFromForm(FormName = "integration-draft", Name = "support_alias")]
+            private string? Alias { get; set; }
+
+            private void SetAlias(string? value) => Alias = value;
+        }
+        """;
+}
