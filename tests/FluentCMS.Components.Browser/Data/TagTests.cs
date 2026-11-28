@@ -21,8 +21,8 @@ public sealed class TagTests(GalleryFixture gallery)
         await Expect(tags).ToHaveCountAsync(4);
         await Expect(page.Locator("#tag-focus-static-note")).ToHaveCountAsync(0);
 
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync($"#tag-2 {Remove}", maxPresses: 150);
+        await TabStart.BeforeAsync(page, "#tag-list");
+        await keys.TabToAsync($"#tag-2 {Remove}", maxPresses: 25);
         await keys.AssertFocusNameAsync("Remove Jonas");
 
         // Next: removing a tag in the middle focuses the tag that took its place.
@@ -93,8 +93,8 @@ public sealed class TagTests(GalleryFixture gallery)
         KeyboardDriver keys = page.Keys();
 
         // First removal, by Enter: a tag of the variants.
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync($"#tag-variant-finance {Remove}", maxPresses: 150);
+        await TabStart.BeforeAsync(page, "#tag-variant-design");
+        await keys.TabToAsync($"#tag-variant-finance {Remove}", maxPresses: 25);
         Assert.Empty(documents);
         IResponse first = await Navigate(page, () => keys.PressAsync("Enter"));
         var query = HttpUtility.ParseQueryString(new Uri(first.Url).Query);
@@ -108,8 +108,8 @@ public sealed class TagTests(GalleryFixture gallery)
         await Expect(page.Locator("#tag-form-result")).ToContainTextAsync("variant:Finance");
 
         // Second removal, by Space, in the document that came back: the first stays removed.
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync("#tag-wrap-list button[aria-label='Remove Europe']", maxPresses: 150);
+        await TabStart.BeforeAsync(page, "#tag-wrap-list");
+        await keys.TabToAsync("#tag-wrap-list button[aria-label='Remove Europe']", maxPresses: 25);
         IResponse second = await Navigate(page, () => keys.PressAsync("Space"));
         query = HttpUtility.ParseQueryString(new Uri(second.Url).Query);
         Assert.Equal("wrap:Europe", query["tag-remove"]);
@@ -121,8 +121,8 @@ public sealed class TagTests(GalleryFixture gallery)
         await Expect(page.Locator("#tag-form-result")).ToContainTextAsync("variant:Finance, wrap:Europe");
 
         // A third one: both earlier removals are still in effect.
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync($"#tag-variant-mail {Remove}", maxPresses: 150);
+        await TabStart.BeforeAsync(page, "#tag-variant-design");
+        await keys.TabToAsync($"#tag-variant-mail {Remove}", maxPresses: 25);
         IResponse third = await Navigate(page, () => keys.PressAsync("Enter"));
         query = HttpUtility.ParseQueryString(new Uri(third.Url).Query);
         Assert.Equal("variant:ada@example.com", query["tag-remove"]);
@@ -131,8 +131,8 @@ public sealed class TagTests(GalleryFixture gallery)
         await Expect(page.Locator("#tag-wrap-list > li")).ToHaveCountAsync(7);
 
         // The link starts over.
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync("#tag-restore", maxPresses: 150);
+        await TabStart.BeforeAsync(page, "#tag-form-result");
+        await keys.TabToAsync("#tag-restore", maxPresses: 25);
         IResponse restored = await Navigate(page, () => keys.PressAsync("Enter"));
         Assert.Null(HttpUtility.ParseQueryString(new Uri(restored.Url).Query)["tag-removed"]);
         await Expect(page.Locator("#tag-variant-finance")).ToHaveCountAsync(1);
@@ -163,8 +163,8 @@ public sealed class TagTests(GalleryFixture gallery)
         await Expect(page.Locator("#tag-icon button")).ToHaveCountAsync(0);
 
         KeyboardDriver keys = page.Keys();
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync($"#tag-variant-mail {Remove}", maxPresses: 150);
+        await TabStart.BeforeAsync(page, "#tag-variant-design");
+        await keys.TabToAsync($"#tag-variant-mail {Remove}", maxPresses: 25);
         await keys.TabAsync();
         // The next stop is past the disabled tag's button, not that button.
         Assert.False(await page.EvaluateAsync<bool>("() => !!document.activeElement?.closest('#tag-disabled')"));

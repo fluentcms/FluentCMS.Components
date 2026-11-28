@@ -98,8 +98,8 @@ public sealed class TagAccessibilityTests(GalleryFixture gallery)
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ForcedColors = ForcedColors.Active });
         Assert.SkipUnless(await page.EvaluateAsync<bool>("() => matchMedia('(forced-colors: active)').matches"), "The forced-colors media query did not become active, so there is nothing forced to check.");
         KeyboardDriver keys = page.Keys();
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync("#tag-variant-design .fl-tag__remove", maxPresses: 150);
+        await TabStart.BeforeAsync(page, "#tag-plain");
+        await keys.TabToAsync("#tag-variant-design .fl-tag__remove", maxPresses: 25);
         Assert.NotEqual("none", await page.Locator("#tag-variant-design .fl-tag__remove").EvaluateAsync<string>("el => getComputedStyle(el).outlineStyle"));
         Assert.NotEqual("rgba(0, 0, 0, 0)", await page.Locator("#tag-disabled").EvaluateAsync<string>("el => getComputedStyle(el).borderTopColor"));
     }

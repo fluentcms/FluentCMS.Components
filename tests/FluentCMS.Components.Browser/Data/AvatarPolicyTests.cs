@@ -15,18 +15,22 @@ public sealed class AvatarPolicyTests(GalleryFixture gallery)
     public async Task PhotosPaintAndAFailedPhotoLeavesReadableInitialsUnderAStrictPolicyWithoutScript(RenderMode mode)
     {
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false, ViewportSize = new() { Width = 1280, Height = 900 } });
+        // Only the document gets the policy header; everything else goes to the server untouched.
         await context.RouteAsync("**/*", async route =>
         {
-            IAPIResponse response = await route.FetchAsync();
-            Dictionary<string, string> headers = new(response.Headers, StringComparer.OrdinalIgnoreCase);
-            if (route.Request.ResourceType == "document")
+            if (route.Request.ResourceType != "document")
             {
-                headers["Content-Security-Policy"] = Policy;
+                await route.ContinueAsync();
+                return;
             }
 
+            IAPIResponse response = await route.FetchAsync();
+            Dictionary<string, string> headers = new(response.Headers, StringComparer.OrdinalIgnoreCase)
+            {
+                ["Content-Security-Policy"] = Policy,
+            };
             await route.FulfillAsync(new() { Response = response, Headers = headers });
-        });
-        IPage page = await context.NewPageAsync();
+        });        IPage page = await context.NewPageAsync();
         List<string> violations = [];
         page.Console += (_, message) =>
         {
@@ -59,8 +63,10 @@ public sealed class AvatarPolicyTests(GalleryFixture gallery)
         byte[] photoInitialsOnly = await photo.ScreenshotAsync();
         byte[] failedInitialsOnly = await failed.ScreenshotAsync();
 
-        AvatarPixels.Result loaded = await AvatarPixels.CompareAsync(page, photoPng, photoInitialsOnly);
-        AvatarPixels.Result broken = await AvatarPixels.CompareAsync(page, failedPng, failedInitialsOnly);
+        // The pixels are read in a page of their own, since a page without script and under a policy cannot decode them.
+        await using GalleryPage scratch = await gallery.OpenBlankAsync("");
+        AvatarPixels.Result loaded = await AvatarPixels.CompareAsync(scratch.Page, photoPng, photoInitialsOnly);
+        AvatarPixels.Result broken = await AvatarPixels.CompareAsync(scratch.Page, failedPng, failedInitialsOnly);
         AvatarPixels.Keep(page, "policy-initials", mode, "plain", initialsPng);
         AvatarPixels.Keep(page, "policy-photo", mode, "loaded", photoPng);
         AvatarPixels.Keep(page, "policy-photo", mode, "initials-only", photoInitialsOnly);
