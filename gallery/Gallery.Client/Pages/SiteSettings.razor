@@ -18,12 +18,12 @@
 <div class="gallery-settings fl-stack">
     <header class="fl-page-header">
         <div class="fl-page-header__main">
-            <div class="fl-page-header__heading"><h1 class="fl-page-header__title">Site settings</h1></div>
+            <div class="fl-page-header__heading"><h1 class="fl-page-header__title" tabindex="-1">Site settings</h1></div>
             <p class="fl-page-header__subtitle">@_accepted.SiteName · Sample site</p>
         </div>
         <div class="fl-page-header__actions">
             @* Blazor cancels the click's native reset while the host restores the accepted model. *@
-            <div @onclick:preventDefault="true">
+            <div @onclick:preventDefault="RendererInfo.IsInteractive">
                 <FlButton id="settings-discard" Type="FlButtonType.Reset" form="settings-form" OnClick="Discard">Discard changes</FlButton>
             </div>
             <FlButton id="settings-save" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary" Icon="FlIcons.Save" form="settings-form">Save changes</FlButton>
