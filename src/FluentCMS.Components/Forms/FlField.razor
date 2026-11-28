@@ -1,5 +1,8 @@
 @namespace FluentCMS.Components
 
+@{
+    _renderedError = _context.ErrorText;
+}
 <div @attributes="HostAttributes" class="@CssClass" role="@_context.GroupRole" aria-labelledby="@_context.LabelId"
      aria-describedby="@GroupDescribedBy" aria-required="@GroupRequired" aria-invalid="@GroupInvalid">
     @if (_context.IsGroup)
@@ -11,7 +14,7 @@
         <label class="fl-field__label" for="@_context.BaseId">@Label@RequiredMark</label>
     }
     <CascadingValue Value="_context">@ChildContent</CascadingValue>
-    @if (_context.ErrorText is { } error)
+    @if (_renderedError is { } error)
     {
         <p class="fl-field__error" id="@_context.ErrorId"><FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" />@error</p>
     }
