@@ -185,9 +185,17 @@ public sealed class NumberInputTests(GalleryFixture gallery)
         await page.Mouse.UpAsync();
         await page.Mouse.MoveAsync(0, 0);
 
-        // Out of the tab order, so focus comes from script after a key press, as a keyboard user's tool would.
-        await page.Keyboard.PressAsync("Shift");
+        // Out of the tab order: the keyboard reaches the number input, whose arrows step it, and from there
+        // script moves focus to the step, as a keyboard user's tool would. Focus moved by script from an
+        // element that shows focus shows it too, in every engine. A modifier key alone does not switch
+        // Firefox or WebKit to keyboard modality, and a press has already focused the step there.
+        KeyboardDriver keys = page.Keys();
+        await keys.StartAtTopAsync();
+        await keys.TabToAsync("#number-copies", maxPresses: 120);
+        Assert.True(await page.Locator("#number-copies").EvaluateAsync<bool>("el => el.matches(':focus-visible')"));
+        Assert.Equal("solid", await page.Locator(".fl-number-input:has(> #number-copies)").EvaluateAsync<string>("el => getComputedStyle(el).outlineStyle"));
         await up.EvaluateAsync("el => el.focus()");
+        await Expect(up).ToBeFocusedAsync();
         Assert.True(await up.EvaluateAsync<bool>("el => el.matches(':focus-visible')"));
         string focus = await up.EvaluateAsync<string>(paint);
 
