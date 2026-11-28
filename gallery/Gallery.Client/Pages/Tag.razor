@@ -1,0 +1,222 @@
+@page "/tag"
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components
+
+<GalleryPage Title="Tag" Level="ComponentLevel.Static">
+    <Lede>A value a user gave, such as a label or a recipient. It is plain text until you make it removable. Removal needs either a click callback (an interactive render mode) or a form (static rendering): a removable tag with neither is rejected, so it never shows a button that does nothing.</Lede>
+
+    <Section Title="Variants" Id="variants">
+        <p>Plain text, removable, with an icon, and disabled with the field it is in. The remove button is named with the value, <q>Remove Design</q>.</p>
+        <Demo>
+            <FlTag id="tag-plain" Text="Design" />
+            <FlTag id="tag-removable" Text="Design" Removable OnRemove="Ignore" />
+            <FlTag Text="Finance" Icon="FlIcons.Tag" Removable OnRemove="Ignore" />
+            <FlTag Text="ada@example.com" Icon="FlIcons.Mail" Removable OnRemove="Ignore" />
+            <FlTag id="tag-disabled" Text="Locked" Removable Disabled OnRemove="Ignore" />
+        </Demo>
+        <Example Code="@VariantsCode" />
+    </Section>
+
+    <Section Title="A row that wraps" Id="wrap">
+        <p>A list of tags wraps. A tag never grows past its row; a longer value is cut with an ellipsis and keeps its full text for a screen reader. You write the <code>ul</code> and its name; the tags are its <code>li</code> items.</p>
+        <Demo Canvas Column>
+            <div class="gallery-tag-width">
+                <ul class="fl-tag-list" aria-label="Labels" id="tag-wrap-list">
+                    @foreach (string label in Wrapping)
+                    {
+                        <FlTag InList Text="@label" Removable OnRemove="Ignore" />
+                    }
+                </ul>
+            </div>
+        </Demo>
+    </Section>
+
+    <Section Title="Remove and move focus" Id="remove">
+        <p>In Server or WebAssembly mode, Enter or Space on a remove button removes that tag. <strong>The host owns focus after a removal.</strong> The tag is gone, so the browser drops focus; this page moves it to the remove button of the next tag, or the previous one, or to the Add button, using <code>FocusRemoveAsync</code> on the tag it chose. The library never moves focus by itself. In static mode these buttons cannot run a callback; use the form below.</p>
+        <Demo Canvas Column>
+            <div class="gallery-tag-width fl-stack">
+                <ul class="fl-tag-list" aria-label="Recipients" id="tag-list">
+                    @foreach (TagItem item in _items)
+                    {
+                        <FlTag @key="item.Id" @ref="_refs[item.Id]" InList id="@("tag-" + item.Id)" Text="@item.Text" Removable OnRemove="@(() => Remove(item))" />
+                    }
+                </ul>
+                <p id="tag-status" role="status" class="fl-field__help">@_status</p>
+                <button id="tag-add" type="button" class="fl-button fl-button--s" @ref="_add" @onclick="Add">Add a tag</button>
+            </div>
+        </Demo>
+        <Example Code="@RemoveCode" />
+    </Section>
+
+    <Section Title="Remove with a form" Id="form">
+        <p>Without script, a removal is a form. <code>RemoveSubmit</code> makes the button a submit button, and <code>RemoveAttributes</code> gives it the name and value the server reads. Here a <code>GET</code> form adds the removed value to the address and this page leaves that tag out. Focus then belongs to the new document.</p>
+        <Demo Canvas Column>
+            <form method="get" action="tag" class="gallery-tag-width">
+                @if (Context.Settings.Theme != "auto")
+                {
+                    <input type="hidden" name="theme" value="@Context.Settings.Theme" />
+                }
+                @if (Context.Settings.Density != "comfortable")
+                {
+                    <input type="hidden" name="density" value="@Context.Settings.Density" />
+                }
+                @if (Context.Settings.Direction != "ltr")
+                {
+                    <input type="hidden" name="dir" value="@Context.Settings.Direction" />
+                }
+                <ul class="fl-tag-list" aria-label="Labels in a form" id="tag-form-list">
+                    @foreach (string label in FormLabels.Where(label => label != Removed))
+                    {
+                        <FlTag InList Text="@label" Removable RemoveSubmit RemoveAttributes="@FormFields(label)" />
+                    }
+                </ul>
+            </form>
+            @if (Removed is not null)
+            {
+                <p class="gallery-note" id="tag-form-result"><strong>Removed.</strong> The server received <code>tag-remove=@Removed</code>.</p>
+            }
+        </Demo>
+        <Example Code="@FormCode" />
+    </Section>
+
+    <Section Title="States" Id="tag-states">
+        <p>Only the remove button has states. Its target is as high as the tag and as wide, 24 by 24 px in both densities.</p>
+        <StateMatrix States="States">
+            <StateRow Label="Remove">
+                @foreach (string state in States)
+                {
+                    <td>
+                        <FlTag Text="Design" Removable OnRemove="Ignore" Disabled="@(state == "Disabled")" RemoveAttributes="@Force(state)" />
+                    </td>
+                }
+            </StateRow>
+        </StateMatrix>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Text" Type="string" Default="required">The value. Your data, never translated. Must have text.</ParameterRow>
+            <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A drawing before the text.</ParameterRow>
+            <ParameterRow Name="InList" Type="bool" Default="false">Render an <code>li</code> for your <code>ul.fl-tag-list</code>, in place of a <code>span</code>.</ParameterRow>
+            <ParameterRow Name="Removable" Type="bool" Default="false">Add the remove button. Needs <code>OnRemove</code> or <code>RemoveSubmit</code>.</ParameterRow>
+            <ParameterRow Name="OnRemove" Type="EventCallback" Default="None">Run when the button is activated. Needs an interactive mode.</ParameterRow>
+            <ParameterRow Name="RemoveSubmit" Type="bool" Default="false">Make the button submit the form it is in. The static alternative to <code>OnRemove</code>.</ParameterRow>
+            <ParameterRow Name="RemoveAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Attributes for the button, such as <code>name</code>, <code>value</code> or <code>form</code>. Its type, name, class and disabled state stay the component's.</ParameterRow>
+            <ParameterRow Name="RemoveLabel" Type="string?" Default="null">The whole accessible name of the button, in place of the translated <q>Remove {0}</q>.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Disable the remove button and show the tag as disabled. Needs <code>Removable</code>.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the tag. Your classes are added to its own.</ParameterRow>
+        </ParameterTable>
+        <p><code>FocusRemoveAsync()</code> focuses the remove button of a tag you hold a reference to. It fails for a tag that is not removable.</p>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>span</code>, or an <code>li</code> in a <code>ul.fl-tag-list</code> that you name. The text is in <code>fl-tag__label</code>. Remove is a native <code>button</code>.</SpecRow>
+            <SpecRow Name="Name">The remove button is named <q>Remove</q> and the value, from <code>FlText.Remove</code>, so a host can translate it. The value is not translated. The drawing inside is hidden from assistive technology, so the name is spoken once.</SpecRow>
+            <SpecRow Name="Keys and focus">Enter and Space activate the button. After a removal the host decides where focus goes; <code>FocusRemoveAsync</code> and your own control are the tools. A disabled button is not a Tab stop.</SpecRow>
+            <SpecRow Name="Level">Static. A plain tag is text. Removal posts a form in static rendering and runs <code>OnRemove</code> in an interactive mode. No inert buttons: a removable tag must have one of the two.</SpecRow>
+            <SpecRow Name="Not included">A tooltip for a cut value, a tag that is itself a link, and the add control. The first needs the tooltip of a later release.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-tag</code>; parts <code>fl-tag__label</code> and <code>fl-tag__remove</code>; <code>fl-tag-list</code>.</SpecRow>
+            <SpecRow Name="Tokens">Surface, border, text, hover, pressed and disabled colours, the shared focus ring, and <code>--fl-tag-height</code> and <code>--fl-tag-padding</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "tag-remove")] private string? Removed { get; set; }
+
+    private sealed record TagItem(int Id, string Text);
+
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Disabled"];
+    private static readonly string[] FormLabels = ["Design", "Finance", "Marketing"];
+    private static readonly string[] Wrapping =
+    [
+        "Design", "Finance", "Quarterly report", "Marketing", "Internal", "Needs review", "Europe",
+        "A label that is much longer than the row it sits in, so that it is cut short with an ellipsis",
+    ];
+
+    private readonly List<TagItem> _items = [new(1, "Ada"), new(2, "Jonas"), new(3, "Priya"), new(4, "Elena")];
+    private readonly Dictionary<int, FlTag> _refs = [];
+    private ElementReference _add;
+    private int _nextId = 5;
+    private string _status = "";
+    private (int? Id, bool Add)? _focus;
+
+    private static void Ignore()
+    {
+    }
+
+    private static IReadOnlyDictionary<string, object> FormFields(string label) =>
+        new Dictionary<string, object> { ["name"] = "tag-remove", ["value"] = label };
+
+    private static IReadOnlyDictionary<string, object>? Force(string state) => state switch
+    {
+        "Hover" => new Dictionary<string, object> { ["data-force"] = "hover" },
+        "Focus" => new Dictionary<string, object> { ["data-force"] = "focus-visible" },
+        "Pressed" => new Dictionary<string, object> { ["data-force"] = "hover active" },
+        _ => null,
+    };
+
+    private void Remove(TagItem item)
+    {
+        int index = _items.IndexOf(item);
+        _items.RemoveAt(index);
+        _refs.Remove(item.Id);
+        _status = $"{item.Text} removed. {_items.Count} left.";
+        // Next tag takes the place of the removed one; at the end the previous one; with none left, the Add button.
+        _focus = _items.Count == 0 ? (null, true) : (_items[Math.Min(index, _items.Count - 1)].Id, false);
+    }
+
+    private void Add()
+    {
+        _items.Add(new(_nextId, "Tag " + _nextId));
+        _status = $"Tag {_nextId} added. {_items.Count} in the list.";
+        _nextId++;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus is { } target)
+        {
+            _focus = null;
+            if (target.Id is { } id && _refs.TryGetValue(id, out FlTag? tag))
+            {
+                await tag.FocusRemoveAsync();
+            }
+            else
+            {
+                await _add.FocusAsync();
+            }
+        }
+    }
+
+    private const string VariantsCode = """
+        <FlTag Text="Design" />
+        <FlTag Text="Finance" Icon="FlIcons.Tag" Removable OnRemove="@(() => Remove("Finance"))" />
+        <FlTag Text="Locked" Removable Disabled OnRemove="@(() => { })" />
+        """;
+
+    private const string RemoveCode = """
+        <ul class="fl-tag-list" aria-label="Recipients">
+            @foreach (var item in items)
+            {
+                <FlTag @key="item.Id" @ref="refs[item.Id]" InList Text="@item.Text"
+                       Removable OnRemove="@(() => Remove(item))" />
+            }
+        </ul>
+
+        // After the removal renders, focus the tag that took its place,
+        // or the previous one, or your Add button.
+        await refs[next.Id].FocusRemoveAsync();
+        """;
+
+    private const string FormCode = """
+        <form method="post" action="/labels/remove">
+            <ul class="fl-tag-list" aria-label="Labels">
+                <FlTag InList Text="Design" Removable RemoveSubmit
+                       RemoveAttributes="@(new Dictionary<string, object> { ["name"] = "remove", ["value"] = "design" })" />
+            </ul>
+        </form>
+        """;
+}

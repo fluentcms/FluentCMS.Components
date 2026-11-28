@@ -4,4 +4,5 @@ public enum FlText
 {
     Close,
     Loading,
+    Remove,
 }

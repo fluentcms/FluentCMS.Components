@@ -36,6 +36,18 @@
       inline-size: calc(100% + 2 * var(--fl-border-width));
       block-size: calc(100% + 2 * var(--fl-border-width));
       object-fit: cover;
+
+      /* A browser draws a broken image with an icon of its own. The pseudo-element exists only for a broken
+         image, and it covers that icon with the initials, which the image carries in data-initials. */
+      &::before {
+        content: attr(data-initials);
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background-color: var(--fl-avatar-bg);
+        color: var(--fl-avatar-fg);
+      }
     }
 
     /* Sizes set tokens only. */

@@ -1,0 +1,40 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+
+@if (InList)
+{
+    <li class="@CssClass" aria-disabled="@AriaDisabled" @attributes="HostAttributes">@Contents</li>
+}
+else
+{
+    <span class="@CssClass" aria-disabled="@AriaDisabled" @attributes="HostAttributes">@Contents</span>
+}
+
+@code {
+    private RenderFragment Contents => @<text>
+        @if (Icon is { } icon)
+        {
+            <FlIcon Icon="icon" Size="FlSize.Small" />
+        }
+        <span class="fl-tag__label">@Text</span>
+        @if (Removable)
+        {
+            @* The element reference adds an attribute to the button, so it is taken only once the host asks for focus.
+               Until then the interactive markup is the markup that was prerendered. *@
+            @if (_captureRemove)
+            {
+                <button @ref="_remove" class="fl-tag__remove" type="@(RemoveSubmit ? "submit" : "button")" disabled="@Disabled"
+                        aria-label="@RemoveName" @onclick="RemoveHandler" @attributes="RemoveHostAttributes">
+                    <FlIcon Icon="FlIcons.X" Size="FlSize.Small" />
+                </button>
+            }
+            else
+            {
+                <button class="fl-tag__remove" type="@(RemoveSubmit ? "submit" : "button")" disabled="@Disabled"
+                        aria-label="@RemoveName" @onclick="RemoveHandler" @attributes="RemoveHostAttributes">
+                    <FlIcon Icon="FlIcons.X" Size="FlSize.Small" />
+                </button>
+            }
+        }
+    </text>;
+}

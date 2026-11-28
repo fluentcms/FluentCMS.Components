@@ -8,6 +8,7 @@ internal sealed class EnglishTextProvider : IFlTextProvider
     {
         FlText.Close => "Close",
         FlText.Loading => "Loading",
+        FlText.Remove => "Remove {0}",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }
