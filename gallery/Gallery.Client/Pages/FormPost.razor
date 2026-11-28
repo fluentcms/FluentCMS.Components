@@ -67,6 +67,8 @@
                     <FlTextInput id="integration-locked" @bind-Value="Model!.LockedReference" Disabled />
                 </FlField>
                 <p>Changes: <output id="integration-change-count">@_changes</output>. Latest field: <output id="integration-last-change">@_lastChanged</output>.</p>
+                <p>Draft dates: <span id="integration-model-start">@DateText(Model!.Start)</span> to <span id="integration-model-end">@DateText(Model.End)</span>.
+                    Quiet time: <span id="integration-model-quiet">@TimeText(Model.QuietTime)</span>.</p>
                 <div class="fl-cluster">
                     <FlButton id="integration-save" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save draft</FlButton>
                     <FlButton id="integration-check" Type="FlButtonType.Submit" formnovalidate>Check on server</FlButton>
@@ -162,9 +164,8 @@
             ("notes", "Draft notes", Display(result.Notes)), ("seats", "Seats", result.Seats.ToString(CultureInfo.InvariantCulture)),
             ("language", "Language", Display(result.Language)), ("review", "Review mode", Display(result.ReviewMode)),
             ("alias", "Support alias", Display(Alias)),
-            ("start", "Start date", Display(result.Start?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
-            ("end", "End date", Display(result.End?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
-            ("quiet", "Quiet time", Display(result.QuietTime?.ToString("HH:mm:ss", CultureInfo.InvariantCulture))),
+            ("start", "Start date", DateText(result.Start)), ("end", "End date", DateText(result.End)),
+            ("quiet", "Quiet time", TimeText(result.QuietTime)),
             ("locked", "Locked reference", result.LockedReference ?? "(not sent)"),
         ];
     }
@@ -172,6 +173,10 @@
     private void NotSaved() => _saved = null;
 
     private static string Display(string? text) => string.IsNullOrEmpty(text) ? "(empty)" : text;
+
+    private static string DateText(DateOnly? date) => Display(date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+    private static string TimeText(TimeOnly? time) => Display(time?.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
 
     public void Dispose()
     {

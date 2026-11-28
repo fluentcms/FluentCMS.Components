@@ -11,6 +11,9 @@ public sealed class FormPostTests(GalleryFixture gallery)
 {
     private const string Path = "form-post";
     private const string FormName = "integration-draft";
+    private const string EditedStart = "2026-12-03";
+    private const string EditedEnd = "2026-12-01";
+    private const string CorrectedEnd = "2026-12-04";
     private static readonly (string Id, string Name, string Value)[] DraftEdits =
     [
         ("title", "Model.Title", "Team handbook"),
@@ -20,8 +23,8 @@ public sealed class FormPostTests(GalleryFixture gallery)
         ("notes", "Model.Notes", "Review & publish"),
         ("seats", "Model.Seats", "18"),
         ("language", "Model.Language", "fr"),
-        ("start", "Model.Start", "2026-12-03"),
-        ("end", "Model.End", "2026-12-01"),
+        ("start", "Model.Start", EditedStart),
+        ("end", "Model.End", EditedEnd),
         ("quiet", "Model.QuietTime", ""),
         ("alias", "support_alias", "draft-help"),
     ];
@@ -33,6 +36,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
         IPage page = await OpenStaticAsync(context, mode);
         await EditDraftAsync(page);
+        await EditInitialDatesAsync(page, mode);
         await Expect(page.Locator("#integration-locked")).ToBeDisabledAsync();
         Assert.True(await page.Locator("#integration-seats").EvaluateAsync<bool>("el => el.validity.valid"),
             "The numeric value must be valid in the browser so that this test reaches host validation.");
@@ -43,7 +47,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await AssertReturnedControlsAsync(page);
         await AssertSharedReviewModeAsync(page);
 
-        await CorrectDraftAsync(page);
+        await CorrectDraftAsync(page, mode);
         NameValueCollection corrected = await PostAsync(page, "#integration-save");
         AssertWire(corrected, successful: true);
         await AssertSavedDraftAsync(page, mode);
@@ -101,14 +105,16 @@ public sealed class FormPostTests(GalleryFixture gallery)
 
         await EditDraftAsync(page);
         await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("ReviewMode");
+        await EditInitialDatesAsync(page, mode);
         var address = new Uri(page.Url);
         await page.Locator("#integration-save").ClickAsync();
         await AssertInvalidDraftAsync(page);
         await AssertReturnedControlsAsync(page);
         await AssertSharedReviewModeAsync(page);
-        await CorrectDraftAsync(page);
+        await CorrectDraftAsync(page, mode);
         await page.Locator("#integration-save").ClickAsync();
         await AssertSavedDraftAsync(page, mode);
+        await AssertReturnedControlsAsync(page, successful: true);
         await AssertSharedReviewModeAsync(page);
         await Expect(page).ToHaveURLAsync(address.AbsoluteUri);
         Assert.True(int.Parse(await page.Locator("#integration-change-count").InnerTextAsync(), CultureInfo.InvariantCulture) > 2);
@@ -145,6 +151,10 @@ public sealed class FormPostTests(GalleryFixture gallery)
     {
         foreach (var (id, _, value) in DraftEdits)
         {
+            if (id is "start" or "end" or "quiet")
+            {
+                continue;
+            }
             ILocator input = page.Locator($"#integration-{id}");
             if (id == "language")
             {
@@ -182,10 +192,56 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(disabled).Not.ToBeCheckedAsync();
     }
 
-    private static async Task CorrectDraftAsync(IPage page)
+    private static async Task EditInitialDatesAsync(IPage page, RenderMode mode)
+    {
+        await AssertDeliveryModelAsync(page, "2026-11-24", "2026-11-25", "09:15:30");
+        await EditTemporalAsync(page, mode, "start", "Start", "date", EditedStart);
+        await Expect(page.Locator("#integration-end")).ToHaveValueAsync("2026-11-25");
+        if (mode.IsInteractive())
+        {
+            await AssertDeliveryModelAsync(page, EditedStart, "2026-11-25", "09:15:30");
+        }
+        await EditTemporalAsync(page, mode, "end", "End", "date", EditedEnd);
+        await Expect(page.Locator("#integration-start")).ToHaveValueAsync(EditedStart);
+        if (mode.IsInteractive())
+        {
+            await AssertDeliveryModelAsync(page, EditedStart, EditedEnd, "09:15:30");
+        }
+        await EditTemporalAsync(page, mode, "quiet", "QuietTime", "time", "");
+    }
+
+    private static async Task EditTemporalAsync(IPage page, RenderMode mode, string id, string field, string type, string value)
+    {
+        ILocator input = page.Locator($"#integration-{id}");
+        await Expect(input).ToHaveAttributeAsync("type", type);
+        await input.FillAsync(value);
+        await Expect(input).ToHaveValueAsync(value);
+        // Move focus out so a text-like input commits its native change before the next edit.
+        await page.Locator("#integration-save").FocusAsync();
+        await Expect(input).Not.ToBeFocusedAsync();
+        if (mode.IsInteractive())
+        {
+            await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync(field);
+            await Expect(page.Locator($"#integration-model-{id}")).ToHaveTextAsync(value.Length == 0 ? "(empty)" : value);
+        }
+    }
+
+    private static async Task CorrectDraftAsync(IPage page, RenderMode mode)
     {
         await page.Locator("#integration-seats").FillAsync("8");
-        await page.Locator("#integration-end").FillAsync("2026-12-04");
+        await page.Locator("#integration-save").FocusAsync();
+        if (mode.IsInteractive())
+        {
+            await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("Seats");
+        }
+        await EditTemporalAsync(page, mode, "end", "End", "date", CorrectedEnd);
+    }
+
+    private static async Task AssertDeliveryModelAsync(IPage page, string start, string end, string quiet)
+    {
+        await Expect(page.Locator("#integration-model-start")).ToHaveTextAsync(start);
+        await Expect(page.Locator("#integration-model-end")).ToHaveTextAsync(end);
+        await Expect(page.Locator("#integration-model-quiet")).ToHaveTextAsync(quiet);
     }
 
     private static async Task<NameValueCollection> PostAsync(IPage page, string submitter)
@@ -221,7 +277,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
     private static string Expected(string id, string value, bool successful) => (successful, id) switch
     {
         (true, "seats") => "8",
-        (true, "end") => "2026-12-04",
+        (true, "end") => CorrectedEnd,
         _ => value,
     };
 
@@ -245,6 +301,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(group).ToHaveAttributeAsync("aria-describedby",
             "integration-start__error integration-start__help integration-window-policy", new() { Timeout = 3000 });
         await Expect(group.Locator("input[aria-describedby*='__error']")).ToHaveCountAsync(0);
+        await AssertDeliveryModelAsync(page, EditedStart, EditedEnd, "(empty)");
         await FieldIdentity.AssertAsync(page);
     }
 
@@ -260,5 +317,6 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(page.Locator("#integration-result-locked")).ToHaveTextAsync(mode.IsInteractive() ? "Managed by the host" : "(not sent)");
         await Expect(page.Locator("#integration-result-review")).ToHaveTextAsync("shared");
         await Expect(page.Locator("#integration-window")).ToHaveAttributeAsync("aria-describedby", "integration-start__help integration-window-policy");
+        await AssertDeliveryModelAsync(page, EditedStart, CorrectedEnd, "(empty)");
     }
 }
