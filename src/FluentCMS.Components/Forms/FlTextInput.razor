@@ -11,7 +11,7 @@
     {
         <span class="fl-input__affix">@Prefix</span>
     }
-    <input @attributes="ControlAttributes" class="@ControlClass" type="@NativeType" id="@_id" name="@NameAttribute"
+    <input @attributes="ControlAttributes" class="@ControlClass" type="@NativeType" id="@_binding.Id" name="@NameAttribute"
            @bind="CurrentValueAsString" @oninput="InputHandler" maxlength="@MaxLength" readonly="@ReadOnly" disabled="@Disabled"
            required="@IsRequired" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" />
     @if (Suffix is not null)

@@ -6,6 +6,8 @@ public enum FlText
     Loading,
     Clear,
     ShowPassword,
+    Decrease,
+    Increase,
     InvalidDate,
     InvalidDateTime,
     InvalidTime,

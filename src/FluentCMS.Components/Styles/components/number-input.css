@@ -73,6 +73,14 @@
       }
     }
 
+    /* The steps run in the library's script; with scripting off they are left out and the input still types,
+       steps with the arrow keys and posts. */
+    @media (scripting: none) {
+      & > .fl-number-input__step {
+        display: none;
+      }
+    }
+
     /* Modifiers set tokens only. */
 
     /* For numbers that are compared down a column. */

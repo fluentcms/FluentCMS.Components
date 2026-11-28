@@ -10,6 +10,8 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.Loading => "Loading",
         FlText.Clear => "Clear",
         FlText.ShowPassword => "Show password",
+        FlText.Decrease => "Decrease",
+        FlText.Increase => "Increase",
         FlText.InvalidDate => "Enter a date for {0}.",
         FlText.InvalidDateTime => "Enter a date and time for {0}.",
         FlText.InvalidTime => "Enter a time for {0}.",
