@@ -197,6 +197,44 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task InteractiveLinksFollowAnAppearanceChangeWithoutReplacingTheDraft(RenderMode mode)
+    {
+        const string editedName = "Appearance navigation draft";
+        string[] targets = ["settings-identity", "settings-region", "settings-content", "settings-access", "settings-danger"];
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = sample.Page;
+        double timeOrigin = await page.EvaluateAsync<double>("performance.timeOrigin");
+        await page.Locator("#set-name").FillAsync(editedName);
+        await page.Locator("#set-page-size").FillAsync("500");
+        await page.Locator("#settings-save").ClickAsync();
+        await AssertRangeErrorAsync(page);
+
+        string darkUrl = new Uri(gallery.BaseAddress, $"{mode.Segment()}/{Path}?theme=dark").AbsoluteUri;
+        await page.Locator(".gallery-switches").GetByRole(AriaRole.Link, new() { Name = "Dark", Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(darkUrl);
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-theme", "dark");
+
+        foreach (string selector in new[] { ".gallery-toc a", ".gallery-settings-section-links a" })
+        {
+            ILocator links = page.Locator(selector);
+            await Expect(links).ToHaveCountAsync(targets.Length);
+            for (int i = 0; i < targets.Length; i++)
+            {
+                await Expect(links.Nth(i)).ToHaveAttributeAsync("href", $"{darkUrl}#{targets[i]}");
+            }
+        }
+        await Expect(page.Locator("#settings-go-to-error")).ToHaveAttributeAsync("href", $"{darkUrl}#set-page-size");
+        await FollowErrorLinkAsync(page);
+        await Expect(page).ToHaveURLAsync($"{darkUrl}#set-page-size");
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-theme", "dark");
+        Assert.Equal(timeOrigin, await page.EvaluateAsync<double>("performance.timeOrigin"));
+        await Expect(page.Locator("#set-name")).ToHaveValueAsync(editedName);
+        await Expect(page.Locator("#set-page-size")).ToHaveValueAsync("500");
+        await AssertRangeErrorAsync(page);
+    }
+
+    [Theory]
     [ModeData]
     public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
 
