@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 
 namespace FluentCMS.Components.Tests.Forms;
 
@@ -117,9 +118,17 @@ public sealed class FlNativeChoiceTests : IDisposable
         Assert.Equal(3, cut.FindAll("label[for]").Count);
         cut.Render(p => p.Add(f => f.Error, null));
         Assert.Equal("signup__help policy extra-policy", cut.Find("[role=radiogroup]").GetAttribute("aria-describedby"));
+    }
 
-        cut.FindComponent<FlRadioGroup>().Render(p => p.Add(g => g.AdditionalAttributes,
-            new Dictionary<string, object> { ["id"] = "signup", ["aria-describedby"] = "new-policy\tnew-policy" }));
+    [Fact]
+    public void AChildHostCanUpdateTheGroupDescriptionWithoutRebindingTheField()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Who can sign up").Add(f => f.Help, "Choose one.")
+            .AddUnmatched("aria-describedby", "policy").AddChildContent<NestedRadioHost>());
+        Assert.Equal("signup__help policy first-policy", cut.Find("[role=radiogroup]").GetAttribute("aria-describedby"));
+
+        cut.Find("button").Click();
+
         Assert.Equal("signup__help policy new-policy", cut.Find("[role=radiogroup]").GetAttribute("aria-describedby"));
     }
 
@@ -174,5 +183,26 @@ public sealed class FlNativeChoiceTests : IDisposable
         public bool Mail { get; set; }
         public bool Schedule { get; set; }
         public string? Signup { get; set; }
+    }
+
+    private sealed class NestedRadioHost : ComponentBase
+    {
+        private string _description = "first-policy";
+        private string? Signup { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<FlRadioGroup>(0);
+            builder.AddComponentParameter(1, nameof(FlRadioGroup.Options), Choices);
+            builder.AddComponentParameter(2, nameof(FlRadioGroup.Value), Signup);
+            builder.AddComponentParameter(3, nameof(FlRadioGroup.ValueExpression), (Expression<Func<string?>>)(() => Signup));
+            builder.AddComponentParameter(4, nameof(FlRadioGroup.AdditionalAttributes),
+                new Dictionary<string, object> { ["id"] = "signup", ["aria-describedby"] = _description });
+            builder.CloseComponent();
+            builder.OpenElement(5, "button");
+            builder.AddAttribute(6, "onclick", EventCallback.Factory.Create(this, () => _description = "new-policy\tnew-policy"));
+            builder.AddContent(7, "Change description");
+            builder.CloseElement();
+        }
     }
 }
