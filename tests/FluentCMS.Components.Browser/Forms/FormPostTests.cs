@@ -41,12 +41,14 @@ public sealed class FormPostTests(GalleryFixture gallery)
         AssertWire(first);
         await AssertInvalidDraftAsync(page);
         await AssertReturnedControlsAsync(page);
+        await AssertSharedReviewModeAsync(page);
 
         await CorrectDraftAsync(page);
         NameValueCollection corrected = await PostAsync(page, "#integration-save");
         AssertWire(corrected, successful: true);
         await AssertSavedDraftAsync(page, mode);
         await AssertReturnedControlsAsync(page, successful: true);
+        await AssertSharedReviewModeAsync(page);
         await FieldIdentity.AssertAsync(page);
     }
 
@@ -98,13 +100,16 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(page.Locator("#integration-change-count")).ToHaveTextAsync("2");
 
         await EditDraftAsync(page);
+        await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("ReviewMode");
         var address = new Uri(page.Url);
         await page.Locator("#integration-save").ClickAsync();
         await AssertInvalidDraftAsync(page);
         await AssertReturnedControlsAsync(page);
+        await AssertSharedReviewModeAsync(page);
         await CorrectDraftAsync(page);
         await page.Locator("#integration-save").ClickAsync();
         await AssertSavedDraftAsync(page, mode);
+        await AssertSharedReviewModeAsync(page);
         await Expect(page).ToHaveURLAsync(address.AbsoluteUri);
         Assert.True(int.Parse(await page.Locator("#integration-change-count").InnerTextAsync(), CultureInfo.InvariantCulture) > 2);
         await FieldIdentity.AssertAsync(page);
@@ -150,6 +155,31 @@ public sealed class FormPostTests(GalleryFixture gallery)
                 await input.FillAsync(value);
             }
         }
+
+        var group = page.GetByRole(AriaRole.Radiogroup, new() { Name = "Review mode", Exact = true });
+        await Expect(group).ToHaveCountAsync(1);
+        await Expect(group.GetByRole(AriaRole.Radio, new() { Name = "Owners only" })).ToBeDisabledAsync();
+        // Tab enters the selected native radio. The arrow must skip the disabled middle option.
+        await page.Locator("#integration-language").FocusAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(group.GetByRole(AriaRole.Radio, new() { Name = "Personal" })).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("ArrowRight");
+        await Expect(group.GetByRole(AriaRole.Radio, new() { Name = "Shared" })).ToBeFocusedAsync();
+        await AssertSharedReviewModeAsync(page);
+    }
+
+    private static async Task AssertSharedReviewModeAsync(IPage page)
+    {
+        var group = page.GetByRole(AriaRole.Radiogroup, new() { Name = "Review mode", Exact = true });
+        await Expect(group).ToHaveCountAsync(1);
+        ILocator radios = group.Locator("input[type=radio]");
+        await Expect(radios).ToHaveCountAsync(3);
+        Assert.All(await radios.EvaluateAllAsync<string[]>("els => els.map(el => el.name)"), name => Assert.Equal("Model.ReviewMode", name));
+        await Expect(group.Locator("input:checked")).ToHaveCountAsync(1);
+        await Expect(group.GetByRole(AriaRole.Radio, new() { Name = "Shared" })).ToBeCheckedAsync();
+        ILocator disabled = group.GetByRole(AriaRole.Radio, new() { Name = "Owners only" });
+        await Expect(disabled).ToBeDisabledAsync();
+        await Expect(disabled).Not.ToBeCheckedAsync();
     }
 
     private static async Task CorrectDraftAsync(IPage page)
@@ -176,6 +206,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         {
             AssertWireValue(form, name, Expected(id, value, successful));
         }
+        AssertWireValue(form, "Model.ReviewMode", "shared");
         Assert.Null(form["Model.LockedReference"]);
         Assert.Null(form["Alias"]);
     }
@@ -227,6 +258,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         }
         // An interactive submit uses the existing EditContext model, not a reconstruction from form data.
         await Expect(page.Locator("#integration-result-locked")).ToHaveTextAsync(mode.IsInteractive() ? "Managed by the host" : "(not sent)");
+        await Expect(page.Locator("#integration-result-review")).ToHaveTextAsync("shared");
         await Expect(page.Locator("#integration-window")).ToHaveAttributeAsync("aria-describedby", "integration-start__help integration-window-policy");
     }
 }

@@ -40,10 +40,14 @@ public sealed class FormPostPrerenderTests(GalleryFixture gallery)
                     const comments = [];
                     while (walker.nextNode()) if (walker.currentNode.data === '!') comments.push(walker.currentNode);
                     comments.forEach(node => node.remove());
-                    const originals = [...el.querySelectorAll('input, textarea, select')];
-                    [...copy.querySelectorAll('input, textarea, select')].forEach((input, i) => {
-                      input.removeAttribute('value');
-                      input.setAttribute('data-live-value', originals[i].value);
+                      const originals = [...el.querySelectorAll('input, textarea, select')];
+                      [...copy.querySelectorAll('input, textarea, select')].forEach((input, i) => {
+                        input.removeAttribute('value');
+                        input.setAttribute('data-live-value', originals[i].value);
+                        if (input.type === 'radio') {
+                          input.removeAttribute('checked');
+                          input.setAttribute('data-live-checked', originals[i].checked);
+                        }
                       // Form controls expose value as a property; textarea's prerendered text is only its serialization.
                       if (input.localName === 'textarea') input.textContent = '';
                       // The framework captures InputNumber.Element with an interactive-only reference marker.
@@ -77,12 +81,14 @@ public sealed class FormPostPrerenderTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(11, before.Length);
+        Assert.Equal(12, before.Length);
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractiveFormPost).replaced"));
         Assert.Equal(before, await page.EvaluateAsync<string[]>("async () => (await window.firstInteractiveFormPost).markup"));
         await Expect(page.Locator("#integration-tag-one")).ToHaveAttributeAsync("name", "Model.Tags[1]");
         await Expect(page.Locator("#integration-alias")).ToHaveAttributeAsync("name", "support_alias");
+        await Expect(page.Locator("#integration-review input[name='Model.ReviewMode']")).ToHaveCountAsync(3);
+        await Expect(page.Locator("#integration-review input[value=personal]")).ToBeCheckedAsync();
         await FieldIdentity.AssertAsync(page);
     }
 }

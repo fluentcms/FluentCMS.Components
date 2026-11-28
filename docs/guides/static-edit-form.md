@@ -6,7 +6,7 @@ The gallery's `form-post` page uses the library controls in one named `EditForm`
 dotnet run --project gallery/Gallery --no-launch-profile --urls http://127.0.0.1:0
 ```
 
-Open the printed address at `/static/form-post`; the same form is available at `/server/form-post` and `/wasm/form-post`. The draft fixture currently uses the merged field, text input, text area, number, select, date and time controls. Coverage of unchecked booleans and exactly-one radio or segmented choices is pending those inputs; the fixture does not stand them in with HTML or faked values.
+Open the printed address at `/static/form-post`; the same form is available at `/server/form-post` and `/wasm/form-post`. The draft fixture currently uses the merged field, text input, text area, number, select, segmented, date and time controls. The dedicated checkbox, radio-group and switch cases are pending; the fixture does not stand them in with HTML or faked values.
 
 ## The form and its names
 
@@ -20,6 +20,7 @@ Open the printed address at `/static/form-post`; the same form is available at `
 | City | `Model.Address.City` | Value on the nested address. |
 | Two tags | `Model.Tags[0]`, `Model.Tags[1]` | Two distinct array slots. |
 | Support alias | `support_alias` | Host override backed by `[SupplyParameterFromForm(FormName = "integration-draft", Name = "support_alias")]`. |
+| Segmented review mode | `Model.ReviewMode` | One selected native radio value. The disabled middle option is skipped by native arrow navigation and is not submitted. |
 | Delivery window | `Model.Start`, `Model.End` | Two native date fields, not one range value. |
 | Empty quiet time | `Model.QuietTime=` | An empty wire string, mapped to `null` for `TimeOnly?`. |
 | Disabled reference | No entry | An absent key, not an empty string. A disabled control is not a security boundary; enforce access in the host. |
@@ -40,7 +41,7 @@ An explicit `name` wins, including from an attribute dictionary. Keep the receiv
 
 ## Verify the browser and the server separately
 
-- Disable JavaScript in the browser, enter 18 seats, and choose an end date earlier than the start date. **Save draft** sends a real POST. `18` is a valid number and within the browser's range of 1–100, but the host allows only 1–12. The field group owns the date error once, before its help and external description, and the inputs keep their edited values. Correct the two errors and save again. The result lists what the handler received.
+- Disable JavaScript in the browser, enter 18 seats, and choose an end date earlier than the start date. Tab from Language into the selected **Personal** review mode and press Right Arrow. The native radios skip disabled **Owners only** and choose **Shared**. **Save draft** sends an actual POST with one review-mode value. `18` is a valid number and within the browser's range of 1–100, but the host allows only 1–12. The field group owns the date error once, before its help and external description, and the inputs keep their edited values, including the selected review mode. Correct the two errors and save again. The result lists what the handler received.
 - A malformed number is a different case. A native number input can reject or clear the text before any request. The focused bUnit test submits malformed text to the real component binder and checks the framework's parsing message and unchanged bound value. It is not evidence that a malformed number reached the server in a browser POST.
 - Clear the title and use **Check on server** to bypass native required validation and see the host's top-level error. Clear only City and save: the default submit validator does not recursively validate the address. Follow **Include the city in submit validation** to open a fresh draft where the host also validates that property. This opt-in uses the same `RequiredAttribute` rule and an `EditContext` message store for that one field, not a new library validator or a generic object walker.
 - In Server and WASM, edit a field and leave it. The change indicator comes from `EditContext.OnFieldChanged`. The save handler reads the existing model, so a disabled field can retain an in-memory value even though a native POST would omit it. The first interactive render preserves the routing and field wiring, but the sample does not promise to retain focus or an uncommitted edit across takeover.

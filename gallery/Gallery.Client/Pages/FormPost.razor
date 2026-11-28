@@ -46,6 +46,9 @@
                 <FlField Label="Language">
                     <FlSelect id="integration-language" @bind-Value="Model!.Language" Options="Languages" />
                 </FlField>
+                <FlField Label="Review mode" Help="Choose who can review this draft.">
+                    <FlSegmented id="integration-review" @bind-Value="Model!.ReviewMode" Options="ReviewModes" />
+                </FlField>
                 <FlField Label="Delivery window" id="integration-window" Help="The end date must be on or after the start."
                          aria-describedby="integration-window-policy integration-start__help integration-window-policy">
                     <div class="fl-stack">
@@ -70,7 +73,7 @@
                 </div>
             </EditForm>
         </Demo>
-        <p>Checks for native checkbox, radio, switch and segmented inputs are not in this fixture yet.</p>
+        <p>The segmented review mode submits one choice. Checks for the dedicated checkbox, radio-group and switch controls are not in this fixture yet.</p>
     </Section>
 
     <Section Title="Manual binding" Id="manual-binding">
@@ -82,6 +85,7 @@
 @code {
     private const string CityRequired = "Enter a city to use the nested check.";
     private static readonly FlSelectOption[] Languages = [new("en", "English"), new("fr", "French")];
+    private static readonly FlSegmentedOption[] ReviewModes = [new("personal", "Personal"), new("owners", "Owners only") { Disabled = true }, new("shared", "Shared")];
     private static readonly IReadOnlyDictionary<string, object> AliasAttributes = new Dictionary<string, object> { ["id"] = "integration-alias", ["NAME"] = "support_alias" };
     private static readonly RequiredAttribute CityRule = new();
 
@@ -108,7 +112,7 @@
             Model = new DraftSettings
             {
                 Title = "Workspace handbook", Address = new AddressDraft { City = "Harbor" }, Tags = ["guide", "draft"],
-                Notes = "A short draft.", Seats = 6, Language = "en", Start = new DateOnly(2026, 11, 24),
+                Notes = "A short draft.", Seats = 6, Language = "en", ReviewMode = "personal", Start = new DateOnly(2026, 11, 24),
                 End = new DateOnly(2026, 11, 25), QuietTime = new TimeOnly(9, 15, 30), LockedReference = "Managed by the host",
             };
             Alias = "settings-help";
@@ -156,7 +160,8 @@
             ("title", "Draft title", Display(result.Title)), ("city", "City", Display(result.Address.City)),
             ("tag-zero", "First tag", Display(result.Tags[0])), ("tag-one", "Second tag", Display(result.Tags[1])),
             ("notes", "Draft notes", Display(result.Notes)), ("seats", "Seats", result.Seats.ToString(CultureInfo.InvariantCulture)),
-            ("language", "Language", Display(result.Language)), ("alias", "Support alias", Display(Alias)),
+            ("language", "Language", Display(result.Language)), ("review", "Review mode", Display(result.ReviewMode)),
+            ("alias", "Support alias", Display(Alias)),
             ("start", "Start date", Display(result.Start?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
             ("end", "End date", Display(result.End?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))),
             ("quiet", "Quiet time", Display(result.QuietTime?.ToString("HH:mm:ss", CultureInfo.InvariantCulture))),
@@ -189,6 +194,7 @@
         public string? Notes { get; set; }
         public int Seats { get; set; }
         public string? Language { get; set; }
+        public string? ReviewMode { get; set; }
         public DateOnly? Start { get; set; }
         public DateOnly? End { get; set; }
         public TimeOnly? QuietTime { get; set; }
