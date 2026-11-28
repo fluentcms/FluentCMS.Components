@@ -18,15 +18,18 @@ public sealed class FlFieldTests : IDisposable
             .Add(f => f.Help, "Shown in lists and in the address of the project.")
             .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Name).Add(t => t.MaxLength, 60)));
 
-        cut.MarkupMatches("""
+        string id = cut.Find("input").Id!;
+        Assert.Matches("^fl-name_[0-9a-z]{7}$", id);
+        cut.MarkupMatches($"""
             <div class="fl-field">
-              <label class="fl-field__label" for="fl-name">Project name <span class="fl-field__required" aria-hidden="true">*</span></label>
-              <span class="fl-input"><input class="fl-input__control" type="text" id="fl-name" name="_model.Name" value="Quarterly report"
-                maxlength="60" required aria-describedby="fl-name-help fl-name-meta"></span>
-              <p class="fl-field__help" id="fl-name-help">Shown in lists and in the address of the project.</p>
-              <span class="fl-field__meta" id="fl-name-meta">16 / 60</span>
+              <label class="fl-field__label" for="{id}">Project name <span class="fl-field__required" aria-hidden="true">*</span></label>
+              <span class="fl-input"><input class="fl-input__control" type="text" id="{id}" name="_model.Name" value="Quarterly report"
+                maxlength="60" required aria-describedby="{id}__help {id}__meta"></span>
+              <p class="fl-field__help" id="{id}__help">Shown in lists and in the address of the project.</p>
+              <span class="fl-field__meta" id="{id}__meta">16 / 60</span>
             </div>
             """);
+        FieldAssert.Wired(cut.Find("div"));
     }
 
     [Fact]
@@ -35,12 +38,13 @@ public sealed class FlFieldTests : IDisposable
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Email").Add(f => f.Help, "Used for sign-in.")
             .Add(f => f.Error, "Enter an address with a domain.")
             .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Email).Add(t => t.Type, FlTextInputType.Email)
-                .AddUnmatched("aria-describedby", "policy fl-email-help  policy")));
+                .AddUnmatched("aria-describedby", "policy\tfl-email-help  policy")));
 
         var input = cut.Find("input");
+        string id = input.Id!;
         Assert.Equal("true", input.GetAttribute("aria-invalid"));
-        Assert.Equal("fl-email-error fl-email-help policy", input.GetAttribute("aria-describedby"));
-        var error = cut.Find("p.fl-field__error#fl-email-error");
+        Assert.Equal($"{id}__error {id}__help policy fl-email-help", input.GetAttribute("aria-describedby"));
+        var error = cut.Find($"p.fl-field__error#{id}__error");
         Assert.Equal("Enter an address with a domain.", error.TextContent);
         Assert.NotNull(error.QuerySelector("svg.fl-icon.fl-icon--s[aria-hidden='true']:first-child"));
         Assert.Collection(cut.Find("div.fl-field").Children,
@@ -65,15 +69,16 @@ public sealed class FlFieldTests : IDisposable
             .Add(f => f.ChildContent, (RenderFragment<EditContext>)(_ => builder => Field(builder, "Email", "Used for sign-in.", () => _model.Email))));
 
         Assert.Empty(cut.FindAll(".fl-field__error"));
-        Assert.Equal("fl-email-help", cut.Find("input").GetAttribute("aria-describedby"));
+        string id = cut.Find("input").Id!;
+        Assert.Equal($"{id}__help", cut.Find("input").GetAttribute("aria-describedby"));
 
         cut.InvokeAsync(() =>
         {
             messages.Add(editContext.Field(nameof(Project.Email)), "Enter a full email address.");
             editContext.NotifyValidationStateChanged();
         });
-        Assert.Equal("Enter a full email address.", cut.Find("#fl-email-error").TextContent);
-        Assert.Equal("fl-email-error fl-email-help", cut.Find("input").GetAttribute("aria-describedby"));
+        Assert.Equal("Enter a full email address.", cut.Find($"#{id}__error").TextContent);
+        Assert.Equal($"{id}__error {id}__help", cut.Find("input").GetAttribute("aria-describedby"));
         Assert.Equal("true", cut.Find("input").GetAttribute("aria-invalid"));
 
         cut.InvokeAsync(() =>
@@ -82,7 +87,7 @@ public sealed class FlFieldTests : IDisposable
             editContext.NotifyValidationStateChanged();
         });
         Assert.Empty(cut.FindAll(".fl-field__error"));
-        Assert.Equal("fl-email-help", cut.Find("input").GetAttribute("aria-describedby"));
+        Assert.Equal($"{id}__help", cut.Find("input").GetAttribute("aria-describedby"));
         Assert.False(cut.Find("input").HasAttribute("aria-invalid"));
     }
 
@@ -93,12 +98,14 @@ public sealed class FlFieldTests : IDisposable
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Summary")
             .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Name).Add(t => t.MaxLength, 40)));
 
-        Assert.Equal("fl-field__meta fl-field__meta--over", cut.Find("#fl-name-meta").ClassName);
-        Assert.Equal("54 / 40", cut.Find("#fl-name-meta").TextContent);
+        var meta = () => cut.Find(".fl-field__meta");
+        Assert.Equal($"{cut.Find("input").Id}__meta", meta().Id);
+        Assert.Equal("fl-field__meta fl-field__meta--over", meta().ClassName);
+        Assert.Equal("54 / 40", meta().TextContent);
 
         await cut.Find("input").InputAsync(new ChangeEventArgs { Value = "Short" });
-        Assert.Equal("5 / 40", cut.Find("#fl-name-meta").TextContent);
-        Assert.Equal("fl-field__meta", cut.Find("#fl-name-meta").ClassName);
+        Assert.Equal("5 / 40", meta().TextContent);
+        Assert.Equal("fl-field__meta", meta().ClassName);
     }
 
     [Fact]
@@ -107,25 +114,9 @@ public sealed class FlFieldTests : IDisposable
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Company").Add(f => f.Hint, "Optional")
             .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Company)));
 
-        Assert.Equal("Optional", cut.Find("span.fl-field__meta#fl-company-meta").TextContent);
-        Assert.Equal("fl-company-meta", cut.Find("input").GetAttribute("aria-describedby"));
-    }
-
-    [Fact]
-    public void SiblingIdsAreUniqueAndARenewedScopeRepeatsThem()
-    {
-        Project[] items = [new() { Name = "One" }, new() { Name = "Two" }];
-        string[] Render(BunitContext context)
-        {
-            var cut = context.Render<Siblings>(p => p.Add(s => s.Items, items));
-            cut.Render(p => p.Add(s => s.Items, items));
-            return [.. cut.FindAll("input").Select(input => input.Id!)];
-        }
-
-        string[] first = Render(_context);
-        Assert.Equal(["fl-name", "fl-name-2"], first);
-        using var renewed = new BunitContext();
-        Assert.Equal(first, Render(renewed));
+        string id = cut.Find("input").Id!;
+        Assert.Equal("Optional", cut.Find($"span.fl-field__meta#{id}__meta").TextContent);
+        Assert.Equal($"{id}__meta", cut.Find("input").GetAttribute("aria-describedby"));
     }
 
     [Fact]
@@ -134,16 +125,17 @@ public sealed class FlFieldTests : IDisposable
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Name").Add(f => f.Help, "Help")
             .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Name).AddUnmatched("id", "project-name")));
         Assert.Equal("project-name", cut.Find("label").GetAttribute("for"));
-        Assert.Equal("project-name-help", cut.Find("input#project-name").GetAttribute("aria-describedby"));
+        Assert.Equal("project-name__help", cut.Find("input#project-name").GetAttribute("aria-describedby"));
 
         var byFor = _context.Render<FlField>(p => p.Add(f => f.Label, "Name").Add(f => f.For, "chosen")
             .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Name)));
         Assert.Equal("chosen", byFor.Find("label").GetAttribute("for"));
         Assert.NotNull(byFor.Find("input#chosen"));
 
-        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlField>(p => p.Add(f => f.Label, "Name").Add(f => f.For, "chosen")
-            .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Name).AddUnmatched("id", "other"))));
-        Assert.Contains("For", error.Message, StringComparison.Ordinal);
+        var both = _context.Render<FlField>(p => p.Add(f => f.Label, "Name").Add(f => f.For, "chosen")
+            .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Name).AddUnmatched("id", "other")));
+        Assert.Equal("other", both.Find("label").GetAttribute("for"));
+        Assert.NotNull(both.Find("input#other"));
     }
 
     [Fact]
@@ -157,9 +149,10 @@ public sealed class FlFieldTests : IDisposable
             })));
 
         var field = cut.Find("div.fl-field[role='group']");
-        Assert.Equal("fl-width-label", field.GetAttribute("aria-labelledby"));
-        Assert.Equal("fl-width-help", field.GetAttribute("aria-describedby"));
-        var label = cut.Find("div.fl-field__label#fl-width-label");
+        string width = cut.FindAll("input")[0].Id!;
+        Assert.Equal($"{width}__label", field.GetAttribute("aria-labelledby"));
+        Assert.Equal($"{width}__help", field.GetAttribute("aria-describedby"));
+        var label = cut.Find($"div.fl-field__label#{width}__label");
         Assert.Equal("Size", label.TextContent);
         Assert.Empty(cut.FindAll("label, fieldset, legend"));
         Assert.All(cut.FindAll("input"), input => Assert.False(input.HasAttribute("aria-describedby")));
@@ -224,22 +217,5 @@ public sealed class FlFieldTests : IDisposable
         public string? Company { get; set; }
         public string? Width { get; set; }
         public string? Height { get; set; }
-    }
-
-    internal sealed class Siblings : ComponentBase
-    {
-        [Parameter] public Project[] Items { get; set; } = [];
-
-        protected override void BuildRenderTree(RenderTreeBuilder builder)
-        {
-            foreach (Project item in Items)
-            {
-                builder.OpenComponent<FlField>(0);
-                builder.SetKey(item);
-                builder.AddComponentParameter(1, nameof(FlField.Label), "Name");
-                builder.AddComponentParameter(2, nameof(FlField.ChildContent), (RenderFragment)(inner => Input(inner, 0, () => item.Name, null)));
-                builder.CloseComponent();
-            }
-        }
     }
 }

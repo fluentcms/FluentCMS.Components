@@ -30,6 +30,7 @@ public sealed partial class FlTextInput : IFlFieldControl
     private FlFieldContext? _attached;
     private string? _id;
     private string? _reserved;
+    private string? _stem;
     private int? _typed;
     private string? _lastValue;
 
@@ -110,28 +111,7 @@ public sealed partial class FlTextInput : IFlFieldControl
         }
     }
 
-    private string? DescribedBy
-    {
-        get
-        {
-            var tokens = new List<string>();
-            if (InSingleField)
-            {
-                tokens.AddRange(Field!.Descriptions);
-            }
-            if (HostValue("aria-describedby")?.ToString() is { } host)
-            {
-                foreach (string token in host.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                {
-                    if (!tokens.Contains(token, StringComparer.Ordinal))
-                    {
-                        tokens.Add(token);
-                    }
-                }
-            }
-            return tokens.Count == 0 ? null : string.Join(" ", tokens);
-        }
-    }
+    private string? DescribedBy => FlIdRefs.Merge(InSingleField ? Field!.Descriptions : [], HostValue("aria-describedby"));
 
     // Typing updates the counter of an interactive field before the value is committed on change.
     private EventCallback<ChangeEventArgs> InputHandler => InSingleField && MaxLength is not null
@@ -155,6 +135,7 @@ public sealed partial class FlTextInput : IFlFieldControl
 
     protected override void OnParametersSet()
     {
+        AdditionalAttributes = WithCanonicalName(AdditionalAttributes);
         if (Icon is not null && Prefix is not null)
         {
             throw new InvalidOperationException("FlTextInput takes an Icon or a Prefix at its start, not both.");
@@ -163,37 +144,9 @@ public sealed partial class FlTextInput : IFlFieldControl
         if (!ReferenceEquals(_attached, Field))
         {
             _attached?.Detach(this);
-            ReleaseId();
             _attached = Field;
         }
-
-        string? hostId = HostValue("id")?.ToString();
-        if (Field?.For is { } chosen && hostId is not null && hostId != chosen && Field.Controls.Count == 0)
-        {
-            throw new InvalidOperationException($"The field's For is '{chosen}' but its control has the id '{hostId}'. Set one of them.");
-        }
-
-        if (hostId is not null)
-        {
-            ReleaseId();
-            _id = hostId;
-        }
-        else if (Field is null)
-        {
-            ReleaseId();
-            _id = null;
-        }
-        else if (_id is null)
-        {
-            if (Field.For is { } forId && Field.Controls.Count == 0)
-            {
-                _id = forId;
-            }
-            else
-            {
-                _id = _reserved = FlIds.Reserve(Services, FieldIdentifier.FieldName);
-            }
-        }
+        _id = ResolveId();
 
         if (!string.Equals(_lastValue, CurrentValueAsString, StringComparison.Ordinal))
         {
@@ -215,6 +168,55 @@ public sealed partial class FlTextInput : IFlFieldControl
         }
     }
 
+    // Recomputed on every update, so the label, the parts and the input change together. The label always
+    // names the id the control actually has. The control's own id wins over For, and For names the control
+    // only while it is the one control of its field. Neither rule throws: within one update the field and its
+    // control receive their new values at different moments, so a check here would reject a consistent change.
+    private string? ResolveId()
+    {
+        string? hostId = HostValue("id")?.ToString() is { } id && !string.IsNullOrWhiteSpace(id) ? id : null;
+        string? forId = Field is { } field && field.Controls.All(control => ReferenceEquals(control, this)) ? field.For : null;
+        if ((hostId ?? forId) is { } chosen)
+        {
+            ReleaseId();
+            return chosen;
+        }
+        if (Field is null)
+        {
+            ReleaseId();
+            return null;
+        }
+
+        string stem = FlIds.Stem(FieldIdentifier, Field.Label);
+        if (_stem != stem)
+        {
+            ReleaseId();
+            _stem = stem;
+            _reserved = FlIds.Reserve(Services, stem);
+        }
+        return _reserved;
+    }
+
+    // InputBase reads only the key "name". A host key in another case is copied under it, leaving the
+    // caller's dictionary alone, so render, post and the framework's own name lookups use the same value.
+    private static IReadOnlyDictionary<string, object>? WithCanonicalName(IReadOnlyDictionary<string, object>? attributes)
+    {
+        if (attributes is null || attributes.ContainsKey("name"))
+        {
+            return attributes;
+        }
+        string? variant = attributes.Keys.FirstOrDefault(key => key.Equals("name", StringComparison.OrdinalIgnoreCase));
+        if (variant is null)
+        {
+            return attributes;
+        }
+        var copy = new Dictionary<string, object>(attributes.Count, StringComparer.Ordinal);
+        foreach (var attribute in attributes)
+        {
+            copy[ReferenceEquals(attribute.Key, variant) ? "name" : attribute.Key] = attribute.Value;
+        }
+        return copy;
+    }
     private void OnInput(ChangeEventArgs args)
     {
         _typed = args.Value?.ToString()?.Length ?? 0;
@@ -227,8 +229,8 @@ public sealed partial class FlTextInput : IFlFieldControl
         {
             FlIds.Release(Services, _reserved);
             _reserved = null;
-            _id = null;
         }
+        _stem = null;
     }
 
     protected override bool TryParseValueFromString(string? value, out string? result, [NotNullWhen(false)] out string? validationErrorMessage)

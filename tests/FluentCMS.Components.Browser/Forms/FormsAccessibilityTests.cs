@@ -19,6 +19,7 @@ public sealed class FormsAccessibilityTests(GalleryFixture gallery)
         {
             await using GalleryPage sample = await gallery.OpenAsync(mode, path, new GalleryOptions { Density = density });
             IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
             await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", density);
             string[] small = await page.Locator("main :is(.fl-input__control, .fl-input__action)").EvaluateAllAsync<string[]>("""
                 controls => controls.flatMap(control => {
@@ -39,6 +40,7 @@ public sealed class FormsAccessibilityTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         await Expect(page.Locator("[data-force]")).ToHaveCountAsync(8);
         await Expect(page.Locator("#input-matrix [data-force]")).ToHaveCountAsync(8);
         await page.WaitForFunctionAsync("""
@@ -67,6 +69,8 @@ public sealed class FormsAccessibilityTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input", new GalleryOptions { ReducedMotion = true });
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        await FormsPage.ScriptReadyAsync(page);
         ILocator show = page.Locator("#parts .fl-input:has(> #input-password) > button.fl-input__action");
         await show.ScrollIntoViewIfNeededAsync();
         await Wcag.AssertNoMotionAsync(page, async () =>
@@ -108,6 +112,7 @@ public sealed class FormsAccessibilityTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });
         Assert.True(await page.EvaluateAsync<bool>("() => matchMedia('(forced-colors: active)').matches"));
         ILocator box = page.Locator("#parts .fl-input:has(> #input-clear)");

@@ -13,6 +13,7 @@ public sealed class TextInputTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         KeyboardDriver keys = page.Keys();
         await keys.StartAtTopAsync();
         await keys.TabToAndAssertPaintChangeAsync("#input-clear", xFromLeft: 0, indicator: page.Locator("#parts .fl-input:has(> #input-clear)"));
@@ -33,6 +34,8 @@ public sealed class TextInputTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        await FormsPage.ScriptReadyAsync(page);
         KeyboardDriver keys = page.Keys();
         ILocator input = page.Locator("#input-clear");
         ILocator clear = page.Locator("#parts .fl-input:has(> #input-clear) > button.fl-input__action");
@@ -65,6 +68,8 @@ public sealed class TextInputTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        await FormsPage.ScriptReadyAsync(page);
         ILocator input = page.Locator("#input-password");
         ILocator show = page.Locator("#parts .fl-input:has(> #input-password) > button.fl-input__action");
         await Expect(show).ToHaveAttributeAsync("aria-pressed", "false");
@@ -78,6 +83,32 @@ public sealed class TextInputTests(GalleryFixture gallery)
         await Expect(show).ToHaveAttributeAsync("aria-pressed", "false");
         await Expect(input).ToHaveAttributeAsync("type", "password");
         await Expect(input).ToHaveValueAsync("correct horse battery");
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task TheActionsStillWorkAfterNavigatingToThePage(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "button");
+        IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        await page.Locator(".gallery-nav a", new() { HasText = "Text input" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Text input", Level = 1 })).ToBeVisibleAsync();
+        await Expect(page.Locator("main")).ToHaveAttributeAsync("data-interactive", mode.IsInteractive() ? "true" : "false");
+        await FormsPage.FocusSettledAsync(page, mode);
+        await FormsPage.ScriptReadyAsync(page);
+
+        ILocator input = page.Locator("#input-clear");
+        await Expect(input).ToHaveValueAsync("Quarterly report");
+        await page.Locator("#parts .fl-input:has(> #input-clear) > button.fl-input__action").ClickAsync();
+        await Expect(input).ToHaveValueAsync("");
+        await Expect(input).ToBeFocusedAsync();
+
+        ILocator show = page.Locator("#parts .fl-input:has(> #input-password) > button.fl-input__action");
+        await show.ClickAsync();
+        await Expect(show).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(page.Locator("#input-password")).ToHaveAttributeAsync("type", "text");
+        await FieldIdentity.AssertAsync(page);
     }
 
     [Theory]
@@ -119,6 +150,7 @@ public sealed class TextInputTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         ILocator rows = page.Locator("#input-matrix tbody > tr");
         await Expect(rows).ToHaveCountAsync(4);
         ILocator readOnly = rows.Nth(1).Locator("td").Nth(3).Locator("input");

@@ -34,7 +34,12 @@ public sealed partial class FlField : IDisposable
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
         AdditionalAttributes?.Where(attribute => !OwnedAttributes.Contains(attribute.Key));
 
-    private string? GroupDescribedBy => _context.IsGroup && _context.Descriptions.Any() ? string.Join(" ", _context.Descriptions) : null;
+    // A group carries its own parts first, then the host's references. Around one control the field is a
+    // plain div, so the host's references stay on it alone.
+    private string? GroupDescribedBy => FlIdRefs.Merge(_context.IsGroup ? _context.Descriptions : [], HostDescribedBy);
+
+    private object? HostDescribedBy => AdditionalAttributes?.FirstOrDefault(attribute =>
+        attribute.Key.Equals("aria-describedby", StringComparison.OrdinalIgnoreCase)).Value;
     private bool IsRadioGroup => _context.GroupRole == "radiogroup";
     private string? GroupRequired => IsRadioGroup && Required ? "true" : null;
     private string? GroupInvalid => IsRadioGroup && _context.ErrorText is not null ? "true" : null;

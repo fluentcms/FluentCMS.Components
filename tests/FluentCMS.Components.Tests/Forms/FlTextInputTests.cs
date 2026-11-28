@@ -91,6 +91,33 @@ public sealed class FlTextInputTests : IDisposable
     }
 
     [Theory]
+    [InlineData("NAME")]
+    [InlineData("Name")]
+    public void AHostNameWinsWhateverTheCaseOfItsKeyWithoutChangingTheCallersDictionary(string key)
+    {
+        var host = new Dictionary<string, object> { [key] = "wireKey", ["aria-label"] = "External input" };
+        var cut = _context.Render<FlTextInput>(p => Bind(p, () => _model.Name, _ => { }).Add(i => i.AdditionalAttributes, host));
+
+        var input = cut.Find("input");
+        Assert.Equal("wireKey", input.GetAttribute("name"));
+        Assert.Single(input.Attributes, attribute => attribute.Name == "name");
+        Assert.Equal([key, "aria-label"], host.Keys);
+
+        var unmatched = _context.Render<FlTextInput>(p => Bind(p, () => _model.Name, _ => { }).AddUnmatched(key, "note")
+            .AddUnmatched("aria-label", "Note"));
+        Assert.Equal("note", unmatched.Find("input").GetAttribute("name"));
+    }
+
+    [Fact]
+    public void AnExactNameKeyWinsOverAnotherCase()
+    {
+        var host = new Dictionary<string, object> { ["NAME"] = "other", ["name"] = "wireKey", ["aria-label"] = "External input" };
+        var cut = _context.Render<FlTextInput>(p => Bind(p, () => _model.Name, _ => { }).Add(i => i.AdditionalAttributes, host));
+        Assert.Equal("wireKey", cut.Find("input").GetAttribute("name"));
+        Assert.Single(cut.Find("input").Attributes, attribute => attribute.Name == "name");
+    }
+
+    [Theory]
     [InlineData(FlTextInputType.Text, "text")]
     [InlineData(FlTextInputType.Email, "email")]
     [InlineData(FlTextInputType.Url, "url")]

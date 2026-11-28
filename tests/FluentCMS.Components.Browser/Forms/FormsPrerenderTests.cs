@@ -45,7 +45,7 @@ public sealed class FormsPrerenderTests(GalleryFixture gallery)
         Assert.Equal(before.Parts, after.Parts);
         if (path == "field")
         {
-            Assert.Contains(after.Parts, html => html.Contains("id=\"fl-slug\"", StringComparison.Ordinal) && html.Contains("name=\"Settings.Slug\"", StringComparison.Ordinal));
+            Assert.Contains(after.Parts, html => html.Contains("id=\"fl-slug_", StringComparison.Ordinal) && html.Contains("name=\"Settings.Slug\"", StringComparison.Ordinal));
             Assert.Contains(after.Parts, html => html.Contains("name=\"title\"", StringComparison.Ordinal));
 
             // The framework default, kept apart: InputBase derives a name only where OperatingSystem.IsBrowser() is false.

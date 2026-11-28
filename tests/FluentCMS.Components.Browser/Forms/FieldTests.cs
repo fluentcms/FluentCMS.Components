@@ -56,6 +56,7 @@ public sealed class FieldTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "field");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         ILocator slug = page.GetByRole(AriaRole.Textbox, new() { Name = "Address", Exact = true });
         await slug.FillAsync("Not A Slug");
         await page.Locator("#field-submit").ClickAsync();
@@ -83,6 +84,7 @@ public sealed class FieldTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "field");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         ILocator title = page.Locator("#field-title");
         await title.FillAsync("Second draft");
         await page.Keyboard.PressAsync("Tab");
@@ -100,6 +102,7 @@ public sealed class FieldTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "field");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         ILocator project = page.GetByRole(AriaRole.Textbox, new() { Name = "Project name", Exact = true });
         await Expect(project).ToHaveAccessibleDescriptionAsync("Shown in lists and in the address of the project. 16 / 60");
         await Expect(project).ToHaveAttributeAsync("required", "");
@@ -125,6 +128,7 @@ public sealed class FieldTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "field");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         KeyboardDriver keys = page.Keys();
         ILocator workspace = page.GetByRole(AriaRole.Textbox, new() { Name = "Workspace ID", Exact = true });
         await Expect(workspace).ToHaveAttributeAsync("readonly", "");
@@ -136,6 +140,54 @@ public sealed class FieldTests(GalleryFixture gallery)
         await Expect(workspace).ToHaveValueAsync("ws-1042");
         await keys.TabAsync();
         await keys.AssertFocusAsync("#field-submit");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task NoScriptPostSendsTheHostNameToItsReceiver(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await context.NewPageAsync();
+        Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/field");
+        Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
+        ILocator note = page.GetByRole(AriaRole.Textbox, new() { Name = "Note", Exact = true });
+        await Expect(note).ToHaveAttributeAsync("name", "note");
+        await note.FillAsync("Sent without script");
+
+        IResponse response = await page.RunAndWaitForResponseAsync(
+            () => page.Locator("#field-note-submit").PressAsync("Enter"),
+            res => res.Request.IsNavigationRequest && res.Request.Frame == page.MainFrame);
+        Assert.True(response.Ok);
+        var posted = HttpUtility.ParseQueryString(response.Request.PostData!);
+        Assert.Equal("POST", response.Request.Method);
+        Assert.Equal("field-note", posted["_handler"]);
+        Assert.Equal("Sent without script", posted["note"]);
+        Assert.Null(posted["_draft"]);
+        await Expect(page.Locator("#field-note-saved")).ToHaveTextAsync("Received. Note “Sent without script”.");
+        await Expect(page.GetByRole(AriaRole.Textbox, new() { Name = "Note", Exact = true })).ToHaveValueAsync("Sent without script");
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task TheHostNameRendersAndTheValueIsReceivedInEveryMode(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "field");
+        IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        ILocator note = page.GetByRole(AriaRole.Textbox, new() { Name = "Note", Exact = true });
+        await Expect(note).ToHaveAttributeAsync("name", "note");
+        await note.FillAsync("Sent in " + mode);
+        await page.Keyboard.PressAsync("Tab");
+        await page.Locator("#field-note-submit").PressAsync("Enter");
+        await Expect(page.Locator("#field-note-saved")).ToHaveTextAsync($"Received. Note “Sent in {mode}”.");
+    }
+
+    [Theory]
+    [ModeData(Pages = ["field", "text-input"])]
+    public async Task EveryFieldNamesAndDescribesItsOwnControl(RenderMode mode, string path)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, path);
+        await FieldIdentity.AssertAsync(sample.Page);
     }
 
     private static async Task<IRequest> SubmitAsync(IPage page)

@@ -103,6 +103,26 @@
         <Example Code="@FormCode" />
     </Section>
 
+    <Section Title="A name of your own" Id="host-name">
+        <p>A <code>name</code> you give the input wins over the derived one, whatever the case of its key, and posts in every mode. Here it comes from a dictionary of attributes, as a host that builds forms from a schema might pass it. This plain form receives it with <code>[SupplyParameterFromForm(Name = "note")]</code>, while the input binds another member.</p>
+        @if (_savedNote is not null)
+        {
+            <p class="gallery-note" role="status" id="field-note-saved"><strong>Received.</strong> Note “@_savedNote”.</p>
+        }
+        <Demo Column Narrow>
+            <form method="post" @formname="field-note" @onsubmit="SaveNote" class="fl-stack">
+                <AntiforgeryToken />
+                <FlField Label="Note">
+                    <FlTextInput @bind-Value="_draft" AdditionalAttributes="NoteAttributes" />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="field-note-submit" Type="FlButtonType.Submit">Send</FlButton>
+                </div>
+            </form>
+        </Demo>
+        <Example Code="@HostNameCode" />
+    </Section>
+
     <Section Title="Names" Id="names">
         <p>The input posts under the name the framework derives from its expression, such as <code>Settings.Slug</code>, or under a <code>name</code> you give it. By default the framework derives names only where .NET runs on the server: in WebAssembly an input outside an <code>EditForm</code>, or in a form whose <code>EditContext</code> keeps <code>ShouldUseFieldIdentifiers</code> false, renders no <code>name</code>. These two inputs show that default; the library's input behaves as the framework's <code>InputText</code>.</p>
         <Demo Column Narrow>
@@ -121,7 +141,7 @@
             <ParameterRow Name="Required" Type="bool" Default="false">Shows the mark and makes the control <code>required</code>.</ParameterRow>
             <ParameterRow Name="Hint" Type="string?" Default="null">Short text at the end of the label row, such as Optional. A counter takes its place.</ParameterRow>
             <ParameterRow Name="Horizontal" Type="bool" Default="false">The layout for settings.</ParameterRow>
-            <ParameterRow Name="For" Type="string?" Default="null">The id of the control. Generated from the bound member when absent; an <code>id</code> on the control also works.</ParameterRow>
+            <ParameterRow Name="For" Type="string?" Default="null">The id of the one control of the field, or of a native control of your own. An <code>id</code> on the control does the same; if both are set they must match. A group of controls takes an id on each control instead.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The control, or the controls of a group.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the field's <code>div</code>; your classes are added to its own.</ParameterRow>
         </ParameterTable>
@@ -131,7 +151,7 @@
         <SpecTable>
             <SpecRow Name="Element">A <code>div</code>. Around one control its label is a <code>label for</code>. Around several, the field has <code>role="group"</code> and its label is a <code>div</code> with an <code>id</code>. The order is label, control, error, help, counter.</SpecRow>
             <SpecRow Name="ARIA and keys">The control lists the error, the help and the counter in <code>aria-describedby</code>, the error first, followed by any references of your own. Invalid sets <code>aria-invalid="true"</code> on the control. A group carries <code>aria-labelledby</code> and <code>aria-describedby</code>. No keys of its own.</SpecRow>
-            <SpecRow Name="Ids">Made from the bound member, such as <code>fl-name</code>, so the prerendered and the interactive markup agree. A second control bound to a member of the same name gets <code>fl-name-2</code>.</SpecRow>
+            <SpecRow Name="Ids">The control takes its own <code>id</code>, else <code>For</code>, else a generated id, checked again on every update so the label, the parts and the control move together. A generated id, such as <code>fl-name_0dw6s8l</code>, comes from the model type, the bound member and the label, so every renderer and every render root computes the same one. Controls identical in all three get <code>_2</code>, <code>_3</code> in render order within one render root; identical controls in different roots, such as a static part and an interactive island, cannot be told apart and need an <code>id</code> each. The parts are the control id with <code>__label</code>, <code>__error</code>, <code>__help</code> or <code>__meta</code>. Ids of your own must be unique in the document, must not start with <code>fl-</code> and must not end with those suffixes.</SpecRow>
             <SpecRow Name="Level">Static. In static mode the counter shows the value that was rendered; in an interactive mode it follows typing.</SpecRow>
             <SpecRow Name="Classes"><code>fl-field</code>, <code>--horizontal</code>; parts <code>fl-field__label</code>, <code>__required</code>, <code>__meta</code> with <code>--over</code>, <code>__error</code>, <code>__help</code>.</SpecRow>
             <SpecRow Name="Tokens">Text, subtle text and danger text colours; the space and gap scale; the small and extra-small font sizes and the medium weight.</SpecRow>
@@ -141,6 +161,7 @@
 
 @code {
     [SupplyParameterFromForm(FormName = "field-settings")] private WorkspaceSettings? Settings { get; set; }
+    [SupplyParameterFromForm(FormName = "field-note", Name = "note")] private string? Note { get; set; }
 
     private string? _project = "Quarterly report";
     private string? _email = "ada@example";
@@ -152,6 +173,9 @@
     private string? _height = "630";
     private string? _title = "First draft";
     private string? _defaultName = "Default";
+    private string? _draft;
+    private string? _savedNote;
+    private readonly IReadOnlyDictionary<string, object> NoteAttributes = new Dictionary<string, object> { ["NAME"] = "note" };
     private string? _saved;
     private EditContext _editContext = default!;
 
@@ -160,7 +184,10 @@
         Settings ??= new() { Name = "Northwind", Slug = "northwind", Workspace = "ws-1042", Plan = "Team" };
         // The host opts in before the inputs are created, so the framework names the fields in every mode.
         _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
+        _draft = Note ?? "First note";
     }
+
+    private void SaveNote() => _savedNote = _draft;
 
     private void Save() => _saved = $"Name “{Settings!.Name}”, address “{Settings.Slug}”, ID “{Settings.Workspace}”, plan {(Settings.Plan is null ? "not sent" : $"“{Settings.Plan}”")}.";
 
@@ -213,6 +240,21 @@
                 Settings ??= new();
                 editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
             }
+        }
+        """;
+
+    private const string HostNameCode = """
+        <form method="post" @formname="note" @onsubmit="Save">
+            <AntiforgeryToken />
+            <FlField Label="Note">
+                <FlTextInput @bind-Value="draft" AdditionalAttributes="attributes" />
+            </FlField>
+            <FlButton Type="FlButtonType.Submit">Send</FlButton>
+        </form>
+
+        @code {
+            [SupplyParameterFromForm(FormName = "note", Name = "note")] private string? Note { get; set; }
+            private readonly Dictionary<string, object> attributes = new() { ["NAME"] = "note" };
         }
         """;
 

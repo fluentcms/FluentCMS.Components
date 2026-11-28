@@ -21,7 +21,9 @@ internal sealed class FlFieldContext(FlField owner)
 
     internal IReadOnlyList<IFlFieldControl> Controls => _controls;
 
-    internal string? For => owner.For;
+    internal string? For => string.IsNullOrWhiteSpace(owner.For) ? null : owner.For;
+
+    internal string Label => owner.Label;
 
     internal bool Required => owner.Required;
 
@@ -29,8 +31,9 @@ internal sealed class FlFieldContext(FlField owner)
 
     internal string? GroupRole => IsGroup ? _controls.Select(control => control.GroupRole).FirstOrDefault(role => role is not null) ?? "group" : null;
 
-    // The id the parts are named after: the control's in a single field, the first one's in a group.
-    internal string? BaseId => For ?? _controls.FirstOrDefault()?.Id;
+    // The id the parts are named after: the registered control's actual id (the first in a group), or For
+    // when no library control registered, as around a native control of the host's own.
+    internal string? BaseId => _controls.FirstOrDefault()?.Id ?? For;
 
     internal string? LabelId => IsGroup ? Suffix("label") : null;
 
@@ -90,5 +93,6 @@ internal sealed class FlFieldContext(FlField owner)
 
     internal void Changed() => owner.Refresh();
 
-    private string? Suffix(string part) => BaseId is { } id ? $"{id}-{part}" : null;
+    // "__" never occurs in a generated control id, so a part cannot be spelled by another field's control.
+    private string? Suffix(string part) => BaseId is { } id ? $"{id}__{part}" : null;
 }
