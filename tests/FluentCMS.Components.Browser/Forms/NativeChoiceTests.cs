@@ -22,7 +22,8 @@ public sealed class NativeChoiceTests(GalleryFixture gallery)
         var host = new Uri(gallery.BaseAddress, $"{mode.Segment()}/{Path}?density=compact");
         Assert.True((await page.GotoAsync(host.AbsoluteUri))?.Ok);
         Assert.True(await page.EvaluateAsync<bool>("matchMedia('(scripting: none)').matches"));
-        await Expect(page.Locator(Mixed)).ToHaveJSPropertyAsync("indeterminate", false);
+        // The property matcher can stall with scripting disabled; this initial state is already settled.
+        Assert.False(await page.Locator(Mixed).EvaluateAsync<bool>("el => el.indeterminate"));
 
         ILocator notify = page.Locator("#choice-notify");
         ILocator schedule = page.Locator("#choice-form-schedule");
@@ -49,7 +50,13 @@ public sealed class NativeChoiceTests(GalleryFixture gallery)
 
         await group.GetByText("Invited people only", new() { Exact = true }).ClickAsync();
         await Expect(invited).ToBeCheckedAsync();
-        await page.Keyboard.PressAsync("ArrowDown");
+        // Label activation can check a radio without moving focus to it.
+        KeyboardDriver keys = page.Keys();
+        await keys.TabToAsync("#choice-notify");
+        await keys.ShiftTabAsync();
+        await Expect(invited).ToBeFocusedAsync();
+        await keys.PressAsync("ArrowDown");
+        await Expect(domain).ToBeFocusedAsync();
         await Expect(domain).ToBeCheckedAsync();
         await Expect(disabled).Not.ToBeCheckedAsync();
         await page.Locator("label[for=choice-notify]").ClickAsync();
@@ -221,7 +228,8 @@ public sealed class NativeChoiceTests(GalleryFixture gallery)
     {
         IResponse response = await page.RunAndWaitForResponseAsync(() => page.Locator(submitter).ClickAsync(),
             r => r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.EndsWith("/choices", StringComparison.Ordinal));
-        Assert.True(response.Ok);
+        Assert.True(response.Request.IsNavigationRequest);
+        Assert.Equal(200, response.Status);
         return response;
     }
 
