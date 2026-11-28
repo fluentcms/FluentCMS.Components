@@ -66,10 +66,8 @@ public sealed class TemporalTests(GalleryFixture gallery)
         await FieldIdentity.AssertAsync(page);
 
         string beforeClear = await TemporalDiagnostics.FormStateAsync(page);
-        await page.Locator("#temporal-end").FillAsync("");
-        string afterEnd = await TemporalDiagnostics.FormStateAsync(page);
-        await page.Locator("#temporal-quiet").FillAsync("");
-        string beforeSecond = await TemporalDiagnostics.FormStateAsync(page);
+        string? afterEnd = null;
+        string? beforeSecond = null;
         string? request = null;
         page.Request += (_, value) =>
         {
@@ -77,13 +75,31 @@ public sealed class TemporalTests(GalleryFixture gallery)
         };
         try
         {
-            form = await PostAsync(page, "#temporal-save");
+            await ClearOptionalTemporalAsync(page, "temporal-end");
+            afterEnd = await TemporalDiagnostics.FormStateAsync(page);
+            await ClearOptionalTemporalAsync(page, "temporal-quiet");
+            ILocator save = page.Locator("#temporal-save");
+            if (!await save.EvaluateAsync<bool>("el => el === document.activeElement"))
+            {
+                await page.Keys().TabToAsync("#temporal-save", maxPresses: 40);
+            }
+            await Expect(save).ToBeFocusedAsync();
+            beforeSecond = await TemporalDiagnostics.FormStateAsync(page);
+            form = await PostAsync(page, "#temporal-save", keyboard: true);
         }
-        catch (TimeoutException error)
+        catch (Exception error) when (error is TimeoutException or Xunit.Sdk.XunitException or PlaywrightException)
         {
-            string afterClick = await TemporalDiagnostics.FormStateAsync(page);
-            string raw = await TemporalDiagnostics.RawClearingAsync(gallery.Browser);
-            throw new Xunit.Sdk.XunitException($"{error.Message}\nSecond native POST observed: {request ?? "none"}\nBefore clear: {beforeClear}\nAfter end clear: {afterEnd}\nBefore second click: {beforeSecond}\nAfter click: {afterClick}\n{raw}");
+            string atFailure = await TemporalDiagnostics.FormStateAsync(page);
+            string raw;
+            try
+            {
+                raw = await TemporalDiagnostics.RawClearingAsync(gallery.Browser, new Uri(gallery.BaseAddress, "static/date-time"));
+            }
+            catch (Exception rawError) when (rawError is InvalidOperationException or PlaywrightException)
+            {
+                raw = $"Raw HTML comparison could not complete: {rawError.GetType().Name}";
+            }
+            throw new Xunit.Sdk.XunitException($"{error.Message}\nSecond native POST observed: {request ?? "none"}\nBefore clear: {beforeClear}\nAfter end clear: {afterEnd ?? "not reached"}\nBefore Enter on Save: {beforeSecond ?? "not reached"}\nAt failure: {atFailure}\n{raw}");
         }
         Assert.Equal("", form["Settings.End"]);
         Assert.Equal("", form["Settings.QuietTime"]);
@@ -249,9 +265,42 @@ public sealed class TemporalTests(GalleryFixture gallery)
         await route.FulfillAsync(new() { Response = response, Headers = headers });
     });
 
-    private static async Task<System.Collections.Specialized.NameValueCollection> PostAsync(IPage page, string submitter)
+    internal static async Task ClearOptionalTemporalAsync(IPage page, string id)
     {
-        IResponse response = await page.RunAndWaitForResponseAsync(() => page.Locator(submitter).ClickAsync(),
+        ILocator input = page.Locator($"#{id}");
+        await page.Locator($"label[for='{id}']").ClickAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(input).ToBeFocusedAsync();
+        if (await input.EvaluateAsync<bool>("el => el.type === 'text'"))
+        {
+            await page.Keyboard.PressAsync("ControlOrMeta+A");
+            await page.Keyboard.PressAsync("Backspace");
+        }
+        else
+        {
+            // A partial date or time may look empty through .value. Clear every visible segment.
+            for (int i = 0; i < 4; i++)
+            {
+                await page.Keyboard.PressAsync("Backspace");
+                if (i < 3)
+                {
+                    await page.Keyboard.PressAsync("ArrowRight");
+                }
+            }
+        }
+        for (int i = 0; i < 8 && await input.EvaluateAsync<bool>("el => el === document.activeElement"); i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+        }
+        await Expect(input).Not.ToBeFocusedAsync();
+        await Expect(input).ToHaveValueAsync("");
+        Assert.True(await input.EvaluateAsync<bool>("el => el.validity.valid"), $"{id} must be empty and valid before native submit.");
+    }
+
+    private static async Task<System.Collections.Specialized.NameValueCollection> PostAsync(IPage page, string submitter, bool keyboard = false)
+    {
+        IResponse response = await page.RunAndWaitForResponseAsync(
+            () => keyboard ? page.Keyboard.PressAsync("Enter") : page.Locator(submitter).ClickAsync(),
             r => r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.EndsWith("/date-time", StringComparison.Ordinal));
         Assert.True(response.Ok);
         return HttpUtility.ParseQueryString(response.Request.PostData ?? "");

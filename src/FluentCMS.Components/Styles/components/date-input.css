@@ -7,6 +7,12 @@
 
 @layer fl.components {
   .fl-date-input {
+    /* A native segment can have keyboard focus without making the input match :focus-visible. */
+    &:focus-within {
+      outline: var(--fl-focus-ring);
+      outline-offset: calc(-1 * var(--fl-border-width));
+    }
+
     /* Keep tabular digits even when the joined stylesheet lists fl-input's font shorthand later. */
     & > .fl-input__control.fl-date-input__control {
       font-variant-numeric: tabular-nums;

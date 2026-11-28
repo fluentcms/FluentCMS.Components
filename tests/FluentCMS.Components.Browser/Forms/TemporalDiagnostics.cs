@@ -1,3 +1,5 @@
+using System.Net;
+using System.Web;
 using Microsoft.Playwright;
 
 namespace FluentCMS.Components.Browser.Forms;
@@ -7,58 +9,90 @@ internal static class TemporalDiagnostics
     internal static Task<string> FormStateAsync(IPage page) => page.EvaluateAsync<string>("""
         () => {
           const flags = ['badInput', 'customError', 'patternMismatch', 'rangeOverflow', 'rangeUnderflow', 'stepMismatch', 'tooLong', 'tooShort', 'typeMismatch', 'valueMissing'];
-          const form = document.querySelector('form');
+          const form = document.querySelector('#temporal-form, #raw-temporal-form');
+          if (!form) return 'No temporal form in the current document.';
           return JSON.stringify({
             active: document.activeElement?.id,
             noValidate: form.noValidate,
             fields: [...form.querySelectorAll('input:not([type=hidden])')].map(el => ({
               id: el.id, name: el.name, type: el.type, value: el.value, defaultValue: el.defaultValue,
               min: el.min, max: el.max, step: el.step, required: el.required, readOnly: el.readOnly,
-              willValidate: el.willValidate, valid: el.validity.valid, flags: flags.filter(flag => el.validity[flag]),
+              willValidate: el.willValidate, valid: el.validity.valid, invalidPseudo: el.matches(':invalid'),
+              flags: flags.filter(flag => el.validity[flag]),
               validationMessage: el.validationMessage
             }))
           });
         }
         """);
 
-    internal static async Task<string> RawClearingAsync(IBrowser browser)
+    internal static async Task<string> RawClearingAsync(IBrowser browser, Uri address)
     {
         await using IBrowserContext context = await browser.NewContextAsync(new() { JavaScriptEnabled = false, Locale = "fr-FR" });
         IPage page = await context.NewPageAsync();
-        const string html = """
-            <form>
-              <label for="end">End date</label><input type="date" id="end" name="end" value="2026-12-05" min="2026-11-20" max="2026-12-31">
-              <label for="quiet">Quiet time</label><input type="time" id="quiet" name="quiet" value="09:30:15" min="08:00" max="22:00" step="1">
-              <button type="button" id="blur">Outside both fields</button>
-            </form>
-            """;
-        await page.SetContentAsync(html);
+        async Task OpenRawAsync(bool empty = false)
+        {
+            if ((await page.GotoAsync(address.AbsoluteUri))?.Ok != true)
+            {
+                throw new InvalidOperationException("Raw native probe could not open the local gallery.");
+            }
+            // Use the fixture's legitimate handler and antiforgery values without logging them.
+            string markers = await page.Locator("#temporal-form input[type=hidden]").EvaluateAllAsync<string>("""
+                inputs => inputs.filter(el => el.name === '_handler' || el.name === '__RequestVerificationToken').map(el => el.outerHTML).join('')
+                """);
+            await page.SetContentAsync($"""
+                <form id="raw-temporal-form" method="post" action="{WebUtility.HtmlEncode(address.AbsoluteUri)}">
+                  {markers}
+                  <input type="date" name="Settings.Start" value="2026-12-02" required>
+                  <label for="end">End date</label><input type="date" id="end" name="Settings.End" value="{(empty ? "" : "2026-12-05")}" min="2026-11-20" max="2026-12-31">
+                  <input type="datetime-local" name="Settings.Reminder" value="2026-12-02T18:35" required>
+                  <label for="quiet">Quiet time</label><input type="time" id="quiet" name="Settings.QuietTime" value="{(empty ? "" : "09:30:15")}" min="08:00" max="22:00" step="1">
+                  <button type="submit" id="raw-save">Save</button>
+                </form>
+                """);
+        }
+
+        async Task<string> PostRawAsync()
+        {
+            try
+            {
+                IResponse response = await page.RunAndWaitForResponseAsync(() => page.Locator("#raw-save").PressAsync("Enter"),
+                    result => result.Request.Method == "POST" && result.Request.IsNavigationRequest && result.Url == address.AbsoluteUri, new() { Timeout = 5000 });
+                var fields = HttpUtility.ParseQueryString(response.Request.PostData ?? "");
+                string result = "(no saved result)";
+                if (response.Ok)
+                {
+                    await response.FinishedAsync();
+                    result = await page.Locator("#temporal-saved").TextContentAsync(new() { Timeout = 5000 }) ?? result;
+                }
+                return $"HTTP {response.Status}, end={(fields["Settings.End"] is { } end ? $"'{end}'" : "(omitted)")}, quiet={(fields["Settings.QuietTime"] is { } quiet ? $"'{quiet}'" : "(omitted)")}; {result}";
+            }
+            catch (TimeoutException)
+            {
+                return $"No native response; current fields: {await FormStateAsync(page)}";
+            }
+        }
+
+        await OpenRawAsync();
         await page.Locator("#end").FillAsync("");
         await page.Locator("#quiet").FillAsync("");
         string filled = await FormStateAsync(page);
-        await page.SetContentAsync(html);
-        foreach (string id in new[] { "end", "quiet" })
+        string fillResult = await PostRawAsync();
+        await OpenRawAsync();
+        string keyboardResult;
+        try
         {
-            await page.Locator($"label[for='{id}']").ClickAsync();
-            if (await page.Locator($"#{id}").EvaluateAsync<bool>("el => el.type === 'text'"))
-            {
-                await page.Keyboard.PressAsync("Control+A");
-                await page.Keyboard.PressAsync("Backspace");
-            }
-            else
-            {
-                for (int i = 0; i < 4; i++)
-                {
-                    await page.Keyboard.PressAsync("Backspace");
-                    if (i < 3)
-                    {
-                        await page.Keyboard.PressAsync("ArrowRight");
-                    }
-                }
-            }
-            await page.Locator("#blur").FocusAsync();
+            await TemporalTests.ClearOptionalTemporalAsync(page, "end");
+            await TemporalTests.ClearOptionalTemporalAsync(page, "quiet");
+            string keyboard = await FormStateAsync(page);
+            keyboardResult = $"{keyboard}; POST: {await PostRawAsync()}";
         }
-        return $"Raw native after Fill(\"\"): {filled}\nRaw native after label + keyboard: {await FormStateAsync(page)}";
+        catch (Exception error) when (error is Xunit.Sdk.XunitException or PlaywrightException)
+        {
+            keyboardResult = $"{error.Message}\n{await FormStateAsync(page)}";
+        }
+        await OpenRawAsync(empty: true);
+        string empty = await FormStateAsync(page);
+        return $"Raw native after Fill(\"\"): {filled}; POST: {fillResult}\nRaw native after label + keyboard: {keyboardResult}\nRaw native with always-empty defaults: {empty}; POST: {await PostRawAsync()}";
     }
 
     internal static async Task<string> FocusStateAsync(IPage page, ILocator input)
