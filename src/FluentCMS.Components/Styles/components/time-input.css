@@ -6,15 +6,8 @@
 
 @layer fl.components {
   .fl-time-input {
-    /* The clock of the icon set, as a shape that the button is cut from. The
-       button is a part of the browser: no element of the icon set fits in it. */
-    --fl-time-input-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E");
-    --fl-time-input-indicator: var(--fl-color-text-subtle);
-    /* One edge of the ring that the button shows with focus. */
-    --fl-time-input-edge: linear-gradient(currentColor 0 0);
-
-    /* The control: beside fl-input__control on the <input>. */
-    & > .fl-time-input__control {
+    /* Keep tabular digits even when the joined stylesheet lists fl-input's font shorthand later. */
+    & > .fl-input__control.fl-time-input__control {
       font-variant-numeric: tabular-nums;
 
       /* A phone centres the value. */
@@ -22,10 +15,8 @@
         text-align: start;
       }
 
-      /* The button: a target of 24 px that shows the icon in a colour of the
-         library, with its edge where the chevron of a select has its own. It
-         sits where the browser puts it, which follows the language of the
-         browser and not the direction of the page. */
+      /* Keep the native glyph: a data URL mask can make the button disappear
+         under a self-only image policy. Its position follows the browser. */
       &::-webkit-calendar-picker-indicator {
         inline-size: var(--fl-target-min);
         block-size: var(--fl-target-min);
@@ -33,47 +24,19 @@
         margin-inline: var(--fl-space-1) calc((var(--fl-icon-size-m) - var(--fl-target-min)) / 2);
         padding: 0;
         border-radius: var(--fl-radius-s);
-        outline: 0;
-        background: var(--fl-time-input-indicator);
-        mask: var(--fl-time-input-shape) center / var(--fl-icon-size-m) no-repeat;
-        opacity: 1;
+        background-position: center;
+        background-size: var(--fl-icon-size-m);
         cursor: pointer;
       }
 
-      /* Focus is inside the input and not on it: it is on the button. No
-         selector reaches the focus of the button itself, and a mask cuts an
-         outline away, so the ring is part of the mask: four edges around the
-         icon, in the colour of the focus ring. */
+      /* Focus is inside the input, on the picker button. */
       &:focus-within:not(:focus)::-webkit-calendar-picker-indicator {
-        background: var(--fl-color-focus);
-        mask:
-          var(--fl-time-input-shape) center / var(--fl-icon-size-m) no-repeat,
-          var(--fl-time-input-edge) 0 0 / 100% var(--fl-focus-ring-width) no-repeat,
-          var(--fl-time-input-edge) 0 100% / 100% var(--fl-focus-ring-width) no-repeat,
-          var(--fl-time-input-edge) 0 0 / var(--fl-focus-ring-width) 100% no-repeat,
-          var(--fl-time-input-edge) 100% 0 / var(--fl-focus-ring-width) 100% no-repeat;
-      }
-
-      &:disabled {
-        --fl-time-input-indicator: var(--fl-color-disabled-text);
+        outline: var(--fl-focus-ring);
+        outline-offset: calc(-1 * var(--fl-border-width));
       }
 
       &:disabled::-webkit-calendar-picker-indicator {
         cursor: not-allowed;
-      }
-    }
-
-    @media (forced-colors: active) {
-      & > .fl-time-input__control {
-        --fl-time-input-indicator: ButtonText;
-
-        &:disabled {
-          --fl-time-input-indicator: GrayText;
-        }
-
-        &:focus-within:not(:focus)::-webkit-calendar-picker-indicator {
-          background: Highlight;
-        }
       }
     }
   }

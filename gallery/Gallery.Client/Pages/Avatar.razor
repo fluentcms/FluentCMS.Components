@@ -118,7 +118,7 @@
     [CascadingParameter] public GalleryContext Context { get; set; } = default!;
 
     // The pictures are files of this site, so they load under a policy of img-src 'self'. Under the host the base is /static/, /server/ or /wasm/ and the files are at the root.
-    private string PortraitSrc => Site("avatar-ada.svg");
+    private string PortraitSrc => Site("avatar-ada.png");
 
     private string Site(string file) => (GalleryMode.FromBase(Navigation.BaseUri) is null ? "" : "../") + file;
 

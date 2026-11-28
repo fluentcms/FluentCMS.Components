@@ -1,0 +1,196 @@
+@page "/date-time"
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Date and time" Level="ComponentLevel.Static">
+    <Lede>Pick a day, a time, or a day and time with the browser's own controls. The browser chooses the display format; the form sends standard HTML values.</Lede>
+
+    <Section Title="Dates and local times" Id="date-input">
+        <Demo Column Narrow>
+            <FlDateInput id="temporal-sample-date" name="sample_date" @bind-Value="_date" aria-label="A date" />
+            <FlDateInput id="temporal-empty-date" name="sample_empty_date" @bind-Value="_optionalDate" aria-label="An empty date" />
+            <FlDateInput id="temporal-sample-local" name="sample_local" @bind-Value="_local" WithTime aria-label="A local date and time" />
+            <FlDateInput id="temporal-small-date" name="sample_small_date" @bind-Value="_date" Size="FlSize.Small" aria-label="A small date input" />
+            <FlDateInput id="temporal-large-date" name="sample_large_date" @bind-Value="_date" Size="FlSize.Large" aria-label="A large date input" />
+        </Demo>
+        <p>Use <code>DateOnly</code> or <code>DateOnly?</code> for a date. Use <code>DateTime</code> or <code>DateTime?</code> with <code>WithTime</code> for a local date and time. It keeps the clock fields without a time zone. A newly entered date and time has <code>DateTimeKind.Unspecified</code>.</p>
+    </Section>
+
+    <Section Title="Time of day" Id="time-input">
+        <Demo Column Narrow>
+            <FlTimeInput id="temporal-sample-time" name="sample_time" @bind-Value="_time" aria-label="A time" />
+            <FlTimeInput id="temporal-empty-time" name="sample_empty_time" @bind-Value="_optionalTime" aria-label="An empty time" />
+            <FlTimeInput id="temporal-small-time" name="sample_small_time" @bind-Value="_time" Size="FlSize.Small" Step="900" aria-label="A time in fifteen-minute steps" />
+            <FlTimeInput id="temporal-large-time" name="sample_large_time" @bind-Value="_seconds" Size="FlSize.Large" Step="1" aria-label="A time with seconds" />
+        </Demo>
+        <p>Bind to <code>TimeOnly</code> or <code>TimeOnly?</code>. A step of 900 seconds makes a fifteen-minute grid; one second includes seconds. Leave a nullable value empty to post an empty field and receive <code>null</code>.</p>
+    </Section>
+
+    <Section Title="Binding" Id="binding">
+        <p>In Server and WebAssembly modes the result follows an edit. Change the browser time zone and the entered clock fields stay the same.</p>
+        <Demo Column Narrow>
+            <FlField Label="Local reminder" Help="For example, 10:00 means 10:00 in the workspace.">
+                <FlDateInput id="temporal-live-local" name="reminder" @bind-Value="_reminder" WithTime />
+            </FlField>
+            <p>Bound reminder: <output id="temporal-live-value" for="temporal-live-local">@LocalValue(_reminder)</output></p>
+            <FlField Label="Reminder time" Help="This example keeps seconds.">
+                <FlTimeInput id="temporal-live-time" name="reminder_time" @bind-Value="_liveTime" Step="1" />
+            </FlField>
+            <p>Bound time: <output id="temporal-live-time-value" for="temporal-live-time">@TimeValue(_liveTime)</output></p>
+            <FlButton id="temporal-set" OnClick="SetReminder">Set reminder to 25 Nov at 14:15</FlButton>
+        </Demo>
+    </Section>
+
+    <Section Title="In a form" Id="form">
+        <p>Set a period with two labelled inputs and two form names. Save uses the browser's required and range checks. Check on server lets you see the application's validation separately.</p>
+        @if (_saved)
+        {
+            <p class="gallery-note" role="status" id="temporal-saved">Saved. Start: @DateValue(Settings!.Start). End: @DateValue(Settings.End). Local: @LocalValue(Settings.Reminder). Time: @TimeValue(Settings.QuietTime). Audit: @DateValue(AuditDate).</p>
+        }
+        <Demo Column Narrow>
+            <EditForm id="temporal-form" EditContext="_editContext" FormName="temporal-settings" OnValidSubmit="Save" OnInvalidSubmit="NotSaved" class="fl-stack">
+                <DataAnnotationsValidator />
+                <FlField Label="Start date" For="temporal-start" Required Help="Use November 20 to December 31.">
+                    <FlDateInput @bind-Value="Settings!.Start" Min="2026-11-20" Max="2026-12-31" />
+                </FlField>
+                <FlField Label="End date" Hint="Optional">
+                    <FlDateInput id="temporal-end" @bind-Value="Settings!.End" Min="2026-11-20" Max="2026-12-31" />
+                </FlField>
+                <FlField Label="Date and time of reminder" Required Hint="Europe/Lisbon">
+                    <FlDateInput id="temporal-reminder" @bind-Value="Settings!.Reminder" WithTime Min="2026-11-20T08:00" Max="2026-12-31T22:00" />
+                </FlField>
+                <FlField Label="Quiet time" Help="From 08:00 to 22:00. Seconds are allowed.">
+                    <FlTimeInput id="temporal-quiet" @bind-Value="Settings!.QuietTime" Min="08:00" Max="22:00" Step="1" />
+                </FlField>
+                <FlField Label="Audit date" Help="Read-only. It is still submitted.">
+                    <FlDateInput @bind-Value="AuditDate" AdditionalAttributes="AuditAttributes" ReadOnly />
+                </FlField>
+                <FlField Label="Locked preset" Help="Disabled. It is not submitted.">
+                    <FlTimeInput id="temporal-locked" name="preset_time" @bind-Value="_time" Disabled />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="temporal-save" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary">Save</FlButton>
+                    <FlButton id="temporal-check" Type="FlButtonType.Submit" formnovalidate>Check on server</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <Example Code="@ExampleCode" />
+    </Section>
+
+    <Section Title="Parameters and spec">
+        <ParameterTable>
+            <ParameterRow Name="Value / ValueChanged / ValueExpression" Type="TValue">Bind to a date, local date-time, or time with the type pair above. Give the expression explicitly for a one-way value.</ParameterRow>
+            <ParameterRow Name="WithTime" Type="bool" Default="false">Date input only. Use with DateTime to edit a local date and time.</ParameterRow>
+            <ParameterRow Name="Min / Max" Type="string?">Limits in HTML wire form: <code>2026-11-24</code>, <code>2026-11-24T10:00</code>, or <code>09:30</code>. Validate application rules on the server as well.</ParameterRow>
+            <ParameterRow Name="Step" Type="int?" Default="null">Time input only: positive seconds. The browser uses one minute when omitted.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
+            <ParameterRow Name="ReadOnly / Disabled" Type="bool" Default="false">Read-only values submit normally; disabled controls do not submit.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?">Your id or name goes to the input. Give it a field label or a label of its own.</ParameterRow>
+        </ParameterTable>
+        <SpecTable>
+            <SpecRow Name="Element">A native date, datetime-local, or time input in the text-input box.</SpecRow>
+            <SpecRow Name="ARIA and keys">The field supplies the label and error. The browser owns its editable segments, keyboard commands and picker. A browser without a picker still renders the native input it supports.</SpecRow>
+            <SpecRow Name="Level">Static: names, constraints and values are in the document and post without JavaScript.</SpecRow>
+            <SpecRow Name="Precision">The wire values contain hours and minutes, plus seconds and up to milliseconds when present. No offset or time zone is sent.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly DateOnly First = new(2026, 11, 20);
+    private static readonly DateOnly Last = new(2026, 12, 31);
+    private static readonly IReadOnlyDictionary<string, object> AuditAttributes = new Dictionary<string, object> { ["NAME"] = "audit_date", ["id"] = "temporal-audit" };
+
+    [SupplyParameterFromForm(FormName = "temporal-settings")] private TemporalSettings? Settings { get; set; }
+    [SupplyParameterFromForm(FormName = "temporal-settings", Name = "audit_date")] private DateOnly? AuditDate { get; set; }
+
+    private EditContext _editContext = default!;
+    private DateOnly _date = new(2026, 11, 24);
+    private DateOnly? _optionalDate;
+    private DateTime _local = new(2026, 11, 24, 10, 0, 0, DateTimeKind.Unspecified);
+    private TimeOnly _time = new(9, 30);
+    private TimeOnly? _optionalTime;
+    private TimeOnly _seconds = new(9, 30, 15);
+    private TimeOnly? _liveTime = new TimeOnly(9, 30, 15);
+    private DateTime? _reminder = new DateTime(2026, 11, 24, 10, 0, 0, DateTimeKind.Unspecified);
+    private bool _saved;
+
+    protected override void OnInitialized()
+    {
+        if (Settings is null)
+        {
+            Settings = new TemporalSettings { Start = _date, Reminder = _local, QuietTime = _seconds };
+            AuditDate = new DateOnly(2026, 11, 26);
+        }
+        _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void Save() => _saved = true;
+    private void NotSaved() => _saved = false;
+    private void SetReminder() => _reminder = new DateTime(2026, 11, 25, 14, 15, 0, DateTimeKind.Unspecified);
+
+    private static string DateValue(DateOnly? value) => value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "(empty)";
+    private static string TimeValue(TimeOnly? value) => value?.ToString("HH:mm:ss", CultureInfo.InvariantCulture) ?? "(empty)";
+    private static string LocalValue(DateTime? value) => value is { } time
+        ? $"{time.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture)} ({time.Kind})"
+        : "(empty)";
+
+    private sealed class TemporalSettings : IValidatableObject
+    {
+        [Required(ErrorMessage = "Enter a start date.")]
+        public DateOnly? Start { get; set; }
+
+        public DateOnly? End { get; set; }
+
+        [Required(ErrorMessage = "Enter a date and time for the reminder.")]
+        public DateTime? Reminder { get; set; }
+
+        public TimeOnly? QuietTime { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (Start < First || Start > Last)
+            {
+                yield return new ValidationResult("Choose a start date from November 20 to December 31.", [nameof(Start)]);
+            }
+            if (End < First || End > Last || End < Start)
+            {
+                yield return new ValidationResult("Choose an end date within the period, on or after the start.", [nameof(End)]);
+            }
+            if (Reminder < First.ToDateTime(new TimeOnly(8, 0)) || Reminder > Last.ToDateTime(new TimeOnly(22, 0)))
+            {
+                yield return new ValidationResult("Choose a reminder in the available period.", [nameof(Reminder)]);
+            }
+            if (QuietTime < new TimeOnly(8, 0) || QuietTime > new TimeOnly(22, 0))
+            {
+                yield return new ValidationResult("Choose a quiet time from 08:00 to 22:00.", [nameof(QuietTime)]);
+            }
+        }
+    }
+
+    private const string ExampleCode = """
+        @using FluentCMS.Components
+
+        <FlField Label="Start date">
+            <FlDateInput @bind-Value="_start" name="start" />
+        </FlField>
+        <FlField Label="End date">
+            <FlDateInput @bind-Value="_end" name="end" />
+        </FlField>
+        <FlField Label="Local reminder">
+            <FlDateInput @bind-Value="_reminder" WithTime name="reminder" />
+        </FlField>
+        <FlField Label="Quiet time">
+            <FlTimeInput @bind-Value="_quiet" Step="1" name="quiet" />
+        </FlField>
+
+        @code {
+            private DateOnly? _start;
+            private DateOnly? _end;
+            private DateTime? _reminder;
+            private TimeOnly? _quiet;
+        }
+        """;
+}

@@ -4,8 +4,9 @@ using static Microsoft.Playwright.Assertions;
 
 namespace FluentCMS.Components.Browser.Data;
 
-// The policy a strict host sets: no inline style of any kind and pictures from the same origin only. The pages run
-// with JavaScript off, so only the markup and the stylesheet of the library are at work.
+// The policy a strict host sets: no inline style of any kind and pictures from the same origin only. The pixels are
+// judged on a page with JavaScript off, so only the markup and the stylesheet of the library are at work. What the
+// browser refuses is read from the events it raises (securitypolicyviolation) on a second load of the same page.
 public sealed class AvatarPolicyTests(GalleryFixture gallery)
 {
     private const string Policy = "style-src 'self'; style-src-attr 'none'; img-src 'self'";
@@ -14,39 +15,15 @@ public sealed class AvatarPolicyTests(GalleryFixture gallery)
     [ModeData(RenderMode.Static)]
     public async Task PhotosPaintAndAFailedPhotoLeavesReadableInitialsUnderAStrictPolicyWithoutScript(RenderMode mode)
     {
-        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false, ViewportSize = new() { Width = 1280, Height = 900 } });
-        // Only the document gets the policy header; everything else goes to the server untouched.
-        await context.RouteAsync("**/*", async route =>
-        {
-            if (route.Request.ResourceType != "document")
-            {
-                await route.ContinueAsync();
-                return;
-            }
-
-            IAPIResponse response = await route.FetchAsync();
-            Dictionary<string, string> headers = new(response.Headers, StringComparer.OrdinalIgnoreCase)
-            {
-                ["Content-Security-Policy"] = Policy,
-            };
-            await route.FulfillAsync(new() { Response = response, Headers = headers });
-        });        IPage page = await context.NewPageAsync();
-        List<string> violations = [];
-        page.Console += (_, message) =>
-        {
-            // The page icon of the gallery is a data: address and is not an avatar; every other refusal counts.
-            if (message.Text.Contains("Content Security Policy", StringComparison.OrdinalIgnoreCase) && !message.Text.Contains("data:,", StringComparison.Ordinal))
-            {
-                violations.Add(message.Text);
-            }
-        };
+        await using IBrowserContext context = await NewContextAsync(javaScript: false);
+        IPage page = await context.NewPageAsync();
+        // Console messages of the browser are kept as evidence next to the events of the second test.
+        page.Console += (_, message) => AvatarPixels.Note(page, "policy-console", mode, message.Type + ": " + message.Text);
         IResponse? opened = await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/avatar").AbsoluteUri);
         Assert.NotNull(opened);
         Assert.True(opened.Ok);
-        Assert.Contains("img-src 'self'", await opened.HeaderValueAsync("content-security-policy") ?? "", StringComparison.Ordinal);
-        await page.WaitForLoadStateAsync(LoadState.Load);
-        // The page has asked for both pictures; the missing one is answered by the server.
-        await page.WaitForTimeoutAsync(1500);
+        Assert.Contains("style-src-attr 'none'", await opened.HeaderValueAsync("content-security-policy") ?? "", StringComparison.Ordinal);
+        await SettledAsync(page);
 
         // A plain initials avatar, a photo that loads and a photo that fails.
         ILocator initials = page.Locator("#avatar-initials");
@@ -54,6 +31,9 @@ public sealed class AvatarPolicyTests(GalleryFixture gallery)
         ILocator failed = page.Locator("#avatar-failed");
         await Expect(initials).ToHaveTextAsync("JW");
         await Expect(failed).ToHaveTextAsync("PN");
+        Assert.Empty(await page.Locator("[style]").AllAsync());
+        // The stylesheet applied under the policy: the avatar has its category fill.
+        Assert.NotEqual("rgba(0, 0, 0, 0)", await initials.EvaluateAsync<string>("el => getComputedStyle(el).backgroundColor"));
 
         byte[] initialsPng = await initials.ScreenshotAsync();
         byte[] photoPng = await photo.ScreenshotAsync();
@@ -71,15 +51,8 @@ public sealed class AvatarPolicyTests(GalleryFixture gallery)
         AvatarPixels.Keep(page, "policy-photo", mode, "loaded", photoPng);
         AvatarPixels.Keep(page, "policy-photo", mode, "initials-only", photoInitialsOnly);
         AvatarPixels.Keep(page, "policy-photo", mode, "failed", failedPng);
-        AvatarPixels.Note(page, "policy", mode, $"loaded: changed {loaded.Changed:P1}, top pixel {string.Join(',', loaded.TopCenter)}; failed: initials kept {broken.InitialsKept:P1} of {broken.InitialsPixels} px, changed {broken.Changed:P1}; violations {violations.Count}");
+        AvatarPixels.Note(page, "policy", mode, $"loaded: changed {loaded.Changed:P1}, top pixel {string.Join(',', loaded.TopCenter)}; failed: initials kept {broken.InitialsKept:P1} of {broken.InitialsPixels} px, changed {broken.Changed:P1}");
 
-        // WebKit also logs "Refused to apply a stylesheet" for the three same-origin stylesheets and applies them all the same (the
-        // avatar is styled, checked below), so those messages are recorded and what the policy refuses of the avatar is judged.
-        string[] refused = [.. violations.Where(message => !message.StartsWith("Refused to apply a stylesheet", StringComparison.Ordinal))];
-        Assert.True(refused.Length == 0, "The policy refused: " + string.Join(" | ", refused));
-        Assert.Empty(await page.Locator("[style]").AllAsync());
-        // The stylesheet applied under the policy: the avatar has its category fill.
-        Assert.NotEqual("rgba(0, 0, 0, 0)", await initials.EvaluateAsync<string>("el => getComputedStyle(el).backgroundColor"));
         // The loaded photo covers the initials. The photo is square, so its top band (orange) reaches the top of the avatar.
         Assert.True(loaded.Changed > 0.5, $"The photo painted over only {loaded.Changed:P1} of its avatar under the policy.");
         Assert.True(loaded.TopCenter[0] > 190 && loaded.TopCenter[2] < 140, $"The photo does not reach the top edge: pixel {string.Join(',', loaded.TopCenter)}.");
@@ -94,4 +67,71 @@ public sealed class AvatarPolicyTests(GalleryFixture gallery)
         Assert.Equal(0, await photo.GetByRole(AriaRole.Img).CountAsync());
         await Expect(failed).ToHaveRoleAsync(AriaRole.Img);
     }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task TheBrowserRefusesNothingOfTheAvatarsUnderTheStrictPolicy(RenderMode mode)
+    {
+        await using IBrowserContext context = await NewContextAsync(javaScript: true);
+        // The listener is in place before any script of the page, and sees what the browser itself refuses.
+        await context.AddInitScriptAsync("""
+            window.__refusals = [];
+            document.addEventListener('securitypolicyviolation', event => window.__refusals.push(
+              [event.effectiveDirective, event.blockedURI, event.disposition, event.sample].join(' | ')));
+            """);
+        IPage page = await context.NewPageAsync();
+        IResponse? opened = await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/avatar").AbsoluteUri);
+        Assert.NotNull(opened);
+        Assert.True(opened.Ok);
+        await SettledAsync(page);
+
+        // The control: an inline style written by script is refused by this very policy, so the listener works and the
+        // policy is the one that was set.
+        await page.EvaluateAsync("() => document.body.appendChild(document.createElement('i')).setAttribute('style', 'color: red')");
+        await page.WaitForFunctionAsync("() => window.__refusals.some(entry => entry.startsWith('style-src-attr'))");
+
+        string[] refusals = await page.EvaluateAsync<string[]>("() => window.__refusals");
+        foreach (string refusal in refusals)
+        {
+            AvatarPixels.Note(page, "policy-refusals", mode, refusal);
+        }
+
+        // Besides the control, the page icon of the gallery (a data: address) is the only thing refused. Nothing is a
+        // refusal of a stylesheet, an inline style or a picture of an avatar.
+        string[] others = [.. refusals.Where(refusal => !refusal.StartsWith("style-src-attr | inline", StringComparison.Ordinal)
+            && !refusal.Contains("| data", StringComparison.Ordinal))];
+        Assert.True(others.Length == 0, "The policy refused: " + string.Join(" || ", others));
+        Assert.Single(refusals, refusal => refusal.StartsWith("style-src-attr", StringComparison.Ordinal));
+        Assert.Equal(1, await page.Locator("[style]").CountAsync());
+    }
+
+    private async Task<IBrowserContext> NewContextAsync(bool javaScript)
+    {
+        IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = javaScript, ViewportSize = new() { Width = 1280, Height = 900 } });
+        // Only the document gets the policy header; everything else goes to the server untouched.
+        await context.RouteAsync("**/*", async route =>
+        {
+            if (route.Request.ResourceType != "document")
+            {
+                await route.ContinueAsync();
+                return;
+            }
+
+            IAPIResponse response = await route.FetchAsync();
+            Dictionary<string, string> headers = new(response.Headers, StringComparer.OrdinalIgnoreCase)
+            {
+                ["Content-Security-Policy"] = Policy,
+            };
+            await route.FulfillAsync(new() { Response = response, Headers = headers });
+        });
+        return context;
+    }
+
+    // The browser has finished with both photos: the one that loaded has a size, the one that failed has none.
+    private static Task<IJSHandle> SettledAsync(IPage page) => page.WaitForFunctionAsync("""
+        () => {
+          const [loaded, broken] = ['#avatar-image', '#avatar-failed'].map(id => document.querySelector(id + ' img.fl-avatar__image'));
+          return loaded.complete && loaded.naturalWidth > 0 && broken.complete && broken.naturalWidth === 0;
+        }
+        """);
 }

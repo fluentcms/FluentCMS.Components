@@ -46,10 +46,13 @@ public sealed class AvatarTests(GalleryFixture gallery)
         ILocator failed = page.Locator("#avatar-failed");
         ILocator working = page.Locator("#avatar-image");
         await failed.ScrollIntoViewIfNeededAsync();
-        // The server answers for the missing file, and the page has had time to act on its own request for it.
-        Assert.Equal(404, await page.EvaluateAsync<int>("async () => (await fetch(new URL('../missing-avatar.png', document.baseURI))).status"));
-        await page.WaitForTimeoutAsync(1000);
-        await Expect(failed).ToHaveTextAsync("PN");
+        // Both photos have settled: the browser has finished with each img, and the one that loaded has a size.
+        await page.WaitForFunctionAsync("""
+            () => {
+              const [loaded, broken] = ['#avatar-image', '#avatar-failed'].map(id => document.querySelector(id + ' img.fl-avatar__image'));
+              return loaded.complete && loaded.naturalWidth > 0 && broken.complete && broken.naturalWidth === 0;
+            }
+            """);        await Expect(failed).ToHaveTextAsync("PN");
 
         byte[] failedPixels = await failed.ScreenshotAsync();
         byte[] workingPixels = await working.ScreenshotAsync();
