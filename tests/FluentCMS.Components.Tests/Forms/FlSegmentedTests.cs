@@ -195,6 +195,36 @@ public sealed class FlSegmentedTests : IDisposable
     }
 
     [Fact]
+    public void InAFieldTheHostsDescriptionMovesToTheGroupAfterItsParts()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Period").Add(f => f.Help, "The chart's range.")
+            .AddChildContent<FlSegmented>(s => Bind(s, () => _model.Period, _ => { }).Add(x => x.Options, Periods)
+                .AddUnmatched("aria-describedby", "period-policy\tperiod-policy")));
+        var field = cut.Find("div.fl-field[role='radiogroup']");
+        string id = cut.Find("div.fl-segmented").Id!;
+        Assert.Equal($"{id}__help period-policy", field.GetAttribute("aria-describedby"));
+        Assert.False(cut.Find("div.fl-segmented").HasAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void TheGroupIsRequiredExactlyWhenARadioIs()
+    {
+        // Required by the host's own attribute, without FlField.Required.
+        var host = _context.Render<FlField>(p => p.Add(f => f.Label, "Period")
+            .AddChildContent<FlSegmented>(s => Bind(s, () => _model.Period, _ => { }).Add(x => x.Options, Periods).AddUnmatched("required", true)));
+        Assert.Equal("true", host.Find(".fl-field").GetAttribute("aria-required"));
+        Assert.Equal([true, false, false], host.FindAll("input").Select(i => i.HasAttribute("required")));
+        Assert.NotNull(host.Find(".fl-field__required"));
+
+        // Required by the field, but no choice can be made: neither the group nor any radio claims it.
+        var disabled = _context.Render<FlField>(p => p.Add(f => f.Label, "Region").Add(f => f.Required, true)
+            .AddChildContent<FlSegmented>(s => Bind(s, () => _model.Period, _ => { }).Add(x => x.Options, Periods).Add(x => x.Disabled, true)));
+        Assert.False(disabled.Find(".fl-field").HasAttribute("aria-required"));
+        Assert.All(disabled.FindAll("input"), i => Assert.False(i.HasAttribute("required")));
+        Assert.Empty(disabled.FindAll(".fl-field__required"));
+    }
+
+    [Fact]
     public void AMissingExpressionIsTheFrameworkError()
     {
         var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlSegmented>(p => p.Add(s => s.Value, "day")

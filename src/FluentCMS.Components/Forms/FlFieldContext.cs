@@ -11,6 +11,8 @@ internal interface IFlFieldControl
     int? MaxLength { get; }
     int Length { get; }
     string? GroupRole { get; }
+    string? GroupDescription => null;
+    bool? GroupRequired => null;
 }
 
 // The seam between FlField and the inputs inside it: the field renders the label, error, help
@@ -30,6 +32,11 @@ internal sealed class FlFieldContext(FlField owner)
     internal bool IsGroup => _controls.Count > 1 || _controls.Any(control => control.GroupRole is not null);
 
     internal string? GroupRole => IsGroup ? _controls.Select(control => control.GroupRole).FirstOrDefault(role => role is not null) ?? "group" : null;
+
+    internal bool RadioGroupRequired => _controls.FirstOrDefault(control => control.GroupRole == "radiogroup")?.GroupRequired ?? Required;
+
+    internal string? GroupDescribedBy(object? host) => FlIdRefs.Merge(Descriptions,
+        string.Join(" ", new[] { host?.ToString() }.Concat(_controls.Select(control => control.GroupDescription))));
 
     // The id the parts are named after: the registered control's actual id (the first in a group), or For
     // when no library control registered, as around a native control of the host's own.

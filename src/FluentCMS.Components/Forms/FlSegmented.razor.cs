@@ -36,6 +36,9 @@ public sealed partial class FlSegmented : IFlFieldControl
     int? IFlFieldControl.MaxLength => null;
     int IFlFieldControl.Length => 0;
     string? IFlFieldControl.GroupRole => "radiogroup";
+    // In a field the field is the group: it carries the host's description and the required state of the radios.
+    string? IFlFieldControl.GroupDescription => FlFieldBinding.HostValue(AdditionalAttributes, "aria-describedby")?.ToString();
+    bool? IFlFieldControl.GroupRequired => Required;
 
     private bool Standalone => Field is null;
 
