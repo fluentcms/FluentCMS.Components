@@ -7,12 +7,12 @@ namespace FluentCMS.Components.Browser.Forms;
 public sealed class FormsAccessibilityTests(GalleryFixture gallery)
 {
     [Theory]
-    [ModeData(Pages = ["field", "text-input", "text-area", "number-input"])]
+    [ModeData(Pages = ["field", "text-input", "text-area", "number-input", "segmented"])]
     public Task GalleryPassesAxe(RenderMode mode, string page) =>
         Accessibility.AssertNoViolationsAsync(gallery, mode, page);
 
     [Theory]
-    [ModeData(Pages = ["field", "text-input", "text-area", "number-input"])]
+    [ModeData(Pages = ["field", "text-input", "text-area", "number-input", "segmented"])]
     public async Task BothDensitiesReflowAndKeepEveryControlAtLeast24By24(RenderMode mode, string path)
     {
         foreach (string density in new[] { "comfortable", "compact" })
