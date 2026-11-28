@@ -65,9 +65,26 @@ public sealed class TemporalTests(GalleryFixture gallery)
             "Saved. Start: 2026-12-02. End: 2026-12-05. Local: 2026-12-02T18:35:00 (Unspecified). Time: 09:30:15. Audit: 2026-11-26.");
         await FieldIdentity.AssertAsync(page);
 
+        string beforeClear = await TemporalDiagnostics.FormStateAsync(page);
         await page.Locator("#temporal-end").FillAsync("");
+        string afterEnd = await TemporalDiagnostics.FormStateAsync(page);
         await page.Locator("#temporal-quiet").FillAsync("");
-        form = await PostAsync(page, "#temporal-save");
+        string beforeSecond = await TemporalDiagnostics.FormStateAsync(page);
+        string? request = null;
+        page.Request += (_, value) =>
+        {
+            if (value.Method == "POST") request = new Uri(value.Url).AbsolutePath;
+        };
+        try
+        {
+            form = await PostAsync(page, "#temporal-save");
+        }
+        catch (TimeoutException error)
+        {
+            string afterClick = await TemporalDiagnostics.FormStateAsync(page);
+            string raw = await TemporalDiagnostics.RawClearingAsync(gallery.Browser);
+            throw new Xunit.Sdk.XunitException($"{error.Message}\nSecond native POST observed: {request ?? "none"}\nBefore clear: {beforeClear}\nAfter end clear: {afterEnd}\nBefore second click: {beforeSecond}\nAfter click: {afterClick}\n{raw}");
+        }
         Assert.Equal("", form["Settings.End"]);
         Assert.Equal("", form["Settings.QuietTime"]);
         await Expect(page.Locator("#temporal-saved")).ToHaveTextAsync(
@@ -183,9 +200,17 @@ public sealed class TemporalTests(GalleryFixture gallery)
         await keys.StartAtTopAsync();
         // The native controls before this example contribute several real segment stops each.
         await keys.TabToAsync(LiveLocal, maxPresses: 120);
-        await keys.TabToAndAssertPaintChangeAsync(LiveTime, 0, page.Locator(".fl-time-input:has(> #temporal-live-time)"));
-        await keys.AssertFocusAsync(LiveTime);
         ILocator time = page.Locator(LiveTime);
+        string before = await TemporalDiagnostics.FocusStateAsync(page, time);
+        try
+        {
+            await keys.TabToAndAssertPaintChangeAsync(LiveTime, 0, page.Locator(".fl-time-input:has(> #temporal-live-time)"));
+        }
+        catch (Xunit.Sdk.XunitException error)
+        {
+            throw new Xunit.Sdk.XunitException($"{error.Message}\nBefore focus: {before}\nAfter focus: {await TemporalDiagnostics.FocusStateAsync(page, time)}");
+        }
+        await keys.AssertFocusAsync(LiveTime);
         await Expect(time).ToHaveAccessibleNameAsync("Reminder time");
         bool native = await time.EvaluateAsync<bool>("el => el.type === 'time'");
         await Wcag.AssertNoMotionAsync(page, async () =>
