@@ -37,8 +37,8 @@ public sealed partial class FlSelect : IFlFieldControl
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
     private string SelectedValue => Value is { } value && _values.Contains(value) ? value : "";
 
-    // Static HTML rendering writes selected from the bound select value. On takeover the attribute
-    // preserves the same default selection in the browser, without writing it twice in static HTML.
+    // Static HTML rendering writes selected from a nonempty bound value; the empty option is marked
+    // in the markup. On takeover we keep the same default selection without duplicating attributes.
     private bool IsSelected(string value) => RendererInfo.IsInteractive && SelectedValue == value;
 
     private void SetSelection(string? value) => CurrentValueAsString = value;

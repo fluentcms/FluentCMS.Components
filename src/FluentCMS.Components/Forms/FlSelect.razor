@@ -8,7 +8,7 @@
             aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy">
         @if (Placeholder is not null || SelectedValue.Length == 0)
         {
-            <option value="" selected="@IsSelected("")">@Placeholder</option>
+            <option value="" selected="@(SelectedValue.Length == 0)">@Placeholder</option>
         }
         @foreach (var run in _runs)
         {
