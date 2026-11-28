@@ -11,6 +11,8 @@ public static class GalleryPages
         new("icon", "Icon"),
         new("button", "Button"),
         new("card", "Card"),
+        new("field", "Field"),
+        new("text-input", "Text input"),
         new("tokens", "Tokens"),
         new("theme-provider", "Theme provider"),
         new("patterns", "Patterns"),

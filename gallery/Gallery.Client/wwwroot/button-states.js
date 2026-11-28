@@ -2,20 +2,32 @@
 const sheetLink = 'link[data-gallery-button-states]';
 const processed = new WeakSet();
 
+// The button and card matrices force states on the element itself. The input matrix puts the
+// attribute on the native control, since the host's other attributes go there, and the box reads it through :has().
+const blocks = {
+  '.fl-button': {
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#button-matrix .gallery-matrix button)`,
+  },
+  '.fl-card': {
+    pattern: /^&\.fl-card--link:(hover|active|focus-visible)$/,
+    twin: state => `&.fl-card--link[data-force~="${state}"]:where(#card-states .gallery-matrix a)`,
+  },
+  '.fl-input': {
+    pattern: /^&(?::(hover)|:has\(> \.fl-input__control:(focus-visible)\))$/,
+    twin: state => `&:has(> .fl-input__control[data-force~="${state}"]):where(#input-matrix .gallery-matrix .fl-input)`,
+  },
+};
+
 function addTwins(parent) {
   for (const rule of parent.cssRules) {
-    const forced = rule.selectorText === '.fl-button'
-      ? { state: /^&:(hover|active|focus-visible)$/, prefix: '&', scope: '#button-matrix .gallery-matrix button' }
-      : rule.selectorText === '.fl-card'
-        ? { state: /^&\.fl-card--link:(hover|active|focus-visible)$/, prefix: '&.fl-card--link', scope: '#card-states .gallery-matrix a' }
-        : null;
-    if (forced) {
+    const block = blocks[rule.selectorText];
+    if (block) {
       for (let i = 0; i < rule.cssRules.length; i++) {
         const state = rule.cssRules[i];
-        const match = forced.state.exec(state.selectorText);
+        const match = block.pattern.exec(state.selectorText);
         if (match) {
-          const selector = `${forced.prefix}[data-force~="${match[1]}"]:where(${forced.scope})`;
-          rule.insertRule(`${selector} { ${state.style.cssText} }`, ++i);
+          rule.insertRule(`${block.twin(match[1] ?? match[2])} { ${state.style.cssText} }`, ++i);
         }
       }
     } else if (!rule.selectorText && rule.cssRules) {
