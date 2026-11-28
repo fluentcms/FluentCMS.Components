@@ -18,7 +18,15 @@ public sealed class AvatarPolicyTests(GalleryFixture gallery)
         await using IBrowserContext context = await NewContextAsync(javaScript: false);
         IPage page = await context.NewPageAsync();
         // Console messages of the browser are kept as evidence next to the events of the second test.
-        page.Console += (_, message) => AvatarPixels.Note(page, "policy-console", mode, message.Type + ": " + message.Text);
+        int stylesheetRefusals = 0;
+        page.Console += (_, message) =>
+        {
+            AvatarPixels.Note(page, "policy-console", mode, message.Type + ": " + message.Text);
+            if (message.Text.Contains("Refused to apply a stylesheet", StringComparison.Ordinal))
+            {
+                stylesheetRefusals++;
+            }
+        };
         IResponse? opened = await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/avatar").AbsoluteUri);
         Assert.NotNull(opened);
         Assert.True(opened.Ok);
@@ -35,6 +43,9 @@ public sealed class AvatarPolicyTests(GalleryFixture gallery)
         // The stylesheet applied under the policy: the avatar has its category fill.
         Assert.NotEqual("rgba(0, 0, 0, 0)", await initials.EvaluateAsync<string>("el => getComputedStyle(el).backgroundColor"));
 
+        // Nothing has refused a stylesheet of the page. (Playwright puts a stylesheet of its own into the page for each
+        // screenshot, and WebKit reports that one as refused, once for each screenshot below: five.)
+        Assert.Equal(0, stylesheetRefusals);
         byte[] initialsPng = await initials.ScreenshotAsync();
         byte[] photoPng = await photo.ScreenshotAsync();
         byte[] failedPng = await failed.ScreenshotAsync();
