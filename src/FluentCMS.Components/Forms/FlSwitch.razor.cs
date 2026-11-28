@@ -14,7 +14,7 @@ public sealed partial class FlSwitch : IFlFieldControl
     [CascadingParameter] private FlFieldContext? Field { get; set; }
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
-    private readonly FlChoiceBinding _binding;
+    private readonly FlFieldBinding _binding;
 
     public FlSwitch() => _binding = new(this);
 
@@ -29,7 +29,7 @@ public sealed partial class FlSwitch : IFlFieldControl
 
     protected override void OnParametersSet()
     {
-        AdditionalAttributes = FlChoiceBinding.WithCanonicalName(AdditionalAttributes);
+        AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);
         string? identity = !string.IsNullOrWhiteSpace(Label) ? Label : !string.IsNullOrWhiteSpace(Description) ? Description : null;
         _binding.Update(Field, FieldIdentifier, AdditionalAttributes, Services, identity);
     }

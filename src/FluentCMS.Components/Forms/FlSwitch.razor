@@ -2,9 +2,9 @@
 @using Microsoft.AspNetCore.Components.Web
 @inherits Microsoft.AspNetCore.Components.Forms.InputBase<bool>
 
-<div class="@FlChoiceBinding.WithHostClass(LabelStart ? "fl-switch fl-switch--label-start" : "fl-switch", AdditionalAttributes)">
-    <input @attributes="FlChoiceBinding.Except(AdditionalAttributes, FlChoiceBinding.BinaryOwnedAttributes)"
-           class="@FlChoiceBinding.WithValidationClass("fl-switch__control", EditContext, FieldIdentifier)"
+<div class="@FlFieldBinding.WithHostClass(LabelStart ? "fl-switch fl-switch--label-start" : "fl-switch", AdditionalAttributes)">
+    <input @attributes="FlFieldBinding.Except(AdditionalAttributes, FlChoiceAttributes.BinaryOwned)"
+           class="@FlFieldBinding.WithValidationClass("fl-switch__control", EditContext, FieldIdentifier)"
            type="checkbox" role="switch" id="@_binding.Id" name="@Name" value="true" @bind="CurrentValue" disabled="@Disabled"
            required="@_binding.IsRequired(AdditionalAttributes)" aria-invalid="@_binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes)"
            aria-describedby="@_binding.DescribedBy(AdditionalAttributes, DescriptionId)" />

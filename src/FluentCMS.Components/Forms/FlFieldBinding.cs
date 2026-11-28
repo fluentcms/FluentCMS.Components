@@ -18,14 +18,15 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
 
     internal bool InSingleField => _field is { IsGroup: false };
 
-    internal void Update(FlFieldContext? field, FieldIdentifier identifier, IReadOnlyDictionary<string, object>? attributes, IServiceProvider services)
+    internal void Update(FlFieldContext? field, FieldIdentifier identifier, IReadOnlyDictionary<string, object>? attributes,
+        IServiceProvider services, string? standaloneLabel = null)
     {
         if (!ReferenceEquals(_field, field))
         {
             _field?.Detach(owner);
             _field = field;
         }
-        Id = ResolveId(identifier, attributes, services);
+        Id = ResolveId(identifier, attributes, services, standaloneLabel);
 
         if (field is null)
         {
@@ -115,7 +116,8 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
     // names the id the control actually has. The control's own id wins over For, and For names the control
     // only while it is the one control of its field. Neither rule throws: within one update the field and its
     // control receive their new values at different moments, so a check here would reject a consistent change.
-    private string? ResolveId(FieldIdentifier identifier, IReadOnlyDictionary<string, object>? attributes, IServiceProvider services)
+    private string? ResolveId(FieldIdentifier identifier, IReadOnlyDictionary<string, object>? attributes,
+        IServiceProvider services, string? standaloneLabel)
     {
         string? hostId = HostValue(attributes, "id")?.ToString() is { } id && !string.IsNullOrWhiteSpace(id) ? id : null;
         string? forId = _field is { } field && field.Controls.All(control => ReferenceEquals(control, owner)) ? field.For : null;
@@ -124,13 +126,14 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
             Release(services);
             return chosen;
         }
-        if (_field is null)
+        string? label = _field?.Label ?? standaloneLabel;
+        if (label is null)
         {
             Release(services);
             return null;
         }
 
-        string stem = FlIds.Stem(identifier, _field.Label);
+        string stem = FlIds.Stem(identifier, label);
         if (_stem != stem)
         {
             Release(services);

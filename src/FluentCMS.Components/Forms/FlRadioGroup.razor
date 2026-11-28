@@ -2,7 +2,7 @@
 @using Microsoft.AspNetCore.Components.Web
 @inherits Microsoft.AspNetCore.Components.Forms.InputBase<string?>
 
-<div @attributes="GroupAttributes" class="@FlChoiceBinding.WithHostClass(Horizontal ? "fl-radio-group fl-radio-group--horizontal" : "fl-radio-group", AdditionalAttributes)"
+<div @attributes="GroupAttributes" class="@FlFieldBinding.WithHostClass(Horizontal ? "fl-radio-group fl-radio-group--horizontal" : "fl-radio-group", AdditionalAttributes)"
      id="@_binding.Id" role="@(Field is null ? "radiogroup" : null)" aria-label="@StandaloneAttribute("aria-label")"
      aria-labelledby="@StandaloneAttribute("aria-labelledby")" aria-describedby="@StandaloneDescribedBy"
      aria-required="@(Field is null && Required ? "true" : null)" aria-invalid="@StandaloneInvalid">

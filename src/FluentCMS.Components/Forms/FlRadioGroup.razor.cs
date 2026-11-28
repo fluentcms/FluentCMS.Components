@@ -19,7 +19,7 @@ public sealed partial class FlRadioGroup : IFlFieldControl
         "class", "id", "name", "role", "required", "aria-label", "aria-labelledby", "aria-describedby", "aria-required", "aria-invalid",
     };
 
-    private readonly FlChoiceBinding _binding;
+    private readonly FlFieldBinding _binding;
     private FlRadioOption? _firstEnabled;
     private bool _checkedMarker;
 
@@ -34,19 +34,18 @@ public sealed partial class FlRadioGroup : IFlFieldControl
     bool? IFlFieldControl.GroupRequired => Required;
 
     private string Name => string.IsNullOrEmpty(NameAttributeValue) ? $"__fl_radio_{_binding.Id}" : NameAttributeValue;
-    private bool Required => _firstEnabled is not null &&
-        (Field?.Required == true || FlChoiceBinding.HostValue(AdditionalAttributes, "required") is not (null or false));
-    private IEnumerable<KeyValuePair<string, object>>? GroupAttributes => FlChoiceBinding.Except(AdditionalAttributes, OwnedAttributes);
-    private object? StandaloneAttribute(string name) => Field is null ? FlChoiceBinding.HostValue(AdditionalAttributes, name) : null;
-    private string? GroupDescription => FlChoiceBinding.HostValue(AdditionalAttributes, "aria-describedby")?.ToString();
+    private bool Required => _firstEnabled is not null && _binding.IsRequired(AdditionalAttributes);
+    private IEnumerable<KeyValuePair<string, object>>? GroupAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes);
+    private object? StandaloneAttribute(string name) => Field is null ? FlFieldBinding.HostValue(AdditionalAttributes, name) : null;
+    private string? GroupDescription => FlFieldBinding.HostValue(AdditionalAttributes, "aria-describedby")?.ToString();
     private string? StandaloneDescribedBy => Field is null ? FlIdRefs.Merge([], GroupDescription) : null;
-    private string? StandaloneInvalid => Field is null && FlChoiceBinding.IsInvalid(EditContext, FieldIdentifier, AdditionalAttributes) ? "true" : null;
+    private string? StandaloneInvalid => Field is null ? _binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes) : null;
 
     private string OptionId(FlRadioOption option) => $"{_binding.Id}__choice-{Convert.ToHexStringLower(Encoding.UTF8.GetBytes(option.Value))}";
 
     protected override void OnParametersSet()
     {
-        AdditionalAttributes = FlChoiceBinding.WithCanonicalName(AdditionalAttributes);
+        AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);
         ArgumentNullException.ThrowIfNull(Options);
         var values = new HashSet<string>(StringComparer.Ordinal);
         foreach (FlRadioOption option in Options)
@@ -57,8 +56,8 @@ public sealed partial class FlRadioGroup : IFlFieldControl
             }
         }
         _firstEnabled = Disabled ? null : Options.FirstOrDefault(option => !option.Disabled);
-        string? ariaLabel = FlChoiceBinding.HostValue(AdditionalAttributes, "aria-label")?.ToString();
-        string? labelledBy = FlChoiceBinding.HostValue(AdditionalAttributes, "aria-labelledby")?.ToString();
+        string? ariaLabel = FlFieldBinding.HostValue(AdditionalAttributes, "aria-label")?.ToString();
+        string? labelledBy = FlFieldBinding.HostValue(AdditionalAttributes, "aria-labelledby")?.ToString();
         string? fallbackLabel = !string.IsNullOrWhiteSpace(ariaLabel) ? ariaLabel : labelledBy;
         if (Field is null && string.IsNullOrWhiteSpace(fallbackLabel))
         {
@@ -70,7 +69,7 @@ public sealed partial class FlRadioGroup : IFlFieldControl
     private RenderFragment Radio(FlRadioOption option, string id, string? descriptionId) => builder =>
     {
         builder.OpenElement(0, "input");
-        builder.AddAttribute(1, "class", FlChoiceBinding.WithValidationClass("fl-radio-group__control", EditContext, FieldIdentifier));
+        builder.AddAttribute(1, "class", FlFieldBinding.WithValidationClass("fl-radio-group__control", EditContext, FieldIdentifier));
         builder.AddAttribute(2, "type", "radio");
         builder.AddAttribute(3, "id", id);
         builder.AddAttribute(4, "name", Name);
