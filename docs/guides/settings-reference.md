@@ -9,17 +9,16 @@ Run the gallery and open `/static/settings`, `/server/settings` or `/wasm/settin
 3. Before submitting, **Discard changes** in a script-free browser resets to the values of the current document. After a response, those defaults are the ones in that response. In Server and WASM, Discard instead restores the last accepted in-memory sample, clears validation, and replaces the form's edit context. A full reload starts a new sample.
 4. **Preview deleting the site** opens a native disclosure with a confirmation message. There is no delete command or endpoint. The logo input opens the browser's real chooser but has no form name: it sends no file or filename. The browser does not restore a selected file after a document is replaced, and this route makes no promise to keep file handles.
 
-The form uses `DataAnnotationsValidator` on its sample model, not a component validator. In the interactive host a small same-origin gallery module focuses the correction target; Blazor's fragment navigation otherwise only scrolls. Without JavaScript the same link is an ordinary browser fragment. Neither path promises to retain focus or an uncommitted edit across interactive takeover.
+The form uses `DataAnnotationsValidator` on its sample model, not a component validator. Radio groups keep one label and help description on their field; individual options keep their own labels and descriptions. A native POST sends one choice per radio group, `true` for checked checkboxes and switches, and no entry for unchecked or disabled toggles. The badge marks values different from the last accepted sample and clears on save or discard. In the interactive host a small same-origin gallery module focuses the correction target; Blazor's fragment navigation otherwise only scrolls. Without JavaScript the same link is an ordinary browser fragment. Neither path promises to retain focus or an uncommitted edit across interactive takeover.
 
 ## What is staged and who replaces it
 
 | In this gallery | Replacement owner |
 | --- | --- |
 | Gallery chrome, native section links and an inline validation summary. No new shell, sticky band or tabs component. | [#85 — shared shell, navigation, tabs and persistent alert](https://github.com/fluentcms/FluentCMS.Components/issues/85). |
-| Named inline save status; native locale checkboxes and zone select; harmless deletion disclosure. | [#93 — notification, combobox and dialog retrofits](https://github.com/fluentcms/FluentCMS.Components/issues/93). |
+| Named inline save status; locale checkboxes and zone select instead of searchable choices; harmless deletion disclosure. | [#93 — notification, combobox and dialog retrofits](https://github.com/fluentcms/FluentCMS.Components/issues/93). |
 | Labelled native logo chooser; no upload or storage. | [#95 — file drop zone and actual logo-upload retrofit](https://github.com/fluentcms/FluentCMS.Components/issues/95). |
 | Existing gallery page navigation, with no imitation global search. | [#85 — native search in the shared shell](https://github.com/fluentcms/FluentCMS.Components/issues/85), then [#96 — global search and command palette parity](https://github.com/fluentcms/FluentCMS.Components/issues/96). |
-| At this draft base, a text-only site marker and native checkbox/select choices. | [#67 — badge](https://github.com/fluentcms/FluentCMS.Components/issues/67) and [#72 — checkbox, radio and switch](https://github.com/fluentcms/FluentCMS.Components/issues/72) once merged. |
 
 ## Relevant reference workarounds
 

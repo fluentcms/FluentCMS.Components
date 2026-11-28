@@ -84,6 +84,11 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstSettings).replaced"));
         Assert.Equal(before, await page.EvaluateAsync<string[]>("async () => (await window.firstSettings).markup"));
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#set-date-style input[name='Settings.DateFormat']")).ToHaveCountAsync(4);
+        await Expect(page.Locator("#set-date-style input[value=written]")).ToBeCheckedAsync();
+        await Expect(page.Locator("#set-signup input[name='Settings.Signup']")).ToHaveCountAsync(3);
+        await Expect(page.Locator("#set-signup input[value=invited]")).ToBeCheckedAsync();
         await FieldIdentity.AssertAsync(page);
     }
 }

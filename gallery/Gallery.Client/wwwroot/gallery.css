@@ -161,14 +161,8 @@ body.gallery {
   border-inline-start-color: var(--fl-color-danger-solid);
 }
 
-.gallery-settings-notice p,
-.gallery-settings-choice-help {
+.gallery-settings-notice p {
   margin: 0;
-}
-
-.gallery-settings-choice-help {
-  color: var(--fl-color-text-subtle);
-  font-size: var(--fl-font-size-xs);
 }
 
 .gallery-settings-short {
@@ -209,29 +203,7 @@ body.gallery {
   }
 }
 
-.gallery-settings-check {
-  display: flex;
-  align-items: center;
-  gap: var(--fl-space-2);
-  min-block-size: var(--fl-target-min);
-}
-
-.gallery-settings-check-end {
-  justify-content: space-between;
-}
-
-.gallery-settings-check > input,
-.gallery-settings-toggle {
-  flex: none;
-  inline-size: var(--fl-target-min);
-  block-size: var(--fl-target-min);
-  margin: 0;
-  accent-color: var(--fl-color-accent);
-}
-
-.gallery-settings-file:focus-visible,
-.gallery-settings-check > input:focus-visible,
-.gallery-settings-toggle:focus-visible {
+.gallery-settings-file:focus-visible {
   outline: var(--fl-focus-ring);
   outline-offset: var(--fl-focus-ring-offset);
 }

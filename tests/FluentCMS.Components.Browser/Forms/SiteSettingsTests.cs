@@ -11,7 +11,17 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
     private const string Path = "settings";
     private const string Name = "Northwind Field Notes";
     private const string Description = "Independent release notes & guides.";
+    private const string DomainSignup = "People with an address at northwind.example";
     private static readonly string[] SectionTitles = ["Identity", "Language and region", "Content", "Access", "Danger zone"];
+    private static readonly (string Name, string Value)[] PostedSettings =
+    [
+        ("Settings.SiteName", Name), ("Settings.Description", Description), ("Settings.Locale", "fr"),
+        ("Settings.English", "true"), ("Settings.French", "true"), ("Settings.TimeZone", "Europe/Lisbon"),
+        ("Settings.DateFormat", "iso"), ("Settings.PublishTime", "10:15"), ("Settings.AiAssist", "true"),
+        ("Settings.DraftComments", "true"), ("Settings.Signup", "domain"), ("Settings.MailSignup", "true"),
+        ("Settings.MailApiKey", "true"), ("Settings.Maintenance", "true"),
+    ];
+    private static readonly string[] OmittedSettings = ["Settings.German", "Settings.ScheduledPublishing", "Settings.MailFailure", "locked_versions"];
 
     [Theory]
     [ModeData(RenderMode.Static)]
@@ -76,6 +86,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         IPage page = sample.Page;
         await EditSettingsAsync(page);
+        await Expect(page.Locator("#settings-unsaved.fl-badge--warning.fl-badge--dot")).ToHaveTextAsync("Unsaved changes");
         await page.Locator("#settings-save").ClickAsync();
         await AssertRangeErrorAsync(page);
         await AssertEditedSettingsAsync(page, "500");
@@ -87,12 +98,20 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
 
         await page.Locator("#set-name").FillAsync("Discard this temporary name");
         await page.Locator("#set-locale").SelectOptionAsync("de");
+        await RadioGroup(page, "Date format").Locator("input[value=day-first]").CheckAsync();
+        await RadioGroup(page, "Who can sign up").Locator("input[value=anyone]").CheckAsync();
+        await page.Locator("#set-maintenance").UncheckAsync();
         await page.Locator("#set-page-size").FillAsync("500");
         await page.Locator("#settings-save").ClickAsync();
         await AssertRangeErrorAsync(page);
-        await page.Locator("#settings-discard").ClickAsync();
+        var keys = page.Keys();
+        await keys.StartAtTopAsync();
+        await keys.TabToAsync("#settings-discard");
+        await keys.AssertFocusNameAsync("Discard changes");
+        await keys.PressAsync("Enter");
         await Expect(page.Locator("#settings-discarded")).ToHaveTextAsync("Changes discarded.");
         await Expect(page.Locator("#settings-error")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
         await AssertEditedSettingsAsync(page, "45");
         // A DOM-only reset would leave the abandoned values in the EditContext model.
         await page.Locator("#settings-save").ClickAsync();
@@ -168,8 +187,17 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await page.Locator("#set-locale").SelectOptionAsync("fr");
         await page.Locator("#set-locale-de").UncheckAsync();
         await page.Locator("#set-zone").SelectOptionAsync("Europe/Lisbon");
+        await RadioGroup(page, "Date format").Locator("input[value=iso]").CheckAsync();
         await page.Locator("#set-page-size").FillAsync("500");
         await page.Locator("#set-publish-time").FillAsync("10:15");
+        ILocator locked = page.GetByRole(AriaRole.Switch, new() { Name = "Version history", Exact = true });
+        await Expect(locked).ToBeCheckedAsync();
+        await Expect(locked).ToBeDisabledAsync();
+        await page.GetByRole(AriaRole.Switch, new() { Name = "Scheduled publishing", Exact = true }).UncheckAsync();
+        await page.GetByRole(AriaRole.Switch, new() { Name = "Comments on drafts", Exact = true }).CheckAsync();
+        await RadioGroup(page, "Who can sign up").GetByRole(AriaRole.Radio, new() { Name = DomainSignup, Exact = true }).CheckAsync();
+        await page.Locator("#set-mail-failure").UncheckAsync();
+        await page.Locator("#set-mail-key").CheckAsync();
         await page.Locator("#set-maintenance").CheckAsync();
     }
 
@@ -183,6 +211,34 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page.Locator("#set-page-size")).ToHaveValueAsync(size);
         await Expect(page.Locator("#set-publish-time")).ToHaveValueAsync("10:15");
         await Expect(page.Locator("#set-maintenance")).ToBeCheckedAsync();
+        await Expect(page.Locator("#set-schedule")).Not.ToBeCheckedAsync();
+        await Expect(page.Locator("#set-comments")).ToBeCheckedAsync();
+        await Expect(page.Locator("#set-mail-failure")).Not.ToBeCheckedAsync();
+        await Expect(page.Locator("#set-mail-key")).ToBeCheckedAsync();
+        await AssertChoiceGroupsAsync(page);
+    }
+
+    private static ILocator RadioGroup(IPage page, string name) => page.GetByRole(AriaRole.Radiogroup, new() { Name = name, Exact = true });
+
+    private static async Task AssertChoiceGroupsAsync(IPage page)
+    {
+        var date = RadioGroup(page, "Date format");
+        var signup = RadioGroup(page, "Who can sign up");
+        await Expect(date).ToHaveCountAsync(1);
+        await Expect(signup).ToHaveCountAsync(1);
+        await Expect(date).ToHaveAttributeAsync("aria-describedby", "set-date-style__help");
+        await Expect(signup).ToHaveAttributeAsync("aria-describedby", "set-signup__help");
+        await Expect(date.Locator("input:checked")).ToHaveCountAsync(1);
+        await Expect(date.Locator("input[value=iso]")).ToBeCheckedAsync();
+        await Expect(signup.Locator("input:checked")).ToHaveCountAsync(1);
+        ILocator domain = signup.GetByRole(AriaRole.Radio, new() { Name = DomainSignup, Exact = true });
+        await Expect(domain).ToBeCheckedAsync();
+        await Expect(domain).ToHaveAccessibleDescriptionAsync("They join as authors once the address is confirmed.");
+        await Expect(page.Locator(".gallery-settings [role=radiogroup]")).ToHaveCountAsync(2);
+        foreach (string name in new[] { "Locales", "For editors", "Email the owners when" })
+        {
+            await Expect(page.GetByRole(AriaRole.Group, new() { Name = name, Exact = true })).ToHaveCountAsync(1);
+        }
     }
 
     private static async Task<NameValueCollection> PostAsync(IPage page, string submitter)
@@ -199,15 +255,12 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
 
     private static void AssertPayload(NameValueCollection values, string size)
     {
-        Assert.Equal(Name, values["Settings.SiteName"]);
-        Assert.Equal(Description, values["Settings.Description"]);
-        Assert.Equal("fr", values["Settings.Locale"]);
-        Assert.Null(values["Settings.German"]);
-        Assert.Equal("Europe/Lisbon", values["Settings.TimeZone"]);
-        Assert.Equal(size, values["Settings.ItemsPerPage"]);
-        Assert.Equal("10:15", values["Settings.PublishTime"]);
-        Assert.Equal("true", values["Settings.Maintenance"]);
-        Assert.Null(values["locked_versions"]);
+        foreach (var (name, value) in PostedSettings)
+        {
+            Assert.Equal(value, Assert.Single(values.GetValues(name) ?? []));
+        }
+        Assert.Equal(size, Assert.Single(values.GetValues("Settings.ItemsPerPage") ?? []));
+        Assert.All(OmittedSettings, name => Assert.Null(values[name]));
         Assert.DoesNotContain(values.AllKeys, name => name?.Contains("logo", StringComparison.OrdinalIgnoreCase) == true);
     }
 
@@ -219,6 +272,21 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(input).ToHaveAttributeAsync("aria-invalid", "true");
         await Expect(input).ToHaveAttributeAsync("aria-describedby", "set-page-size__error set-page-size__help set-page-size__suffix");
         await Expect(page.Locator("#set-page-size__error")).ToHaveTextAsync("Enter a number from 5 to 100.");
+        List<string> missing = [];
+        if (await page.Locator("#settings-unsaved.fl-badge--warning").CountAsync() != 1)
+        {
+            missing.Add("Expected the warning badge for retained, unsaved settings.");
+        }
+        if (await page.GetByRole(AriaRole.Radiogroup, new() { Name = "Date format", Exact = true }).CountAsync() != 1)
+        {
+            missing.Add("Expected exactly one named date format radiogroup.");
+        }
+        if (await page.GetByRole(AriaRole.Switch, new() { Name = "Maintenance mode", Exact = true }).CountAsync() != 1)
+        {
+            missing.Add("Expected a named Maintenance mode switch.");
+        }
+        Assert.Empty(missing);
+        await Expect(page.Locator("#settings-unsaved")).ToHaveTextAsync("Unsaved changes");
         await FieldIdentity.AssertAsync(page);
     }
 
@@ -240,5 +308,6 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page.Locator("#settings-saved-locale")).ToHaveTextAsync("fr");
         await Expect(page.Locator("#settings-saved-time")).ToHaveTextAsync("10:15");
         await Expect(page.Locator("#settings-error")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
     }
 }
