@@ -65,8 +65,8 @@ public sealed class TemporalTests(GalleryFixture gallery)
             "Saved. Start: 2026-12-02. End: 2026-12-05. Local: 2026-12-02T18:35:00 (Unspecified). Time: 09:30:15. Audit: 2026-11-26.");
         await FieldIdentity.AssertAsync(page);
 
-        await ClearOptionalTemporalAsync(page, "temporal-end");
-        await ClearOptionalTemporalAsync(page, "temporal-quiet");
+        await TemporalInput.ClearOptionalAsync(page, "temporal-end");
+        await TemporalInput.ClearOptionalAsync(page, "temporal-quiet");
         ILocator save = page.Locator("#temporal-save");
         if (!await save.EvaluateAsync<bool>("el => el === document.activeElement"))
         {
@@ -229,38 +229,6 @@ public sealed class TemporalTests(GalleryFixture gallery)
         };
         await route.FulfillAsync(new() { Response = response, Headers = headers });
     });
-
-    private static async Task ClearOptionalTemporalAsync(IPage page, string id)
-    {
-        ILocator input = page.Locator($"#{id}");
-        await page.Locator($"label[for='{id}']").ClickAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await Expect(input).ToBeFocusedAsync();
-        if (await input.EvaluateAsync<bool>("el => el.type === 'text'"))
-        {
-            await page.Keyboard.PressAsync("ControlOrMeta+A");
-            await page.Keyboard.PressAsync("Backspace");
-        }
-        else
-        {
-            // A partial date or time may look empty through .value. Clear every visible segment.
-            for (int i = 0; i < 4; i++)
-            {
-                await page.Keyboard.PressAsync("Backspace");
-                if (i < 3)
-                {
-                    await page.Keyboard.PressAsync("ArrowRight");
-                }
-            }
-        }
-        for (int i = 0; i < 8 && await input.EvaluateAsync<bool>("el => el === document.activeElement"); i++)
-        {
-            await page.Keyboard.PressAsync("Tab");
-        }
-        await Expect(input).Not.ToBeFocusedAsync();
-        await Expect(input).ToHaveValueAsync("");
-        Assert.True(await input.EvaluateAsync<bool>("el => el.validity.valid"), $"{id} must be empty and valid before native submit.");
-    }
 
     private static async Task<System.Collections.Specialized.NameValueCollection> PostAsync(IPage page, string submitter, bool keyboard = false)
     {

@@ -14,7 +14,6 @@ public sealed class FormPostTests(GalleryFixture gallery)
     private const string EditedStart = "2026-12-03";
     private const string EditedEnd = "2026-12-01";
     private const string CorrectedEnd = "2026-12-04";
-    private string? _beforeSave;
     private static readonly (string Id, string Name, string Value)[] DraftEdits =
     [
         ("title", "Model.Title", "Team handbook"),
@@ -109,14 +108,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await EditInitialDatesAsync(page, mode);
         var address = new Uri(page.Url);
         await ClickSaveAsync(page);
-        try
-        {
-            await AssertInvalidDraftAsync(page);
-        }
-        catch (PlaywrightException error)
-        {
-            throw await SaveFailureAsync(page, error, "Interactive Save: native submit/invalid events below.");
-        }
+        await AssertInvalidDraftAsync(page);
         await AssertReturnedControlsAsync(page);
         await AssertSharedReviewModeAsync(page);
         await CorrectDraftAsync(page, mode);
@@ -222,11 +214,18 @@ public sealed class FormPostTests(GalleryFixture gallery)
     {
         ILocator input = page.Locator($"#integration-{id}");
         await Expect(input).ToHaveAttributeAsync("type", type);
-        await input.FillAsync(value);
-        await Expect(input).ToHaveValueAsync(value);
-        // Move focus out so a text-like input commits its native change before the next edit.
-        await page.Locator("#integration-save").FocusAsync();
-        await Expect(input).Not.ToBeFocusedAsync();
+        if (value.Length == 0)
+        {
+            await TemporalInput.ClearOptionalAsync(page, $"integration-{id}");
+        }
+        else
+        {
+            await input.FillAsync(value);
+            await Expect(input).ToHaveValueAsync(value);
+            // Move focus out so a text-like input commits its native change before the next edit.
+            await page.Locator("#integration-save").FocusAsync();
+            await Expect(input).Not.ToBeFocusedAsync();
+        }
         if (mode.IsInteractive())
         {
             await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync(field);
@@ -252,31 +251,13 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(page.Locator("#integration-model-quiet")).ToHaveTextAsync(quiet);
     }
 
-    private async Task<NameValueCollection> PostAsync(IPage page, string submitter)
+    private static async Task<NameValueCollection> PostAsync(IPage page, string submitter)
     {
-        bool IsFormPost(IRequest request) => request.Method == "POST" && new Uri(request.Url).AbsolutePath.EndsWith("/static/form-post", StringComparison.Ordinal);
-        var requests = new System.Collections.Concurrent.ConcurrentQueue<string>();
-        EventHandler<IRequest> record = (_, request) =>
-        {
-            if (IsFormPost(request)) requests.Enqueue($"POST navigation={request.IsNavigationRequest}");
-        };
-        page.Request += record;
-        IResponse response;
-        try
-        {
-            response = await page.RunAndWaitForResponseAsync(
-                () => submitter == "#integration-save" ? ClickSaveAsync(page) : page.Locator(submitter).ClickAsync(),
-                r => IsFormPost(r.Request));
-        }
-        catch (TimeoutException error) when (submitter == "#integration-save")
-        {
-            throw await SaveFailureAsync(page, error, requests.IsEmpty ? "No form POST request observed." : string.Join(", ", requests));
-        }
-        finally
-        {
-            page.Request -= record;
-        }
-        Assert.True(response.Ok && response.Request.IsNavigationRequest, $"Expected successful POST document, got HTTP {response.Status}.");
+        IResponse response = await page.RunAndWaitForResponseAsync(
+            () => submitter == "#integration-save" ? ClickSaveAsync(page) : page.Locator(submitter).ClickAsync(),
+            r => r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.EndsWith("/static/form-post", StringComparison.Ordinal));
+        Assert.True(response.Request.IsNavigationRequest);
+        Assert.Equal(200, response.Status);
         await Expect(page.Locator("main[data-render-mode=static] #integration-form")).ToBeVisibleAsync();
         var form = HttpUtility.ParseQueryString(response.Request.PostData ?? "");
         Assert.Equal(FormName, form["_handler"]);
@@ -284,49 +265,19 @@ public sealed class FormPostTests(GalleryFixture gallery)
         return form;
     }
 
-    private async Task ClickSaveAsync(IPage page)
+    private static async Task ClickSaveAsync(IPage page)
     {
-        await page.EvaluateAsync("""
-            () => {
-              if (matchMedia('(scripting: none)').matches) return;
-              const form = document.querySelector('#integration-form');
-              if (!form.postSaveEvents) {
-                form.postSaveEvents = [];
-                for (const kind of ['invalid', 'submit']) {
-                  form.addEventListener(kind, e => form.postSaveEvents.push(`${e.type}: ${e.target.id}`), true);
-                }
-              }
-              form.postSaveEvents.length = 0;
-            }
+        ILocator save = page.Locator("#integration-save");
+        Assert.True(await save.EvaluateAsync<bool>("el => !el.form.noValidate && !el.formNoValidate"),
+            "Save must use the browser's normal constraint validation.");
+        string[] blockers = await save.EvaluateAsync<string[]>("""
+            save => [...save.form.elements]
+              .filter(el => el.willValidate && (!el.validity.valid || el.matches(':invalid')))
+              .map(el => `${el.id} (${el.type}), value='${el.value}', valid=${el.validity.valid}, badInput=${el.validity.badInput}, :invalid=${el.matches(':invalid')}: ${el.validationMessage}`)
             """);
-        _beforeSave = await NativeSaveStateAsync(page);
-        await page.Locator("#integration-save").ClickAsync();
+        Assert.Empty(blockers);
+        await save.ClickAsync();
     }
-
-    private async Task<Xunit.Sdk.XunitException> SaveFailureAsync(IPage page, Exception error, string traffic)
-    {
-        string after;
-        try { after = await NativeSaveStateAsync(page).WaitAsync(TimeSpan.FromSeconds(4)); }
-        catch (Exception snapshotError) { after = $"Snapshot unavailable: {snapshotError.GetType().Name}"; }
-        return new Xunit.Sdk.XunitException($"{error.Message}\n{traffic}\nBefore normal Save: {_beforeSave}\nAfter normal Save: {after}");
-    }
-
-    private static Task<string> NativeSaveStateAsync(IPage page) => page.EvaluateAsync<string>("""
-        () => {
-          const save = document.querySelector('#integration-save');
-          const form = save.form;
-          const flags = ['badInput', 'customError', 'patternMismatch', 'rangeOverflow', 'rangeUnderflow', 'stepMismatch', 'tooLong', 'tooShort', 'typeMismatch', 'valueMissing'];
-          return JSON.stringify({
-            active: document.activeElement?.id, formNoValidate: form.noValidate, saveNoValidate: save.formNoValidate,
-            nativeInvalid: form.matches(':invalid'), events: form.postSaveEvents ?? null,
-            controls: [...form.elements].filter(el => el.matches('input:not([type=hidden]), textarea, select')).map(el => ({
-              id: el.id, name: el.name, declared: el.getAttribute('type'), type: el.type, value: el.value,
-              required: el.required, willValidate: el.willValidate, valid: el.validity.valid,
-              nativeInvalid: el.matches(':invalid'), flags: flags.filter(flag => el.validity[flag]), message: el.validationMessage
-            }))
-          });
-        }
-        """);
 
     private static void AssertWire(NameValueCollection form, bool successful = false)
     {
