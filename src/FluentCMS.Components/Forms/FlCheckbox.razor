@@ -1,0 +1,20 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<bool>
+
+<div class="@FlFieldBinding.WithHostClass("fl-checkbox", AdditionalAttributes)">
+    <input @attributes="FlFieldBinding.Except(AdditionalAttributes, FlChoiceAttributes.BinaryOwned)"
+           class="@FlFieldBinding.WithValidationClass("fl-checkbox__control", EditContext, FieldIdentifier)"
+           type="checkbox" id="@_binding.Id" name="@Name" value="true" @bind="CurrentValue" disabled="@Disabled"
+           required="@_binding.IsRequired(AdditionalAttributes)" aria-invalid="@_binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes)"
+           aria-describedby="@_binding.DescribedBy(AdditionalAttributes, DescriptionId)"
+           data-fl-indeterminate="@(Indeterminate ? "" : null)" />
+    @if (!_binding.InSingleField && !string.IsNullOrWhiteSpace(Label))
+    {
+        <label class="fl-checkbox__label" for="@_binding.Id">@Label</label>
+    }
+    @if (DescriptionId is { } id)
+    {
+        <p class="fl-checkbox__description" id="@id">@Description</p>
+    }
+</div>

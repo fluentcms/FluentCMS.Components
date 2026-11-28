@@ -11,4 +11,5 @@ public enum FlText
     InvalidDate,
     InvalidDateTime,
     InvalidTime,
+    Remove,
 }

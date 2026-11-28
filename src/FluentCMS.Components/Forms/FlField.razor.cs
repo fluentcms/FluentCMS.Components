@@ -25,6 +25,7 @@ public sealed partial class FlField : IDisposable
     private readonly FlFieldContext _context;
     private EditContext? _subscribed;
     private string _rendered = "";
+    private string? _renderedError;
     private bool _disposed;
 
     public FlField() => _context = new FlFieldContext(this);
@@ -34,14 +35,14 @@ public sealed partial class FlField : IDisposable
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
         AdditionalAttributes?.Where(attribute => !OwnedAttributes.Contains(attribute.Key));
 
-    // A group carries its own parts first, then the host's references. Around one control the field is a
-    // plain div, so the host's references stay on it alone.
-    private string? GroupDescribedBy => FlIdRefs.Merge(_context.IsGroup ? _context.Descriptions : [], HostDescribedBy);
+    // Keep references on the group that owns the parts and role, including any from a registered child group.
+    private string? GroupDescribedBy => _context.IsGroup ? _context.GroupDescribedBy(HostDescribedBy) : FlIdRefs.Merge([], HostDescribedBy);
 
     private object? HostDescribedBy => AdditionalAttributes?.FirstOrDefault(attribute =>
         attribute.Key.Equals("aria-describedby", StringComparison.OrdinalIgnoreCase)).Value;
     private bool IsRadioGroup => _context.GroupRole == "radiogroup";
-    private string? GroupRequired => IsRadioGroup && Required ? "true" : null;
+    private bool ShowRequiredMark => IsRadioGroup ? _context.RadioGroupRequired : Required;
+    private string? GroupRequired => IsRadioGroup && ShowRequiredMark ? "true" : null;
     private string? GroupInvalid => IsRadioGroup && _context.ErrorText is not null ? "true" : null;
 
     private string CssClass
@@ -95,9 +96,16 @@ public sealed partial class FlField : IDisposable
     }
 
     private string Snapshot() => string.Join("|", _context.Controls.Select(control =>
-        $"{control.Id}:{control.GroupRole}:{control.MaxLength}:{control.Length}"));
+        $"{control.Id}:{control.GroupRole}:{control.MaxLength}:{control.Length}:{control.GroupRequired}:{control.GroupDescription}"));
 
-    private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs e) => StateHasChanged();
+    private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs e)
+    {
+        // The inputs update their own validation state. An unchanged field error need not replay the child content.
+        if (!_disposed && !string.Equals(_renderedError, _context.ErrorText, StringComparison.Ordinal))
+        {
+            StateHasChanged();
+        }
+    }
 
     void IDisposable.Dispose()
     {

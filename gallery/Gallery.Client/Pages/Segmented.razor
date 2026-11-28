@@ -1,0 +1,237 @@
+@page "/segmented"
+@using System.ComponentModel.DataAnnotations
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Segmented" Level="ComponentLevel.Static">
+    <Lede>Two to five exclusive choices in one bordered box. It is a group of native radios, so it posts in a form and the arrow keys move through it. It switches what is shown in place; a change of page is a tab or a link.</Lede>
+
+    <Section Title="Text">
+        <Demo>
+            <FlSegmented @bind-Value="_theme" Options="Themes" name="theme" aria-label="Theme" />
+            <FlSegmented @bind-Value="_period" Options="Periods" name="period" aria-label="Period" />
+            <FlSegmented @bind-Value="_range" Options="Ranges" name="range" aria-label="Range" />
+        </Demo>
+        <p>Two, three and five choices. Past five, or with long labels, use a select.</p>
+        <Example Code="@TextCode" />
+    </Section>
+
+    <Section Title="Icon only" Id="icon-only">
+        <p>With <code>IconOnly</code> each option's label, and its count, becomes the name of its radio.</p>
+        <Demo>
+            <FlSegmented id="segmented-view" @bind-Value="_view" Options="Views" IconOnly name="view" aria-label="View" />
+            <FlSegmented @bind-Value="_view" Options="CountedViews" IconOnly name="view-counted" aria-label="View with counts" />
+        </Demo>
+        <Example Code="@IconCode" />
+    </Section>
+
+    <Section Title="With an icon, with a count" Id="count">
+        <p>A count is read after the label, as part of the name of the item.</p>
+        <Demo>
+            <FlSegmented @bind-Value="_view" Options="LabelledViews" name="view-labelled" aria-label="View, labelled" />
+            <FlSegmented id="segmented-status" @bind-Value="_status" Options="Statuses" name="status" aria-label="Status" />
+        </Demo>
+    </Section>
+
+    <Section Title="Sizes">
+        <Demo>
+            @foreach (FlSize size in Sizes)
+            {
+                <FlSegmented Size="size" @bind-Value="_period" Options="Periods" name="@($"size-{size}")" aria-label="@($"Period, {size}")" />
+                <FlButton Size="size">Apply</FlButton>
+            }
+        </Demo>
+        <Demo>
+            @foreach (FlSize size in Sizes)
+            {
+                <FlSegmented Size="size" IconOnly @bind-Value="_view" Options="Views" name="@($"icon-size-{size}")" aria-label="@($"View, {size}")" />
+            }
+        </Demo>
+    </Section>
+
+    <Section Title="Full width" Id="block">
+        <Demo Column Narrow>
+            <FlSegmented Block @bind-Value="_period" Options="Periods" name="period-block" aria-label="Period, full width" />
+        </Demo>
+        <p><code>Block</code> fills its container with items of one width; a label that does not fit is cut with an ellipsis.</p>
+    </Section>
+
+    <Section Title="In a field" Id="in-a-field">
+        <p>In a field, the field is the radio group: its label names the group once, and the help and error describe it.</p>
+        <Demo Column Narrow>
+            <FlField Label="Density" Help="How close the rows of a table are to each other.">
+                <FlSegmented @bind-Value="_density" Options="Densities" name="density" />
+            </FlField>
+            <FlField Label="Plan" Required Error="Choose a plan.">
+                <FlSegmented @bind-Value="_plan" Options="Plans" name="plan" />
+            </FlField>
+            <FlField Label="Region" Help="Set by your organization.">
+                <FlSegmented @bind-Value="_region" Options="Regions" Disabled name="region" />
+            </FlField>
+        </Demo>
+        <p>The second has no choice yet and is invalid; every choice of the third is disabled.</p>
+    </Section>
+
+    <Section Title="States" Id="segmented-matrix">
+        <p>The state is on the second item of each pair; the disabled columns disable the whole group. Pointed at, focus and pressed are forced by the gallery; the others are real. A single disabled option is in the binding example below.</p>
+        <StateMatrix States="States">
+            @foreach (string row in new[] { "Text", "Icon" })
+            {
+                <StateRow Label="@row">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            <FlSegmented Value="@(state is "Selected" or "Selected, disabled" ? "week" : "day")" ValueExpression="() => _sample"
+                                         Options="@(row == "Icon" ? MatrixIcons : MatrixText)" IconOnly="@(row == "Icon")" Disabled="@(state is "Disabled" or "Selected, disabled")"
+                                         name="@($"matrix-{row}-{state}")" aria-label="Sample" data-force="@Force(state)" />
+                        </td>
+                    }
+                </StateRow>
+            }
+        </StateMatrix>
+    </Section>
+
+    <Section Title="Binding" Id="binding">
+        <p>The bound value reaches .NET when a choice changes; the arrow keys skip the disabled Week, and at either end they wrap or stop as the browser does for any radios. A host that sets the value moves the selection; the ids stay.</p>
+        <Demo Column Narrow>
+            <FlField Label="Period">
+                <FlSegmented id="segmented-bound" @bind-Value="_bound" Options="BoundPeriods" name="bound" />
+            </FlField>
+            <p>Value in .NET: <output id="segmented-bound-value" for="segmented-bound">@(_bound ?? "none")</output></p>
+            <div class="fl-cluster">
+                <FlButton id="segmented-bound-month" OnClick="ChooseMonth">Choose Month from .NET</FlButton>
+            </div>
+        </Demo>
+    </Section>
+
+    <Section Title="In a form" Id="form">
+        <p>This <code>EditForm</code> posts one value as an ordinary form in static mode. The choice is required, so the first post without one is refused.</p>
+        @if (_saved is not null)
+        {
+            <p class="gallery-note" role="status" id="segmented-saved"><strong>Saved.</strong> @_saved</p>
+        }
+        <Demo Column Narrow>
+            <EditForm EditContext="_editContext" FormName="segmented-report" OnValidSubmit="Save" class="fl-stack" novalidate>
+                <DataAnnotationsValidator />
+                <FlField Label="Report period" Required Help="The weeks of the chart.">
+                    <FlSegmented @bind-Value="Report!.Period" Options="ReportPeriods" />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="segmented-submit" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <Example Code="@FormCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Value" Type="string?" Default="null">The chosen option's value. Bind with <code>@@bind-Value</code>. <code>null</code> leaves every option unchosen.</ParameterRow>
+            <ParameterRow Name="Options" Type="IReadOnlyList<FlSegmentedOption>" Default="required">Each with a unique nonempty <code>Value</code>, a <code>Label</code>, an optional <code>Icon</code>, <code>Count</code> and <code>Disabled</code>.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
+            <ParameterRow Name="IconOnly" Type="bool" Default="false">Shows only the icons; each label, with its count, becomes the name of its radio. Every option needs an icon.</ParameterRow>
+            <ParameterRow Name="Block" Type="bool" Default="false">Fills its container with items of one width.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Disables every choice.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the group. Outside a field it needs <code>aria-label</code> or <code>aria-labelledby</code>. A <code>name</code> of your own, in any case, goes on every radio.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>div</code> with <code>role="radiogroup"</code>, or in a field the field takes the role. For each option a <code>label</code> around a native radio, an optional icon, the label and an optional count.</SpecRow>
+            <SpecRow Name="ARIA and keys">The native radio group: Tab enters on the chosen item, or the first when none is chosen; the arrow keys move and choose, skipping disabled items. At the first or the last item the browser decides whether they wrap round, as it does for any radios: Chromium and Firefox wrap, WebKit stops. Required puts <code>required</code> on the first enabled radio and <code>aria-required</code> on the group.</SpecRow>
+            <SpecRow Name="Names and ids">The radios post under the framework's name or yours. Where the framework gives none (WebAssembly, outside a form that asks for field names) they share one made from the group id, so they stay exclusive. Each radio's id is the group id with <code>__choice-</code> and its value, so it survives a reorder.</SpecRow>
+            <SpecRow Name="Level">Static. Posts as a form field; showing another part of the page on a change needs an interactive mode, or a form that is sent. It never navigates.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-segmented</code> with <code>--s</code>, <code>--l</code>, <code>--icon</code>, <code>--block</code>; parts <code>fl-segmented__item</code>, <code>__control</code>, <code>__label</code>, <code>__count</code>.</SpecRow>
+            <SpecRow Name="Tokens">Control height, padding and radius; the surface, border, text, hover, pressed, accent and disabled colours; the focus ring around the item. Own: <code>--fl-segmented-height</code>, <code>-padding</code>, <code>-font-size</code>, <code>-inset</code>, <code>-reach</code>, <code>-item-flex</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [SupplyParameterFromForm(FormName = "segmented-report")] private ReportSettings? Report { get; set; }
+
+    private static readonly FlSize[] Sizes = [FlSize.Small, FlSize.Medium, FlSize.Large];
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Selected", "Disabled", "Selected, disabled"];
+    private static readonly FlSegmentedOption[] Themes = [new("light", "Light"), new("dark", "Dark")];
+    private static readonly FlSegmentedOption[] Periods = [new("day", "Day"), new("week", "Week"), new("month", "Month")];
+    private static readonly FlSegmentedOption[] BoundPeriods = [new("day", "Day"), new("week", "Week") { Disabled = true }, new("month", "Month"), new("year", "Year")];
+    private static readonly FlSegmentedOption[] ReportPeriods = [new("4", "4 weeks"), new("12", "12 weeks"), new("52", "52 weeks")];
+    private static readonly FlSegmentedOption[] Ranges = [new("1d", "1 D"), new("1w", "1 W"), new("1m", "1 M"), new("3m", "3 M"), new("1y", "1 Y")];
+    private static readonly FlSegmentedOption[] Views =
+        [new("list", "List") { Icon = FlIcons.Rows3 }, new("grid", "Grid") { Icon = FlIcons.LayoutGrid }, new("columns", "Columns") { Icon = FlIcons.Columns3 }];
+    private static readonly FlSegmentedOption[] CountedViews =
+        [new("list", "List") { Icon = FlIcons.Rows3, Count = 128 }, new("grid", "Grid") { Icon = FlIcons.LayoutGrid, Count = 12 }];
+    private static readonly FlSegmentedOption[] LabelledViews =
+        [new("list", "List") { Icon = FlIcons.Rows3 }, new("grid", "Grid") { Icon = FlIcons.LayoutGrid }];
+    private static readonly FlSegmentedOption[] Statuses =
+        [new("all", "All") { Count = 128 }, new("open", "Open") { Count = 12 }, new("closed", "Closed") { Count = 116 }];
+    private static readonly FlSegmentedOption[] Densities = [new("comfortable", "Comfortable"), new("compact", "Compact")];
+    private static readonly FlSegmentedOption[] Plans = [new("team", "Team"), new("business", "Business")];
+    private static readonly FlSegmentedOption[] Regions = [new("eu", "Europe"), new("us", "Americas")];
+
+    private string? _theme = "light";
+    private string? _period = "week";
+    private string? _range = "1m";
+    private string? _view = "list";
+    private string? _status = "open";
+    private string? _density = "comfortable";
+    private string? _plan;
+    private string? _region = "eu";
+    private string? _bound = "day";
+    private readonly string? _sample = null;
+    private string? _saved;
+    private EditContext _editContext = default!;
+
+    protected override void OnInitialized()
+    {
+        Report ??= new();
+        _editContext = new EditContext(Report) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void ChooseMonth() => _bound = "month";
+
+    private void Save() => _saved = $"Report period {Report!.Period} weeks.";
+
+    private static readonly FlSegmentedOption[] MatrixText = [new("day", "Day"), new("week", "Week")];
+
+    private static readonly FlSegmentedOption[] MatrixIcons = [new("day", "List") { Icon = FlIcons.Rows3 }, new("week", "Grid") { Icon = FlIcons.LayoutGrid }];
+
+    private static string? Force(string state) => state switch
+    {
+        "Hover" => "hover", "Focus" => "focus-visible", "Pressed" => "hover active", _ => null,
+    };
+
+    public sealed class ReportSettings
+    {
+        [Required(ErrorMessage = "Choose a report period.")]
+        public string? Period { get; set; }
+    }
+
+    private const string TextCode = """
+        <FlSegmented @bind-Value="period" Options="periods" aria-label="Period" />
+
+        @code {
+            private string? period = "week";
+            private static readonly FlSegmentedOption[] periods =
+                [new("day", "Day"), new("week", "Week"), new("month", "Month")];
+        }
+        """;
+
+    private const string IconCode = """
+        <FlSegmented @bind-Value="view" IconOnly aria-label="View" Options="@([
+            new("list", "List") { Icon = FlIcons.Rows3 },
+            new("grid", "Grid") { Icon = FlIcons.LayoutGrid, Count = 12 },
+        ])" />
+        """;
+
+    private const string FormCode = """
+        <EditForm EditContext="editContext" FormName="report" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <FlField Label="Report period" Required>
+                <FlSegmented @bind-Value="Report!.Period" Options="periods" />
+            </FlField>
+            <FlButton Type="FlButtonType.Submit">Save</FlButton>
+        </EditForm>
+        """;
+}

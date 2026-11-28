@@ -31,6 +31,7 @@ public sealed class ScriptTests(GalleryFixture gallery)
     public async Task StepButtonsUpdateLimitsAndReportChanges(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "script");
+        await InitializerReadyAsync(sample.Page);
         await CheckNumberAsync(sample.Page, mode.IsInteractive());
     }
 
@@ -176,6 +177,7 @@ public sealed class ScriptTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "script");
         IPage page = sample.Page;
+        await InitializerReadyAsync(page);
         await page.Locator(".fl-number-input").EvaluateAsync("box => { const form = document.createElement('form'); box.before(form); form.append(box); }");
         ILocator number = page.Locator(Number);
         ILocator up = page.Locator(Step).Last;
@@ -256,6 +258,11 @@ public sealed class ScriptTests(GalleryFixture gallery)
         await Expect(box).ToBeCheckedAsync();
         await Expect(box).ToHaveJSPropertyAsync("indeterminate", false);
     }
+
+    // In static mode nothing waits for the initializer, which blazor.web.js imports after the document. It
+    // adds its listeners before it sets the mixed property, so that property says a step will be handled.
+    private static Task InitializerReadyAsync(IPage page) =>
+        Expect(page.Locator(Checkbox)).ToHaveJSPropertyAsync("indeterminate", true);
 
     private static async Task CheckNumberAsync(IPage page, bool interactive)
     {

@@ -65,9 +65,15 @@ public sealed class TemporalTests(GalleryFixture gallery)
             "Saved. Start: 2026-12-02. End: 2026-12-05. Local: 2026-12-02T18:35:00 (Unspecified). Time: 09:30:15. Audit: 2026-11-26.");
         await FieldIdentity.AssertAsync(page);
 
-        await page.Locator("#temporal-end").FillAsync("");
-        await page.Locator("#temporal-quiet").FillAsync("");
-        form = await PostAsync(page, "#temporal-save");
+        await TemporalInput.ClearOptionalAsync(page, "temporal-end");
+        await TemporalInput.ClearOptionalAsync(page, "temporal-quiet");
+        ILocator save = page.Locator("#temporal-save");
+        if (!await save.EvaluateAsync<bool>("el => el === document.activeElement"))
+        {
+            await page.Keys().TabToAsync("#temporal-save", maxPresses: 40);
+        }
+        await Expect(save).ToBeFocusedAsync();
+        form = await PostAsync(page, "#temporal-save", keyboard: true);
         Assert.Equal("", form["Settings.End"]);
         Assert.Equal("", form["Settings.QuietTime"]);
         await Expect(page.Locator("#temporal-saved")).ToHaveTextAsync(
@@ -224,11 +230,12 @@ public sealed class TemporalTests(GalleryFixture gallery)
         await route.FulfillAsync(new() { Response = response, Headers = headers });
     });
 
-    private static async Task<System.Collections.Specialized.NameValueCollection> PostAsync(IPage page, string submitter)
+    private static async Task<System.Collections.Specialized.NameValueCollection> PostAsync(IPage page, string submitter, bool keyboard = false)
     {
-        IResponse response = await page.RunAndWaitForResponseAsync(() => page.Locator(submitter).ClickAsync(),
+        IResponse response = await page.RunAndWaitForResponseAsync(
+            () => keyboard ? page.Keyboard.PressAsync("Enter") : page.Locator(submitter).ClickAsync(),
             r => r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.EndsWith("/date-time", StringComparison.Ordinal));
-        Assert.True(response.Ok);
+        Assert.Equal(200, response.Status);
         return HttpUtility.ParseQueryString(response.Request.PostData ?? "");
     }
 }

@@ -1,0 +1,150 @@
+@page "/avatar"
+@using FluentCMS.Components
+@inject NavigationManager Navigation
+
+<GalleryPage Title="Avatar" Level="ComponentLevel.Static">
+    <Lede>A person, or a thing that acts like one, as initials, an image or an icon. Beside a name it is decoration. Alone it carries the name, spoken once. It never takes focus: put it in a link or a button when it should do something.</Lede>
+
+    <Section Title="Content" Id="content">
+        <p>Initials on a category colour, an image over its initials, an icon, and the neutral fill. When the image fails to load, the initials underneath show. The failed one here points at a file that does not exist.</p>
+        <Demo>
+            <FlAvatar id="avatar-initials" Name="Jonas Weber" Category="1" />
+            <FlAvatar id="avatar-image" Name="Ada Lindqvist" Src="@PortraitSrc" />
+            <FlAvatar id="avatar-failed" Name="Priya Nair" Src="@Site("missing-avatar.png")" />
+            <FlAvatar id="avatar-icon" Name="Automation" Icon="FlIcons.Bot" />
+            <FlAvatar Name="Unknown member" Icon="FlIcons.User" />
+            <FlAvatar Name="Priya Nair" Category="0" />
+        </Demo>
+        <Example Code="@ContentCode" />
+    </Section>
+
+    <Section Title="Sizes" Id="sizes">
+        <p>Small 24 px for a row of a table, medium 32 px, large 40 px, extra large 56 px for the head of a profile.</p>
+        <Demo>
+            @foreach (FlAvatarSize size in Sizes)
+            {
+                <FlAvatar Name="Elena Marsh" Category="4" Size="size" />
+            }
+            @foreach (FlAvatarSize size in Sizes)
+            {
+                <FlAvatar Name="Ada Lindqvist" Src="@PortraitSrc" Size="size" />
+            }
+            @foreach (FlAvatarSize size in Sizes)
+            {
+                <FlAvatar Name="Automation" Icon="FlIcons.Bot" Size="size" />
+            }
+        </Demo>
+    </Section>
+
+    <Section Title="Category colours" Id="categories">
+        <p>Six fills that tell people apart and mean nothing. Without a <code>Category</code>, the colour is chosen from the name, so a person keeps one colour everywhere. <code>Category="0"</code> is the neutral fill.</p>
+        <Demo>
+            @for (int i = 0; i < People.Length; i++)
+            {
+                <FlAvatar Name="@People[i]" Category="@(i + 1)" />
+            }
+        </Demo>
+        <Demo>
+            @foreach (string person in People)
+            {
+                <FlAvatar Name="@person" />
+            }
+        </Demo>
+    </Section>
+
+    <Section Title="Beside a name" Id="names">
+        <p>Beside the name it stands for, the avatar is <code>Decorative</code>: hidden from assistive technology, so the name is not read twice. A name over a quieter line is your own markup around the avatar.</p>
+        <Demo>
+            <span class="fl-cluster fl-cluster--nowrap" id="avatar-with-name"><FlAvatar Name="Jonas Weber" Category="1" Size="FlAvatarSize.Small" Decorative />Jonas Weber</span>
+            <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-3"><FlAvatar Name="Ada Lindqvist" Category="2" Size="FlAvatarSize.Large" Decorative /><span class="fl-stack fl-stack--gap-1"><strong>Ada Lindqvist</strong><span>ada@example.com</span></span></span>
+        </Demo>
+        <p>When the avatar is the only thing in a link, name the link with hidden text and keep the avatar decorative. An <code>aria-label</code> would not contain the initials a person sees, which voice control needs. The link has the name and the focus ring.</p>
+        <Demo>
+            <a class="fl-link" id="avatar-link" href="@Context.Href("avatar")"><FlAvatar Name="Jonas Weber" Category="1" Decorative /><span class="fl-visually-hidden">Profile of Jonas Weber</span></a>
+            <a class="fl-link" id="avatar-text-link" href="@Context.Href("avatar")"><FlAvatar Name="Priya Nair" Category="3" Size="FlAvatarSize.Small" Decorative /> Priya Nair</a>
+        </Demo>
+        <Example Code="@NameCode" />
+    </Section>
+
+    <Section Title="In a group" Id="group">
+        <p>A group is the existing <code>fl-avatar-group</code> class on markup you write, not a component. It overlaps its avatars and ends with a count of the rest. Name the group with how many there are, and the count avatar with what it stands for. <code>Initials</code> sets the text of that count.</p>
+        <Demo>
+            <span class="fl-avatar-group" role="group" aria-label="Members: 7" id="avatar-group">
+                <FlAvatar Name="Jonas Weber" Category="1" />
+                <FlAvatar Name="Ada Lindqvist" Category="2" />
+                <FlAvatar Name="Priya Nair" Category="3" />
+                <FlAvatar Name="Elena Marsh" Category="4" />
+                <FlAvatar Name="3 more members" Initials="+3" Category="0" />
+            </span>
+            <span class="fl-avatar-group" role="group" aria-label="Members: 5">
+                <FlAvatar Name="Tomas Okafor" Category="5" Size="FlAvatarSize.Small" />
+                <FlAvatar Name="Rin Sato" Category="6" Size="FlAvatarSize.Small" />
+                <FlAvatar Name="Jonas Weber" Category="1" Size="FlAvatarSize.Small" />
+                <FlAvatar Name="2 more members" Initials="+2" Category="0" Size="FlAvatarSize.Small" />
+            </span>
+        </Demo>
+        <Example Code="@GroupCode" />
+    </Section>
+
+    <Section Title="Not included" Id="scope">
+        <p>A group component with a <code>Max</code> count is deferred: the markup above is small, and a wrapper would turn a CSS pattern into Razor. An avatar with a built-in secondary line is deferred for the same reason; compose it as shown.</p>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Name" Type="string?" Default="null">The accessible name, and the source of the initials and the category. Required unless the avatar is decorative.</ParameterRow>
+            <ParameterRow Name="Initials" Type="string?" Default="null">Text to show in place of the initials taken from the name, such as <code>+3</code>.</ParameterRow>
+            <ParameterRow Name="Src" Type="string?" Default="null">An image over the initials, from an address your content security policy allows. Use a square picture. The initials stay visible while it loads and if it fails. The image is decorative: the avatar is already named.</ParameterRow>
+            <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A drawing in place of initials. Not with <code>Initials</code>. An <code>Src</code> image may cover it.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlAvatarSize" Default="Medium">Small, Medium, Large or ExtraLarge.</ParameterRow>
+            <ParameterRow Name="Category" Type="int?" Default="null">1 to 6, or 0 for neutral. When absent, chosen from the name for initials, and neutral for an icon.</ParameterRow>
+            <ParameterRow Name="Decorative" Type="bool" Default="false">Hide it from assistive technology. Use beside the name or inside a named link.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the span. Its role, name, hidden state and focus stay the component's. Your classes are added to its own.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>span</code> around the initials or an icon, with an optional <code>img.fl-avatar__image</code> that has an empty <code>alt</code>. The image sizes itself to the width of the avatar and is centred: a square picture fills the avatar, a taller one is cropped, a wider one leaves a band of the avatar's fill. It has no height of its own because, in measured runs, an <code>img</code> with a definite height drew the browser's broken-image glyph over the initials when it failed, and in WebKit a box that hid them; one that sizes itself drew nothing. It uses no inline style, so it paints under a policy of <code>style-src 'self'; style-src-attr 'none'; img-src 'self'</code> with script off. Checked in the Playwright builds of Chromium, Firefox and WebKit, not Safari.</SpecRow>
+            <SpecRow Name="ARIA and keys">Alone: <code>role="img"</code> with the name in <code>aria-label</code>, so the initials and the image are not spoken again. Decorative: <code>aria-hidden="true"</code>. It takes no focus and has no keys.</SpecRow>
+            <SpecRow Name="Level">Static. It renders the same markup in every render mode; the category comes from the name by a fixed rule, so it does not change at interactive takeover.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-avatar</code>; <code>--s</code>, <code>--l</code>, <code>--xl</code>; <code>--category-1</code> to <code>--category-6</code>; part <code>fl-avatar__image</code>; <code>fl-avatar-group</code> for your own group markup.</SpecRow>
+            <SpecRow Name="Tokens">Neutral and category colours, and <code>--fl-avatar-size</code>, <code>-font-size</code>, <code>-bg</code> and <code>-fg</code>; <code>--fl-avatar-group-ring</code> for a group on another surface.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    // The pictures are files of this site, so they load under a policy of img-src 'self'. Under the host the base is /static/, /server/ or /wasm/ and the files are at the root.
+    private string PortraitSrc => Site("avatar-ada.png");
+
+    private string Site(string file) => (GalleryMode.FromBase(Navigation.BaseUri) is null ? "" : "../") + file;
+
+    private static readonly FlAvatarSize[] Sizes = [FlAvatarSize.Small, FlAvatarSize.Medium, FlAvatarSize.Large, FlAvatarSize.ExtraLarge];
+    private static readonly string[] People = ["Jonas Weber", "Ada Lindqvist", "Priya Nair", "Elena Marsh", "Tomas Okafor", "Rin Sato"];
+
+    private const string ContentCode = """
+        <FlAvatar Name="Jonas Weber" Category="1" />
+        <FlAvatar Name="Ada Lindqvist" Src="/people/ada.png" />
+        <FlAvatar Name="Automation" Icon="FlIcons.Bot" />
+        """;
+
+    private const string NameCode = """
+        <span class="fl-cluster fl-cluster--nowrap">
+            <FlAvatar Name="Jonas Weber" Size="FlAvatarSize.Small" Decorative />Jonas Weber
+        </span>
+        <a href="/people/jonas">
+            <FlAvatar Name="Jonas Weber" Decorative />
+            <span class="fl-visually-hidden">Profile of Jonas Weber</span>
+        </a>
+        """;
+
+    private const string GroupCode = """
+        <span class="fl-avatar-group" role="group" aria-label="Members: 7">
+            <FlAvatar Name="Jonas Weber" />
+            <FlAvatar Name="3 more members" Initials="+3" Category="0" />
+        </span>
+        """;
+}
