@@ -194,6 +194,8 @@
         new("anyone", "Anyone") { Description = "A new account can read drafts until it is given a role." },
     ];
 
+    // Appearance links update the layout without replacing this page; refresh its fragment links too.
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "settings-sample")]
     private SampleSettings? Settings { get; set; }
     private EditContext _editContext = default!;
