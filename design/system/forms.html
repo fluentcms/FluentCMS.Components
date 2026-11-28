@@ -654,7 +654,7 @@ X-Request-Source: console</textarea>
 </table>
 </div>
 
-<h4>Focus on a part of the value rings the box, and the browser highlights the part. Focus on the button rings the button; where the browser draws its own button, the ring is its own too.</h4>
+<h4>The box shows a focus ring whenever focus is within the control. The browser highlights the active part of the value, and the picker button can show its own ring.</h4>
 
 <h3>Dark, compact, right to left</h3>
 <div class="docs-modes docs-demo--column">
@@ -693,7 +693,7 @@ X-Request-Source: console</textarea>
 <tr><th scope="row">Level</th><td>Static. Posts as a form field in static rendering. Where available, the browser's picker needs no application script.</td></tr>
 <tr><th scope="row">Parameters</th><td><ul><li>Bind <code>DateOnly</code> or <code>DateOnly?</code> for a date. Set <code>WithTime</code> and bind <code>DateTime</code> or <code>DateTime?</code> for a local date and time without an offset.</li><li><code>Min</code> and <code>Max</code> are strings in the same HTML format as the value. Set a host <code>name</code> when needed.</li><li><code>Size</code>: Small, Medium (default), Large; <code>ReadOnly</code>; <code>Disabled</code></li></ul></td></tr>
 <tr><th scope="row">Classes</th><td><code>fl-date-input</code> beside <code>fl-input</code>; part <code>fl-date-input__control</code>. Sizes are the ones of <code>fl-input</code>.</td></tr>
-<tr><th scope="row">Tokens</th><td>The box uses the text-input tokens. Where accessible to CSS, the native picker button uses <code>--fl-target-min</code>, <code>--fl-icon-size-m</code>, <code>--fl-space-1</code> and <code>--fl-radius-s</code>; its inset focus outline uses <code>--fl-focus-ring</code> and <code>--fl-border-width</code>.</td></tr>
+<tr><th scope="row">Tokens</th><td>The box uses the text-input tokens. Its focus outline uses <code>--fl-focus-ring</code> and <code>--fl-border-width</code>. Where accessible to CSS, the native picker button uses <code>--fl-target-min</code>, <code>--fl-icon-size-m</code>, <code>--fl-space-1</code> and <code>--fl-radius-s</code>, and shares the box's focus tokens.</td></tr>
 </tbody>
 </table>
 </section>
@@ -766,7 +766,7 @@ X-Request-Source: console</textarea>
 <tr><th scope="row">Level</th><td>Static. Posts as a form field in static rendering.</td></tr>
 <tr><th scope="row">Parameters</th><td><ul><li>Bind <code>TimeOnly</code> or <code>TimeOnly?</code>. Set a host <code>name</code> when needed.</li><li><code>Min</code> and <code>Max</code> are HTML time strings. <code>Step</code> is in positive whole seconds; one second shows seconds in browsers that support a segmented time input.</li><li><code>Size</code>: Small, Medium (default), Large; <code>ReadOnly</code>; <code>Disabled</code></li></ul></td></tr>
 <tr><th scope="row">Classes</th><td><code>fl-time-input</code> beside <code>fl-input</code>; part <code>fl-time-input__control</code>. Sizes are the ones of <code>fl-input</code>.</td></tr>
-<tr><th scope="row">Tokens</th><td>The box uses the text-input tokens. Where accessible to CSS, the native picker button uses <code>--fl-target-min</code>, <code>--fl-icon-size-m</code>, <code>--fl-space-1</code> and <code>--fl-radius-s</code>; its inset focus outline uses <code>--fl-focus-ring</code> and <code>--fl-border-width</code>.</td></tr>
+<tr><th scope="row">Tokens</th><td>The box uses the text-input tokens. Its focus outline uses <code>--fl-focus-ring</code> and <code>--fl-border-width</code>. Where accessible to CSS, the native picker button uses <code>--fl-target-min</code>, <code>--fl-icon-size-m</code>, <code>--fl-space-1</code> and <code>--fl-radius-s</code>, and shares the box's focus tokens.</td></tr>
 </tbody>
 </table>
 </section>
