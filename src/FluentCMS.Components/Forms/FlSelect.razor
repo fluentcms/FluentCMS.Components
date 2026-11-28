@@ -1,0 +1,38 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<string?>
+
+<span class="@BoxClass">
+    <select @attributes="ControlAttributes" class="@ControlClass" id="@_id" name="@NameAttribute"
+            @bind:get="SelectedValue" @bind:set="SetSelection" disabled="@Disabled" required="@IsRequired"
+            aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy">
+        @if (Placeholder is not null || SelectedValue.Length == 0)
+        {
+            <option value="" selected="@(SelectedValue.Length == 0)">@Placeholder</option>
+        }
+        @foreach (var run in _runs)
+        {
+            if (run.Group is { } group)
+            {
+                <optgroup label="@group">
+                    @foreach (var option in run.Options)
+                    {
+                        @Option(option)
+                    }
+                </optgroup>
+            }
+            else
+            {
+                foreach (var option in run.Options)
+                {
+                    @Option(option)
+                }
+            }
+        }
+    </select>
+    <FlIcon Icon="FlIcons.ChevronDown" class="fl-select__chevron" />
+</span>
+
+@code {
+    private RenderFragment<FlSelectOption> Option => option => @<option value="@option.Value" disabled="@option.Disabled" selected="@IsSelected(option.Value)">@option.Label</option>;
+}
