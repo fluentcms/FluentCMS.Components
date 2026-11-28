@@ -80,6 +80,72 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task CorrectionAndSectionLinksPreserveThePostedDraftAndExactQuery(RenderMode mode)
+    {
+        const string query = "?theme=light&density=comfortable&dir=ltr";
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new()
+        {
+            JavaScriptEnabled = false,
+            ViewportSize = new() { Width = 1440, Height = 900 },
+        });
+        IPage page = await OpenStaticAsync(context, mode, query);
+        await page.Locator("#set-name").FillAsync(Name);
+        await page.Locator("#set-page-size").FillAsync("500");
+        var invalid = await PostAsync(page, "#settings-save");
+        Assert.Equal(Name, Assert.Single(invalid.GetValues("Settings.SiteName") ?? []));
+        Assert.Equal("500", Assert.Single(invalid.GetValues("Settings.ItemsPerPage") ?? []));
+        await AssertRangeErrorAsync(page);
+        Assert.EndsWith(query, page.Url, StringComparison.Ordinal);
+        string documentUrl = page.Url;
+        double timeOrigin = await page.EvaluateAsync<double>("performance.timeOrigin");
+        int documentRequests = 0;
+        EventHandler<IRequest> record = (_, request) =>
+        {
+            if (request.IsNavigationRequest && request.Frame == page.MainFrame)
+            {
+                Interlocked.Increment(ref documentRequests);
+            }
+        };
+        page.Request += record;
+
+        async Task AssertSameDraftAsync(string target)
+        {
+            await Expect(page).ToHaveURLAsync($"{documentUrl}#{target}");
+            Assert.Equal(timeOrigin, await page.EvaluateAsync<double>("performance.timeOrigin"));
+            Assert.Equal(0, Volatile.Read(ref documentRequests));
+            await Expect(page.Locator("#set-name")).ToHaveValueAsync(Name);
+            await Expect(page.Locator("#set-page-size")).ToHaveValueAsync("500");
+            await Expect(page.Locator("#set-page-size__error")).ToBeVisibleAsync();
+        }
+
+        await FollowErrorLinkAsync(page);
+        await AssertSameDraftAsync("set-page-size");
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "On this page" }).GetByRole(AriaRole.Link, new() { Name = "Content", Exact = true }).ClickAsync();
+        await AssertSameDraftAsync("settings-content");
+        await page.SetViewportSizeAsync(320, 800);
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Settings sections" }).GetByRole(AriaRole.Link, new() { Name = "Access", Exact = true }).ClickAsync();
+        await AssertSameDraftAsync("settings-access");
+
+        await page.Locator("#set-name").FillAsync("Temporary browser edit");
+        KeyboardDriver keys = page.Keys();
+        await keys.StartAtTopAsync();
+        await keys.TabToAsync("#settings-discard");
+        await keys.PressAsync("Enter");
+        await AssertSameDraftAsync("settings-access");
+        await Expect(page.Locator("#settings-unsaved")).ToHaveTextAsync("Unsaved changes");
+
+        page.Request -= record;
+        await page.Locator("#set-page-size").FillAsync("45");
+        var corrected = await PostAsync(page, "#settings-save");
+        Assert.Equal(Name, Assert.Single(corrected.GetValues("Settings.SiteName") ?? []));
+        Assert.Equal("45", Assert.Single(corrected.GetValues("Settings.ItemsPerPage") ?? []));
+        await Expect(page.Locator("#settings-saved-name")).ToHaveTextAsync(Name);
+        await Expect(page.Locator("#settings-saved-size")).ToHaveTextAsync("45");
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task InteractiveSaveAndDiscardUseTheBoundModel(RenderMode mode)
     {
@@ -182,10 +248,10 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         });
     }
 
-    private async Task<IPage> OpenStaticAsync(IBrowserContext context, RenderMode mode)
+    private async Task<IPage> OpenStaticAsync(IBrowserContext context, RenderMode mode, string query = "")
     {
         IPage page = await context.NewPageAsync();
-        var address = new Uri(gallery.BaseAddress, $"{mode.Segment()}/{Path}");
+        var address = new Uri(gallery.BaseAddress, $"{mode.Segment()}/{Path}{query}");
         Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
         Assert.True(await page.EvaluateAsync<bool>("matchMedia('(scripting: none)').matches"));
         return page;
