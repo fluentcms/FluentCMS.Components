@@ -14,6 +14,7 @@ public sealed class FormPostTests(GalleryFixture gallery)
     private const string EditedStart = "2026-12-03";
     private const string EditedEnd = "2026-12-01";
     private const string CorrectedEnd = "2026-12-04";
+    private string? _beforeSave;
     private static readonly (string Id, string Name, string Value)[] DraftEdits =
     [
         ("title", "Model.Title", "Team handbook"),
@@ -107,12 +108,19 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(page.Locator("#integration-last-change")).ToHaveTextAsync("ReviewMode");
         await EditInitialDatesAsync(page, mode);
         var address = new Uri(page.Url);
-        await page.Locator("#integration-save").ClickAsync();
-        await AssertInvalidDraftAsync(page);
+        await ClickSaveAsync(page);
+        try
+        {
+            await AssertInvalidDraftAsync(page);
+        }
+        catch (PlaywrightException error)
+        {
+            throw await SaveFailureAsync(page, error, "Interactive Save: native submit/invalid events below.");
+        }
         await AssertReturnedControlsAsync(page);
         await AssertSharedReviewModeAsync(page);
         await CorrectDraftAsync(page, mode);
-        await page.Locator("#integration-save").ClickAsync();
+        await ClickSaveAsync(page);
         await AssertSavedDraftAsync(page, mode);
         await AssertReturnedControlsAsync(page, successful: true);
         await AssertSharedReviewModeAsync(page);
@@ -244,10 +252,30 @@ public sealed class FormPostTests(GalleryFixture gallery)
         await Expect(page.Locator("#integration-model-quiet")).ToHaveTextAsync(quiet);
     }
 
-    private static async Task<NameValueCollection> PostAsync(IPage page, string submitter)
+    private async Task<NameValueCollection> PostAsync(IPage page, string submitter)
     {
-        IResponse response = await page.RunAndWaitForResponseAsync(() => page.Locator(submitter).ClickAsync(),
-            r => r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.EndsWith("/static/form-post", StringComparison.Ordinal));
+        bool IsFormPost(IRequest request) => request.Method == "POST" && new Uri(request.Url).AbsolutePath.EndsWith("/static/form-post", StringComparison.Ordinal);
+        var requests = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        EventHandler<IRequest> record = (_, request) =>
+        {
+            if (IsFormPost(request)) requests.Enqueue($"POST navigation={request.IsNavigationRequest}");
+        };
+        page.Request += record;
+        IResponse response;
+        try
+        {
+            response = await page.RunAndWaitForResponseAsync(
+                () => submitter == "#integration-save" ? ClickSaveAsync(page) : page.Locator(submitter).ClickAsync(),
+                r => IsFormPost(r.Request));
+        }
+        catch (TimeoutException error) when (submitter == "#integration-save")
+        {
+            throw await SaveFailureAsync(page, error, requests.IsEmpty ? "No form POST request observed." : string.Join(", ", requests));
+        }
+        finally
+        {
+            page.Request -= record;
+        }
         Assert.True(response.Ok && response.Request.IsNavigationRequest, $"Expected successful POST document, got HTTP {response.Status}.");
         await Expect(page.Locator("main[data-render-mode=static] #integration-form")).ToBeVisibleAsync();
         var form = HttpUtility.ParseQueryString(response.Request.PostData ?? "");
@@ -255,6 +283,50 @@ public sealed class FormPostTests(GalleryFixture gallery)
         Assert.False(string.IsNullOrWhiteSpace(form["__RequestVerificationToken"]), "The browser POST must carry an antiforgery token.");
         return form;
     }
+
+    private async Task ClickSaveAsync(IPage page)
+    {
+        await page.EvaluateAsync("""
+            () => {
+              if (matchMedia('(scripting: none)').matches) return;
+              const form = document.querySelector('#integration-form');
+              if (!form.postSaveEvents) {
+                form.postSaveEvents = [];
+                for (const kind of ['invalid', 'submit']) {
+                  form.addEventListener(kind, e => form.postSaveEvents.push(`${e.type}: ${e.target.id}`), true);
+                }
+              }
+              form.postSaveEvents.length = 0;
+            }
+            """);
+        _beforeSave = await NativeSaveStateAsync(page);
+        await page.Locator("#integration-save").ClickAsync();
+    }
+
+    private async Task<Xunit.Sdk.XunitException> SaveFailureAsync(IPage page, Exception error, string traffic)
+    {
+        string after;
+        try { after = await NativeSaveStateAsync(page).WaitAsync(TimeSpan.FromSeconds(4)); }
+        catch (Exception snapshotError) { after = $"Snapshot unavailable: {snapshotError.GetType().Name}"; }
+        return new Xunit.Sdk.XunitException($"{error.Message}\n{traffic}\nBefore normal Save: {_beforeSave}\nAfter normal Save: {after}");
+    }
+
+    private static Task<string> NativeSaveStateAsync(IPage page) => page.EvaluateAsync<string>("""
+        () => {
+          const save = document.querySelector('#integration-save');
+          const form = save.form;
+          const flags = ['badInput', 'customError', 'patternMismatch', 'rangeOverflow', 'rangeUnderflow', 'stepMismatch', 'tooLong', 'tooShort', 'typeMismatch', 'valueMissing'];
+          return JSON.stringify({
+            active: document.activeElement?.id, formNoValidate: form.noValidate, saveNoValidate: save.formNoValidate,
+            nativeInvalid: form.matches(':invalid'), events: form.postSaveEvents ?? null,
+            controls: [...form.elements].filter(el => el.matches('input:not([type=hidden]), textarea, select')).map(el => ({
+              id: el.id, name: el.name, declared: el.getAttribute('type'), type: el.type, value: el.value,
+              required: el.required, willValidate: el.willValidate, valid: el.validity.valid,
+              nativeInvalid: el.matches(':invalid'), flags: flags.filter(flag => el.validity[flag]), message: el.validationMessage
+            }))
+          });
+        }
+        """);
 
     private static void AssertWire(NameValueCollection form, bool successful = false)
     {
