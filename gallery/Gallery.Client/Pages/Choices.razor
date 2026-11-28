@@ -1,0 +1,162 @@
+@page "/choices"
+@using System.ComponentModel.DataAnnotations
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Checkbox, radio and switch" Level="ComponentLevel.Static">
+    <Lede>Check several independent choices, choose one from a short list, or turn a setting on and off.</Lede>
+
+    <Section Title="Checkbox" Id="checkbox">
+        <Demo Column Narrow>
+            <FlCheckbox id="choice-summary" name="summary" @bind-Value="_summary" Label="Send a weekly summary" Description="One email on Monday morning." />
+            <FlCheckbox id="choice-mixed" name="mixed" Value="_all" ValueChanged="ChangeSummary" ValueExpression="() => _all"
+                        Indeterminate="_mixed" Label="Select all notifications" />
+            <FlCheckbox name="locked_summary" @bind-Value="_locked" Disabled Label="Account notices" />
+            <FlCheckbox name="alert" @bind-Value="_alert" aria-label="Flag for review" />
+            <p>All notifications: <output id="choice-all" for="choice-mixed">@(_all ? "on" : "off")</output></p>
+            <FlButton id="choice-restore-mixed" OnClick="RestoreMixed">Restore mixed state</FlButton>
+        </Demo>
+        <p>Only a checked, enabled checkbox submits <code>true</code>. Mixed is a visual and accessibility state, not a third value. It uses the library initializer to set the browser property; with JavaScript off, the control still checks and submits its boolean value. The host can clear <code>Indeterminate</code> when its choice changes.</p>
+    </Section>
+
+    <Section Title="Radio group" Id="radio-group">
+        <Demo Column Narrow>
+            <p id="choice-preview-label">Signup preview</p>
+            <FlRadioGroup id="choice-preview" Options="_previewOptions" aria-labelledby="choice-preview-label" Value="@_preview"
+                          ValueChanged="ChangePreview" ValueExpression="() => _preview" />
+            <p>Preview choice: <output id="choice-preview-value">@_preview</output></p>
+            <div class="fl-cluster">
+                <FlButton id="choice-reorder" OnClick="ReorderPreview">Reverse preview choices</FlButton>
+                <FlCheckbox id="choice-keep-invited" name="keep_invited" @bind-Value="_keepInvited" Label="Keep the preview on Invited people only" />
+            </div>
+            <FlField Label="Start of the week">
+                <FlRadioGroup id="choice-weekday" name="weekday" Options="Weekdays" @bind-Value="_weekday" Horizontal />
+            </FlField>
+        </Demo>
+        <p>Use an ordered list of options with unique string values. Supply a label for each choice, plus any description or disabled state. A standalone group requires a nonblank <code>aria-label</code> or <code>aria-labelledby</code>. Inside a field, the field supplies the label and holds the descriptions. Every radio shares the explicit or framework form name. When the renderer supplies no name, the group uses its stable ID to keep the choices linked. Set a name if it must match across rendering modes.</p>
+    </Section>
+
+    <Section Title="Switch" Id="switch">
+        <Demo Column Narrow>
+            <FlSwitch id="choice-schedule" name="schedule" @bind-Value="_schedule" Label="Scheduled publishing" LabelStart
+                      Description="An entry can be published or unpublished at a set time." />
+            <p>Scheduled publishing: <output id="choice-scheduled" for="choice-schedule">@(_schedule ? "on" : "off")</output></p>
+            <FlSwitch name="versions" @bind-Value="_locked" Label="Version history" LabelStart Disabled />
+        </Demo>
+        <p>A switch is a native checkbox with a switch role. Keep its label the same in both states. Like a checkbox, it does not submit a value when off or disabled.</p>
+    </Section>
+
+    <Section Title="In a form" Id="form">
+        <p>Save the signup and notification settings. The signup choice is required. Check on server lets you see the server's validation if no signup option was selected.</p>
+        @if (_saved)
+        {
+            <p id="choice-saved" role="status" class="gallery-note">Saved. Signup: @Settings!.Signup. Notifications: @OnOff(Settings.Notify). Schedule: @OnOff(Settings.Schedule).</p>
+        }
+        <Demo Column Narrow>
+            <EditForm id="choice-form" class="fl-stack" EditContext="_editContext" FormName="choice-settings" OnValidSubmit="Save" OnInvalidSubmit="NotSaved">
+                <DataAnnotationsValidator />
+                <FlField Label="Who can sign up" Required Help="This applies to new accounts.">
+                    <FlRadioGroup id="choice-signup" Options="SignupChoices" @bind-Value="Settings!.Signup" aria-describedby="choice-signup-policy" />
+                </FlField>
+                <p id="choice-signup-policy">Only workspace owners can change this setting.</p>
+                <FlCheckbox id="choice-notify" @bind-Value="Settings!.Notify" Label="Email me about new accounts" />
+                <FlSwitch id="choice-form-schedule" @bind-Value="Settings!.Schedule" Label="Schedule daily invitations" LabelStart />
+                <FlField Label="Locked signup preset">
+                    <FlRadioGroup id="choice-locked" name="locked_signup" Options="SignupChoices" @bind-Value="_lockedSignup" Disabled />
+                </FlField>
+                <FlCheckbox name="locked_notify" @bind-Value="_locked" Label="Required security notices" Disabled />
+                <FlSwitch name="locked_schedule" @bind-Value="_locked" Label="Automatic history" Disabled />
+                <div class="fl-cluster">
+                    <FlButton id="choice-save" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save</FlButton>
+                    <FlButton id="choice-check" Type="FlButtonType.Submit" formnovalidate>Check on server</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <Example Code="@ExampleCode" />
+    </Section>
+
+    <Section Title="Parameters and spec">
+        <ParameterTable>
+            <ParameterRow Name="Value / ValueChanged / ValueExpression" Type="bool or string?">Checkbox and switch take booleans. A radio group takes a nullable string. Bind with <code>@@bind-Value</code>, or give the expression explicitly for a one-way value.</ParameterRow>
+            <ParameterRow Name="Label / Description" Type="string?">Visible checkbox or switch text and its own description. For a single control in a field, the field supplies the label. An unlabelled standalone input needs <code>aria-label</code> or <code>aria-labelledby</code>.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Disable the control, or every radio in a group.</ParameterRow>
+            <ParameterRow Name="Indeterminate" Type="bool" Default="false">Checkbox only. Toggle the mixed appearance without changing what the boolean submits.</ParameterRow>
+            <ParameterRow Name="LabelStart" Type="bool" Default="false">Switch only. Put the label first and the switch at the end of the row.</ParameterRow>
+            <ParameterRow Name="Options / Horizontal" Type="IReadOnlyList&lt;FlRadioOption&gt; / bool">Radio group only. Supply choices in order, and optionally lay them out in a wrapping row.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?">Use <code>name</code> to set the form name. A radio group's <code>aria-describedby</code> is kept on the element with the group role, and <code>required</code> marks an enabled choice as required even inside a field.</ParameterRow>
+        </ParameterTable>
+        <SpecTable>
+            <SpecRow Name="Element">Native checkbox, or native radios with one shared name and separate option IDs. A switch adds the switch role. A field with radios owns one radiogroup; there is no nested group role or legend.</SpecRow>
+            <SpecRow Name="Keyboard">Space toggles checkbox and switch. Tab enters a radio group and the platform's arrow keys choose an enabled option. Labels activate their own inputs.</SpecRow>
+            <SpecRow Name="Level">Static: a checked boolean posts true and a checked radio posts its option value. Unchecked and disabled controls do not post. The checkbox's mixed state needs the initializer.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly FlRadioOption[] SignupChoices =
+    [
+        new("invited", "Invited people only") { Description = "An administrator sends each invitation." },
+        new("public", "Anyone") { Disabled = true, Description = "This option is turned off by the workspace owner." },
+        new("domain", "Verified domain") { Description = "Members verify their work address." },
+    ];
+    private static readonly FlRadioOption[] Weekdays = [new("monday", "Monday"), new("saturday", "Saturday"), new("sunday", "Sunday")];
+
+    [SupplyParameterFromForm(FormName = "choice-settings")] private ChoiceSettings? Settings { get; set; }
+    private EditContext _editContext = default!;
+    private IReadOnlyList<FlRadioOption> _previewOptions = SignupChoices;
+    private string? _preview = "invited";
+    private string? _weekday = "monday";
+    private string? _lockedSignup = "invited";
+    private bool _summary = true;
+    private bool _locked = true;
+    private bool _schedule = true;
+    private bool _mixed = true;
+    private bool _all;
+    private bool _alert;
+    private bool _keepInvited;
+    private bool _saved;
+
+    protected override void OnInitialized()
+    {
+        Settings ??= new ChoiceSettings { Schedule = true };
+        _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void Save() => _saved = true;
+    private void NotSaved() => _saved = false;
+    private static string OnOff(bool value) => value ? "on" : "off";
+    private void ChangeSummary(bool value) { _all = value; _mixed = false; }
+    private void RestoreMixed() { _all = false; _mixed = true; }
+    private void ChangePreview(string? value) => _preview = _keepInvited ? "invited" : value;
+    private void ReorderPreview() => _previewOptions = [.. _previewOptions.Reverse()];
+
+    private sealed class ChoiceSettings
+    {
+        [Required(ErrorMessage = "Choose who can sign up.")]
+        public string? Signup { get; set; }
+        public bool Notify { get; set; }
+        public bool Schedule { get; set; }
+    }
+
+    private const string ExampleCode = """
+        @using FluentCMS.Components
+
+        <FlField Label="Who can sign up" Required Help="This applies to new accounts.">
+            <FlRadioGroup Options="Options" @bind-Value="_signup" />
+        </FlField>
+        <FlCheckbox Label="Email me about new accounts" @bind-Value="_notify" />
+        <FlSwitch Label="Schedule daily invitations" @bind-Value="_schedule" LabelStart />
+
+        @code {
+            private string? _signup;
+            private bool _notify;
+            private bool _schedule;
+            private static readonly FlRadioOption[] Options =
+            [
+                new("invited", "Invited people only"),
+                new("domain", "Verified domain") { Description = "Verify a work address." },
+            ];
+        }
+        """;
+}

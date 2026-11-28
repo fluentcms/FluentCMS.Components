@@ -1,0 +1,48 @@
+using System.Diagnostics.CodeAnalysis;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace FluentCMS.Components;
+
+public sealed partial class FlSwitch : IFlFieldControl
+{
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool LabelStart { get; set; }
+
+    [CascadingParameter] private FlFieldContext? Field { get; set; }
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
+    private readonly FlFieldBinding _binding;
+
+    public FlSwitch() => _binding = new(this);
+
+    string? IFlFieldControl.Id => _binding.Id;
+    FieldIdentifier IFlFieldControl.FieldIdentifier => FieldIdentifier;
+    int? IFlFieldControl.MaxLength => null;
+    int IFlFieldControl.Length => 0;
+    string? IFlFieldControl.GroupRole => null;
+
+    private string? Name => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
+    private string? DescriptionId => !string.IsNullOrWhiteSpace(Description) ? $"{_binding.Id}__description" : null;
+
+    protected override void OnParametersSet()
+    {
+        AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);
+        string? identity = !string.IsNullOrWhiteSpace(Label) ? Label : !string.IsNullOrWhiteSpace(Description) ? Description : null;
+        _binding.Update(Field, FieldIdentifier, AdditionalAttributes, Services, identity);
+    }
+
+    protected override bool TryParseValueFromString(string? value, out bool result, [NotNullWhen(false)] out string? validationErrorMessage) =>
+        throw new NotSupportedException("FlSwitch binds to Boolean values, not strings.");
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _binding.Dispose(Services);
+        }
+        base.Dispose(disposing);
+    }
+}
