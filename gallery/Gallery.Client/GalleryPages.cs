@@ -17,6 +17,7 @@ public static class GalleryPages
         new("number-input", "Number input"),
         new("select", "Select"),
         new("choices", "Checkbox, radio and switch"),
+        new("segmented", "Segmented"),
         new("date-time", "Date and time"),
         new("tokens", "Tokens"),
         new("theme-provider", "Theme provider"),

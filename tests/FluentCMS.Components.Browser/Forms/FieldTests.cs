@@ -183,7 +183,7 @@ public sealed class FieldTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(Pages = ["field", "text-input", "text-area", "number-input"])]
+    [ModeData(Pages = ["field", "text-input", "text-area", "number-input", "segmented"])]
     public async Task EveryFieldNamesAndDescribesItsOwnControl(RenderMode mode, string path)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, path);
