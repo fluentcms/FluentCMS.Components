@@ -1,4 +1,49 @@
 #nullable enable
+FluentCMS.Components.FlAvatar
+FluentCMS.Components.FlAvatar.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlAvatar.AdditionalAttributes.set -> void
+FluentCMS.Components.FlAvatar.Category.get -> int?
+FluentCMS.Components.FlAvatar.Category.set -> void
+FluentCMS.Components.FlAvatar.Decorative.get -> bool
+FluentCMS.Components.FlAvatar.Decorative.set -> void
+FluentCMS.Components.FlAvatar.FlAvatar() -> void
+FluentCMS.Components.FlAvatar.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlAvatar.Icon.set -> void
+FluentCMS.Components.FlAvatar.Initials.get -> string?
+FluentCMS.Components.FlAvatar.Initials.set -> void
+FluentCMS.Components.FlAvatar.Name.get -> string?
+FluentCMS.Components.FlAvatar.Name.set -> void
+FluentCMS.Components.FlAvatar.Size.get -> FluentCMS.Components.FlAvatarSize
+FluentCMS.Components.FlAvatar.Size.set -> void
+FluentCMS.Components.FlAvatar.Src.get -> string?
+FluentCMS.Components.FlAvatar.Src.set -> void
+FluentCMS.Components.FlAvatarSize
+FluentCMS.Components.FlAvatarSize.ExtraLarge = 3 -> FluentCMS.Components.FlAvatarSize
+FluentCMS.Components.FlAvatarSize.Large = 2 -> FluentCMS.Components.FlAvatarSize
+FluentCMS.Components.FlAvatarSize.Medium = 1 -> FluentCMS.Components.FlAvatarSize
+FluentCMS.Components.FlAvatarSize.Small = 0 -> FluentCMS.Components.FlAvatarSize
+FluentCMS.Components.FlBadge
+FluentCMS.Components.FlBadge.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlBadge.AdditionalAttributes.set -> void
+FluentCMS.Components.FlBadge.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlBadge.ChildContent.set -> void
+FluentCMS.Components.FlBadge.Dot.get -> bool
+FluentCMS.Components.FlBadge.Dot.set -> void
+FluentCMS.Components.FlBadge.FlBadge() -> void
+FluentCMS.Components.FlBadge.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlBadge.Icon.set -> void
+FluentCMS.Components.FlBadge.Square.get -> bool
+FluentCMS.Components.FlBadge.Square.set -> void
+FluentCMS.Components.FlBadge.Tone.get -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBadge.Tone.set -> void
+FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBadgeTone.Accent = 1 -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBadgeTone.Danger = 4 -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBadgeTone.Info = 5 -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBadgeTone.Neutral = 0 -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBadgeTone.Pending = 6 -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBadgeTone.Success = 2 -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBadgeTone.Warning = 3 -> FluentCMS.Components.FlBadgeTone
 FluentCMS.Components.FlButton
 FluentCMS.Components.FlButton.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlButton.AdditionalAttributes.set -> void
@@ -184,6 +229,29 @@ FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Large = 2 -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Medium = 1 -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Small = 0 -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlTag
+FluentCMS.Components.FlTag.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlTag.AdditionalAttributes.set -> void
+FluentCMS.Components.FlTag.Disabled.get -> bool
+FluentCMS.Components.FlTag.Disabled.set -> void
+FluentCMS.Components.FlTag.FlTag() -> void
+FluentCMS.Components.FlTag.FocusRemoveAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Components.FlTag.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlTag.Icon.set -> void
+FluentCMS.Components.FlTag.InList.get -> bool
+FluentCMS.Components.FlTag.InList.set -> void
+FluentCMS.Components.FlTag.OnRemove.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Components.FlTag.OnRemove.set -> void
+FluentCMS.Components.FlTag.Removable.get -> bool
+FluentCMS.Components.FlTag.Removable.set -> void
+FluentCMS.Components.FlTag.RemoveAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlTag.RemoveAttributes.set -> void
+FluentCMS.Components.FlTag.RemoveLabel.get -> string?
+FluentCMS.Components.FlTag.RemoveLabel.set -> void
+FluentCMS.Components.FlTag.RemoveSubmit.get -> bool
+FluentCMS.Components.FlTag.RemoveSubmit.set -> void
+FluentCMS.Components.FlTag.Text.get -> string!
+FluentCMS.Components.FlTag.Text.set -> void
 FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
@@ -193,6 +261,7 @@ FluentCMS.Components.FlText.InvalidDate = 6 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidDateTime = 7 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidTime = 8 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Loading = 1 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Remove = 9 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowPassword = 3 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlTextArea
 FluentCMS.Components.FlTextArea.AutoGrow.get -> bool

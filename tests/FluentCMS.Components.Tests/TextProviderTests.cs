@@ -37,6 +37,19 @@ public sealed class TextProviderTests : IDisposable
     }
 
     [Fact]
+    public void RemoveTextNamesTheValueItRemoves()
+    {
+        _context.Services.AddSingleton<IFlTextProvider>(new RemoveProvider());
+        Assert.Equal("Supprimer Design", RenderText(FlText.Remove, "Design"));
+    }
+
+    [Fact]
+    public void RemoveTextIsEnglishWithoutAProvider()
+    {
+        Assert.Equal("Remove Design", RenderText(FlText.Remove, "Design"));
+    }
+
+    [Fact]
     public void FallsBackToEnglishWhenHostReturnsNull()
     {
         _context.Services.AddSingleton<IFlTextProvider>(new TestProvider("Fermer"));
@@ -81,6 +94,11 @@ public sealed class TextProviderTests : IDisposable
             .Add(component => component.Arguments, arguments)).Markup;
 
     public void Dispose() => _context.Dispose();
+
+    private sealed class RemoveProvider : IFlTextProvider
+    {
+        public string? GetText(FlText text) => text == FlText.Remove ? "Supprimer {0}" : null;
+    }
 
     private sealed class TestProvider(string close) : IFlTextProvider
     {

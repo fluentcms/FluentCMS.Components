@@ -42,6 +42,19 @@ function addTwins(parent) {
           target.insertRule(`${block.twin(match[1] ?? match[2])} { ${state.style.cssText} }`, ++i);
         }
       }
+    } else if (rule.selectorText === '.fl-tag') {
+      // The remove button is nested one level further than a button's own states.
+      for (const part of rule.cssRules) {
+        if (part.selectorText !== '& > .fl-tag__remove') continue;
+        for (let i = 0; i < part.cssRules.length; i++) {
+          const state = part.cssRules[i];
+          const match = /^&:(hover|active|focus-visible)$/.exec(state.selectorText);
+          if (match) {
+            const selector = `&[data-force~="${match[1]}"]:where(#tag-states .gallery-matrix button)`;
+            part.insertRule(`${selector} { ${state.style.cssText} }`, ++i);
+          }
+        }
+      }
     } else if (!rule.selectorText && rule.cssRules) {
       addTwins(rule);
     }
