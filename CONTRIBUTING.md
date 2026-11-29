@@ -118,6 +118,7 @@ A page is one file in `gallery/Gallery.Client/Pages` and one line in `GalleryPag
 - A page has no `@rendermode`, no inline `style` attribute and no inline script, so the gallery runs under the content security policy the library is made for.
 - The gallery's own classes start with `gallery-` and are in `wwwroot/gallery.css`. The `fl-` prefix is the library's.
 - What a page shows must hold in the three modes, in dark, in compact density, in right to left and at 320 pixels wide.
+- A reference screen is a page that brings its own shell, so its line in `GalleryPages.cs` is marked `Bare`. [Reference screens](docs/guides/reference-screens.md) says what the dashboard, the content list and the settings share, and lists the parts that stand in for later components.
 
 ### The static site
 

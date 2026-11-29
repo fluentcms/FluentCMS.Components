@@ -6,189 +6,187 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 
-<PageTitle>Site settings — FluentCMS Components</PageTitle>
-
-<SectionContent SectionName="@GalleryPage.Contents">
-    <strong>Settings sections</strong>
-    @foreach (var section in Sections)
-    {
-        <a href="@FragmentHref(section.Id)">@section.Title</a>
-    }
-</SectionContent>
-
-<div class="gallery-settings fl-stack">
-    <header class="fl-page-header">
-        <div class="fl-page-header__main">
-            <div class="fl-page-header__heading">
-                <h1 class="fl-page-header__title" tabindex="-1">Site settings</h1>
-                @if (HasUnsavedChanges)
-                {
-                    <span class="fl-page-header__state"><FlBadge id="settings-unsaved" Tone="FlBadgeTone.Warning" Dot>Unsaved changes</FlBadge></span>
-                }
-            </div>
-            <p class="fl-page-header__subtitle">@_accepted.SiteName · Sample site</p>
-        </div>
-        <div class="fl-page-header__actions">
-            @* Blazor cancels the click's native reset while the host restores the accepted model. *@
-            <div @onclick:preventDefault="RendererInfo.IsInteractive">
-                <FlButton id="settings-discard" Type="FlButtonType.Reset" form="settings-form" OnClick="Discard">Discard changes</FlButton>
-            </div>
-            <FlButton id="settings-save" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary" Icon="FlIcons.Save" form="settings-form">Save changes</FlButton>
-        </div>
-    </header>
-
-    <nav class="gallery-settings-section-links fl-cluster" aria-label="Settings sections">
-        @foreach (var section in Sections)
-        {
-            <a class="fl-link fl-link--standalone" href="@FragmentHref(section.Id)">@section.Title</a>
-        }
-    </nav>
-
-    @* The live regions are in the page before any message, and the alerts inside them have no role of their own, so each message is reported once. *@
-    <div class="gallery-settings-feedback fl-stack">
-        <div id="settings-error-region" role="alert" aria-labelledby="@(CorrectionId is not null ? "settings-error-title" : null)">
-            @if (CorrectionId is { } correction)
-            {
-                <FlAlert id="settings-error" Announce="false" Tone="FlBadgeTone.Danger" Title="The settings were not saved">
-                    <ChildContent>Correct the highlighted field. Your other changes are still in the form.</ChildContent>
-                    <Actions><FlButton id="settings-go-to-error" Href="@FragmentHref(correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))" tabindex="0">Go to the field</FlButton></Actions>
-                </FlAlert>
-            }
-        </div>
-        <div id="settings-save-status" role="status" aria-label="Save status">
-            @if (_saved is not null)
-            {
-                <FlAlert id="settings-saved" Announce="false" Tone="FlBadgeTone.Success">
-                    <p><strong>Settings saved</strong></p>
-                    <p><span id="settings-saved-name">@_saved.SiteName</span>: <span id="settings-saved-size">@_saved.ItemsPerPage</span> items per page.</p>
-                    <p>Default locale: <span id="settings-saved-locale">@_saved.Locale</span>. Publication time: <span id="settings-saved-time">@TimeValue(_saved.PublishTime)</span>.</p>
-                </FlAlert>
-            }
-        </div>
-        <div id="settings-reset-status" role="status" aria-label="Reset status">
-            @if (_discarded)
-            {
-                <FlAlert id="settings-discarded" Announce="false">Changes discarded.</FlAlert>
-            }
-        </div>
-    </div>
-
-    <EditForm id="settings-form" EditContext="_editContext" FormName="settings-sample" OnValidSubmit="Save" OnInvalidSubmit="NotSaved"
-              novalidate class="fl-stack">
-        <DataAnnotationsValidator />
-        <FlCard id="settings-identity" Title="Identity">
-            <div class="fl-stack">
-                <FlField Label="Site name" Required Horizontal Help="Shown in the browser tab, in emails and in the admin.">
-                    <FlTextInput id="set-name" @bind-Value="Settings!.SiteName" MaxLength="60" />
-                </FlField>
-                <hr class="fl-divider" />
-                <FlField Label="Description" Horizontal Help="One or two sentences for search engines and link previews.">
-                    <FlTextArea id="set-description" @bind-Value="Settings!.Description" Rows="3" MaxLength="160" class="gallery-settings-tall" />
-                </FlField>
-                <hr class="fl-divider" />
-                <FlField Label="Logo" For="set-logo" Horizontal Help="Preview the native chooser. Files are not submitted or saved in this demonstration.">
-                    <input id="set-logo" type="file" accept="image/png,image/svg+xml" aria-describedby="set-logo__help" class="gallery-settings-file" />
-                </FlField>
-            </div>
-        </FlCard>
-
-        <FlCard id="settings-region" Title="Language and region">
-            <div class="fl-stack">
-                <FlField Label="Default locale" Horizontal Help="An entry without a translation is shown in this locale.">
-                    <FlSelect id="set-locale" Options="Locales" @bind-Value="Settings!.Locale" />
-                </FlField>
-                <hr class="fl-divider" />
-                <FlField Label="Locales" Horizontal Help="The languages that editors can write an entry in.">
-                    <div class="fl-stack fl-stack--gap-1 gallery-settings-tall">
-                        <FlCheckbox id="set-locale-en" @bind-Value="Settings!.English" Label="English" />
-                        <FlCheckbox id="set-locale-fr" @bind-Value="Settings!.French" Label="Français" />
-                        <FlCheckbox id="set-locale-de" @bind-Value="Settings!.German" Label="Deutsch" />
+@* The settings reference screen in the shared shell. Its page header and its tabs are bands that span the main region, and
+   the header band stays in view from 48rem so that Save is in reach from any place in the form. *@
+<ScreenShell Title="Site settings" Trail="_trail">
+    <ChildContent>
+        <div class="gallery-screen-band gallery-screen-band--sticky gallery-screen-form">
+            <header class="fl-page-header">
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading">
+                        <h1 class="fl-page-header__title" tabindex="-1">Site settings</h1>
+                        @if (HasUnsavedChanges)
+                        {
+                            <span class="fl-page-header__state"><FlBadge id="settings-unsaved" Tone="FlBadgeTone.Warning" Dot>Unsaved changes</FlBadge></span>
+                        }
                     </div>
-                </FlField>
-                <hr class="fl-divider" />
-                <FlField Label="Time zone" Horizontal Help="Schedules and the dates of the admin are in this zone.">
-                    <FlSelect id="set-zone" Options="Zones" @bind-Value="Settings!.TimeZone" />
-                </FlField>
-                <hr class="fl-divider" />
-                <FlField Label="Date format" Horizontal Help="How a date is written in lists and in the editor.">
-                    <FlRadioGroup id="set-date-style" Options="DateFormats" @bind-Value="Settings!.DateFormat" class="gallery-settings-tall" />
-                </FlField>
-            </div>
-        </FlCard>
-
-        <FlCard id="settings-content" Title="Content">
-            <div class="fl-stack">
-                <FlField Label="Items per page" Required Horizontal Help="The length of a list of entries, in the admin and in the API.">
-                    <FlNumberInput id="set-page-size" @bind-Value="Settings!.ItemsPerPage" Min="5" Max="100" Step="5" Suffix="items" class="gallery-settings-short" />
-                </FlField>
-                <hr class="fl-divider" />
-                <FlField Label="Time of a publication" Horizontal Help="The time an entry gets when its schedule names a day only. In the time zone of the site.">
-                    <FlTimeInput id="set-publish-time" @bind-Value="Settings!.PublishTime" Step="900" class="gallery-settings-short" />
-                </FlField>
-                <hr class="fl-divider" />
-                <FlField Label="For editors" Horizontal Help="What the editor of an entry offers.">
-                    <div class="fl-stack fl-stack--gap-3 gallery-settings-tall">
-                        <FlSwitch id="set-versions" Value="VersionHistory" ValueExpression="() => VersionHistory" name="locked_versions" Label="Version history"
-                                  LabelStart Disabled Description="Always on. A version is kept on every save." />
-                        <hr class="fl-divider" />
-                        <FlSwitch id="set-schedule" @bind-Value="Settings!.ScheduledPublishing" Label="Scheduled publishing" LabelStart
-                                  Description="An entry can be published or unpublished at a set time, per locale." />
-                        <hr class="fl-divider" />
-                        <FlSwitch id="set-ai" @bind-Value="Settings!.AiAssist" Label="AI assist" LabelStart
-                                  Description="Suggestions in the editor count toward the daily token budget." />
-                        <hr class="fl-divider" />
-                        <FlSwitch id="set-comments" @bind-Value="Settings!.DraftComments" Label="Comments on drafts" LabelStart
-                                  Description="Editors can leave notes for each other on an entry." />
+                    <p class="fl-page-header__subtitle">@_accepted.SiteName · Sample site</p>
+                </div>
+                <div class="fl-page-header__actions">
+                    @* Blazor cancels the click's native reset while the host restores the accepted model. *@
+                    <div @onclick:preventDefault="RendererInfo.IsInteractive">
+                        <FlButton id="settings-discard" Type="FlButtonType.Reset" form="settings-form" OnClick="Discard">Discard changes</FlButton>
                     </div>
-                </FlField>
-            </div>
-        </FlCard>
+                    <FlButton id="settings-save" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary" Icon="FlIcons.Save" form="settings-form">Save changes</FlButton>
+                </div>
+            </header>
+        </div>
 
-        <FlCard id="settings-access" Title="Access">
-            <div class="fl-stack">
-                <FlField Label="Who can sign up" Horizontal Help="For the admin of this site. Readers of the site need no account.">
-                    <FlRadioGroup id="set-signup" Options="SignupChoices" @bind-Value="Settings!.Signup" class="gallery-settings-tall" />
-                </FlField>
-                <hr class="fl-divider" />
-                <FlField Label="Email the owners when" Horizontal Help="Sent to the owners of the site, at most once an hour.">
-                    <div class="fl-stack fl-stack--gap-1 gallery-settings-tall">
-                        <FlCheckbox id="set-mail-signup" @bind-Value="Settings!.MailSignup" Label="Somebody signs up" />
-                        <FlCheckbox id="set-mail-failure" @bind-Value="Settings!.MailFailure" Label="A scheduled publication fails" />
-                        <FlCheckbox id="set-mail-key" @bind-Value="Settings!.MailApiKey" Label="An API key is created or rotated" />
+        @* The other pages of the settings are not part of this sample, so their tabs are disabled. *@
+        <FlTabs id="settings-tabs" Label="Site settings" Value="general" class="gallery-screen-band gallery-screen-band--tabs gallery-screen-form">
+            <FlTab Value="general" Text="General" Href="@_tabHref" Status="@(HasUnsavedChanges ? FlTabStatus.Warning : null)"
+                   StatusText="@(HasUnsavedChanges ? "has changes that are not saved" : null)" />
+            @foreach (string tab in OtherTabs)
+            {
+                <FlTab @key="tab" Value="@tab" Text="@tab" Href="@_tabHref" Disabled />
+            }
+        </FlTabs>
+
+        <div class="fl-stack gallery-screen-page gallery-screen-form gallery-settings">
+            @* The live regions are in the page before any message, and the alerts inside them have no role of their own, so each message is reported once. *@
+            <div class="gallery-settings-feedback fl-stack">
+                <div id="settings-error-region" role="alert" aria-labelledby="@(CorrectionId is not null ? "settings-error-title" : null)">
+                    @if (CorrectionId is { } correction)
+                    {
+                        <FlAlert id="settings-error" Announce="false" Tone="FlBadgeTone.Danger" Title="The settings were not saved">
+                            <ChildContent>Correct the highlighted field. Your other changes are still in the form.</ChildContent>
+                            @* Enhanced navigation only scrolls to a fragment. Left to the browser, the link also moves focus to the field. *@
+                            <Actions><FlButton id="settings-go-to-error" Href="@FragmentHref(correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))" tabindex="0" data-enhance-nav="false">Go to the field</FlButton></Actions>
+                        </FlAlert>
+                    }
+                </div>
+                <div id="settings-save-status" role="status" aria-label="Save status">
+                    @if (_saved is not null)
+                    {
+                        <FlAlert id="settings-saved" Announce="false" Tone="FlBadgeTone.Success">
+                            <p><strong>Settings saved</strong></p>
+                            <p><span id="settings-saved-name">@_saved.SiteName</span>: <span id="settings-saved-size">@_saved.ItemsPerPage</span> items per page.</p>
+                            <p>Default locale: <span id="settings-saved-locale">@_saved.Locale</span>. Publication time: <span id="settings-saved-time">@TimeValue(_saved.PublishTime)</span>.</p>
+                        </FlAlert>
+                    }
+                </div>
+                <div id="settings-reset-status" role="status" aria-label="Reset status">
+                    @if (_discarded)
+                    {
+                        <FlAlert id="settings-discarded" Announce="false">Changes discarded.</FlAlert>
+                    }
+                </div>
+            </div>
+
+            <EditForm id="settings-form" EditContext="_editContext" FormName="settings-sample" OnValidSubmit="Save" OnInvalidSubmit="NotSaved"
+                      novalidate class="fl-stack">
+                <DataAnnotationsValidator />
+                <FlCard id="settings-identity" Title="Identity">
+                    <div class="fl-stack">
+                        <FlField Label="Site name" Required Horizontal Help="Shown in the browser tab, in emails and in the admin.">
+                            <FlTextInput id="set-name" @bind-Value="Settings!.SiteName" MaxLength="60" />
+                        </FlField>
+                        <hr class="fl-divider" />
+                        <FlField Label="Description" Horizontal Help="One or two sentences for search engines and link previews.">
+                            <FlTextArea id="set-description" @bind-Value="Settings!.Description" Rows="3" MaxLength="160" class="gallery-settings-tall" />
+                        </FlField>
+                        <hr class="fl-divider" />
+                        <FlField Label="Logo" For="set-logo" Horizontal Help="Preview the native chooser. Files are not submitted or saved in this demonstration.">
+                            <input id="set-logo" type="file" accept="image/png,image/svg+xml" aria-describedby="set-logo__help" class="gallery-settings-file" />
+                        </FlField>
                     </div>
-                </FlField>
-                <hr class="fl-divider" />
-                <FlField Label="Maintenance mode" Horizontal Help="Show the maintenance page to visitors. Signed-in owners keep their admin access.">
-                    <FlSwitch id="set-maintenance" @bind-Value="Settings!.Maintenance" />
-                </FlField>
-            </div>
-        </FlCard>
-    </EditForm>
+                </FlCard>
 
-    <FlCard id="settings-danger" Title="Danger zone">
-        <details id="settings-delete-preview" class="gallery-settings-preview">
-            <summary id="settings-preview-trigger" class="fl-button fl-button--danger" aria-describedby="settings-preview-help"><FlIcon Icon="FlIcons.Trash2" />Preview deleting the site</summary>
-            <p id="settings-preview-help">This sample has no delete operation.</p>
-            <p id="settings-preview-result" role="status" aria-label="Delete preview">Preview only. Nothing has been deleted.</p>
-        </details>
-    </FlCard>
+                <FlCard id="settings-region" Title="Language and region">
+                    <div class="fl-stack">
+                        <FlField Label="Default locale" Horizontal Help="An entry without a translation is shown in this locale.">
+                            <FlSelect id="set-locale" Options="Locales" @bind-Value="Settings!.Locale" />
+                        </FlField>
+                        <hr class="fl-divider" />
+                        <FlField Label="Locales" Horizontal Help="The languages that editors can write an entry in.">
+                            <div class="fl-stack fl-stack--gap-1 gallery-settings-tall">
+                                <FlCheckbox id="set-locale-en" @bind-Value="Settings!.English" Label="English" />
+                                <FlCheckbox id="set-locale-fr" @bind-Value="Settings!.French" Label="Français" />
+                                <FlCheckbox id="set-locale-de" @bind-Value="Settings!.German" Label="Deutsch" />
+                            </div>
+                        </FlField>
+                        <hr class="fl-divider" />
+                        <FlField Label="Time zone" Horizontal Help="Schedules and the dates of the admin are in this zone.">
+                            <FlSelect id="set-zone" Options="Zones" @bind-Value="Settings!.TimeZone" />
+                        </FlField>
+                        <hr class="fl-divider" />
+                        <FlField Label="Date format" Horizontal Help="How a date is written in lists and in the editor.">
+                            <FlRadioGroup id="set-date-style" Options="DateFormats" @bind-Value="Settings!.DateFormat" class="gallery-settings-tall" />
+                        </FlField>
+                    </div>
+                </FlCard>
 
-    <section class="gallery-settings-staging" aria-labelledby="settings-staging-heading">
-        <h2 id="settings-staging-heading">Scope of this preview</h2>
+                <FlCard id="settings-content" Title="Content">
+                    <div class="fl-stack">
+                        <FlField Label="Items per page" Required Horizontal Help="The length of a list of entries, in the admin and in the API.">
+                            <FlNumberInput id="set-page-size" @bind-Value="Settings!.ItemsPerPage" Min="5" Max="100" Step="5" Suffix="items" class="gallery-settings-short" />
+                        </FlField>
+                        <hr class="fl-divider" />
+                        <FlField Label="Time of a publication" Horizontal Help="The time an entry gets when its schedule names a day only. In the time zone of the site.">
+                            <FlTimeInput id="set-publish-time" @bind-Value="Settings!.PublishTime" Step="900" class="gallery-settings-short" />
+                        </FlField>
+                        <hr class="fl-divider" />
+                        <FlField Label="For editors" Horizontal Help="What the editor of an entry offers.">
+                            <div class="fl-stack fl-stack--gap-3 gallery-settings-tall">
+                                <FlSwitch id="set-versions" Value="VersionHistory" ValueExpression="() => VersionHistory" name="locked_versions" Label="Version history"
+                                          LabelStart Disabled Description="Always on. A version is kept on every save." />
+                                <hr class="fl-divider" />
+                                <FlSwitch id="set-schedule" @bind-Value="Settings!.ScheduledPublishing" Label="Scheduled publishing" LabelStart
+                                          Description="An entry can be published or unpublished at a set time, per locale." />
+                                <hr class="fl-divider" />
+                                <FlSwitch id="set-ai" @bind-Value="Settings!.AiAssist" Label="AI assist" LabelStart
+                                          Description="Suggestions in the editor count toward the daily token budget." />
+                                <hr class="fl-divider" />
+                                <FlSwitch id="set-comments" @bind-Value="Settings!.DraftComments" Label="Comments on drafts" LabelStart
+                                          Description="Editors can leave notes for each other on an entry." />
+                            </div>
+                        </FlField>
+                    </div>
+                </FlCard>
+
+                <FlCard id="settings-access" Title="Access">
+                    <div class="fl-stack">
+                        <FlField Label="Who can sign up" Horizontal Help="For the admin of this site. Readers of the site need no account.">
+                            <FlRadioGroup id="set-signup" Options="SignupChoices" @bind-Value="Settings!.Signup" class="gallery-settings-tall" />
+                        </FlField>
+                        <hr class="fl-divider" />
+                        <FlField Label="Email the owners when" Horizontal Help="Sent to the owners of the site, at most once an hour.">
+                            <div class="fl-stack fl-stack--gap-1 gallery-settings-tall">
+                                <FlCheckbox id="set-mail-signup" @bind-Value="Settings!.MailSignup" Label="Somebody signs up" />
+                                <FlCheckbox id="set-mail-failure" @bind-Value="Settings!.MailFailure" Label="A scheduled publication fails" />
+                                <FlCheckbox id="set-mail-key" @bind-Value="Settings!.MailApiKey" Label="An API key is created or rotated" />
+                            </div>
+                        </FlField>
+                        <hr class="fl-divider" />
+                        <FlField Label="Maintenance mode" Horizontal Help="Show the maintenance page to visitors. Signed-in owners keep their admin access.">
+                            <FlSwitch id="set-maintenance" @bind-Value="Settings!.Maintenance" />
+                        </FlField>
+                    </div>
+                </FlCard>
+            </EditForm>
+
+            <FlCard id="settings-danger" Title="Danger zone">
+                <details id="settings-delete-preview" class="gallery-settings-preview">
+                    <summary id="settings-preview-trigger" class="fl-button fl-button--danger" aria-describedby="settings-preview-help"><FlIcon Icon="FlIcons.Trash2" />Preview deleting the site</summary>
+                    <p id="settings-preview-help">This sample has no delete operation.</p>
+                    <p id="settings-preview-result" role="status" aria-label="Delete preview">Preview only. Nothing has been deleted.</p>
+                </details>
+            </FlCard>
+
+        </div>
+    </ChildContent>
+    <About>
+        <p>Composed from <code>FlAppShell</code>, <code>FlNavigation</code>, <code>FlBreadcrumb</code>, <code>FlTabs</code> as pages, <code>FlAlert</code>, <code>FlCard</code>, <code>FlField</code> and the form controls. Domains, Email, Search engines and Backups are not part of this sample.</p>
         <ul>
-            <li>Native section links and the gallery navigation stand in for the shared shell and tabs in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/85">#85</a>.</li>
-            <li>The save, error and reset messages are ordinary inline alerts and stay so. The select and checkbox choices and the harmless delete preview stand in for searchable choices and the dialog in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a>.</li>
-            <li>The native logo chooser does not upload files. Upload and global search are planned in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/95">#95</a> and <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>.</li>
+            <li>The save, error and reset messages are alerts in the page and stay so. The select and checkbox choices and the harmless delete preview stand in for searchable choices and the dialog in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a>, as the text in place of the site, locale and user menus of the frame does.</li>
+            <li>The native logo chooser does not upload files. Upload is planned in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/95">#95</a>.</li>
+            <li>The search of the header is a native form that opens the Articles list. Search across content, media and settings and the command palette are planned in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>.</li>
         </ul>
-    </section>
-</div>
+    </About>
+</ScreenShell>
 
 @code {
-    private static readonly (string Id, string Title)[] Sections =
-    [
-        ("settings-identity", "Identity"), ("settings-region", "Language and region"), ("settings-content", "Content"),
-        ("settings-access", "Access"), ("settings-danger", "Danger zone"),
-    ];
+    private static readonly string[] OtherTabs = ["Domains", "Email", "Search engines", "Backups"];
     private static readonly FlSelectOption[] Locales = [new("en", "English (EN)"), new("fr", "Français (FR)"), new("de", "Deutsch (DE)")];
     private static readonly FlSelectOption[] Zones = [new("Europe/Berlin", "Europe/Berlin"), new("Europe/Lisbon", "Europe/Lisbon"), new("America/New_York", "America/New_York")];
     private static readonly FlRadioOption[] DateFormats =
@@ -217,6 +215,8 @@
     private SampleSettings? _saved;
     private bool _submitted;
     private bool _discarded;
+    private IReadOnlyList<FlBreadcrumbItem> _trail = [];
+    private string _tabHref = "";
 
     private bool VersionHistory => true;
     private bool HasUnsavedChanges => Settings != _accepted;
@@ -228,6 +228,12 @@
         : HasError(nameof(SampleSettings.ItemsPerPage)) ? "set-page-size"
         : HasError(nameof(SampleSettings.SiteName)) ? "set-name"
         : HasError(nameof(SampleSettings.Description)) ? "set-description" : null;
+
+    protected override void OnParametersSet()
+    {
+        _tabHref = ScreenUrl.Frame(Navigation.Uri, "settings");
+        _trail = [new("Home", ScreenUrl.Frame(Navigation.Uri, "dashboard")), new("Site settings")];
+    }
 
     protected override void OnInitialized()
     {

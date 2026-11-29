@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.Web;
 using FluentCMS.Components.Browser.Harness;
+using FluentCMS.Components.Browser.Screens;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
@@ -81,7 +82,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData(RenderMode.Static)]
-    public async Task CorrectionAndSectionLinksPreserveThePostedDraftAndExactQuery(RenderMode mode)
+    public async Task CorrectionLinkPreservesThePostedDraftAndExactQuery(RenderMode mode)
     {
         const string query = "?theme=light&density=comfortable&dir=ltr";
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new()
@@ -121,18 +122,14 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
 
         await FollowErrorLinkAsync(page);
         await AssertSameDraftAsync("set-page-size");
-        await page.GetByRole(AriaRole.Navigation, new() { Name = "On this page" }).GetByRole(AriaRole.Link, new() { Name = "Content", Exact = true }).ClickAsync();
-        await AssertSameDraftAsync("settings-content");
         await page.SetViewportSizeAsync(320, 800);
-        await page.GetByRole(AriaRole.Navigation, new() { Name = "Settings sections" }).GetByRole(AriaRole.Link, new() { Name = "Access", Exact = true }).ClickAsync();
-        await AssertSameDraftAsync("settings-access");
 
         await page.Locator("#set-name").FillAsync("Temporary browser edit");
         KeyboardDriver keys = page.Keys();
         await keys.StartAtTopAsync();
         await keys.TabToAsync("#settings-discard");
         await keys.PressAsync("Enter");
-        await AssertSameDraftAsync("settings-access");
+        await AssertSameDraftAsync("set-page-size");
         await Expect(page.Locator("#settings-unsaved")).ToHaveTextAsync("Unsaved changes");
 
         page.Request -= record;
@@ -201,7 +198,6 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
     public async Task InteractiveLinksFollowAnAppearanceChangeWithoutReplacingTheDraft(RenderMode mode)
     {
         const string editedName = "Appearance navigation draft";
-        string[] targets = ["settings-identity", "settings-region", "settings-content", "settings-access", "settings-danger"];
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         IPage page = sample.Page;
         double timeOrigin = await page.EvaluateAsync<double>("performance.timeOrigin");
@@ -215,15 +211,8 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page).ToHaveURLAsync(darkUrl);
         await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-theme", "dark");
 
-        foreach (string selector in new[] { ".gallery-toc a", ".gallery-settings-section-links a" })
-        {
-            ILocator links = page.Locator(selector);
-            await Expect(links).ToHaveCountAsync(targets.Length);
-            for (int i = 0; i < targets.Length; i++)
-            {
-                await Expect(links.Nth(i)).ToHaveAttributeAsync("href", $"{darkUrl}#{targets[i]}");
-            }
-        }
+        await Expect(page.Locator("#settings-tabs [aria-current=page]")).ToHaveAttributeAsync("href", "settings?theme=dark");
+        await Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Main", Exact = true }).Locator("[aria-current=page]")).ToHaveAttributeAsync("href", "settings?theme=dark");
         await Expect(page.Locator("#settings-go-to-error")).ToHaveAttributeAsync("href", $"{darkUrl}#set-page-size");
         await FollowErrorLinkAsync(page);
         await Expect(page).ToHaveURLAsync($"{darkUrl}#set-page-size");
@@ -232,6 +221,35 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page.Locator("#set-name")).ToHaveValueAsync(editedName);
         await Expect(page.Locator("#set-page-size")).ToHaveValueAsync("500");
         await AssertRangeErrorAsync(page);
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task ShellTabsAndBandKeepSaveInReachAndFocusInSightInAShortWindow(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = 1280, Height = 400, ReducedMotion = true });
+        IPage page = sample.Page;
+        await ScreenChecks.AssertFrameAsync(page, mode, "Site settings", "Site settings");
+        ILocator tabs = page.GetByRole(AriaRole.Navigation, new() { Name = "Site settings", Exact = true });
+        await Expect(tabs.GetByRole(AriaRole.Link)).ToHaveTextAsync(["General", "Domains", "Email", "Search engines", "Backups"]);
+        await Expect(tabs.Locator("[aria-current=page]")).ToHaveTextAsync("General");
+        await Expect(tabs.Locator("[aria-disabled=true]")).ToHaveCountAsync(4);
+
+        // The band of the header stays while the form scrolls under it.
+        await page.Locator("#settings-preview-trigger").ScrollIntoViewIfNeededAsync();
+        await Expect(page.Locator("#settings-save")).ToBeInViewportAsync();
+        await Expect(page.Locator("#settings-identity-title")).Not.ToBeInViewportAsync();
+
+        await page.Locator("#set-page-size").FillAsync("500");
+        await page.Locator("#settings-save").ClickAsync();
+        await AssertRangeErrorAsync(page);
+        await Expect(tabs.Locator("[aria-current=page]")).ToContainTextAsync("has changes that are not saved");
+        await FollowErrorLinkAsync(page);
+        Assert.True(await page.EvaluateAsync<bool>("""
+            () => document.activeElement.getBoundingClientRect().top >= document.querySelector('.gallery-screen-band--sticky').getBoundingClientRect().bottom
+            """), "The field the correction link focuses lies under the band of the header.");
+
+        await ScreenChecks.AssertFocusIsNeverObscuredAsync(page, maxStops: 220);
     }
 
     [Theory]
@@ -250,7 +268,6 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
             });
             IPage page = sample.Page;
             await Expect(page.Locator(".gallery-settings .fl-card__title")).ToHaveTextAsync(SectionTitles);
-            await Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Settings sections" }).GetByRole(AriaRole.Link)).ToHaveCountAsync(5);
             foreach (ForcedColors colors in new[] { ForcedColors.None, ForcedColors.Active })
             {
                 await page.EmulateMediaAsync(new() { ForcedColors = colors });
@@ -361,7 +378,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         IResponse response = await page.RunAndWaitForResponseAsync(() => page.Locator(submitter).ClickAsync(),
             r => r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.EndsWith("/static/settings", StringComparison.Ordinal));
         Assert.True(response.Ok && response.Request.IsNavigationRequest, $"Expected successful POST document, got HTTP {response.Status}.");
-        await Expect(page.Locator("main[data-render-mode=static] #settings-form")).ToBeVisibleAsync();
+        await Expect(page.Locator("[data-render-mode=static] #settings-form")).ToBeVisibleAsync();
         var values = HttpUtility.ParseQueryString(response.Request.PostData ?? "");
         Assert.Equal("settings-sample", values["_handler"]);
         Assert.False(string.IsNullOrWhiteSpace(values["__RequestVerificationToken"]));
