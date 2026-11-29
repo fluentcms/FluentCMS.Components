@@ -152,6 +152,24 @@
         </Demo>
     </Section>
 
+    <Section Title="Tabs in a panel" Id="nested">
+        <p>A set of tabs can sit in the panel of another. Each keeps its own list, its own keys and its own form: the inner set can become pages while the outer set stays tabs.</p>
+        <Demo Column>
+            <FlTabs id="tabs-outer" Label="Report parts" Value="data">
+                <FlTab Value="data" Text="Data">
+                    <FlTabs id="tabs-inner" Label="Period" Value="daily">
+                        <FlTab Value="daily" Text="Daily" Href="@(_innerPages ? Context.Href("card") : null)" ChildContent="@(_innerPages ? null : Period("daily"))" />
+                        <FlTab Value="weekly" Text="Weekly" Href="@(_innerPages ? Context.Href("segmented") : null)" ChildContent="@(_innerPages ? null : Period("weekly"))" />
+                    </FlTabs>
+                </FlTab>
+                <FlTab Value="notes" Text="Notes"><div class="gallery-block">Notes on the report</div></FlTab>
+            </FlTabs>
+            <div class="fl-cluster">
+                <FlButton id="tabs-inner-pages" Pressed="_innerPages" OnClick="ToggleInnerPages">Make the inner tabs pages</FlButton>
+            </div>
+        </Demo>
+    </Section>
+
     <Section Title="Without a script" Id="no-script">
         <p>The server sends a page that works before the script runs and where it never does. Each tab is a link to its panel, and every panel is in the page under the list, in the order of the tabs. The disabled Billing has neither a link nor a panel. When the script runs, in any render mode, it makes the list a tab list, keeps one panel in view and hides the others. Until then, in a browser that runs scripts, only the selected panel, or the one a link points to, is shown, so the page does not jump.</p>
         <p>Turn scripts off in the browser and open the static mode of this page to see the form without a script.</p>
@@ -162,7 +180,7 @@
         <ParameterTable>
             <ParameterRow Name="Label" Type="string?" Default="null">The name of the list of tabs. Without it, an <code>aria-labelledby</code> of your own names it.</ParameterRow>
             <ParameterRow Name="Value" Type="string?" Default="null">The value of the selected tab, or of the current page. Bind with <code>@@bind-Value</code>. When no tab has the value, tabs with panels show the first enabled tab, in the order the host gives; pages have no current page then.</ParameterRow>
-            <ParameterRow Name="ValueChanged" Type="EventCallback<string?>" Default="none">The value of a tab that was chosen, in an interactive mode, once for each choice and in order, including a turn back to the current tab while an earlier choice is still being decided. With it the host owns the value and may refuse a change, or await its decision; the page shows the user's latest choice until every decision is in, and then the host's value. Without it the tabs keep the choice themselves.</ParameterRow>
+            <ParameterRow Name="ValueChanged" Type="EventCallback<string?>" Default="none">The value of a tab that was chosen, in an interactive mode, once for each change of the tab the page shows and in order, including a turn back to the current tab while an earlier choice is still being decided; a press on the tab already shown is not a change. With it the host owns the value and may refuse a change, or await its decision; the page shows the user's latest choice until every decision is in, and then the host's value. Without it the tabs keep the choice themselves.</ParameterRow>
             <ParameterRow Name="Contained" Type="bool" Default="false">At the top of a card or a panel: the list takes the inset of the region, and the panel starts under the line.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The <code>FlTab</code> components, in order.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the outer element. An <code>id</code> of your own is the stem of the ids of the tabs and panels. Without one, the stem comes from the name; a second set with the same name in the same render root gets <code>_2</code>. Two sets with the same name in different render roots, such as two interactive islands of one page, cannot tell each other apart: give each an <code>id</code>.</ParameterRow>
@@ -259,6 +277,12 @@
     }
 
     private static RenderFragment Chart(string name) => @<div class="gallery-block">The @name.ToLowerInvariant() chart</div>;
+
+    private bool _innerPages;
+
+    private void ToggleInnerPages() => _innerPages = !_innerPages;
+
+    private static RenderFragment Period(string name) => @<div class="gallery-block">The @name figures</div>;
 
     private void Reverse() => _changingTabs = [.. Enumerable.Reverse(_changingTabs)];
 

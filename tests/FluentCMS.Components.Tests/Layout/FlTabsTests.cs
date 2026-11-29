@@ -207,9 +207,10 @@ public sealed class FlTabsTests : IDisposable
         Assert.Equal("The members", cut.Find(".fl-tabs__panel[data-fl-selected]").TextContent);
         Assert.Equal("1", cut.Find("div.fl-tabs").GetAttribute("data-fl-tabs"));
 
-        // A press on the selected tab is answered too, so the script stops waiting, but nothing is reported.
+        // The script passes on only presses that changed what the page shows, so each press .NET hears is
+        // reported, even on the tab that is the value: the page may have shown another one in between.
         await cut.FindAll("a.fl-tabs__tab")[1].ClickAsync(new MouseEventArgs());
-        Assert.Equal(["members"], received);
+        Assert.Equal(["members", "members"], received);
         Assert.Equal("2", cut.Find("div.fl-tabs").GetAttribute("data-fl-tabs"));
     }
 

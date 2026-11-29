@@ -41,7 +41,6 @@ public sealed partial class FlTabs
     // component rendered, which may be the old one when the host did not accept the change. A host that
     // awaits its decision leaves the press open until it has decided.
     private int _revision;
-    private int _open;
     private bool _disposed;
 
     internal bool IsPanels => _tabs.Count > 0 && _tabs.TrueForAll(tab => tab.Href is null);
@@ -165,14 +164,8 @@ public sealed partial class FlTabs
         {
             return;
         }
-        // While an earlier choice is still open, a choice of the current tab is the user turning back,
-        // and the host hears it like any other.
-        if (tab.Value == CurrentValue && _open == 0)
-        {
-            _revision++;
-            return;
-        }
-        _open++;
+        // The script passes on only a press that changed the tab the page shows, so each one is a choice
+        // the host hears, even one that comes back to the current value while an earlier one is open.
         try
         {
             if (ValueChanged.HasDelegate)
@@ -186,7 +179,6 @@ public sealed partial class FlTabs
         }
         finally
         {
-            _open--;
             _revision++;
         }
     }

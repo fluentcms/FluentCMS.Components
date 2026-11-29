@@ -349,6 +349,12 @@ function onTabClick(event) {
   if (!root || event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
   event.preventDefault();
   if (!enabledTab(tab)) return;
+  // A press on the tab the page shows is no change: it is not counted, and .NET does not hear it, so
+  // that each press .NET hears is a change the user saw.
+  if (tab.getAttribute('aria-selected') === 'true') {
+    event.stopPropagation();
+    return;
+  }
   if (!tabsState.has(root)) syncTabs(root);
   const state = tabsState.get(root);
   state.sent++;
@@ -411,10 +417,13 @@ function onMutations(records) {
   let recoverTable;
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
-      if (tabsAttributes.has(attributeName)) {
+      if (attributeName === 'data-fl-tabs') {
+        // The set itself, never a set around it: tabs in a panel may become pages on their own.
+        if (target.matches(tabset)) changedTabsets.add(target);
+        else if (target.matches('.fl-tabs')) unmakeTabs(target);
+      } else if (tabsAttributes.has(attributeName)) {
         const root = target.closest(tabset);
         if (root) changedTabsets.add(root);
-        else if (attributeName === 'data-fl-tabs' && target.matches('.fl-tabs')) unmakeTabs(target);
       } else if (attributeName === mixedAttribute) apply(target);
       else if (attributeName === disclosureState) (changedDisclosures ??= new Set()).add(target);
       else if (attributeName === tableSelection || attributeName === tableChecked) {

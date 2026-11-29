@@ -26,8 +26,9 @@ public sealed class TabsHostTests(GalleryFixture gallery)
     // The tab, its panel, the one stop of the list and, when focus is in the list, the focused tab agree.
     private static async Task ExpectSettledAsync(IPage page, string set, string name, bool focusInList)
     {
-        await Expect(page.Locator($"{set} [role='tab'][aria-selected='true']")).ToHaveTextAsync(name);
-        await Expect(page.Locator($"{set} [role='tab'][tabindex='0']")).ToHaveTextAsync(name);
+        // Only this set's own tabs: a set may hold another in one of its panels.
+        await Expect(page.Locator($"{set} > nav > [role='tab'][aria-selected='true']")).ToHaveTextAsync(name);
+        await Expect(page.Locator($"{set} > nav > [role='tab'][tabindex='0']")).ToHaveTextAsync(name);
         await Expect(page.Locator($"{set} > [role='tabpanel']:not([hidden])")).ToHaveAccessibleNameAsync(name);
         if (focusInList)
         {
@@ -206,6 +207,116 @@ public sealed class TabsHostTests(GalleryFixture gallery)
             await Tab(page, "#tabs-changed", "Segmented").ClickAsync();
             await ExpectSettledAsync(page, "#tabs-changed", "Segmented", focusInList: false);
             await ExpectSettledAsync(page, "#tabs-project", "Overview", focusInList: false);
+        }
+        finally
+        {
+            foreach (GalleryPage sample in open)
+            {
+                await sample.DisposeAsync();
+            }
+        }
+    }
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task APressOnTheShownTabIsNotAChange(RenderMode mode)
+    {
+        List<GalleryPage> open = [];
+        try
+        {
+            IPage page = await OpenAsync(gallery, mode, open);
+            await page.Locator("#tabs-bound-hold").ClickAsync();
+            await Expect(page.Locator("#tabs-bound-hold")).ToHaveAttributeAsync("aria-pressed", "true");
+            ILocator traffic = Tab(page, Bound, "Traffic");
+            await traffic.ClickAsync();
+            await Expect(page.Locator("#tabs-bound-waiting")).ToHaveTextAsync("1");
+            await ExpectSettledAsync(page, Bound, "Traffic", focusInList: false);
+
+            // Traffic is what the page shows: pressing it again, by pointer, Enter or Space, changes nothing.
+            await traffic.ClickAsync();
+            await traffic.FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await page.Keyboard.PressAsync(" ");
+            // A change the host does hear, after them, shows that they had their turn and were not sent.
+            await Tab(page, Bound, "Sources").ClickAsync();
+            await Expect(page.Locator("#tabs-bound-requests")).ToHaveTextAsync("traffic, sources");
+            await Expect(page.Locator("#tabs-bound-changes")).ToHaveTextAsync("2");
+
+            await page.Locator("#tabs-bound-decide").FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(page.Locator("#tabs-bound-waiting")).ToHaveTextAsync("1");
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(page.Locator("#tabs-bound-waiting")).ToHaveTextAsync("0");
+            await Expect(page.Locator("#tabs-bound-value")).ToHaveTextAsync("sources");
+            await ExpectSettledAsync(page, Bound, "Sources", focusInList: false);
+        }
+        finally
+        {
+            foreach (GalleryPage sample in open)
+            {
+                await sample.DisposeAsync();
+            }
+        }
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task EveryChangeThePageShowedReachesARefusingHost(RenderMode mode)
+    {
+        List<GalleryPage> open = [];
+        try
+        {
+            IPage page = await OpenAsync(gallery, mode, open);
+            await page.Locator("#tabs-bound-refuse").ClickAsync();
+            await Expect(page.Locator("#tabs-bound-refuse")).ToHaveAttributeAsync("aria-pressed", "true");
+            // Two presses in one task: the page shows Traffic, then Summary again, before .NET answers either.
+            string[] shown = await page.Locator(Bound).EvaluateAsync<string[]>("""
+                set => ['Traffic', 'Summary'].map(name => {
+                  [...set.querySelectorAll('[role="tab"]')].find(tab => tab.textContent === name).click();
+                  return set.querySelector('[role="tab"][aria-selected="true"]').textContent;
+                })
+                """);
+            Assert.Equal(["Traffic", "Summary"], shown);
+            await Expect(page.Locator("#tabs-bound-requests")).ToHaveTextAsync("traffic, summary");
+            await Expect(page.Locator("#tabs-bound-changes")).ToHaveTextAsync("2");
+            await Expect(page.Locator(Bound)).ToHaveAttributeAsync("data-fl-tabs", "2");
+            await Expect(page.Locator("#tabs-bound-value")).ToHaveTextAsync("summary");
+            await ExpectSettledAsync(page, Bound, "Summary", focusInList: false);
+        }
+        finally
+        {
+            foreach (GalleryPage sample in open)
+            {
+                await sample.DisposeAsync();
+            }
+        }
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task TabsInAPanelBecomePagesWithoutTouchingTheOuterTabs(RenderMode mode)
+    {
+        List<GalleryPage> open = [];
+        try
+        {
+            IPage page = await OpenAsync(gallery, mode, open);
+            ILocator inner = page.Locator("#tabs-inner");
+            await Expect(inner.GetByRole(AriaRole.Tab)).ToHaveCountAsync(2);
+            await ExpectSettledAsync(page, "#tabs-outer", "Data", focusInList: false);
+
+            await page.Locator("#tabs-inner-pages").ClickAsync();
+            ILocator links = inner.GetByRole(AriaRole.Navigation, new() { Name = "Period", Exact = true }).GetByRole(AriaRole.Link);
+            await Expect(links).ToHaveTextAsync(["Daily", "Weekly"]);
+            await Expect(inner.Locator("[role], [tabindex], [aria-selected], [hidden]")).ToHaveCountAsync(0);
+            await Expect(links.First).ToHaveAttributeAsync("aria-current", "page");
+            await Expect(page.Locator("#tabs-outer").GetByRole(AriaRole.Tab)).ToHaveCountAsync(2);
+            await ExpectSettledAsync(page, "#tabs-outer", "Data", focusInList: false);
+            await Expect(page.Locator("#tabs-outer > [role='tabpanel']")).ToHaveCountAsync(2);
+
+            await page.Locator("#tabs-inner-pages").ClickAsync();
+            await Expect(inner.GetByRole(AriaRole.Tab)).ToHaveCountAsync(2);
+            await ExpectSettledAsync(page, "#tabs-inner", "Daily", focusInList: false);
+            await Tab(page, "#tabs-outer", "Notes").ClickAsync();
+            await ExpectSettledAsync(page, "#tabs-outer", "Notes", focusInList: false);
         }
         finally
         {

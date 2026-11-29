@@ -226,9 +226,18 @@ public sealed class TabsTests(GalleryFixture gallery)
                 document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
                 record();
               }
+              // Wait, for a bounded time, until .NET has heard all three and answered all three.
               const changes = document.querySelector('#tabs-bound-changes');
-              while (changes.textContent !== '3') await new Promise(resolve => setTimeout(resolve, 20));
-              await new Promise(resolve => setTimeout(resolve, 100));
+              const settled = () => changes.textContent === '3' && set.getAttribute('data-fl-tabs') === '3';
+              const deadline = performance.now() + 10000;
+              while (!settled()) {
+                if (performance.now() > deadline) {
+                  observer.disconnect();
+                  throw new Error(`After 10 s .NET heard ${changes.textContent} changes and answered ${set.getAttribute('data-fl-tabs')} of 3 presses; the page showed ${shown.join(', ')}.`);
+                }
+                await new Promise(resolve => setTimeout(resolve, 20));
+              }
+              record();
               observer.disconnect();
               return shown;
             }
