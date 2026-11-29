@@ -1,0 +1,27 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+
+<CascadingValue Value="_context">
+    <nav class="@CssClass" aria-label="@Label" @attributes="HostAttributes">
+        @if (Brand is not null)
+        {
+            if (BrandHref is not null)
+            {
+                <a class="fl-navigation__brand" href="@BrandHref">@Brand</a>
+            }
+            else
+            {
+                <div class="fl-navigation__brand">@Brand</div>
+            }
+        }
+        @if (Switcher is not null)
+        {
+            <div class="fl-navigation__switcher">@Switcher</div>
+        }
+        <div class="fl-navigation__body">@ChildContent</div>
+        @if (Footer is not null)
+        {
+            <div class="fl-navigation__footer">@Footer</div>
+        }
+    </nav>
+</CascadingValue>

@@ -1,0 +1,157 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace FluentCMS.Components;
+
+public sealed partial class FlNavigationLink : IDisposable
+{
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public FlIconDefinition? Icon { get; set; }
+    [Parameter] public string? Count { get; set; }
+    [Parameter] public string? Badge { get; set; }
+    [Parameter] public FlNavigationMatch Match { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Expanded { get; set; }
+    [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    [CascadingParameter] private FlNavigationContext? Navigation { get; set; }
+    [CascadingParameter] private FlNavigationLink? Parent { get; set; }
+
+    private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "class", "href", "role", "aria-current", "aria-disabled", "open",
+    };
+
+    private bool _open;
+    private bool _holdsCurrent;
+    private bool _initialized;
+    private bool _expandedSeen;
+    private bool _lastExpanded;
+    private bool _registered;
+
+    private bool IsGroup => ChildContent is not null;
+    internal bool CanBeCurrent => !IsGroup && !Disabled && !string.IsNullOrWhiteSpace(Href);
+    private bool IsCurrent => CanBeCurrent && ReferenceEquals(Navigation?.Current, this);
+    private string? Tooltip => Navigation?.Collapsed == true ? Text : null;
+
+    private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
+        AdditionalAttributes?.Where(attribute => !OwnedAttributes.Contains(attribute.Key));
+
+    private string LinkClass => WithHostClass("fl-navigation__link");
+    private string GroupClass => WithHostClass("fl-navigation__group");
+
+    private string WithHostClass(string classes)
+    {
+        if (AdditionalAttributes is not null)
+        {
+            foreach (var attribute in AdditionalAttributes)
+            {
+                if (attribute.Key.Equals("class", StringComparison.OrdinalIgnoreCase) && attribute.Value?.ToString() is { Length: > 0 } extra)
+                {
+                    classes += " " + extra;
+                }
+            }
+        }
+        return classes;
+    }
+
+    protected override void OnInitialized()
+    {
+        Navigation?.Register(this);
+        _registered = Navigation is not null;
+        Parent?.ChildRegistered();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Navigation is null)
+        {
+            throw new InvalidOperationException("FlNavigationLink belongs inside an FlNavigation.");
+        }
+        if (string.IsNullOrWhiteSpace(Text))
+        {
+            throw new InvalidOperationException("Text must contain the visible name of the link.");
+        }
+        if (IsGroup)
+        {
+            if (Href is not null)
+            {
+                throw new InvalidOperationException("A group opens and closes; it has no Href. Remove Href or the child links.");
+            }
+            if (Disabled)
+            {
+                throw new InvalidOperationException("A group cannot be Disabled; disable its child links.");
+            }
+            if (Parent is not null)
+            {
+                throw new InvalidOperationException("A group cannot nest in another group; keep its child links in one level.");
+            }
+        }
+        else if (!Disabled && string.IsNullOrWhiteSpace(Href))
+        {
+            throw new InvalidOperationException("A link needs an Href; give child links to make a group, or set Disabled.");
+        }
+
+        // Expanded is where the host wants the group to be. Between two changes of it the user's toggles decide.
+        if (!_expandedSeen || Expanded != _lastExpanded)
+        {
+            _open = Expanded;
+            _lastExpanded = Expanded;
+            _expandedSeen = true;
+        }
+        Evaluate(notify: _initialized);
+        _initialized = true;
+    }
+
+    // A group is open while it holds the current link, from the moment it starts to hold it. A rail shows the group as its
+    // icon, drawn as current, and opens it only when asked; the sidebar opens it when it expands.
+    private bool Evaluate(bool notify)
+    {
+        bool before = _open;
+        bool holds = IsGroup && Navigation?.Collapsed == false && Navigation.Current is { } current && ReferenceEquals(current.Parent, this);
+        if (holds && !_holdsCurrent && !_open)
+        {
+            _open = true;
+            if (notify)
+            {
+                _ = ExpandedChanged.InvokeAsync(true);
+            }
+        }
+        _holdsCurrent = holds;
+        return before != _open;
+    }
+
+    // A child registers while the group is rendering, so the group learns late that it holds the current link.
+    internal void ChildRegistered()
+    {
+        if (Evaluate(notify: false))
+        {
+            StateHasChanged();
+        }
+    }
+
+    // The browser toggles the details when the click ends, which in WebAssembly is after this call returns.
+    // Waiting for it lets the render agree with the page instead of undoing the toggle. In the rail the group
+    // is shown beside its icon while it is open, and opening it asks the host to expand the sidebar.
+    private async Task OnSummaryClick(MouseEventArgs _)
+    {
+        await Task.Yield();
+        _open = !_open;
+        await ExpandedChanged.InvokeAsync(_open);
+        if (_open)
+        {
+            await Navigation!.RequestExpandAsync();
+        }
+    }
+    void IDisposable.Dispose()
+    {
+        if (_registered)
+        {
+            Navigation!.Unregister(this);
+        }
+    }
+}
+

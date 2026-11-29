@@ -1,0 +1,467 @@
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FluentCMS.Components.Tests.Layout;
+
+public sealed class FlNavigationTests : IDisposable
+{
+    private readonly BunitContext _context = new();
+    private NavigationManager Navigation => _context.Services.GetRequiredService<NavigationManager>();
+
+    private static RenderFragment Link(string text, string? href = null, FlNavigationMatch match = FlNavigationMatch.All,
+        bool disabled = false, string? count = null, string? badge = null, FlIconDefinition? icon = null,
+        bool expanded = false, EventCallback<bool> expandedChanged = default, RenderFragment? children = null) => builder =>
+    {
+        int seq = 0;
+        builder.OpenComponent<FlNavigationLink>(seq++);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Text), text);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Href), href);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Match), match);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Disabled), disabled);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Count), count);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Badge), badge);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Icon), icon);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Expanded), expanded);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.ExpandedChanged), expandedChanged);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.ChildContent), children);
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment Section(string? title, params RenderFragment[] links) => builder =>
+    {
+        builder.OpenComponent<FlNavigationSection>(0);
+        builder.AddComponentParameter(1, nameof(FlNavigationSection.Title), title);
+        builder.AddComponentParameter(2, nameof(FlNavigationSection.ChildContent), Join(links));
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment Join(params RenderFragment[] parts) => builder =>
+    {
+        foreach (RenderFragment part in parts)
+        {
+            builder.AddContent(0, part);
+        }
+    };
+
+    private IRenderedComponent<FlNavigation> Render(RenderFragment content, bool collapsed = false,
+        EventCallback<bool> collapsedChanged = default, Action<ComponentParameterCollectionBuilder<FlNavigation>>? more = null) =>
+        _context.Render<FlNavigation>(p =>
+        {
+            p.Add(n => n.Label, "Main").Add(n => n.Collapsed, collapsed).Add(n => n.CollapsedChanged, collapsedChanged)
+                .Add(n => n.ChildContent, content);
+            more?.Invoke(p);
+        });
+
+    private static string[] Current(IRenderedComponent<FlNavigation> cut) =>
+        [.. cut.FindAll("[aria-current]").Select(e => e.TextContent.Trim())];
+
+    [Fact]
+    public void ANavigationIsANamedNavLandmarkAroundSectionsOfNativeLinks()
+    {
+        Navigation.NavigateTo("/projects");
+        var cut = Render(Section(null, Link("Projects", "/projects", count: "128", badge: "New", icon: FlIcons.Folder)));
+
+        var nav = cut.Find("nav.fl-navigation");
+        Assert.Equal("Main", nav.GetAttribute("aria-label"));
+        var link = cut.Find("nav > .fl-navigation__body > ul.fl-navigation__list > li > a.fl-navigation__link");
+        Assert.Equal("/projects", link.GetAttribute("href"));
+        Assert.Equal("page", link.GetAttribute("aria-current"));
+        Assert.Equal(["Projects", "New", "128"], link.QuerySelectorAll(".fl-navigation__label, .fl-navigation__badge, .fl-navigation__count").Select(e => e.TextContent));
+        Assert.NotNull(link.QuerySelector("svg.fl-icon[aria-hidden='true']"));
+        Assert.Empty(cut.FindAll("ul[aria-labelledby], ul[aria-label]"));
+    }
+
+    [Fact]
+    public void BrandSwitcherBodyAndFooterKeepTheOrderOfTheDesign()
+    {
+        var cut = Render(Section(null, Link("Home", "/")), more: p => p
+            .Add(n => n.BrandHref, "/")
+            .Add(n => n.Brand, "<span class=\"fl-navigation__name\">Northwind</span>")
+            .Add(n => n.Switcher, "<select aria-label=\"Workspace\"></select>")
+            .Add(n => n.Footer, "<button type=\"button\">Collapse</button>"));
+
+        Assert.Equal(["a", "div", "div", "div"], cut.Find("nav").Children.Select(c => c.LocalName));
+        Assert.Equal(["fl-navigation__brand", "fl-navigation__switcher", "fl-navigation__body", "fl-navigation__footer"],
+            cut.Find("nav").Children.Select(c => c.ClassName));
+        Assert.Equal("/", cut.Find("a.fl-navigation__brand").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void ABrandWithoutAnAddressIsNotALink()
+    {
+        var cut = Render(Section(null, Link("Home", "/")), more: p => p.Add(n => n.Brand, "Northwind"));
+
+        Assert.Equal("div", cut.Find(".fl-navigation__brand").LocalName);
+    }
+
+    [Theory]
+    [InlineData("/projects", true)]
+    [InlineData("/projects/", true)]
+    [InlineData("/PROJECTS", true)]
+    [InlineData("/projects?tab=2#top", true)]
+    [InlineData("/projects/42", false)]
+    [InlineData("/projects-archive", false)]
+    [InlineData("/project", false)]
+    [InlineData("/", false)]
+    public void AnExactLinkIsCurrentOnlyForItsOwnPath(string location, bool current)
+    {
+        Navigation.NavigateTo(location);
+        var cut = Render(Section(null, Link("Projects", "/projects")));
+
+        Assert.Equal(current, cut.Find("a").HasAttribute("aria-current"));
+    }
+
+    [Theory]
+    [InlineData("/projects", true)]
+    [InlineData("/projects/", true)]
+    [InlineData("/projects/42", true)]
+    [InlineData("/projects/42/edit?x=1", true)]
+    [InlineData("/projects-archive", false)]
+    [InlineData("/project", false)]
+    [InlineData("/members", false)]
+    public void APrefixLinkIsCurrentAtItsPathAndBelowItNeverAcrossAPathBoundary(string location, bool current)
+    {
+        Navigation.NavigateTo(location);
+        var cut = Render(Section(null, Link("Projects", "/projects", FlNavigationMatch.Prefix)));
+
+        Assert.Equal(current, cut.Find("a").HasAttribute("aria-current"));
+    }
+
+    [Fact]
+    public void ALinkToAnotherSiteIsNeverCurrent()
+    {
+        Navigation.NavigateTo("/projects");
+        var cut = Render(Section(null, Link("Docs", "https://example.com/projects")));
+
+        Assert.Empty(cut.FindAll("[aria-current]"));
+    }
+
+    [Fact]
+    public void TheCurrentLinkFollowsLaterChangesOfTheAddress()
+    {
+        Navigation.NavigateTo("/projects");
+        var cut = Render(Section(null, Link("Projects", "/projects"), Link("Members", "/members")));
+        Assert.Equal(["Projects"], Current(cut));
+
+        Navigation.NavigateTo("/members");
+        cut.WaitForAssertion(() => Assert.Equal(["Members"], Current(cut)));
+
+        Navigation.NavigateTo("/elsewhere");
+        cut.WaitForAssertion(() => Assert.Empty(Current(cut)));
+    }
+
+    [Fact]
+    public void WhenTwoLinksMatchOnlyTheMostSpecificOneIsCurrent()
+    {
+        Navigation.NavigateTo("/content/new/7");
+        var cut = Render(Section(null,
+            Link("Content", "/content", FlNavigationMatch.Prefix),
+            Link("New", "/content/new", FlNavigationMatch.Prefix)));
+
+        Assert.Equal(["New"], Current(cut));
+    }
+
+    [Fact]
+    public void ADisabledLinkHasNoDestinationAndIsNeverCurrent()
+    {
+        Navigation.NavigateTo("/reports");
+        var cut = Render(Section(null, Link("Reports", "/reports", disabled: true, count: "3")));
+
+        var link = cut.Find("a.fl-navigation__link");
+        Assert.False(link.HasAttribute("href"));
+        Assert.False(link.HasAttribute("aria-current"));
+        Assert.Equal("true", link.GetAttribute("aria-disabled"));
+        Assert.Equal("link", link.GetAttribute("role"));
+    }
+
+    [Fact]
+    public void AGroupIsANativeDisclosureWhoseSummaryNeverClaimsToBeCurrent()
+    {
+        Navigation.NavigateTo("/settings/roles");
+        var cut = Render(Section(null, Link("Settings", icon: FlIcons.Settings, children: Join(
+            Link("General", "/settings/general"), Link("Roles", "/settings/roles")))));
+
+        var group = cut.Find("li > details.fl-navigation__group");
+        Assert.True(group.HasAttribute("open"));
+        var summary = group.QuerySelector(":scope > summary.fl-navigation__link")!;
+        Assert.Contains("Settings", summary.TextContent, StringComparison.Ordinal);
+        Assert.NotNull(summary.QuerySelector(".fl-navigation__chevron"));
+        Assert.Equal(["Roles"], Current(cut));
+        Assert.Equal(["General", "Roles"], group.QuerySelectorAll(":scope > ul.fl-navigation__children > li > a").Select(a => a.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void AGroupThatHoldsNoCurrentLinkIsClosedUnlessTheHostOpensIt()
+    {
+        Navigation.NavigateTo("/projects");
+        var closed = Render(Section(null, Link("Settings", children: Join(Link("General", "/settings/general")))));
+        Assert.False(closed.Find("details").HasAttribute("open"));
+        Assert.Empty(closed.FindAll("[aria-current]"));
+
+        var open = Render(Section(null, Link("Settings", expanded: true, children: Join(Link("General", "/settings/general")))));
+        Assert.True(open.Find("details").HasAttribute("open"));
+    }
+
+    [Fact]
+    public async Task OpeningAndClosingAGroupFollowsTheSummaryAndReportsTheState()
+    {
+        var reported = new List<bool>();
+        var cut = Render(Section(null, Link("Settings", expandedChanged: EventCallback.Factory.Create<bool>(this, reported.Add),
+            children: Join(Link("General", "/settings/general")))));
+
+        await cut.Find("summary").ClickAsync();
+        Assert.True(cut.Find("details").HasAttribute("open"));
+        await cut.Find("summary").ClickAsync();
+        Assert.False(cut.Find("details").HasAttribute("open"));
+        Assert.Equal([true, false], reported);
+    }
+
+    [Fact]
+    public void AGroupOpensWhenTheAddressMovesIntoIt()
+    {
+        Navigation.NavigateTo("/projects");
+        var cut = Render(Section(null, Link("Projects", "/projects"), Link("Settings", children: Join(Link("General", "/settings/general")))));
+        Assert.False(cut.Find("details").HasAttribute("open"));
+
+        Navigation.NavigateTo("/settings/general");
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(cut.Find("details").HasAttribute("open"));
+            Assert.Equal(["General"], Current(cut));
+        });
+    }
+
+    [Fact]
+    public void TheHostCanChangeExpandedAgainAfterTheUserHasToggledTheGroup()
+    {
+        RenderFragment Content(bool expanded) => Section(null, Link("Settings", expanded: expanded, children: Join(Link("General", "/settings/general"))));
+        var cut = Render(Content(false));
+
+        cut.Render(p => p.Add(n => n.ChildContent, Content(true)));
+        Assert.True(cut.Find("details").HasAttribute("open"));
+        cut.Render(p => p.Add(n => n.ChildContent, Content(false)));
+        Assert.False(cut.Find("details").HasAttribute("open"));
+    }
+
+    [Fact]
+    public async Task OpeningAGroupInTheRailAsksTheHostToExpandAndKeepsTheSameSummary()
+    {
+        var requests = new List<bool>();
+        var callback = EventCallback.Factory.Create<bool>(this, requests.Add);
+        var cut = Render(Section(null, Link("Settings", icon: FlIcons.Settings, children: Join(Link("General", "/settings/general")))),
+            collapsed: true, collapsedChanged: callback);
+        var summary = cut.Find("summary");
+        Assert.Contains("fl-navigation--collapsed", cut.Find("nav").ClassList);
+        Assert.Equal("Settings", summary.GetAttribute("title"));
+
+        await summary.ClickAsync();
+
+        Assert.Equal([false], requests);
+        Assert.True(cut.Find("details").HasAttribute("open"));
+
+        cut.Render(p => p.Add(n => n.Collapsed, false));
+        Assert.DoesNotContain("fl-navigation--collapsed", cut.Find("nav").ClassList);
+        Assert.False(cut.Find("summary").HasAttribute("title"));
+        Assert.True(cut.Find("details").HasAttribute("open"));
+    }
+
+    [Fact]
+    public void AGroupOverTheCurrentLinkStaysClosedInTheRailAndOpensWhenTheSidebarExpands()
+    {
+        Navigation.NavigateTo("/settings/roles");
+        var cut = Render(Section(null, Link("Settings", children: Join(Link("Roles", "/settings/roles")))), collapsed: true);
+
+        Assert.False(cut.Find("details").HasAttribute("open"));
+        Assert.Equal(["Roles"], Current(cut));
+
+        cut.Render(p => p.Add(n => n.Collapsed, false));
+        Assert.True(cut.Find("details").HasAttribute("open"));
+        Assert.Equal(["Roles"], Current(cut));
+    }
+
+    [Fact]
+    public async Task AnExpandedNavigationNeverAsksTheHostToExpand()
+    {
+        var requests = new List<bool>();
+        var cut = Render(Section(null, Link("Settings", children: Join(Link("General", "/settings/general")))),
+            collapsedChanged: EventCallback.Factory.Create<bool>(this, requests.Add));
+
+        await cut.Find("summary").ClickAsync();
+
+        Assert.Empty(requests);
+    }
+
+    [Fact]
+    public void ARailKeepsEveryTextInThePageAndNamesEachLinkWithATitle()
+    {
+        Navigation.NavigateTo("/projects");
+        var cut = Render(Section("Workspace", Link("Projects", "/projects", icon: FlIcons.Folder, count: "128")), collapsed: true);
+
+        var link = cut.Find("a.fl-navigation__link");
+        Assert.Equal("Projects", link.GetAttribute("title"));
+        Assert.Equal("Projects", link.QuerySelector(".fl-navigation__label")!.TextContent);
+        Assert.Equal("128", link.QuerySelector(".fl-navigation__count")!.TextContent);
+        Assert.Equal("page", link.GetAttribute("aria-current"));
+    }
+
+    [Fact]
+    public void AGroupHoldsEachCurrentLinkOnceWhenTheyAreNestedAndOutside()
+    {
+        Navigation.NavigateTo("/settings");
+        var cut = Render(Section(null,
+            Link("Home", "/", FlNavigationMatch.Prefix),
+            Link("Settings", children: Join(Link("Overview", "/settings", FlNavigationMatch.Prefix)))));
+
+        Assert.Equal(["Overview"], Current(cut));
+        Assert.True(cut.Find("details").HasAttribute("open"));
+    }
+
+    [Fact]
+    public void ASectionIsNamedByItsHeadingWhenTheHostGivesAnIdAndByALabelWhenNot()
+    {
+        var named = Render(Section("Workspace", Link("Projects", "/projects")));
+        var ul = named.Find("ul.fl-navigation__list");
+        Assert.Equal("Workspace", ul.GetAttribute("aria-label"));
+        Assert.Equal("Workspace", named.Find(".fl-navigation__heading").TextContent);
+        Assert.False(named.Find(".fl-navigation__heading").HasAttribute("id"));
+
+   }
+
+    [Fact]
+    public void AnIdentifiedSectionTakesItsNameFromItsHeading()
+    {
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<FlNavigationSection>(0);
+            builder.AddComponentParameter(1, nameof(FlNavigationSection.Title), "Manage");
+            builder.AddAttribute(2, "id", "nav-manage");
+            builder.AddAttribute(3, "class", "extra");
+            builder.AddComponentParameter(4, nameof(FlNavigationSection.ChildContent), Link("Roles", "/roles"));
+            builder.CloseComponent();
+        });
+
+        var ul = cut.Find("ul.fl-navigation__list");
+        Assert.Equal("nav-manage", ul.Id);
+        Assert.Equal("nav-manage-heading", ul.GetAttribute("aria-labelledby"));
+        Assert.False(ul.HasAttribute("aria-label"));
+        Assert.Equal("nav-manage-heading", cut.Find(".fl-navigation__heading").Id);
+        Assert.Equal("fl-navigation__list extra", ul.ClassName);
+    }
+
+    [Fact]
+    public void HostAttributesAndClassesLandOnTheNavButTheNavKeepsItsOwnName()
+    {
+        var cut = Render(Section(null, Link("Home", "/")), more: p => p
+            .AddUnmatched("CLASS", "wide").AddUnmatched("data-x", "1").AddUnmatched("aria-label", "Other").AddUnmatched("aria-labelledby", "x"));
+
+        var nav = cut.Find("nav[data-x='1']");
+        Assert.Equal("fl-navigation wide", nav.ClassName);
+        Assert.Equal("Main", nav.GetAttribute("aria-label"));
+        Assert.False(nav.HasAttribute("aria-labelledby"));
+    }
+
+    [Fact]
+    public void ALongLabelStaysInsideItsLabelPartForTheStylesheetToTruncate()
+    {
+        const string Long = "Konfigurationseinstellungen fÃ¼r Ã¼bersetzte Inhalte und VerÃ¶ffentlichungsablÃ¤ufe";
+        var cut = Render(Section(null, Link(Long, "/long", badge: "Neu", count: "1.204")));
+
+        Assert.Equal(Long, cut.Find("a > .fl-navigation__label").TextContent);
+    }
+
+    [Fact]
+    public void LinkAttributesAndClassesLandOnTheAnchorWithoutOverridingTheDestination()
+    {
+        var cut = Render(builder =>
+        {
+            builder.OpenComponent<FlNavigationLink>(0);
+            builder.AddComponentParameter(1, nameof(FlNavigationLink.Text), "Projects");
+            builder.AddComponentParameter(2, nameof(FlNavigationLink.Href), "/projects");
+            builder.AddAttribute(4, "aria-current", "false");
+            builder.AddAttribute(5, "class", "extra");
+            builder.AddAttribute(6, "data-x", "1");
+            builder.CloseComponent();
+        });
+
+        var link = cut.Find("a[data-x='1']");
+        Assert.Equal("/projects", link.GetAttribute("href"));
+        Assert.Equal("fl-navigation__link extra", link.ClassName);
+        Assert.False(link.HasAttribute("aria-current"));
+    }
+
+    [Fact]
+    public void AGroupOutsideTheRailKeepsItsNameAndChevronAsPartsOfTheSummary()
+    {
+        var cut = Render(Section(null, Link("Settings", icon: FlIcons.Settings, count: "3", children: Join(Link("General", "/g")))));
+
+        Assert.Equal(["Settings", "3"], cut.Find("summary").QuerySelectorAll(".fl-navigation__label, .fl-navigation__count").Select(e => e.TextContent));
+        Assert.Equal(2, cut.Find("summary").QuerySelectorAll("svg.fl-icon").Length);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
+    public void ANavigationNeedsALabel(string? label)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlNavigation>(p => p.Add(n => n.Label, label)));
+        Assert.Contains("Label", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABlankSectionTitleIsRejected()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(Section("  ", Link("Home", "/"))));
+        Assert.Contains("Title", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALinkNeedsText()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(Section(null, Link(" ", "/x"))));
+        Assert.Contains("Text", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALinkNeedsADestinationUnlessItIsDisabledOrAGroup()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(Section(null, Link("Projects"))));
+        Assert.Contains("Href", error.Message, StringComparison.Ordinal);
+        Assert.NotNull(Render(Section(null, Link("Projects", disabled: true))).Find("a.fl-navigation__link"));
+    }
+
+    [Fact]
+    public void AGroupCannotAlsoBeALinkOrBeDisabledOrNest()
+    {
+        Assert.Contains("Href", Assert.Throws<InvalidOperationException>(() =>
+            Render(Section(null, Link("Settings", "/settings", children: Join(Link("General", "/g")))))).Message, StringComparison.Ordinal);
+        Assert.Contains("Disabled", Assert.Throws<InvalidOperationException>(() =>
+            Render(Section(null, Link("Settings", disabled: true, children: Join(Link("General", "/g")))))).Message, StringComparison.Ordinal);
+        Assert.Contains("nest", Assert.Throws<InvalidOperationException>(() =>
+            Render(Section(null, Link("Settings", children: Join(Link("More", children: Join(Link("Deep", "/d")))))))).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LinksAndSectionsNeedANavigationAround()
+    {
+        Assert.Contains("FlNavigation", Assert.Throws<InvalidOperationException>(() =>
+            _context.Render<FlNavigationLink>(p => p.Add(l => l.Text, "x").Add(l => l.Href, "/x"))).Message, StringComparison.Ordinal);
+        Assert.Contains("FlNavigation", Assert.Throws<InvalidOperationException>(() =>
+            _context.Render<FlNavigationSection>(p => p.AddChildContent("x"))).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheNavigationStopsListeningToTheAddressWhenItIsDisposed()
+    {
+        var cut = Render(Section(null, Link("Projects", "/projects")));
+        cut.Dispose();
+
+        Navigation.NavigateTo("/projects");
+    }
+
+    public void Dispose() => _context.Dispose();
+}
+
+

@@ -258,6 +258,57 @@
         display: none;
       }
 
+      /* Where nothing expands the sidebar (static markup, or a host that does not handle the request), an open group
+         shows its children beside its icon while it is pointed at or holds focus, so that they stay reachable. It is
+         fixed, so that the scrolling body of the sidebar does not clip it. */
+      & .fl-navigation__group {
+        anchor-scope: --fl-navigation-group;
+
+        & > .fl-navigation__link {
+          anchor-name: --fl-navigation-group;
+        }
+
+        &[open]:is(:hover, :focus-within) > .fl-navigation__children {
+          position: fixed;
+          position-anchor: --fl-navigation-group;
+          inset-block-start: anchor(start);
+          inset-inline-start: calc(anchor(end) + var(--fl-navigation-padding));
+          z-index: var(--fl-z-sticky);
+          display: grid;
+          min-inline-size: var(--fl-size-2xs);
+          max-inline-size: var(--fl-size-xs);
+          margin: 0;
+          padding: var(--fl-space-1);
+          border: var(--fl-border-width) solid var(--fl-color-border);
+          border-radius: var(--fl-radius-l);
+          background-color: var(--fl-color-surface-raised);
+          box-shadow: var(--fl-shadow-m);
+
+          /* The padding of the rail lies between the icon and the panel; this keeps the pointer over the group on the way. */
+          &::before {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: 100%;
+            inline-size: var(--fl-navigation-padding);
+          }
+
+          & .fl-navigation__label,
+          & .fl-navigation__count,
+          & .fl-navigation__badge {
+            position: static;
+            inline-size: auto;
+            block-size: auto;
+            overflow: hidden;
+            clip-path: none;
+          }
+
+          & .fl-navigation__label {
+            text-overflow: ellipsis;
+          }
+        }
+      }
+
       & > .fl-navigation__body {
         scrollbar-width: none;
       }

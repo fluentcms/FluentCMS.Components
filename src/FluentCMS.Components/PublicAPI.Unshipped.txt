@@ -173,6 +173,61 @@ FluentCMS.Components.FlIconDefinition.Content.get -> string!
 FluentCMS.Components.FlIconDefinition.FlIconDefinition() -> void
 FluentCMS.Components.FlIconDefinition.FlIconDefinition(string! content) -> void
 FluentCMS.Components.FlIcons
+FluentCMS.Components.FlNavigation
+FluentCMS.Components.FlNavigation.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlNavigation.AdditionalAttributes.set -> void
+FluentCMS.Components.FlNavigation.Brand.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigation.Brand.set -> void
+FluentCMS.Components.FlNavigation.BrandHref.get -> string?
+FluentCMS.Components.FlNavigation.BrandHref.set -> void
+FluentCMS.Components.FlNavigation.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigation.ChildContent.set -> void
+FluentCMS.Components.FlNavigation.Collapsed.get -> bool
+FluentCMS.Components.FlNavigation.Collapsed.set -> void
+FluentCMS.Components.FlNavigation.CollapsedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlNavigation.CollapsedChanged.set -> void
+FluentCMS.Components.FlNavigation.FlNavigation() -> void
+FluentCMS.Components.FlNavigation.Footer.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigation.Footer.set -> void
+FluentCMS.Components.FlNavigation.Label.get -> string?
+FluentCMS.Components.FlNavigation.Label.set -> void
+FluentCMS.Components.FlNavigation.Switcher.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigation.Switcher.set -> void
+FluentCMS.Components.FlNavigationLink
+FluentCMS.Components.FlNavigationLink.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlNavigationLink.AdditionalAttributes.set -> void
+FluentCMS.Components.FlNavigationLink.Badge.get -> string?
+FluentCMS.Components.FlNavigationLink.Badge.set -> void
+FluentCMS.Components.FlNavigationLink.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigationLink.ChildContent.set -> void
+FluentCMS.Components.FlNavigationLink.Count.get -> string?
+FluentCMS.Components.FlNavigationLink.Count.set -> void
+FluentCMS.Components.FlNavigationLink.Disabled.get -> bool
+FluentCMS.Components.FlNavigationLink.Disabled.set -> void
+FluentCMS.Components.FlNavigationLink.Expanded.get -> bool
+FluentCMS.Components.FlNavigationLink.Expanded.set -> void
+FluentCMS.Components.FlNavigationLink.ExpandedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlNavigationLink.ExpandedChanged.set -> void
+FluentCMS.Components.FlNavigationLink.FlNavigationLink() -> void
+FluentCMS.Components.FlNavigationLink.Href.get -> string?
+FluentCMS.Components.FlNavigationLink.Href.set -> void
+FluentCMS.Components.FlNavigationLink.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlNavigationLink.Icon.set -> void
+FluentCMS.Components.FlNavigationLink.Match.get -> FluentCMS.Components.FlNavigationMatch
+FluentCMS.Components.FlNavigationLink.Match.set -> void
+FluentCMS.Components.FlNavigationLink.Text.get -> string?
+FluentCMS.Components.FlNavigationLink.Text.set -> void
+FluentCMS.Components.FlNavigationMatch
+FluentCMS.Components.FlNavigationMatch.All = 0 -> FluentCMS.Components.FlNavigationMatch
+FluentCMS.Components.FlNavigationMatch.Prefix = 1 -> FluentCMS.Components.FlNavigationMatch
+FluentCMS.Components.FlNavigationSection
+FluentCMS.Components.FlNavigationSection.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlNavigationSection.AdditionalAttributes.set -> void
+FluentCMS.Components.FlNavigationSection.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigationSection.ChildContent.set -> void
+FluentCMS.Components.FlNavigationSection.FlNavigationSection() -> void
+FluentCMS.Components.FlNavigationSection.Title.get -> string?
+FluentCMS.Components.FlNavigationSection.Title.set -> void
 FluentCMS.Components.FlNumberInput<TValue>
 FluentCMS.Components.FlNumberInput<TValue>.AlignEnd.get -> bool
 FluentCMS.Components.FlNumberInput<TValue>.AlignEnd.set -> void
