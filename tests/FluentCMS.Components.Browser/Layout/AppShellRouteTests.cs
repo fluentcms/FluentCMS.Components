@@ -75,7 +75,7 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
         Assert.False(await page.EvaluateAsync<bool>("() => document.querySelector('#shell-drawer').open"));
         // Dismissed, the same element is the sidebar of the wide shell again, and its links are in reach.
         Assert.True((await page.Locator("#shell-nav").BoundingBoxAsync())!.X < 8, "The navigation is not the sidebar after the drawer was dismissed.");
-        await page.Locator("#shell-nav a:has(.fl-navigation__label:text-is('Card'))").ClickAsync(new() { Trial = true });
+        await AssertLinkReachableAsync(page, "Card");
 
         // The close button does it too.
         await page.SetViewportSizeAsync(320, 700);
@@ -84,6 +84,19 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
         await page.SetViewportSizeAsync(1280, 700);
         await page.Locator(".fl-app-shell__close").ClickAsync();
         Assert.False(await IsModalAsync(page));
+        await AssertLinkReachableAsync(page, "Card");
+
+        // A person then follows the link: the one real click of the test, and the document is the one that the link names.
+        await page.Locator("#shell-nav a:has(.fl-navigation__label:text-is('Card'))").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"/{mode.Segment()}/card$"));
+    }
+
+    // The pointer would reach the link: the browser's own hit test at its centre finds it, or a part of it. A trial click of the driver is
+    // not used for this; in WebKit it follows the link.
+    private static async Task AssertLinkReachableAsync(IPage page, string label)
+    {
+        string hit = await page.Locator($"#shell-nav a:has(.fl-navigation__label:text-is('{label}'))").EvaluateAsync<string>("link => { const b = link.getBoundingClientRect(); const el = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return el && link.contains(el) ? 'link' : (el ? el.localName + '.' + el.className : 'nothing'); }");
+        Assert.True(hit == "link", $"A pointer at the centre of the {label} link reaches {hit}.");
     }
 
     [Theory]

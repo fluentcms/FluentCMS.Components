@@ -354,15 +354,39 @@ public sealed class AppShellTests(GalleryFixture gallery)
     {
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
         IPage page = await context.NewPageAsync();
+        List<string> seen = [];
+        page.Request += (_, request) => seen.Add($"request {request.Method} {request.Url}");
+        page.Response += (_, response) => seen.Add($"response {response.Status} {response.Url}");
+        page.RequestFailed += (_, request) => seen.Add($"failed {request.Url}: {request.Failure}");
         Assert.True((await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/app-shell").AbsoluteUri))?.Ok);
         await page.Locator("#shell-search-input").FocusAsync();
         await page.Keyboard.TypeAsync("native");
-        await page.Keyboard.PressAsync("Enter");
+        // What is submitted is what the input holds, and the focus is on it.
+        await Expect(page.Locator("#shell-search-input")).ToHaveValueAsync("native");
+        await Expect(page.Locator("#shell-search-input")).ToBeFocusedAsync();
 
-        await page.WaitForURLAsync(new Regex($"/{mode.Segment()}/app-shell\\?q=native"));
+        // The wait is armed before the key: a navigation that commits on the way cannot be missed.
+        IResponse response;
+        try
+        {
+            response = await page.RunAndWaitForResponseAsync(
+                () => page.Keyboard.PressAsync("Enter"),
+                res => res.Request.IsNavigationRequest && res.Request.Frame == page.MainFrame && res.Url.Contains("q=", StringComparison.Ordinal));
+        }
+        catch (TimeoutException)
+        {
+            Assert.Fail($"The search was not answered. Address {page.Url}; the input holds '{await page.Locator("#shell-search-input").InputValueAsync()}'.\n{string.Join('\n', seen)}");
+            throw;
+        }
+
+        Assert.True(response.Ok, $"The search was answered with {response.Status}.");
+        Uri result = new(response.Url);
+        Assert.Equal($"/{mode.Segment()}/app-shell", result.AbsolutePath);
+        Assert.Equal("native", System.Web.HttpUtility.ParseQueryString(result.Query)["q"]);
         await Expect(page.Locator("#shell-search-result")).ToContainTextAsync("native");
+        await Expect(page.Locator("#shell-search-input")).ToHaveValueAsync("native");
+        Assert.Equal(result.AbsoluteUri, page.Url);
     }
-
     [Theory]
     [ModeData]
     public async Task ALongHeaderAtThreeHundredTwentyPixelsInRightToLeftAndCompactWrapsInsteadOfCuttingControls(RenderMode mode)
