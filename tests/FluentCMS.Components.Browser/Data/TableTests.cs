@@ -1,0 +1,161 @@
+using FluentCMS.Components.Browser.Harness;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace FluentCMS.Components.Browser.Data;
+
+public sealed class TableTests(GalleryFixture gallery)
+{
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task RowsMoveAndSelectByStableIdentityWithoutSelectingAnotherPage(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator first = page.Locator("#table-reviews [data-fl-table-row='rv-42']");
+        ILocator second = page.Locator("#table-reviews [data-fl-table-row='rv-17']");
+        await first.FocusAsync();
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Expect(second).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Space");
+        await Expect(second.GetByRole(AriaRole.Checkbox)).ToBeCheckedAsync();
+        await Expect(page.Locator("#table-selection")).ToHaveTextAsync("rv-17, rv-42, rv-off-page");
+        ILocator header = page.Locator("#table-reviews thead input[type=checkbox]");
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", true);
+        await header.CheckAsync();
+        await Expect(page.Locator("#table-selection")).ToHaveTextAsync("rv-17, rv-42, rv-63, rv-off-page");
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", false);
+        await Expect(header).ToBeCheckedAsync();
+        await header.UncheckAsync();
+        await Expect(page.Locator("#table-selection")).ToHaveTextAsync("rv-off-page");
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", false);
+        await Expect(header).Not.ToBeCheckedAsync();
+        await Expect(page.Locator("#table-requests")).ToHaveTextAsync("3");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ScriptlessSortNavigatesAndSelectedIdReachesTheFormReceiver(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await context.NewPageAsync();
+        Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/table?theme=dark&dir=rtl");
+        Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
+        ILocator table = page.Locator("#table-reviews");
+        await Expect(table.Locator("thead input[type=checkbox]")).ToBeHiddenAsync();
+        await Expect(table.Locator("[data-fl-table-row][tabindex]")).ToHaveCountAsync(0);
+        await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-42");
+        IResponse sorted = await page.RunAndWaitForResponseAsync(() => table.GetByRole(AriaRole.Link, new() { Name = "Title" }).ClickAsync(),
+            response => response.Request.IsNavigationRequest && response.Request.Method == "GET");
+        Assert.True(sorted.Ok);
+        Assert.Contains("sort=title", sorted.Url, StringComparison.Ordinal);
+        Assert.Contains("theme=dark", sorted.Url, StringComparison.Ordinal);
+        Assert.Contains("dir=rtl", sorted.Url, StringComparison.Ordinal);
+        await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-17");
+        await table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Harbor access review" }).UncheckAsync();
+        await table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Archive retention review" }).CheckAsync();
+        await table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Field audit" }).CheckAsync();
+        IResponse posted = await page.RunAndWaitForResponseAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Send selected IDs" }).ClickAsync(),
+            response => response.Request.IsNavigationRequest && response.Request.Method == "POST");
+        Assert.True(posted.Ok);
+        Assert.Contains("sort=title", posted.Url, StringComparison.Ordinal);
+        Assert.Contains("selected=rv-17", posted.Request.PostData, StringComparison.Ordinal);
+        Assert.Contains("selected=rv-63", posted.Request.PostData, StringComparison.Ordinal);
+        Assert.DoesNotContain("selected=rv-42", posted.Request.PostData, StringComparison.Ordinal);
+        await Expect(page.Locator("#table-submitted")).ToHaveTextAsync("rv-17, rv-63");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task HostAppliesOrderedSortAndCanRejectBothSortAndSelection(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator table = page.Locator("#table-reviews");
+        ILocator title = table.Locator("thead a").First;
+        ILocator score = table.Locator("thead th.fl-table__num a");
+        ILocator status = page.Locator("#table-sort");
+        string address = page.Url;
+
+        await title.PressAsync("Enter");
+        await Expect(status).ToHaveTextAsync("title:asc");
+        await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-17");
+        await Expect(title).ToBeFocusedAsync();
+        Assert.Equal(address, page.Url);
+
+        await score.ClickAsync(new() { Modifiers = [KeyboardModifier.Shift] });
+        await Expect(status).ToHaveTextAsync("title:asc,score:asc");
+        await score.ClickAsync(new() { Modifiers = [KeyboardModifier.Shift] });
+        await Expect(status).ToHaveTextAsync("title:asc,score:desc");
+        await Expect(table.Locator("[aria-sort]")).ToHaveCountAsync(1);
+        await Expect(table.Locator("[aria-sort]")).ToHaveAttributeAsync("aria-sort", "ascending");
+        await Expect(score).ToHaveAccessibleNameAsync(new System.Text.RegularExpressions.Regex("Sort key 2, descending"));
+
+        await page.Locator("#table-reject").ClickAsync();
+        await title.PressAsync("Enter");
+        await Expect(page.Locator("#table-sort-requests")).ToHaveTextAsync("4");
+        await Expect(status).ToHaveTextAsync("title:asc,score:desc");
+        await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-17");
+
+        ILocator header = table.Locator("thead input[type=checkbox]");
+        ILocator archive = table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Archive retention review" });
+        await archive.ClickAsync();
+        await Expect(page.Locator("#table-requests")).ToHaveTextAsync("1");
+        await Expect(archive).Not.ToBeCheckedAsync();
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", true);
+
+        await header.ClickAsync();
+        await Expect(page.Locator("#table-requests")).ToHaveTextAsync("2");
+        await Expect(page.Locator("#table-selection")).ToHaveTextAsync("rv-42, rv-off-page");
+        await Expect(archive).Not.ToBeCheckedAsync();
+        await Expect(table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Harbor access review" })).ToBeCheckedAsync();
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", true);
+        await Expect(header).Not.ToBeCheckedAsync();
+
+        await page.Locator("#table-host-select").ClickAsync();
+        await Expect(page.Locator("#table-selection")).ToHaveTextAsync("rv-63, rv-off-page");
+        await Expect(table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Field audit" })).ToBeCheckedAsync();
+        await Expect(table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Harbor access review" })).Not.ToBeCheckedAsync();
+        await Expect(page.Locator("#table-requests")).ToHaveTextAsync("2");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task KeyedRowFocusSurvivesReorderAndNestedControlsKeepTheirKeys(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator table = page.Locator("#table-reviews");
+        ILocator archive = table.Locator("[data-fl-table-row='rv-17']");
+        KeyboardDriver keys = page.Keys();
+        await keys.StartAtTopAsync();
+        await keys.TabToAsync("#table-reviews tr[data-fl-table-row][tabindex='0']");
+        await keys.PressAsync("ArrowDown");
+        await Expect(archive).ToBeFocusedAsync();
+        await archive.EvaluateAsync("el => { window.retainedTableRow = el; }");
+
+        ILocator link = archive.GetByRole(AriaRole.Link);
+        await link.FocusAsync();
+        await keys.PressAsync("ArrowDown");
+        await keys.PressAsync("Space");
+        await Expect(link).ToBeFocusedAsync();
+        await Expect(page.Locator("#table-requests")).ToHaveTextAsync("0");
+
+        ILocator action = archive.GetByRole(AriaRole.Button, new() { Name = "Inspect Archive retention review" });
+        await action.PressAsync("Space");
+        await Expect(page.Locator("#table-actions")).ToHaveTextAsync("1");
+        await Expect(action).ToBeFocusedAsync();
+        await Expect(page.Locator("#table-requests")).ToHaveTextAsync("0");
+
+        await archive.FocusAsync();
+        // A host-triggered update should not steal focus by clicking its trigger in this check.
+        await page.Locator("#table-reverse").DispatchEventAsync("click");
+        await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-63");
+        await Expect(archive).ToBeFocusedAsync();
+        Assert.True(await archive.EvaluateAsync<bool>("el => el === window.retainedTableRow"));
+        await page.Locator("#table-remove").DispatchEventAsync("click");
+        await Expect(archive).ToHaveCountAsync(0);
+        await Expect(table.Locator("[data-fl-table-row='rv-42']")).ToBeFocusedAsync();
+        await Expect(table.Locator("[data-fl-table-row][tabindex='0']")).ToHaveCountAsync(1);
+    }
+}

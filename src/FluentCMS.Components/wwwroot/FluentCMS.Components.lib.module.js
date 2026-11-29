@@ -13,7 +13,101 @@ const panel = ':is(.fl-popover, .fl-menu)[popover][id]';
 const invoker = 'button[popovertarget]:not([popovertargetaction="hide" i])';
 const clearButton = '.fl-input > button.fl-input__action[data-fl-clear]';
 const revealButton = '.fl-input > button.fl-input__action[data-fl-reveal]';
-const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}`;
+const tableSelector = 'table.fl-table[data-fl-table]';
+const tableRow = 'tr[data-fl-table-row]';
+const tableCheck = 'input[data-fl-table-check]';
+const tablePageCheck = 'input[data-fl-table-page]';
+const tableSelection = 'data-fl-table-selection';
+const tableChecked = 'data-fl-table-checked';
+const tablePositions = new WeakMap();
+let focusedTable;
+const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}`;
+
+const visibleRows = table => [...table.querySelectorAll(`:scope > tbody > ${tableRow}`)];
+const rowChecks = table => [...table.querySelectorAll(`:scope > tbody > tr > .fl-table__select > .fl-checkbox > ${tableCheck}`)];
+
+function syncTableSelection(table, reconcile = false) {
+  const all = table.querySelector(`:scope > thead > tr > .fl-table__select > .fl-checkbox > ${tablePageCheck}`);
+  if (!all) return;
+  const inputs = rowChecks(table);
+  if (reconcile) {
+    for (const input of inputs) input.checked = input.getAttribute(tableChecked) === 'true';
+  }
+  const selected = inputs.filter(input => input.checked).length;
+  all.checked = inputs.length > 0 && selected === inputs.length;
+  if (supports.mixed) all.indeterminate = selected > 0 && selected < inputs.length;
+  all.parentElement.hidden = false;
+}
+
+function onTableChange({ target }) {
+  if (!target.matches?.(`${tableCheck}, ${tablePageCheck}`)) return;
+  const table = target.closest(tableSelector);
+  if (!table) return;
+  if (target.matches(tablePageCheck)) {
+    for (const input of rowChecks(table)) input.checked = target.checked;
+  }
+  syncTableSelection(table);
+}
+
+function syncTableRows(table) {
+  const rows = visibleRows(table);
+  const position = tablePositions.get(table) ?? { index: 0 };
+  const match = rows.findIndex(row => row.getAttribute('data-fl-table-row') === position.id);
+  const index = match < 0 ? Math.min(position.index, rows.length - 1) : match;
+  const next = rows[index];
+  if (match >= 0) position.index = match;
+  for (const row of rows) row.tabIndex = row === next ? 0 : -1;
+
+  if (focusedTable === table && document.activeElement === document.body) {
+    const previous = position.element;
+    // Keyed moves may blur a node without removing it. Prefer that control, then its row, then the scroll region.
+    if (next && match >= 0 && next.contains(previous)) previous.focus();
+    if (document.activeElement === document.body) (next ?? table.parentElement).focus();
+  }
+}
+
+function onTableFocus({ target }) {
+  const table = target.closest?.(tableSelector);
+  const row = target.closest?.(tableRow);
+  focusedTable = row?.closest(tableSelector) === table ? table : null;
+  if (!focusedTable) return;
+  const index = visibleRows(table).indexOf(row);
+  if (index < 0) {
+    focusedTable = null;
+    return;
+  }
+  tablePositions.set(table, { id: row.getAttribute('data-fl-table-row'), index, element: target });
+  syncTableRows(table);
+}
+
+function onTableKeys(event) {
+  const { target, key } = event;
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !target.matches?.(tableRow)) return;
+  const table = target.closest(tableSelector);
+  if (!table) return;
+  const rows = visibleRows(table);
+  const index = rows.indexOf(target);
+  if (index < 0) return;
+  switch (key) {
+    case 'ArrowUp':
+    case 'ArrowDown':
+    case 'Home':
+    case 'End': {
+      const next = key === 'Home' ? rows[0] : key === 'End' ? rows.at(-1) : rows[index + (key === 'ArrowUp' ? -1 : 1)];
+      event.preventDefault();
+      next?.focus();
+      break;
+    }
+    case ' ': {
+      const input = target.querySelector(`:scope > .fl-table__select > .fl-checkbox > ${tableCheck}`);
+      if (input && !input.disabled) {
+        event.preventDefault();
+        input.click();
+      }
+      break;
+    }
+  }
+}
 
 function syncInvokers(id, open) {
   for (const button of document.querySelectorAll(`${invoker}[popovertarget="${CSS.escape(id)}"]`)) {
@@ -103,6 +197,10 @@ function onReset(event) {
 }
 
 function apply(element, changedPanels) {
+  if (element.matches(tableSelector)) {
+    syncTableRows(element);
+    syncTableSelection(element);
+  }
   if (supports.mixed && element.matches(checkbox)) element.indeterminate = element.hasAttribute(mixedAttribute);
   if (supports.steps && element.matches(numberBox)) syncSteps(element);
   if (supports.popover && element.matches(panel)) changedPanels?.add(element.id);
@@ -122,11 +220,18 @@ function visit(root, selector, action) {
 
 function onMutations(records) {
   const changedPanels = new Set();
+  let changedTables;
+  let changedTableModels;
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
       if (attributeName === mixedAttribute) apply(target);
-      else if (supports.steps) syncNumber(target);
+      else if (attributeName === tableSelection || attributeName === tableChecked) {
+        const table = target.closest(tableSelector);
+        if (table) (changedTableModels ??= new Set()).add(table);
+      } else if (supports.steps) syncNumber(target);
     } else {
+      const table = target.closest?.(tableSelector);
+      if (table) (changedTables ??= new Set()).add(table);
       if (supports.steps && target.matches?.(numberBox)) syncSteps(target);
       for (const node of addedNodes) {
         visit(node, needsSetup, el => apply(el, changedPanels));
@@ -135,6 +240,16 @@ function onMutations(records) {
         for (const node of removedNodes) visit(node, panel, el => changedPanels.add(el.id));
       }
     }
+  }
+  if (focusedTable && !focusedTable.isConnected) focusedTable = null;
+  for (const table of changedTables ?? []) {
+    if (table.isConnected) {
+      syncTableRows(table);
+      syncTableSelection(table);
+    }
+  }
+  for (const table of changedTableModels ?? []) {
+    if (table.isConnected) syncTableSelection(table, true);
   }
   for (const id of changedPanels) {
     syncInvokers(id, document.getElementById(id)?.matches(`${panel}:popover-open`) ?? false);
@@ -146,6 +261,10 @@ function start() {
   if (started) return;
   started = true;
   if (supports.popover) document.addEventListener('toggle', onToggle, true);
+  document.addEventListener('focusin', onTableFocus);
+  document.addEventListener('keydown', onTableKeys);
+  // Apply the native page action before Blazor's document listener can reconcile a rejected proposal.
+  window.addEventListener('change', onTableChange, true);
   document.addEventListener('click', onInputAction);
   if (supports.steps) {
     document.addEventListener('click', onStep);
@@ -157,7 +276,7 @@ function start() {
   visit(document.documentElement, needsSetup, apply);
   new MutationObserver(onMutations).observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
+    attributeFilter: [mixedAttribute, tableSelection, tableChecked, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
   });
 }
 
