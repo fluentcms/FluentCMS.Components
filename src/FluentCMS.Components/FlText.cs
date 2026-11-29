@@ -12,4 +12,7 @@ public enum FlText
     InvalidDateTime,
     InvalidTime,
     Remove,
+    Breadcrumb,
+    ShowOneMoreLevel,
+    ShowMoreLevels,
 }

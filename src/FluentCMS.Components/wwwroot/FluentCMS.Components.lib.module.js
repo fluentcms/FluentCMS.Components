@@ -13,7 +13,10 @@ const panel = ':is(.fl-popover, .fl-menu)[popover][id]';
 const invoker = 'button[popovertarget]:not([popovertargetaction="hide" i])';
 const clearButton = '.fl-input > button.fl-input__action[data-fl-clear]';
 const revealButton = '.fl-input > button.fl-input__action[data-fl-reveal]';
-const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}`;
+const crumb = 'nav.fl-breadcrumb[data-fl-breadcrumb]';
+const crumbMore = 'button.fl-breadcrumb__more';
+const crumbState = 'data-fl-breadcrumb';
+const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${crumb}`;
 
 function syncInvokers(id, open) {
   for (const button of document.querySelectorAll(`${invoker}[popovertarget="${CSS.escape(id)}"]`)) {
@@ -102,7 +105,20 @@ function onReset(event) {
   }, 0);
 }
 
+// The server renders every level as a link. A trail with a button starts shortened, and the button shows the levels
+// in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
+// is shortened again by the attribute observer.
+function onCrumbMore({ target }) {
+  const button = target.closest?.(crumbMore);
+  const nav = button?.closest(crumb);
+  if (!nav || nav.getAttribute(crumbState) !== 'collapsed') return;
+  nav.setAttribute(crumbState, 'expanded');
+  button.setAttribute('aria-expanded', 'true');
+  nav.querySelector('[data-fl-overflow] a.fl-breadcrumb__link')?.focus();
+}
+
 function apply(element, changedPanels) {
+  if (element.matches(crumb) && !element.getAttribute(crumbState)) element.setAttribute(crumbState, 'collapsed');
   if (supports.mixed && element.matches(checkbox)) element.indeterminate = element.hasAttribute(mixedAttribute);
   if (supports.steps && element.matches(numberBox)) syncSteps(element);
   if (supports.popover && element.matches(panel)) changedPanels?.add(element.id);
@@ -124,7 +140,7 @@ function onMutations(records) {
   const changedPanels = new Set();
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
-      if (attributeName === mixedAttribute) apply(target);
+      if (attributeName === mixedAttribute || attributeName === crumbState) apply(target);
       else if (supports.steps) syncNumber(target);
     } else {
       if (supports.steps && target.matches?.(numberBox)) syncSteps(target);
@@ -147,6 +163,7 @@ function start() {
   started = true;
   if (supports.popover) document.addEventListener('toggle', onToggle, true);
   document.addEventListener('click', onInputAction);
+  document.addEventListener('click', onCrumbMore);
   if (supports.steps) {
     document.addEventListener('click', onStep);
     document.addEventListener('reset', onReset, true);
@@ -157,7 +174,7 @@ function start() {
   visit(document.documentElement, needsSetup, apply);
   new MutationObserver(onMutations).observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
+    attributeFilter: [mixedAttribute, crumbState, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
   });
 }
 

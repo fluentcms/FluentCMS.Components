@@ -16,6 +16,9 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.InvalidDateTime => "Enter a date and time for {0}.",
         FlText.InvalidTime => "Enter a time for {0}.",
         FlText.Remove => "Remove {0}",
+        FlText.Breadcrumb => "Breadcrumb",
+        FlText.ShowOneMoreLevel => "Show 1 more level",
+        FlText.ShowMoreLevels => "Show {0} more levels",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

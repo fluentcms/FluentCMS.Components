@@ -14,6 +14,7 @@ public static class GalleryPages
         new("tag", "Tag"),
         new("avatar", "Avatar"),
         new("card", "Card"),
+        new("breadcrumb", "Breadcrumb"),
         new("field", "Field"),
         new("text-input", "Text input"),
         new("text-area", "Text area"),
