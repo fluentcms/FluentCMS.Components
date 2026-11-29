@@ -139,24 +139,22 @@ public sealed class TemporalTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Axe)]
     public async Task GalleryPassesAxe(RenderMode mode)
     {
-        foreach (string query in new[] { "?theme=light&dir=ltr", "?theme=dark&dir=ltr", "?theme=light&dir=rtl" })
+        foreach ((_, GalleryOptions look) in Accessibility.Looks(mode, Path))
         {
             await using GalleryPage sample = await gallery.OpenBlankAsync("");
             IPage page = sample.Page;
-            await GoToStrictAsync(page, mode, query);
-            string scheme = query.Contains("theme=dark", StringComparison.Ordinal) ? "dark" : "light";
-            string direction = query.EndsWith("rtl", StringComparison.Ordinal) ? "rtl" : "ltr";
-            await Expect(page.Locator("html")).ToHaveCSSAsync("color-scheme", scheme);
-            await Expect(page.Locator("html")).ToHaveCSSAsync("direction", direction);
+            await GoToStrictAsync(page, mode, look.Query);
+            await Expect(page.Locator("html")).ToHaveCSSAsync("color-scheme", look.Theme!);
+            await Expect(page.Locator("html")).ToHaveCSSAsync("direction", look.Direction!);
             await Accessibility.AssertNoViolationsAsync(page);
         }
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task BothDensitiesKeepActualNativeTargetsAndReflow(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })

@@ -4,41 +4,24 @@ using static Microsoft.Playwright.Assertions;
 
 namespace FluentCMS.Components.Browser.Forms;
 
-public sealed class FormsAccessibilityTests(GalleryFixture gallery)
+public sealed class TextInputAccessibilityTests(GalleryFixture gallery)
 {
-    [Theory]
-    [ModeData(Pages = ["field", "text-input", "text-area", "number-input", "segmented"])]
-    public Task GalleryPassesAxe(RenderMode mode, string page) =>
-        Accessibility.AssertNoViolationsAsync(gallery, mode, page);
+    private const string Path = "text-input";
 
     [Theory]
-    [ModeData(Pages = ["field", "text-input", "text-area", "number-input", "segmented"])]
-    public async Task BothDensitiesReflowAndKeepEveryControlAtLeast24By24(RenderMode mode, string path)
-    {
-        foreach (string density in new[] { "comfortable", "compact" })
-        {
-            await using GalleryPage sample = await gallery.OpenAsync(mode, path, new GalleryOptions { Density = density });
-            IPage page = sample.Page;
-            await FormsPage.FocusSettledAsync(page, mode);
-            await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", density);
-            string[] small = await page.Locator("main :is(.fl-input__control, .fl-input__action, .fl-number-input__step, .fl-textarea)").EvaluateAllAsync<string[]>("""
-                controls => controls.flatMap(control => {
-                  if (getComputedStyle(control).display === 'none') return [];
-                  const {width, height} = control.getBoundingClientRect();
-                  return width >= 24 && height >= 24 ? [] : [`${control.outerHTML}: ${width} × ${height}`];
-                })
-                """);
-            Assert.Empty(small);
-            await Wcag.AssertTargetSizesAsync(page);
-            await Wcag.AssertNoHorizontalScrollAsync(page);
-        }
-    }
+    [ModeData(Page = Path, Check = PageCheck.Axe)]
+    public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
+    public Task BothDensitiesReflowAndKeepEveryControlAtLeast24By24(RenderMode mode) =>
+        FormsAccessibility.AssertDensitiesAsync(gallery, mode, Path);
+
+    [Theory]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task OnlyMatrixSpecimensForceTheirInteractionStates(RenderMode mode)
     {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input");
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         IPage page = sample.Page;
         await FormsPage.FocusSettledAsync(page, mode);
         await Expect(page.Locator("[data-force]")).ToHaveCountAsync(8);
@@ -67,7 +50,7 @@ public sealed class FormsAccessibilityTests(GalleryFixture gallery)
     [ModeData]
     public async Task ReducedMotionHoldsWhileAnActionIsPressed(RenderMode mode)
     {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input", new GalleryOptions { ReducedMotion = true });
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new GalleryOptions { ReducedMotion = true });
         IPage page = sample.Page;
         await FormsPage.FocusSettledAsync(page, mode);
         await FormsPage.ScriptReadyAsync(page);
@@ -83,12 +66,12 @@ public sealed class FormsAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task ADisabledAffixStaysLegibleOnTheDisabledFill(RenderMode mode)
     {
         foreach (string theme in new[] { "light", "dark" })
         {
-            await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input", new GalleryOptions { Theme = theme, Density = "compact" });
+            await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new GalleryOptions { Theme = theme, Density = "compact" });
             ILocator affix = sample.Page.Locator("#input-matrix tbody tr:nth-child(4) td:nth-of-type(6) .fl-input__affix");
             await Expect(affix).ToHaveTextAsync("https://");
             double ratio = await affix.EvaluateAsync<double>("""
@@ -107,10 +90,10 @@ public sealed class FormsAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task ForcedColoursKeepTheBoxTheFocusRingAndTheDisabledState(RenderMode mode)
     {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input");
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         IPage page = sample.Page;
         await FormsPage.FocusSettledAsync(page, mode);
         await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.Active });

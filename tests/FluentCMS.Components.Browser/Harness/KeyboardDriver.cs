@@ -59,21 +59,54 @@ public sealed class KeyboardDriver(IPage page)
         Assertions.Expect(Focused).ToHaveAccessibleNameAsync(name, new() { Timeout = FocusTimeoutMs });
 
     // Presses Tab until focus is on an element that matches, and fails with the stops it passed.
+    // One round trip for the key and one for the check; the page keeps the stops, and only a failure describes them.
     public async Task TabToAsync(string selector, int maxPresses = 60)
     {
-        List<string> stops = [];
         for (int press = 0; press < maxPresses; press++)
         {
             await TabAsync();
-            if (await page.EvaluateAsync<bool>("selector => !!document.activeElement?.matches(selector)", selector))
+            if (await page.EvaluateAsync<bool>(RecordStop, new { selector, first = press == 0 }))
             {
                 return;
             }
-
-            stops.Add((await ReadFocusAsync())?.ToString() ?? "(nothing)");
         }
 
+        List<string> stops = await DescribeStopsAsync();
         Assert.Fail($"Tab did not reach '{selector}' in {maxPresses} presses. Focus went through:{Environment.NewLine}  {string.Join($"{Environment.NewLine}  ", stops)}");
+    }
+
+    private const string RecordStop = """
+        ({selector, first}) => {
+          const el = document.activeElement;
+          if (first || !window.flTabStops) window.flTabStops = [];
+          window.flTabStops.push(el && el !== document.body && el !== document.documentElement ? el : null);
+          return !!el?.matches(selector);
+        }
+        """;
+
+    // Marks each element that took focus, so a locator can describe it as ReadFocusAsync describes focus.
+    private async Task<List<string>> DescribeStopsAsync()
+    {
+        int[] marks = await page.EvaluateAsync<int[]>("""
+            () => (window.flTabStops ?? []).map(el => {
+              if (!el) return -1;
+              if (!el.isConnected) return -2;
+              if (!el.hasAttribute('data-fl-tab-stop')) el.setAttribute('data-fl-tab-stop', document.querySelectorAll('[data-fl-tab-stop]').length);
+              return Number(el.getAttribute('data-fl-tab-stop'));
+            })
+            """);
+        List<string> stops = [];
+        foreach (int mark in marks)
+        {
+            stops.Add(mark switch
+            {
+                -1 => "(nothing)",
+                -2 => "(an element since removed)",
+                _ => (await DescribeAsync(page.Locator($"[data-fl-tab-stop='{mark}']")))?.ToString() ?? "(nothing)",
+            });
+        }
+
+        return stops;
     }
 
     // Sample a known part of the focus treatment, not the whole control (a caret or text may change).
@@ -100,15 +133,17 @@ public sealed class KeyboardDriver(IPage page)
         }
     }
 
-    private async Task<FocusInfo?> ReadFocusAsync()
+    private Task<FocusInfo?> ReadFocusAsync() => DescribeAsync(Focused);
+
+    private static async Task<FocusInfo?> DescribeAsync(ILocator target)
     {
-        string?[]? element = await Focused.EvaluateAllAsync<string?[]?>("([el]) => el ? [el.localName, el.id || null, el.getAttribute('role')] : null");
+        string?[]? element = await target.EvaluateAllAsync<string?[]?>("([el]) => el ? [el.localName, el.id || null, el.getAttribute('role')] : null");
         if (element is null)
         {
             return null;
         }
 
-        string snapshot = await Focused.AriaSnapshotAsync(new() { Depth = 1, Timeout = FocusTimeoutMs });
+        string snapshot = await target.AriaSnapshotAsync(new() { Depth = 1, Timeout = FocusTimeoutMs });
         return new FocusInfo(element[0]!, element[1], element[2], snapshot);
     }
 

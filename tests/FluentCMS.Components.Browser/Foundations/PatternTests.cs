@@ -10,7 +10,7 @@ public sealed class PatternTests(GalleryFixture gallery)
     private const string Path = "patterns";
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task BothDensitiesKeepProseLinksUnderlinedAndAtLeast24By24(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })
@@ -30,7 +30,7 @@ public sealed class PatternTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task ToolbarKeepsSearchAndEveryEndActionInsideAt320(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })
@@ -53,7 +53,7 @@ public sealed class PatternTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task EachPatternRendersItsSemanticsAndReflows(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })
@@ -83,7 +83,7 @@ public sealed class PatternTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Axe)]
     public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
 
     [Theory]

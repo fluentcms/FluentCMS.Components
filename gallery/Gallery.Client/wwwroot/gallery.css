@@ -683,3 +683,9 @@ body.gallery {
 .gallery-live:not(:has(.fl-alert, .fl-empty-state)) {
   position: absolute;
 }
+
+/* The switches of the gallery, in the main region of a page that is a shell of its own. */
+
+.gallery-shell-switches {
+  margin-block-end: var(--fl-space-4);
+}

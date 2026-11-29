@@ -176,11 +176,11 @@ public sealed class NativeChoiceTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Axe)]
     public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task TargetsStayAtLeast24By24At320EvenInForcedColors(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })
