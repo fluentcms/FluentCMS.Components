@@ -35,6 +35,7 @@ public sealed class NavigationRailTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         await ScriptLoadedAsync(page);
         await page.EvaluateAsync(CountExpansions);
         ILocator nav = page.Locator("#nav-rail");
@@ -56,6 +57,7 @@ public sealed class NavigationRailTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "button");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         await page.Locator("header.gallery-header nav a[href='navigation']").ClickAsync();
         await page.WaitForURLAsync(new Regex($"/{mode.Segment()}/navigation$"));
         await Expect(page.Locator("main h1")).ToHaveTextAsync("Navigation");
@@ -69,6 +71,7 @@ public sealed class NavigationRailTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         await page.EvaluateAsync(CountExpansions);
 
@@ -91,6 +94,7 @@ public sealed class NavigationRailTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         await AssertKeyboardExpansionAsync(page, 0);
 
         // The page renders again: the rail, which no host holds, stays as the user left it.
@@ -103,6 +107,8 @@ public sealed class NavigationRailTests(GalleryFixture gallery)
     // Opens the group of the rail from the keyboard and checks that the one summary keeps focus and the links can be reached.
     private static async Task AssertKeyboardExpansionAsync(IPage page, int expansions)
     {
+        await page.WaitForLiveAsync();
+        await ScriptLoadedAsync(page);
         KeyboardDriver keys = page.Keys();
         ILocator nav = page.Locator("#nav-rail");
         ILocator children = page.Locator("#nav-rail-group .fl-navigation__children");

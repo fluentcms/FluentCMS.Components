@@ -14,6 +14,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         await Expect(page.Locator("main [data-level=native]")).ToBeVisibleAsync();
 
         await Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Anatomy sample" })).ToHaveCountAsync(1);
@@ -33,6 +34,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
 
         await Expect(page.Locator("#nav-anatomy a:has(.fl-navigation__label:text-is('Roles'))")).ToHaveAttributeAsync("href", "button");
         await page.Locator("#nav-anatomy a:has(.fl-navigation__label:text-is('Roles'))").ClickAsync();
@@ -46,6 +48,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         ILocator group = page.Locator("#nav-group-closed");
         await Expect(page.Locator("#nav-group-closed summary")).ToHaveCountAsync(1);
@@ -81,6 +84,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         ILocator disabled = page.Locator("#nav-disabled");
 
         await Expect(disabled).Not.ToHaveAttributeAsync("href", new Regex(".*"));
@@ -103,6 +107,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         ILocator link = page.Locator("#nav-long-link");
         ILocator side = page.Locator("#nav-long").Locator("xpath=ancestor::div[contains(@class,'gallery-nav-side')]");
 
@@ -129,6 +134,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         ILocator nav = page.Locator("#nav-rail");
 
         await Expect(nav).ToHaveClassAsync(new Regex(@"\bfl-navigation--collapsed\b"));
@@ -213,6 +219,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         ILocator side = page.Locator("#nav-shell-frame .gallery-nav-side");
 
@@ -251,6 +258,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         ILocator nav = page.Locator("nav[aria-label='Group, Rest']");
         ILocator current = page.Locator("nav[aria-label='Group, Current']");
         ILocator details = current.Locator("details");

@@ -21,6 +21,7 @@ public sealed class NavigationAccessibilityTests(GalleryFixture gallery)
         {
             await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation", new GalleryOptions { Density = density });
             IPage page = sample.Page;
+            await page.WaitForLiveAsync();
             await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", density);
             await Expect(page.Locator("#nav-anatomy")).ToBeVisibleAsync();
             string[] small = await page.Locator(Targets).EvaluateAllAsync<string[]>("""
@@ -41,6 +42,7 @@ public sealed class NavigationAccessibilityTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation", new GalleryOptions { Density = "compact" });
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         string[] small = await page.Locator("#nav-rail a, #nav-rail summary").EvaluateAllAsync<string[]>("""
             targets => targets.flatMap(target => {
               if (target.getClientRects().length === 0) return [];
@@ -58,6 +60,7 @@ public sealed class NavigationAccessibilityTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         await Expect(page.Locator("#navigation-states")).ToBeVisibleAsync();
         await page.WaitForFunctionAsync("""
             () => {
@@ -92,6 +95,7 @@ public sealed class NavigationAccessibilityTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ForcedColors = ForcedColors.Active });
         ILocator current = page.Locator("#nav-anatomy a[aria-current]");
         ILocator other = page.Locator("#nav-anatomy a:has(.fl-navigation__label:text-is('Members'))");
@@ -114,6 +118,7 @@ public sealed class NavigationAccessibilityTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation", new GalleryOptions { ReducedMotion = true });
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         ILocator summary = page.Locator("#nav-group-closed summary");
         await summary.ScrollIntoViewIfNeededAsync();
         await Wcag.AssertNoMotionAsync(page, async () =>
@@ -131,6 +136,7 @@ public sealed class NavigationAccessibilityTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation", new GalleryOptions { Direction = "rtl", Width = 320, Height = 640 });
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         await Expect(page.Locator("#nav-anatomy")).ToBeVisibleAsync();
         string[] overflowing = await page.Locator("main .fl-navigation").EvaluateAllAsync<string[]>("""
             navs => navs.filter(nav => !nav.closest('.gallery-scroll')).flatMap(nav => {

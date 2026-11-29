@@ -29,6 +29,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         await ScriptLoadedAsync(page);
         await page.EvaluateAsync(CountExpansions);
@@ -57,6 +58,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         await ScriptLoadedAsync(page);
         await page.EvaluateAsync(CountExpansions);
 
@@ -74,6 +76,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         await page.EvaluateAsync(CountExpansions);
 
@@ -100,6 +103,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         await page.EvaluateAsync(CountExpansions);
 
@@ -124,6 +128,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         ILocator group = page.Locator("#nav-shell-group");
 
@@ -152,6 +157,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
 
         await keys.StartAtTopAsync();
@@ -173,6 +179,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         ILocator archive = page.Locator("#nav-host-disabled");
 
@@ -198,6 +205,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         ILocator reports = page.Locator("#nav-host-toggle");
 
         await Expect(reports).ToHaveAttributeAsync("href", "button");
@@ -221,6 +229,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         await page.Locator("#nav-reject-group summary").FocusAsync();
 
@@ -250,6 +259,7 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
+        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         ILocator group = page.Locator("#nav-refuse-group");
         ILocator reports = page.Locator("#nav-refuse-group-reports");
