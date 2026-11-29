@@ -53,6 +53,7 @@ public sealed class FlDisclosureTests : IDisposable
     [Fact]
     public async Task BridgeNotifiesOncePerRequestAndLeavesOpenToTheCaller()
     {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
         List<bool> notifications = [];
         var cut = _context.Render<FlDisclosure>(p => p.Add(c => c.Summary, "Access").Add(c => c.Open, true)
             .Add(c => c.OpenChanged, notifications.Add));

@@ -55,7 +55,10 @@ function onDisclosureToggle({ target }) {
 function reconcileDisclosures(targets) {
   const writes = [];
   for (const target of targets) {
-    if (!target.isConnected || !target.matches(controlledDisclosure)) continue;
+    if (!target.isConnected || !target.matches(controlledDisclosure)) {
+      disclosureRequests.delete(target);
+      continue;
+    }
     const model = target.getAttribute(disclosureState);
     const request = disclosureRequests.get(target) ?? { sequence: Number(model.slice(2)), open: target.open };
     // Keep a newer request (or a native toggle whose event hasn't been delivered yet).

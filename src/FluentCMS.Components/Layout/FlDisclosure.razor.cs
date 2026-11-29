@@ -46,6 +46,7 @@ public sealed partial class FlDisclosure
         }
     }
 
+    private bool IsControlledInteractive => OpenChanged.HasDelegate && RendererInfo.IsInteractive;
     private string? ControlledState => OpenChanged.HasDelegate
         ? FormattableString.Invariant($"{(Open ? 1 : 0)}:{_acknowledgedSequence}")
         : null;
@@ -60,13 +61,18 @@ public sealed partial class FlDisclosure
             throw new InvalidOperationException("A disclosure needs a Summary with text.");
         }
 
-        // After the initial native markup, controlled changes go through the acknowledgement.
-        // Rendering Open straight to the attribute could overwrite a later browser change.
-        if (!_wasControlled || !OpenChanged.HasDelegate)
+        bool controlled = IsControlledInteractive;
+        // Only a live binding needs to protect its native attribute from stale renders.
+        if (!_wasControlled || !controlled)
         {
             _renderedOpen = Open;
         }
-        _wasControlled = OpenChanged.HasDelegate;
+        if (_wasControlled && !controlled)
+        {
+            // A new binding starts after all requests received by the previous one.
+            _acknowledgedSequence = _receivedSequence;
+        }
+        _wasControlled = controlled;
     }
 
     private Task OnNativeToggleAsync(ChangeEventArgs args)
@@ -87,7 +93,11 @@ public sealed partial class FlDisclosure
     {
         // Keep asynchronous callers in browser order; Open may still hold an older request's value.
         await previous;
+        if (sequence <= _acknowledgedSequence || !OpenChanged.HasDelegate)
+        {
+            return;
+        }
         await OpenChanged.InvokeAsync(open);
-        _acknowledgedSequence = sequence;
+        _acknowledgedSequence = Math.Max(_acknowledgedSequence, sequence);
     }
 }

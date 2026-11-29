@@ -82,7 +82,7 @@
     <Section Title="Binding" Id="binding">
         <p><code>Open</code> sets the initial state. Add <code>@@bind-Open</code> in an interactive mode to keep a model in step with the browser, including when a named sibling closes this item. With an explicit <code>OpenChanged</code> callback the caller can decline the change by keeping its previous value. When changing a group from code, set all its bound values so that only the intended member is open. An initial render or a host write does not call <code>OpenChanged</code> for that state.</p>
         <Demo Column Narrow>
-            <FlDisclosure id="disclosure-bound" Open="@_open" OpenChanged="@OnOpenChanged">
+            <FlDisclosure id="disclosure-bound" Open="@_open" OpenChanged="@BindingCallback">
                 <Summary>Project access</Summary>
                 <ChildContent>
                     <p>Manage who can see this project.</p>
@@ -97,6 +97,7 @@
                 <FlButton id="disclosure-set-closed" OnClick="@(() => _open = false)">Close from host</FlButton>
                 <FlButton id="disclosure-reject" OnClick="@(() => _accept = !_accept)">@(_accept ? "Reject changes" : "Accept changes")</FlButton>
                 <FlButton id="disclosure-rerender" OnClick="@(() => _renders++)">Rerender host</FlButton>
+                <FlButton id="disclosure-binding" OnClick="@(() => _bound = !_bound)">@(_bound ? "Release binding" : "Bind to host")</FlButton>
             </div>
             <p id="disclosure-model" role="status">@Status</p>
             <p id="disclosure-nested-model" role="status">@(_moreOpen ? "Open" : "Closed") · Changes: @_moreChanges</p>
@@ -164,6 +165,7 @@
     private int _generalChanges;
     private int _accessChanges;
     private bool _open = true;
+    private bool _bound = true;
     private bool _moreOpen;
     private int _moreChanges;
     private bool _accept = true;
@@ -174,6 +176,7 @@
     private int _renders;
 
     private string Status => $"{(_open ? "Open" : "Closed")} · Changes: {_changes} · Host rerenders: {_renders}";
+    private EventCallback<bool> BindingCallback => _bound ? EventCallback.Factory.Create<bool>(this, OnOpenChanged) : default;
 
     private void OnGeneralChanged(bool open)
     {

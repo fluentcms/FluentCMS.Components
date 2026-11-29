@@ -8,6 +8,20 @@ namespace FluentCMS.Components.Browser.Layout;
 public sealed class DisclosureRoundTripTests(GalleryFixture gallery)
 {
     [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ScriptlessSsrUsesTheFinalOpenValueAfterAnAsyncHostRender(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await context.NewPageAsync();
+        Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/disclosure-quiescence");
+        Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
+        await Expect(page.Locator("main")).ToHaveAttributeAsync("data-interactive", "false");
+        ILocator details = page.Locator("#disclosure-quiescence");
+        await Expect(details).ToHaveJSPropertyAsync("open", true);
+        await Expect(details.GetByText("The project access settings are ready.")).ToBeVisibleAsync();
+    }
+
+    [Theory]
     [ModeData(RenderMode.Server)]
     public async Task EarlierAcknowledgementsCannotUndoLaterNativeToggles(RenderMode mode)
     {
@@ -91,6 +105,44 @@ public sealed class DisclosureRoundTripTests(GalleryFixture gallery)
           details.addEventListener('toggle', () => window.disclosureToggles.push(details.open));
         }
         """);
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task RebindingToTheHostReconcilesAChangeMadeWhileUncontrolled(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "disclosure");
+        IPage page = sample.Page;
+        ILocator details = page.Locator("#disclosure-bound");
+        ILocator summary = details.Locator(":scope > summary");
+        ILocator model = page.Locator("#disclosure-model");
+        ILocator binding = page.Locator("#disclosure-binding");
+        await details.EvaluateAsync("el => { window.retainedDisclosure = el; }");
+
+        await summary.PressAsync("Space");
+        await Expect(model).ToHaveTextAsync("Closed · Changes: 1 · Host rerenders: 0");
+        await summary.PressAsync("Enter");
+        await Expect(model).ToHaveTextAsync("Open · Changes: 2 · Host rerenders: 0");
+        await binding.ClickAsync();
+        await Expect(binding).ToHaveTextAsync("Bind to host");
+        Assert.Null(await details.GetAttributeAsync("data-fl-disclosure-open"));
+
+        await RecordTogglesAsync(details);
+        await summary.PressAsync("Space");
+        await ExpectTogglesAsync(page, [false]);
+        await Expect(details).ToHaveJSPropertyAsync("open", false);
+        await Expect(model).ToHaveTextAsync("Open · Changes: 2 · Host rerenders: 0");
+
+        await binding.ClickAsync();
+        await Expect(binding).ToHaveTextAsync("Release binding");
+        await Expect(details).ToHaveJSPropertyAsync("open", true);
+        await ExpectTogglesAsync(page, [false, true]);
+        await Expect(model).ToHaveTextAsync("Open · Changes: 2 · Host rerenders: 0");
+        Assert.True(await details.EvaluateAsync<bool>("el => el === window.retainedDisclosure"));
+
+        await summary.PressAsync("Space");
+        await Expect(model).ToHaveTextAsync("Closed · Changes: 3 · Host rerenders: 0");
+        await Expect(details).ToHaveJSPropertyAsync("open", false);
+    }
 
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
