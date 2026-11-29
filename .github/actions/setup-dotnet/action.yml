@@ -1,5 +1,5 @@
 name: Set up .NET and NuGet
-description: Use the .NET 10 SDK and cache the packages restored by this job.
+description: Use the .NET 10 SDK and the NuGet package cache that all jobs share.
 runs:
   using: composite
   steps:
@@ -13,6 +13,15 @@ runs:
         skip-lts-prepass: true
 
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: nuget
       with:
         path: ~/.nuget/packages
-        key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ steps.sdk.outputs.dotnet-version }}-${{ github.job }}-${{ hashFiles('global.json', 'nuget.config', '**/Directory.*.props', '**/*.csproj', '*.slnx') }}
+        key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ steps.sdk.outputs.dotnet-version }}-${{ hashFiles('global.json', 'nuget.config', '**/Directory.*.props', '**/*.csproj', '*.slnx') }}
+        restore-keys: |
+          nuget-${{ runner.os }}-${{ runner.arch }}-${{ steps.sdk.outputs.dotnet-version }}-
+
+    # Jobs restore different projects and the first to finish saves the shared key, so a miss fills it with all of them.
+    - name: Restore the whole solution into the cache
+      if: steps.nuget.outputs.cache-hit != 'true'
+      shell: bash
+      run: dotnet restore
