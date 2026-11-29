@@ -1,0 +1,7 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+
+@if (Tabs.HasPanel(this))
+{
+    <div class="fl-tabs__panel" id="@Tabs.PanelId(this)" data-fl-selected="@Tabs.IsSelected(this)">@ChildContent</div>
+}

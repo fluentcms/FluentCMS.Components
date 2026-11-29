@@ -102,6 +102,102 @@ function onReset(event) {
   }, 0);
 }
 
+// Tabs. The server renders jump links to panels that are all in the page; this makes them the tabs pattern.
+// It owns role, aria-selected, tabindex, hidden and the name of each panel, and reads what the component
+// renders: the selected panel's data-fl-selected and, in data-fl-tabs, how many presses .NET has answered.
+// A press is shown at once. Once every press it sent has an answer, the selection .NET rendered wins, so a
+// host that refused a change gets its tab back, and an answer to an older press never draws an older tab
+// over a newer one.
+const tabset = '.fl-tabs[data-fl-tabs]';
+const tabsAttributes = new Set(['data-fl-tabs', 'data-fl-selected', 'aria-disabled']);
+const tabsState = new WeakMap();
+
+const tabsOf = root => [...root.querySelectorAll(':scope > .fl-tabs__list > .fl-tabs__tab')];
+const panelsOf = root => [...root.querySelectorAll(':scope > .fl-tabs__panel')];
+const enabledTab = tab => tab.getAttribute('aria-disabled') !== 'true';
+const answered = root => Number(root.getAttribute('data-fl-tabs')) || 0;
+const renderedPanel = root => root.querySelector(':scope > .fl-tabs__panel[data-fl-selected]')?.id ?? null;
+
+function tabsetOf(tab) {
+  const list = tab?.parentElement;
+  const root = list?.parentElement;
+  return list?.matches('.fl-tabs__list') && root?.matches(tabset) ? root : null;
+}
+
+function drawTabs(root, state) {
+  const list = root.querySelector(':scope > .fl-tabs__list');
+  if (!list) return;
+  const tabs = tabsOf(root);
+  const panels = panelsOf(root);
+  if (!panels.some(panel => panel.id === state.selected)) state.selected = renderedPanel(root);
+  const chosen = tab => state.selected !== null && tab.getAttribute('aria-controls') === state.selected;
+  const stop = tabs.find(tab => enabledTab(tab) && chosen(tab)) ?? tabs.find(enabledTab);
+  list.setAttribute('role', 'tablist');
+  for (const tab of tabs) {
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-selected', String(chosen(tab)));
+    if (enabledTab(tab)) tab.setAttribute('tabindex', tab === stop ? '0' : '-1');
+    else tab.removeAttribute('tabindex');
+  }
+  for (const panel of panels) {
+    const tab = tabs.find(tab => tab.getAttribute('aria-controls') === panel.id);
+    panel.setAttribute('role', 'tabpanel');
+    if (tab?.id) panel.setAttribute('aria-labelledby', tab.id);
+    else panel.removeAttribute('aria-labelledby');
+    panel.setAttribute('tabindex', '0');
+    panel.hidden = panel.id !== state.selected;
+  }
+}
+
+function syncTabs(root, fresh = false) {
+  let state = tabsState.get(root);
+  if (!state || fresh) {
+    state = { sent: answered(root), selected: renderedPanel(root) };
+    tabsState.set(root, state);
+  } else if (answered(root) >= state.sent) {
+    state.sent = answered(root);
+    state.selected = renderedPanel(root);
+  }
+  drawTabs(root, state);
+}
+
+// In the capture phase, so that no link handler, Blazor's included, follows the jump link first.
+function onTabClick(event) {
+  const tab = event.target.closest?.('.fl-tabs__tab');
+  const root = tabsetOf(tab);
+  if (!root || event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+  event.preventDefault();
+  if (!enabledTab(tab)) return;
+  if (!tabsState.has(root)) syncTabs(root);
+  const state = tabsState.get(root);
+  state.sent++;
+  state.selected = tab.getAttribute('aria-controls');
+  drawTabs(root, state);
+}
+
+function onTabKey(event) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const tab = event.target.closest?.('.fl-tabs__tab[role="tab"]');
+  const root = tabsetOf(tab);
+  if (!root) return;
+  const tabs = tabsOf(root).filter(enabledTab);
+  const at = tabs.indexOf(tab);
+  if (at < 0) return;
+  const forward = getComputedStyle(tab.parentElement).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  const next = {
+    [forward]: tabs[(at + 1) % tabs.length],
+    [forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft']: tabs[(at - 1 + tabs.length) % tabs.length],
+    Home: tabs[0],
+    End: tabs.at(-1),
+    ' ': tab,
+  }[event.key];
+  if (!next) return;
+  event.preventDefault();
+  next.focus();
+  // The press goes through click, so that a pointer and a key take the one path to .NET.
+  if (next.getAttribute('aria-selected') !== 'true') next.click();
+}
+
 function apply(element, changedPanels) {
   if (supports.mixed && element.matches(checkbox)) element.indeterminate = element.hasAttribute(mixedAttribute);
   if (supports.steps && element.matches(numberBox)) syncSteps(element);
@@ -122,15 +218,23 @@ function visit(root, selector, action) {
 
 function onMutations(records) {
   const changedPanels = new Set();
+  const changedTabsets = new Set();
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
-      if (attributeName === mixedAttribute) apply(target);
+      if (tabsAttributes.has(attributeName)) {
+        const root = target.closest(tabset);
+        if (root) changedTabsets.add(root);
+      } else if (attributeName === mixedAttribute) apply(target);
       else if (supports.steps) syncNumber(target);
     } else {
       if (supports.steps && target.matches?.(numberBox)) syncSteps(target);
       for (const node of addedNodes) {
         visit(node, needsSetup, el => apply(el, changedPanels));
+        visit(node, tabset, root => changedTabsets.add(root));
       }
+      // A tab or a panel came or went.
+      const root = target.closest?.(tabset);
+      if (root && (target === root || target.parentElement === root)) changedTabsets.add(root);
       if (supports.popover) {
         for (const node of removedNodes) visit(node, panel, el => changedPanels.add(el.id));
       }
@@ -138,6 +242,9 @@ function onMutations(records) {
   }
   for (const id of changedPanels) {
     syncInvokers(id, document.getElementById(id)?.matches(`${panel}:popover-open`) ?? false);
+  }
+  for (const root of changedTabsets) {
+    if (root.isConnected) syncTabs(root);
   }
 }
 
@@ -147,6 +254,8 @@ function start() {
   started = true;
   if (supports.popover) document.addEventListener('toggle', onToggle, true);
   document.addEventListener('click', onInputAction);
+  document.addEventListener('click', onTabClick, true);
+  document.addEventListener('keydown', onTabKey);
   if (supports.steps) {
     document.addEventListener('click', onStep);
     document.addEventListener('reset', onReset, true);
@@ -155,11 +264,23 @@ function start() {
     }
   }
   visit(document.documentElement, needsSetup, apply);
+  visit(document.documentElement, tabset, root => syncTabs(root));
   new MutationObserver(onMutations).observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
+    attributeFilter: [mixedAttribute, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
   });
 }
 
-export { start as afterWebStarted, start as afterStarted };
+// Enhanced navigation merges the new page into this one and drops the attributes the script added.
+let enhancedLoadHooked = false;
+function afterWebStarted(blazor) {
+  start();
+  if (enhancedLoadHooked || !blazor?.addEventListener) return;
+  enhancedLoadHooked = true;
+  blazor.addEventListener('enhancedload', () => {
+    for (const root of document.querySelectorAll(tabset)) syncTabs(root, true);
+  });
+}
+
+export { afterWebStarted, start as afterStarted };
 start();

@@ -28,6 +28,12 @@ const blocks = {
     pattern: /^&(?::(hover|active)|:has\(> \.fl-segmented__control:(focus-visible)\))$/,
     twin: state => `&:where(#segmented-matrix .gallery-matrix [data-force~="${state}"] > :last-child)`,
   },
+  // The tab is a part of the tabs; the matrix forces each tab of its own list.
+  '.fl-tabs': {
+    part: '& .fl-tabs__tab',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#tabs-matrix .gallery-matrix a)`,
+  },
 };
 
 function addTwins(parent) {
