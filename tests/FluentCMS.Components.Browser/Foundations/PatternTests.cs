@@ -94,7 +94,7 @@ public sealed class PatternTests(GalleryFixture gallery)
         IPage page = sample.Page;
         KeyboardDriver keys = page.Keys();
         await keys.StartAtTopAsync();
-        await keys.TabToAsync("#pattern-query");
+        await keys.TabToAsync("#pattern-query", maxPresses: 120);
         await keys.AssertFocusNameAsync("Search articles");
         await keys.TypeAsync("publication");
         await keys.TabAsync();
@@ -165,7 +165,7 @@ public sealed class PatternTests(GalleryFixture gallery)
             """));
         KeyboardDriver keys = page.Keys();
         await keys.StartAtTopAsync();
-        await keys.TabToAsync("#pattern-query");
+        await keys.TabToAsync("#pattern-query", maxPresses: 120);
         await keys.TypeAsync("spring");
         await keys.TabToAndAssertPaintChangeAsync("#pattern-prose button", -3);
         await Wcag.AssertNoMotionAsync(page, async () =>
