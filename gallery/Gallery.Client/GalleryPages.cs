@@ -22,6 +22,7 @@ public static class GalleryPages
         new("disclosure", "Disclosure"),
         new("table", "Table"),
         new("pagination", "Pagination"),
+        new("tabs", "Tabs"),
         new("field", "Field"),
         new("text-input", "Text input"),
         new("text-area", "Text area"),

@@ -21,6 +21,13 @@ internal static class FlIds
         return "fl-" + Slug(field.FieldName) + "_" + Hash(identity);
     }
 
+    // For a component that is named by its label alone, such as a set of tabs: "fl-<kind>-<label>_<hash>".
+    internal static string Stem(string kind, string label)
+    {
+        string trimmed = label.Trim();
+        return "fl-" + kind + "-" + Slug(trimmed) + "_" + Hash(kind + "\n" + trimmed);
+    }
+
     internal static string Reserve(IServiceProvider scope, string stem)
     {
         HashSet<string> taken = Scopes.GetValue(scope, _ => new HashSet<string>(StringComparer.Ordinal));
