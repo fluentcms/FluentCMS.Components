@@ -287,8 +287,11 @@ function shellIsWide(shell, contentWidth) {
 }
 
 // Where focus goes when the browser has none to give back: the menu button if it shows, else the main region.
+// A control that was just hidden is still the active element until the browser next renders and drops it to the page,
+// so it counts as no focus here; waiting for that would leave focus on the page until the close event.
 function recoverShellFocus(shell) {
-  if (document.activeElement && document.activeElement !== document.body) return;
+  const active = document.activeElement;
+  if (active && active !== document.body && active.checkVisibility()) return;
   const menu = shell.querySelector(`:scope > header > ${shellMenu}`);
   (menu?.checkVisibility() ? menu : shell.querySelector(`:scope > ${shellMain}`))?.focus({ preventScroll: true });
 }

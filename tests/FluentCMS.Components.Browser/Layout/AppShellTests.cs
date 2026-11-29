@@ -264,11 +264,15 @@ public sealed class AppShellTests(GalleryFixture gallery)
         await page.Locator(".fl-app-shell__menu").FocusAsync();
         await keys.PressAsync("Enter");
         await page.Locator(".fl-app-shell__close").FocusAsync();
+        // The close event comes a task after the release. Focus must have its place before it, not from it.
+        await page.EvaluateAsync("() => window.addEventListener('close', () => { window.focusedBeforeClose = document.activeElement !== document.body; }, { capture: true, once: true })");
         await SetWidthAsync(page, 1280);
 
         await page.WaitForFunctionAsync("() => !document.querySelector('#shell-drawer').open");
         Assert.False(await IsModalAsync(page));
         Assert.True(await page.EvaluateAsync<bool>("() => !!document.activeElement && document.activeElement !== document.body"), "Focus is on the page itself.");
+        await page.WaitForFunctionAsync("() => window.focusedBeforeClose !== undefined");
+        Assert.True(await page.EvaluateAsync<bool>("() => window.focusedBeforeClose"), "Focus was on the page itself until the close event.");
         Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement.checkVisibility()"), "Focus is on something that cannot be seen.");
         await keys.TabAsync();
         Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement !== document.body"));
