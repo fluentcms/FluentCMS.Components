@@ -1,0 +1,43 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+
+<li>
+    @if (IsGroup)
+    {
+        <details class="@GroupClass" @attributes="HostAttributes" open="@IsOpen">
+            <summary class="fl-navigation__link" title="@Tooltip" @onclick="OnSummaryClick" @onclick:preventDefault="@HoldsToggle">
+                @Contents
+                <FlIcon Icon="FlIcons.ChevronRight" Size="FlSize.Small" Directional="true" class="fl-navigation__chevron" />
+            </summary>
+            <ul class="fl-navigation__children">
+                <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+            </ul>
+        </details>
+    }
+    else if (Disabled)
+    {
+        <a class="@LinkClass" role="link" aria-disabled="true" title="@Tooltip" @attributes="HostAttributes">@Contents</a>
+    }
+    else
+    {
+        <a class="@LinkClass" href="@Href" aria-current="@(IsCurrent ? "page" : null)" title="@Tooltip" @attributes="HostAttributes">@Contents</a>
+    }
+</li>
+
+@code {
+    private RenderFragment Contents => @<text>
+        @if (Icon is { } icon)
+        {
+            <FlIcon Icon="icon" />
+        }
+        <span class="fl-navigation__label">@Text</span>
+        @if (Badge is not null)
+        {
+            <span class="fl-navigation__badge">@Badge</span>
+        }
+        @if (Count is not null)
+        {
+            <span class="fl-navigation__count">@Count</span>
+        }
+    </text>;
+}

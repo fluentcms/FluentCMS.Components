@@ -1,0 +1,7 @@
+@namespace FluentCMS.Components
+
+@if (Title is not null)
+{
+    <div class="fl-navigation__heading" id="@HeadingId">@Title</div>
+}
+<ul class="@CssClass" aria-labelledby="@LabelledBy" aria-label="@Label" @attributes="HostAttributes">@ChildContent</ul>

@@ -1,0 +1,416 @@
+@page "/navigation"
+@using FluentCMS.Components
+
+<GalleryPage Title="Navigation" Level="ComponentLevel.Native">
+    <Lede>The main navigation of an application: a brand, a place for the control that changes the workspace, sections of links and a footer. It is a navigation landmark of native links, not an application menu. Links, groups and the current page work in static rendering, and the script of the package opens a rail from its groups. A host that holds the state of the rail takes the request instead.</Lede>
+
+    <Section Title="Anatomy" Id="anatomy">
+        <p>A <code>FlNavigation</code> holds <code>FlNavigationSection</code>s of <code>FlNavigationLink</code>s. A link with child links is a group, drawn as a native <code>details</code> whose summary looks like a link. Projects is the current page: it has <code>aria-current="page"</code>, the soft accent and a bar at its start. The group is open because the sample sets <code>Expanded</code>.</p>
+        <Demo Canvas Scroll>
+            <div class="gallery-nav-side gallery-nav-side--tall">
+                <FlNavigation id="nav-anatomy" Label="Anatomy sample" BrandHref="@Context.Href("")">
+                    <Brand>
+                        <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
+                        <span class="fl-navigation__name">Northwind</span>
+                    </Brand>
+                    <Switcher>
+                        <span class="fl-input"><select class="fl-input__control" aria-label="Workspace"><option>Marketing</option><option>Engineering</option><option>Operations</option></select></span>
+                    </Switcher>
+                    <ChildContent>
+                        <FlNavigationSection>
+                            <FlNavigationLink Text="Home" Href="@Context.Href("")" Icon="FlIcons.House" />
+                            <FlNavigationLink Text="Activity" Href="@Context.Href("icon")" Icon="FlIcons.Activity" />
+                        </FlNavigationSection>
+                        <FlNavigationSection Title="Workspace" id="nav-anatomy-work">
+                            <FlNavigationLink Text="Projects" Href="@Context.Href("navigation")" Icon="FlIcons.Folder" Count="128" />
+                            <FlNavigationLink Text="Members" Href="@Context.Href("avatar")" Icon="FlIcons.Users" Count="14" />
+                            <FlNavigationLink Text="Files" Href="@Context.Href("card")" Icon="FlIcons.FileText" Badge="New" Count="2,310" />
+                            <FlNavigationLink Text="Reports" Href="@Context.Href("badge")" Icon="FlIcons.TrendingUp" />
+                        </FlNavigationSection>
+                        <FlNavigationSection Title="Manage" id="nav-anatomy-manage">
+                            <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" Expanded>
+                                <FlNavigationLink Text="General" Href="@Context.Href("tag")" />
+                                <FlNavigationLink Text="Roles" Href="@Context.Href("button")" />
+                                <FlNavigationLink Text="API keys" Href="@Context.Href("select")" Count="3" />
+                            </FlNavigationLink>
+                            <FlNavigationLink Text="Integrations" Href="@Context.Href("field")" Icon="FlIcons.Plug" />
+                            <FlNavigationLink Text="Audit log" Disabled Icon="FlIcons.History" />
+                        </FlNavigationSection>
+                    </ChildContent>
+                    <Footer>
+                        <FlNavigationSection>
+                            <FlNavigationLink Text="Help" Href="@Context.Href("texts")" Icon="FlIcons.CircleQuestionMark" />
+                        </FlNavigationSection>
+                    </Footer>
+                </FlNavigation>
+            </div>
+        </Demo>
+        <Example Code="@AnatomyCode" />
+    </Section>
+
+    <Section Title="Current page" Id="current">
+        <p>A link is current when the address of the page is its address. <code>Match="All"</code> (the default) needs the same path. <code>Match="Prefix"</code> also takes paths below it, across a <code>/</code> only: <code>/projects</code> holds <code>/projects/42</code> but not <code>/projects-archive</code>. The query, the fragment, the case and a closing slash do not count, and a link to another site is never current. If two links match, the one with the longer path is current, so one link is current in a navigation. A group is never current itself: the child is, and a group that is closed over it is drawn as current without a second <code>aria-current</code>.</p>
+        <p>Links are relative to the base of the page, as in a browser. Where the page navigates in the browser, the current link follows the address. Where it renders on the server only, the new page renders it.</p>
+    </Section>
+
+    <Section Title="Count, badge and long names" Id="long">
+        <p>A count sits at the end and a small badge after the name. Both are text in the link, so a screen reader says "Files, New, 2,310". A long name truncates and keeps both. Your own words stay whole in the page. A disabled link has no destination, is not a Tab stop and is never current.</p>
+        <Demo Canvas Scroll>
+            <div class="gallery-nav-side">
+                <FlNavigation id="nav-long" Label="Long names sample">
+                    <FlNavigationSection>
+                        <FlNavigationLink Text="Projects" Href="@Context.Href("button")" Icon="FlIcons.Folder" Count="128" />
+                        <FlNavigationLink Text="Konfigurationseinstellungen für übersetzte Inhalte und Veröffentlichungsabläufe" Href="@Context.Href("field")" Icon="FlIcons.Settings" Badge="Neu" Count="1.204" id="nav-long-link" />
+                        <FlNavigationLink Text="Archiv" Disabled Icon="FlIcons.History" id="nav-disabled" />
+                    </FlNavigationSection>
+                </FlNavigation>
+            </div>
+        </Demo>
+    </Section>
+
+    <Section Title="Groups" Id="groups">
+        <p>A group is a native disclosure: Enter and Space open and close it, with or without script. <code>Expanded</code> is where you want it, and <code>@@bind-Expanded</code> follows the user. It opens when it holds the current link.</p>
+        <Demo Canvas Scroll>
+            <div class="gallery-nav-side">
+                <FlNavigation id="nav-groups" Label="Groups sample">
+                    <FlNavigationSection>
+                        <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="nav-group-closed">
+                            <FlNavigationLink Text="General" Href="@Context.Href("tag")" />
+                            <FlNavigationLink Text="Roles" Href="@Context.Href("button")" />
+                        </FlNavigationLink>
+                        <FlNavigationLink Text="Content" Icon="FlIcons.FileText" Expanded id="nav-group-open">
+                            <FlNavigationLink Text="Pages" Href="@Context.Href("card")" />
+                            <FlNavigationLink Text="Media" Href="@Context.Href("avatar")" Count="3" />
+                        </FlNavigationLink>
+                    </FlNavigationSection>
+                </FlNavigation>
+            </div>
+        </Demo>
+    </Section>
+
+    <Section Title="A rail, driven by the host" Id="rail">
+        <p>The navigation draws a rail when <code>Collapsed</code> is true: icons only, each text kept in the page for a screen reader and shown in a <code>title</code>. The host owns the state, the layout around it and the button that collapses, which sits in the <code>Footer</code>. When a group is opened in the rail and the host binds <code>CollapsedChanged</code>, the navigation raises <code>CollapsedChanged(false)</code> and keeps the focus on the summary, so the host can expand the sidebar; the script of the package then leaves it alone. Everything here is the host's: this sample is a small stand-in for the shell of a later release. It needs an interactive render mode. In static rendering the button does nothing.</p>
+        <Demo Canvas Scroll>
+            <div class="gallery-nav-shell" id="nav-shell-frame" data-collapsed="@(_collapsed ? "true" : "false")">
+                <div class="gallery-nav-side">
+                    <FlNavigation id="nav-shell" Label="Shell sample" BrandHref="@Context.Href("")" Collapsed="_collapsed" CollapsedChanged="OnCollapsedChanged">
+                        <Brand>
+                            <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
+                            <span class="fl-navigation__name">Northwind</span>
+                        </Brand>
+                        <ChildContent>
+                            <FlNavigationSection Title="Workspace" id="nav-shell-work">
+                                <FlNavigationLink Text="Projects" Href="@Context.Href("card")" Icon="FlIcons.Folder" Count="128" />
+                                <FlNavigationLink Text="Members" Href="@Context.Href("avatar")" Icon="FlIcons.Users" />
+                                <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="nav-shell-group">
+                                    <FlNavigationLink Text="General" Href="@Context.Href("tag")" />
+                                    <FlNavigationLink Text="Roles" Href="@Context.Href("button")" />
+                                    <FlNavigationLink Text="This page" Href="@Context.Href("navigation")" />
+                                </FlNavigationLink>
+                            </FlNavigationSection>
+                        </ChildContent>
+                        <Footer>
+                            <FlButton id="nav-shell-toggle" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft" Label="Collapse sidebar"
+                                      aria-expanded="@(_collapsed ? "false" : "true")" OnClick="Toggle" />
+                        </Footer>
+                    </FlNavigation>
+                </div>
+                <div class="gallery-nav-page">
+                    <p>The host's page. Collapsed: <strong id="nav-shell-state">@(_collapsed ? "yes" : "no")</strong>. Requests to expand: <strong id="nav-shell-requests">@_requests</strong>.</p>
+                </div>
+            </div>
+        </Demo>
+        <Example Code="@ShellCode" />
+    </Section>
+
+    <Section Title="A rail with no host" Id="rail-static">
+        <p>Where the host binds nothing, the script of the package expands the rail on the same markup when a group is opened, in static rendering as well, and the summary keeps focus. The shell of the sample follows the navigation. With no script a rail still reaches its groups: an open group shows its children in a panel beside its icon while it is pointed at or holds focus, and Tab goes into the panel. Links are real links.</p>
+        <Demo Canvas Scroll>
+            <div class="gallery-nav-side">
+                <FlNavigation id="nav-rail" Label="Rail sample" Collapsed class="@_railClass">
+                    <FlNavigationSection>
+                        <FlNavigationLink Text="Home" Href="@Context.Href("")" Icon="FlIcons.House" />
+                        <FlNavigationLink Text="Projects" Href="@Context.Href("navigation")" Icon="FlIcons.Folder" />
+                    </FlNavigationSection>
+                    <FlNavigationSection Title="Manage" id="nav-rail-manage">
+                        <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="nav-rail-group">
+                            <FlNavigationLink Text="General" Href="@Context.Href("tag")" id="nav-rail-general" />
+                            <FlNavigationLink Text="Roles" Href="@Context.Href("button")" Count="4" />
+                        </FlNavigationLink>
+                        <FlNavigationLink Text="Integrations" Href="@Context.Href("field")" Icon="FlIcons.Plug" />
+                    </FlNavigationSection>
+                </FlNavigation>
+            </div>
+            <div class="gallery-nav-page"><FlButton id="nav-rail-restyle" OnClick="Restyle">Change the class of the rail</FlButton></div>
+        </Demo>
+    </Section>
+
+    <Section Title="Rails with a host callback" Id="rail-callback">
+        <p>A host that handles <code>CollapsedChanged</code> is only live where the page is interactive. In static rendering the callback never runs, so the script expands the rail. In an interactive mode the first rail below is expanded by its host, which answers each request once. The second host refuses, so the rail stays a rail and shows the open group as a panel.</p>
+        <Demo Canvas Scroll>
+            <div class="gallery-nav-shell">
+                <div class="gallery-nav-side">
+                    <FlNavigation id="nav-bound" Label="Bound rail" Collapsed="_boundCollapsed" CollapsedChanged="OnBoundChanged">
+                        <FlNavigationSection>
+                            <FlNavigationLink Text="Home" Href="@Context.Href("")" Icon="FlIcons.House" />
+                            <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="nav-bound-group">
+                                <FlNavigationLink Text="General" Href="@Context.Href("tag")" id="nav-bound-general" />
+                            </FlNavigationLink>
+                        </FlNavigationSection>
+                    </FlNavigation>
+                </div>
+                <div class="gallery-nav-page"><p>Requests: <strong id="nav-bound-requests">@_boundRequests</strong>. Collapsed: <strong id="nav-bound-state">@(_boundCollapsed ? "yes" : "no")</strong>.</p></div>
+            </div>
+            <div class="gallery-nav-shell">
+                <div class="gallery-nav-side">
+                    <FlNavigation id="nav-reject" Label="Refusing rail" Collapsed="true" CollapsedChanged="OnRejected">
+                        <FlNavigationSection>
+                            <FlNavigationLink Text="Home" Href="@Context.Href("")" Icon="FlIcons.House" />
+                            <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="nav-reject-group">
+                                <FlNavigationLink Text="General" Href="@Context.Href("tag")" id="nav-reject-general" />
+                            </FlNavigationLink>
+                        </FlNavigationSection>
+                    </FlNavigation>
+                </div>
+                <div class="gallery-nav-page"><p>Requests: <strong id="nav-reject-requests">@_rejectRequests</strong>.</p></div>
+            </div>
+            <div class="gallery-nav-shell">
+                <div class="gallery-nav-side">
+                    <FlNavigation id="nav-refuse" Label="Refusing host sample" Collapsed="_refuseCollapsed" CollapsedChanged="OnRefuse">
+                        <FlNavigationSection>
+                            <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="nav-refuse-group" ExpandedChanged="OnRefuseGroup">
+                                <FlNavigationLink Text="General" Href="@Context.Href("tag")" id="nav-refuse-general" />
+                                <FlNavigationLink Text="This page" Href="@Context.Href("navigation")" />
+                            </FlNavigationLink>
+                        </FlNavigationSection>
+                    </FlNavigation>
+                </div>
+                <div class="gallery-nav-page">
+                    <p>Requests: <strong id="nav-refuse-requests">@_refuseRequests</strong>. Group reports: <strong id="nav-refuse-group-reports">@_refuseGroupReports</strong>.</p>
+                    <FlButton id="nav-refuse-collapse" OnClick="CollapseRefusing">Collapse the sidebar</FlButton>
+                </div>
+            </div>
+        </Demo>
+    </Section>
+
+    <Section Title="Attributes of a disabled link" Id="host-attributes">
+        <p>A disabled link has no destination, is not a Tab stop and runs no action, whatever you put on it: its <code>tabindex</code>, <code>onclick</code> and other attributes that make it operable are dropped, as on a disabled link button. The second link is enabled until the button disables it.</p>
+        <Demo Canvas Scroll>
+            <div class="gallery-nav-side">
+                <FlNavigation id="nav-host" Label="Host attributes sample">
+                    <FlNavigationSection>
+                        <FlNavigationLink Text="Archive" Disabled tabindex="0" @onclick="CountHostClick" id="nav-host-disabled" />
+                        <FlNavigationLink Text="Reports" Href="@Context.Href("button")" Disabled="_hostDisabled" tabindex="0" @onclick="CountHostClick" id="nav-host-toggle" />
+                    </FlNavigationSection>
+                </FlNavigation>
+            </div>
+            <div class="gallery-nav-page">
+                <p>Clicks that reached an action: <strong id="nav-host-clicks">@_hostClicks</strong>.</p>
+                <FlButton id="nav-host-disable" OnClick="DisableHostLink">Disable Reports</FlButton>
+            </div>
+        </Demo>
+    </Section>
+
+    <Section Title="States" Id="navigation-states">
+        <p>Current is the link of this page. A group that is closed over the current link is drawn as current. Empty cells aren't used in the design.</p>
+        <StateMatrix States="States">
+            <StateRow Label="Link">
+                @foreach (string state in States)
+                {
+                    <td>
+                        <div class="gallery-nav-cell">
+                            <FlNavigation Label="@($"Link, {state}")">
+                                <FlNavigationSection>
+                                    @if (state == "Disabled")
+                                    {
+                                        <FlNavigationLink Text="Projects" Disabled Icon="FlIcons.Folder" Count="128" />
+                                    }
+                                    else
+                                    {
+                                        <FlNavigationLink Text="Projects" Href="@Context.Href(state == "Current" ? "navigation" : "button")" Icon="FlIcons.Folder" Count="128" data-force="@Force(state)" />
+                                    }
+                                </FlNavigationSection>
+                            </FlNavigation>
+                        </div>
+                    </td>
+                }
+            </StateRow>
+            <StateRow Label="Current">
+                @foreach (string state in States)
+                {
+                    @if (state is "Disabled" or "Current")
+                    {
+                        <td></td>
+                    }
+                    else
+                    {
+                        <td>
+                            <div class="gallery-nav-cell">
+                                <FlNavigation Label="@($"Current, {state}")">
+                                    <FlNavigationSection>
+                                        <FlNavigationLink Text="Members" Href="@Context.Href("navigation")" Icon="FlIcons.Users" data-force="@Force(state)" />
+                                    </FlNavigationSection>
+                                </FlNavigation>
+                            </div>
+                        </td>
+                    }
+                }
+            </StateRow>
+            <StateRow Label="Group">
+                @foreach (string state in States)
+                {
+                    @if (state == "Disabled")
+                    {
+                        <td></td>
+                    }
+                    else
+                    {
+                        <td>
+                            <div class="gallery-nav-cell">
+                                <FlNavigation Label="@($"Group, {state}")">
+                                    <FlNavigationSection>
+                                        <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" data-force="@Force(state)">
+                                            <FlNavigationLink Text="General" Href="@Context.Href(state == "Current" ? "navigation" : "button")" />
+                                        </FlNavigationLink>
+                                    </FlNavigationSection>
+                                </FlNavigation>
+                            </div>
+                        </td>
+                    }
+                }
+            </StateRow>
+        </StateMatrix>
+    </Section>
+
+    <Section Title="Parameters">
+        <h3>FlNavigation</h3>
+        <ParameterTable>
+            <ParameterRow Name="Label" Type="string" Default="required">The name of the navigation landmark, for a screen reader. Your words, in the language of the page.</ParameterRow>
+            <ParameterRow Name="Brand" Type="RenderFragment?" Default="null">The logo and the name, in a bar as high as the header of the shell. Put <code>fl-navigation__logo</code> on the icon and <code>fl-navigation__name</code> on the name.</ParameterRow>
+            <ParameterRow Name="BrandHref" Type="string?" Default="null">Makes the brand a link, to the start page. Without it the brand is plain content.</ParameterRow>
+            <ParameterRow Name="Switcher" Type="RenderFragment?" Default="null">A place for the control that changes the workspace.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The sections, in the scrolling body.</ParameterRow>
+            <ParameterRow Name="Footer" Type="RenderFragment?" Default="null">Links and the button that collapses the sidebar, below the body.</ParameterRow>
+            <ParameterRow Name="Collapsed" Type="bool" Default="false">Draw the rail. The host owns this state; the navigation only reflects it.</ParameterRow>
+            <ParameterRow Name="CollapsedChanged" Type="EventCallback<bool>">Raised with <code>false</code> when a group is opened in the rail, so a host that binds <code>Collapsed</code> expands the sidebar.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the <code>nav</code>. Your classes are added to its own. It keeps its own name.</ParameterRow>
+        </ParameterTable>
+        <h3>FlNavigationSection</h3>
+        <ParameterTable>
+            <ParameterRow Name="Title" Type="string?" Default="null">A heading for the list. In the rail it becomes a line between groups of icons. The list is named by it through <code>aria-labelledby</code> when you give the section an <code>id</code>, and by <code>aria-label</code> when you do not; the component never makes up an id.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The links.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the list.</ParameterRow>
+        </ParameterTable>
+        <h3>FlNavigationLink</h3>
+        <ParameterTable>
+            <ParameterRow Name="Text" Type="string" Default="required">The visible name. In the rail it stays in the page and is the <code>title</code>.</ParameterRow>
+            <ParameterRow Name="Href" Type="string?" Default="null">The destination, relative to the base of the page. Required unless the link is disabled or a group.</ParameterRow>
+            <ParameterRow Name="Match" Type="FlNavigationMatch" Default="All">How the address makes the link current: <code>All</code> for the same path, <code>Prefix</code> for the path and what is below it.</ParameterRow>
+            <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A drawing before the name. Keep it for the top level; the rail shows nothing else.</ParameterRow>
+            <ParameterRow Name="Count" Type="string?" Default="null">A number or short text at the end. Format it yourself, for the culture of the page.</ParameterRow>
+            <ParameterRow Name="Badge" Type="string?" Default="null">A short word after the name, such as New.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">No destination: the link has no <code>href</code>, is not a Tab stop and is never current. A group cannot be disabled.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">Child links. They make the link a group, drawn as a <code>details</code>. A group has no <code>Href</code> and does not nest.</ParameterRow>
+            <ParameterRow Name="Expanded" Type="bool" Default="false">Whether a group is open. A group also opens while it holds the current link.</ParameterRow>
+            <ParameterRow Name="ExpandedChanged" Type="EventCallback<bool>">Raised when the user or the address opens or closes the group. Needs an interactive parent.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the anchor, or on the <code>details</code> of a group. Your classes are added to its own.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>nav</code> with a name. The brand is an <code>a</code>. A section is an optional heading and a <code>ul</code>; a link is an <code>a</code> in an <code>li</code>; a group is a <code>details</code> whose <code>summary</code> is drawn as a link, with a <code>ul</code> of links.</SpecRow>
+            <SpecRow Name="ARIA and keys">A list of links, not a tree or a menu. Tab moves through the links and Enter follows one. <code>aria-current="page"</code> is on one link and never on a group or its summary, so a current link is not announced twice. A group is the native disclosure: Enter and Space open and close it. A disabled link has <code>aria-disabled="true"</code>, <code>role="link"</code> and no <code>href</code>. Count and badge are text in the name. The rail keeps every text in the page.</SpecRow>
+            <SpecRow Name="Level">Native. Links, groups and the current page are native markup and render the same in every mode. A group opened in a rail is expanded by the script of the package where the page is not interactive, and in an interactive mode by the component: it raises <code>CollapsedChanged(false)</code> to a host that handles it, or expands itself when the host does not. A bubbling <code>fl-navigation-expand</code> event comes from the script for a shell around it. The collapse button, the layout and the narrow drawer are the host's. Without script a rail shows an open group as a panel beside it.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-navigation</code> with <code>--collapsed</code>. Parts: <code>__brand</code> with <code>__logo</code> and <code>__name</code>, <code>__switcher</code>, <code>__body</code>, <code>__heading</code>, <code>__list</code>, <code>__link</code> with <code>__label</code>, <code>__count</code>, <code>__badge</code> and <code>__chevron</code>, <code>__group</code>, <code>__children</code> and <code>__footer</code>.</SpecRow>
+            <SpecRow Name="Tokens">Text, border, hover, pressed, accent and neutral colours, the item height, spacing and focus ring. Own: <code>--fl-navigation-padding</code>, <code>-brand-size</code>, <code>-link-padding</code>, <code>-link-bg</code>, <code>-link-bg-hover</code>, <code>-link-bg-pressed</code>, <code>-link-fg</code>, <code>-link-fg-hover</code>, <code>-link-icon</code> and <code>-link-bar</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Current", "Disabled"];
+
+    private bool _refuseCollapsed;
+    private int _refuseRequests;
+    private string _refuseGroupReports = "";
+    private bool _boundCollapsed = true;
+    private int _boundRequests;
+    private int _rejectRequests;
+    private string? _railClass;
+    private bool _hostDisabled;
+    private int _hostClicks;
+    private bool _collapsed;
+    private int _requests;
+
+    private static string? Force(string state) => state switch
+    {
+        "Hover" => "hover", "Focus" => "focus-visible", "Pressed" => "hover active", _ => null,
+    };
+
+    private void Toggle() => _collapsed = !_collapsed;
+
+    private void OnBoundChanged(bool collapsed)
+    {
+        _boundCollapsed = collapsed;
+        _boundRequests++;
+    }
+
+    // This host answers a request by changing nothing.
+    private void OnRejected(bool collapsed) => _rejectRequests++;
+
+    private void Restyle() => _railClass = "gallery-restyled";
+
+    // A host that collapses its sidebar on request and then refuses every request to expand it.
+    private void OnRefuse(bool collapsed) => _refuseRequests++;
+
+    private void OnRefuseGroup(bool expanded) => _refuseGroupReports += expanded ? "open " : "close ";
+
+    private void CollapseRefusing() => _refuseCollapsed = true;
+
+    private void CountHostClick() => _hostClicks++;
+
+    private void DisableHostLink() => _hostDisabled = true;
+
+    // The host answers the request of a group that was opened in the rail.
+    private void OnCollapsedChanged(bool collapsed)
+    {
+        _collapsed = collapsed;
+        if (!collapsed)
+        {
+            _requests++;
+        }
+    }
+
+    private const string AnatomyCode = """
+        <FlNavigation Label="Main" BrandHref="/">
+            <Brand>
+                <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
+                <span class="fl-navigation__name">Northwind</span>
+            </Brand>
+            <ChildContent>
+                <FlNavigationSection Title="Workspace" id="nav-work">
+                    <FlNavigationLink Text="Projects" Href="/projects" Icon="FlIcons.Folder" Count="128" />
+                    <FlNavigationLink Text="Settings" Icon="FlIcons.Settings">
+                        <FlNavigationLink Text="General" Href="/settings" />
+                        <FlNavigationLink Text="Roles" Href="/settings/roles" Match="FlNavigationMatch.Prefix" />
+                    </FlNavigationLink>
+                    <FlNavigationLink Text="Audit log" Disabled Icon="FlIcons.History" />
+                </FlNavigationSection>
+            </ChildContent>
+        </FlNavigation>
+        """;
+
+    private const string ShellCode = """
+        <FlNavigation Label="Main" Collapsed="collapsed" CollapsedChanged="value => collapsed = value">
+            <ChildContent>…the sections…</ChildContent>
+            <Footer>
+                <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft"
+                          Label="Collapse sidebar" aria-expanded="@(collapsed ? "false" : "true")"
+                          OnClick="() => collapsed = !collapsed" />
+            </Footer>
+        </FlNavigation>
+        """;
+}

@@ -13,6 +13,7 @@ const panel = ':is(.fl-popover, .fl-menu)[popover][id]';
 const invoker = 'button[popovertarget]:not([popovertargetaction="hide" i])';
 const clearButton = '.fl-input > button.fl-input__action[data-fl-clear]';
 const revealButton = '.fl-input > button.fl-input__action[data-fl-reveal]';
+const railGroup = 'details.fl-navigation__group > summary.fl-navigation__link';
 const disclosureState = 'data-fl-disclosure-open';
 const controlledDisclosure = `details.fl-disclosure[${disclosureState}]`;
 const disclosureEvent = 'fldisclosuretoggle';
@@ -251,6 +252,25 @@ function onInputAction({ target }) {
   input.focus();
 }
 
+// A group opened in a rail has no room for its links, so the navigation becomes the full sidebar on the same markup.
+// This is for markup that no component runs: static pages, enhanced navigation, and a prerendered page before it becomes
+// interactive. A live rail holds the click back through Blazor (preventDefault) and answers itself, so this runs at the
+// window, after Blazor's listener on the document, and leaves a click that is already claimed. Nothing is replaced and
+// the details is never prevented from opening here, so the summary keeps focus. A group that is already open stays
+// open: the click would close it.
+function onRailGroup(event) {
+  const summary = event.target.closest?.(railGroup);
+  const nav = summary?.closest('.fl-navigation');
+  if (event.defaultPrevented || !nav?.matches('.fl-navigation--collapsed')) return;
+  if (summary.parentElement.open) event.preventDefault();
+  nav.classList.remove('fl-navigation--collapsed');
+  for (const link of nav.querySelectorAll('.fl-navigation__link[title]')) {
+    if (link.title === link.querySelector('.fl-navigation__label')?.textContent) link.removeAttribute('title');
+  }
+  // A shell around the navigation can follow it.
+  nav.dispatchEvent(new CustomEvent('fl-navigation-expand', { bubbles: true }));
+}
+
 function onReset(event) {
   if (!(event.target instanceof HTMLFormElement)) return;
   // The cancelable reset event precedes the browser's restoration of the form values.
@@ -368,6 +388,7 @@ function start() {
   // Apply the native page action before Blazor's document listener can reconcile a rejected proposal.
   window.addEventListener('change', onTableChange, true);
   document.addEventListener('click', onInputAction);
+  window.addEventListener('click', onRailGroup);
   document.addEventListener('click', onCrumbMore);
   document.addEventListener('reset', onReset, true);
   if (supports.steps) {
