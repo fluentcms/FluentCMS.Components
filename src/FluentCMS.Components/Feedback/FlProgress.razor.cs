@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
 
@@ -30,10 +31,13 @@ public sealed partial class FlProgress
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
         AdditionalAttributes?.Where(a => !OwnedAttributes.Contains(a.Key));
 
+    // The figure is library-owned text, so its percent convention is the UI culture's, as for every other library text. A host that
+    // renders on a server and in a client gives both the same culture; otherwise the text changes when the page becomes interactive.
     // The figure is the content of the bar, for a browser that does not draw it, and the text beside it when ShowValue is set.
     // Without a value the task runs and its end is not known, so the figure says only that.
+    [SuppressMessage("Globalization", "CA1305", Justification = "The figure is library text, so it follows the UI culture like every other library text.")]
     private string Figure => ValueText
-        ?? (Value is double value ? (value / Max).ToString("P0", CultureInfo.CurrentCulture) : Services.GetText(FlText.Loading));
+        ?? (Value is double value ? (value / Max).ToString("P0", CultureInfo.CurrentUICulture) : Services.GetText(FlText.Loading));
 
     private string CssClass
     {

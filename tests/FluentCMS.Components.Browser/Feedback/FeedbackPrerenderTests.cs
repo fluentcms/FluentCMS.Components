@@ -12,9 +12,24 @@ public sealed class FeedbackPrerenderTests(GalleryFixture gallery)
     // on the very node that the first render made, and that button must work (AlertTests).
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm, Pages = ["alert", "empty-state", "progress"])]
-    public async Task FirstInteractiveMarkupIsExactlyThePrerenderItReplaced(RenderMode mode, string path)
+    public Task FirstInteractiveMarkupIsExactlyThePrerenderItReplaced(RenderMode mode, string path) =>
+        AssertFirstInteractiveAsync(mode, path, new GalleryOptions());
+
+    // The figure of a progress bar is text in a culture. The gallery names its culture for the server and for the client, so
+    // a browser in another language changes nothing in the markup: the text a user reads is not different after takeover.
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm, Pages = ["progress"])]
+    public async Task FirstInteractiveMarkupDoesNotDependOnTheLanguageOfTheBrowser(RenderMode mode, string path)
     {
-        await using GalleryPage sample = await gallery.OpenBlankAsync("");
+        foreach (string locale in new[] { "fr-FR", "de-DE", "tr-TR" })
+        {
+            await AssertFirstInteractiveAsync(mode, path, new GalleryOptions { Locale = locale });
+        }
+    }
+
+    private async Task AssertFirstInteractiveAsync(RenderMode mode, string path, GalleryOptions options)
+    {
+        await using GalleryPage sample = await gallery.OpenBlankAsync("", options);
         IPage page = sample.Page;
         var intercepted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

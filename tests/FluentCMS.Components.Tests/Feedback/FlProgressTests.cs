@@ -10,6 +10,7 @@ public sealed class FlProgressTests : IDisposable
     [Fact]
     public void ADeterminateBarCarriesItsValueMaxAndTheFigureAsText()
     {
+        using var culture = Culture("en-US", "en-US");
         var cut = _context.Render<FlProgress>(p => p.Add(b => b.Value, 62).Add(b => b.Label, "Importing invoices"));
 
         var bar = cut.Find("progress.fl-progress");
@@ -23,6 +24,7 @@ public sealed class FlProgressTests : IDisposable
     [Fact]
     public void ZeroIsAValueNotTheAbsenceOfOne()
     {
+        using var culture = Culture("en-US", "en-US");
         var cut = _context.Render<FlProgress>(p => p.Add(b => b.Value, 0).Add(b => b.Label, "Not started"));
 
         Assert.Equal("0", cut.Find("progress").GetAttribute("value"));
@@ -32,6 +34,7 @@ public sealed class FlProgressTests : IDisposable
     [Fact]
     public void CompletionIsTheMaximum()
     {
+        using var culture = Culture("en-US", "en-US");
         var cut = _context.Render<FlProgress>(p => p.Add(b => b.Value, 20).Add(b => b.Max, 20).Add(b => b.Label, "Upload"));
 
         Assert.Equal("20", cut.Find("progress").GetAttribute("value"));
@@ -80,6 +83,7 @@ public sealed class FlProgressTests : IDisposable
     [Fact]
     public void ShowValueDrawsTheFigureBesideTheBarAndHidesItFromAssistiveTechnologyToAvoidReadingItTwice()
     {
+        using var culture = Culture("en-US", "en-US");
         var cut = _context.Render<FlProgress>(p => p.Add(b => b.Value, 40).Add(b => b.Label, "Budget spent").Add(b => b.ShowValue, true));
 
         var row = cut.Find("span.fl-cluster.fl-cluster--nowrap");
@@ -205,6 +209,63 @@ public sealed class FlProgressTests : IDisposable
     [Fact]
     public void ABlankHostAriaLabelDoesNotNameTheBar() =>
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlProgress>(p => p.Add(b => b.Value, 5).AddUnmatched("aria-label", " ")));
+    // The figure is library-owned text, so it follows the UI culture like every other library text, with that culture's own
+    // percent convention. Each case names both cultures; nothing here depends on the machine's.
+    [Theory]
+    [InlineData("en-US", "en-US", "40%")]
+    [InlineData("", "en-US", "40%")]
+    [InlineData("en-US", "", "40 %")]
+    [InlineData("", "", "40 %")]
+    [InlineData("de-DE", "de-DE", null)]
+    [InlineData("en-US", "de-DE", null)]
+    [InlineData("fr-FR", "fr-FR", null)]
+    [InlineData("tr-TR", "tr-TR", "%40")]
+    public void TheFigureIsThePercentageInTheUiCulturesOwnConvention(string current, string ui, string? expected)
+    {
+        using var culture = Culture(current, ui);
+        // Where the convention is the platform's own (spaces differ between ICU builds), it is the UI culture's, never another's.
+        expected ??= 0.4.ToString("P0", System.Globalization.CultureInfo.GetCultureInfo(ui));
+        if (ui is "de-DE" or "fr-FR")
+        {
+            Assert.NotEqual("40%", expected);
+        }
+        var cut = _context.Render<FlProgress>(p => p.Add(b => b.Value, 40).Add(b => b.Label, "x"));
+
+        Assert.Equal(expected, cut.Find("progress").TextContent);
+        // The numeric attributes never follow a culture: they are the native value and maximum.
+        Assert.Equal("40", cut.Find("progress").GetAttribute("value"));
+        Assert.Equal("100", cut.Find("progress").GetAttribute("max"));
+    }
+
+    [Fact]
+    public void AHostsValueTextKeepsItsOwnWordsWhateverTheCulture()
+    {
+        using var culture = Culture("de-DE", "de-DE");
+        var cut = _context.Render<FlProgress>(p => p.Add(b => b.Value, 86).Add(b => b.Label, "Speicher").Add(b => b.ValueText, "17,2 von 20 GB"));
+
+        Assert.Equal("17,2 von 20 GB", cut.Find("progress").TextContent);
+        Assert.Equal("17,2 von 20 GB", cut.Find("progress").GetAttribute("aria-valuetext"));
+    }
+
+    private static CultureScope Culture(string current, string ui) => new(current, ui);
+
+    private sealed class CultureScope : IDisposable
+    {
+        private readonly System.Globalization.CultureInfo _current = System.Globalization.CultureInfo.CurrentCulture;
+        private readonly System.Globalization.CultureInfo _ui = System.Globalization.CultureInfo.CurrentUICulture;
+
+        public CultureScope(string current, string ui)
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(current);
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(ui);
+        }
+
+        public void Dispose()
+        {
+            System.Globalization.CultureInfo.CurrentCulture = _current;
+            System.Globalization.CultureInfo.CurrentUICulture = _ui;
+        }
+    }
     public void Dispose() => _context.Dispose();
 
     private sealed class FrenchLoading : IFlTextProvider

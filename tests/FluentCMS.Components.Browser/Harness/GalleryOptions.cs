@@ -16,6 +16,9 @@ public sealed record GalleryOptions
 
     public bool ReducedMotion { get; init; }
 
+    // The language of the browser, which a WebAssembly client may take for its culture.
+    public string? Locale { get; init; }
+
     public string Query
     {
         get

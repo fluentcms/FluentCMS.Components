@@ -1,6 +1,10 @@
+using System.Globalization;
 using Gallery.Client;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+
+// The client takes the culture of the server, not the language of the browser; see Gallery/Program.cs.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("en-US");
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.Services.AddFluentCmsComponents();
