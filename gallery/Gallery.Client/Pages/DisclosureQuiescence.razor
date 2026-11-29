@@ -1,0 +1,28 @@
+@page "/disclosure-quiescence"
+@using FluentCMS.Components
+
+<FlDisclosure id="disclosure-quiescence" @bind-Open="_open">
+    <Summary>Project access</Summary>
+    <ChildContent>@Content</ChildContent>
+</FlDisclosure>
+
+@code {
+    private readonly TaskCompletionSource _renderedChild = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private bool _open;
+
+    private string Content
+    {
+        get
+        {
+            // Finish loading only after the child has rendered its initial closed state.
+            _renderedChild.TrySetResult();
+            return "The project access settings are ready.";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await _renderedChild.Task;
+        _open = true;
+    }
+}

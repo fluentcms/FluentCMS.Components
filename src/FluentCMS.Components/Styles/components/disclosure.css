@@ -30,7 +30,7 @@
       content-visibility: visible;
     }
 
-    &:not([open]) > .fl-disclosure__content {
+    &:has(> .fl-disclosure__actions):not([open]) > .fl-disclosure__content {
       display: none;
     }
 
@@ -56,6 +56,13 @@
       & > .fl-disclosure__chevron {
         color: var(--fl-color-text-subtle);
         transition: rotate var(--fl-duration-fast) var(--fl-ease-standard);
+      }
+
+      & > .fl-disclosure__label {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       &:hover {

@@ -1,0 +1,195 @@
+@page "/table"
+@using System.Globalization
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Table" Level="ComponentLevel.Interactive">
+    <Lede>Show a page of records with sorting and selection owned by the caller.</Lede>
+    <Section Title="Reviews" Id="reviews">
+        <p>Click a heading to make it the primary sort. Click again to reverse it, then again to remove it. In an interactive mode, hold Shift to change an additional key. The checkboxes select the visible page only.</p>
+        <form method="post" @formname="table-selection" @onsubmit="ReceiveSelection" class="fl-stack">
+            <AntiforgeryToken />
+            <FlTable id="table-reviews" Label="Reviews" Columns="_columns" Rows="VisibleRows" RowId="@(row => row.Id)"
+                     SelectionName="selected" RowLabel="@(row => row.Title)" SelectedIds="_selection" SelectedIdsChanged="SetSelection"
+                     Sort="_sort" SortChanged="SetSort" SortHref="SortUrl" />
+            <div class="fl-cluster"><FlButton Type="FlButtonType.Submit">Send selected IDs</FlButton></div>
+        </form>
+        <p>Selection: <output id="table-selection">@string.Join(", ", _selection)</output></p>
+        <p>Sort: <output id="table-sort">@SortText(_sort)</output></p>
+        <p>Selection requests: <output id="table-requests">@_selectionRequests</output>. Sort requests: <output id="table-sort-requests">@_sortRequests</output>. Row actions: <output id="table-actions">@_actions</output>.</p>
+        @if (_submitted is not null)
+        {
+            <p>Received: <output id="table-submitted">@string.Join(", ", _submitted)</output></p>
+        }
+        <div class="fl-cluster">
+            <FlButton id="table-reject" Pressed="@_reject" OnClick="@(() => _reject = !_reject)">Reject proposed changes</FlButton>
+            <FlButton id="table-reverse" OnClick="@(() => _reverse = !_reverse)">Reverse the page from the host</FlButton>
+            <FlButton id="table-remove" OnClick="@(() => _hideArchive = !_hideArchive)">Toggle archive on this page</FlButton>
+            <FlButton id="table-host-select" OnClick="@(() => _selection = ["rv-63", "rv-off-page"])">Select field audit from the host</FlButton>
+        </div>
+        <Example Code="@TableCode" />
+    </Section>
+
+    <Section Title="Loading and empty" Id="table-states">
+        <Demo Column Canvas>
+            <FlTable id="table-loading" Label="Reviews being loaded" Columns="_columns" Rows="EmptyRows" RowId="@(row => row.Id)" Loading />
+            <FlCard Title="Filtered reviews" HeadingLevel="3" Flush>
+                <FlTable id="table-empty" Label="No matching reviews" Columns="_columns" Rows="EmptyRows" RowId="@(row => row.Id)" Flush>
+                    <EmptyContent><p class="fl-table__empty-text">No reviews match this filter. Clear the filter to see all reviews.</p></EmptyContent>
+                </FlTable>
+            </FlCard>
+        </Demo>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Rows, RowId, Columns" Type="Required">Rows in the caller's order, a stable nonblank ID per row, and typed column descriptors with a key, title and cell fragment.</ParameterRow>
+            <ParameterRow Name="Label" Type="string">Names both the table and its scroll region.</ParameterRow>
+            <ParameterRow Name="Sort, SortChanged, SortHref" Type="Sort keys, callback, URL function">Ordered keys remain in the caller's model. Supply real destinations that apply each proposed order. An interactive caller may apply a proposal without navigating.</ParameterRow>
+            <ParameterRow Name="SelectionName, RowLabel" Type="string?, Func">A form-field name enables native row checkboxes; a function names each item. Only checked row IDs are posted.</ParameterRow>
+            <ParameterRow Name="SelectedIds, SelectedIdsChanged" Type="IDs, callback">The full caller-owned selection. The header only changes the IDs on this page.</ParameterRow>
+            <ParameterRow Name="Loading, EmptyContent, Flush" Type="bool, fragment, bool">Show skeleton rows, set a custom empty message, or omit the frame inside a card.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="Dictionary">Other attributes such as an ID go on the table.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Markup">A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end.</SpecRow>
+            <SpecRow Name="Keyboard">Tab to the region, links, controls and active row. Up and Down move the focused row; Home and End go to the ends. Space on a row activates its checkbox. A control inside a row keeps its own keys.</SpecRow>
+            <SpecRow Name="Sort announcements">Only the primary header carries <code>aria-sort</code>. Additional keys have readable rank and direction in the header.</SpecRow>
+            <SpecRow Name="Static fallback">Sort links load the ordered page. Select individual rows and post the form when JavaScript is off. Pagination and selecting all matching records stay with the caller.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly Review[] Records =
+    [
+        new("rv-42", "Harbor access review", "Ready", 92),
+        new("rv-17", "Archive retention review", "Draft", 18),
+        new("rv-63", "Field audit", "Ready", 71),
+    ];
+    private static readonly Review[] EmptyRows = [];
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "sort")] private string? SortQuery { get; set; }
+    [SupplyParameterFromForm(FormName = "table-selection", Name = "selected")] private string[]? PostedSelection { get; set; }
+
+    private IReadOnlyList<string> _selection = ["rv-42", "rv-off-page"];
+    private IReadOnlyList<FlSortKey> _sort = [];
+    private IReadOnlyList<FlColumn<Review>> _columns = [];
+    private string[]? _submitted;
+    private string? _lastQuery;
+    private bool _reject;
+    private bool _reverse;
+    private bool _hideArchive;
+    private int _selectionRequests;
+    private int _sortRequests;
+    private int _actions;
+
+    protected override void OnInitialized()
+    {
+        _columns =
+        [
+            new("title", "Title", TitleCell) { Sortable = true, RowHeader = true },
+            new("status", "État de validation et de conformité", StatusCell) { Sortable = true },
+            new("score", "Score", ScoreCell) { Sortable = true, Numeric = true },
+            new("actions", "Actions", ActionCell) { Actions = true },
+        ];
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_lastQuery == SortQuery) return;
+        _lastQuery = SortQuery;
+        _sort = (SortQuery ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(key => key.Split(':')).Where(key => key.Length == 2 && key[0] is "title" or "score" or "status" && key[1] is "asc" or "desc")
+            .DistinctBy(key => key[0], StringComparer.Ordinal).Select(key => new FlSortKey(key[0], key[1] == "desc")).ToArray();
+    }
+
+    private IReadOnlyList<Review> VisibleRows
+    {
+        get
+        {
+            IEnumerable<Review> rows = Records.Where(row => !_hideArchive || row.Id != "rv-17");
+            if (_sort.Count > 0) rows = rows.Order(Comparer<Review>.Create(CompareRows));
+            if (_reverse) rows = rows.Reverse();
+            return rows.ToArray();
+        }
+    }
+
+    private int CompareRows(Review first, Review second)
+    {
+        foreach (FlSortKey key in _sort)
+        {
+            (Review left, Review right) = key.Descending ? (second, first) : (first, second);
+            int order = key.Key switch
+            {
+                "title" => StringComparer.Ordinal.Compare(left.Title, right.Title),
+                "status" => StringComparer.Ordinal.Compare(left.Status, right.Status),
+                _ => left.Score.CompareTo(right.Score),
+            };
+            if (order != 0) return order;
+        }
+        return 0;
+    }
+
+    private static string SortText(IReadOnlyList<FlSortKey> sort) => string.Join(',', sort.Select(key => key.Key + (key.Descending ? ":desc" : ":asc")));
+
+    private string SortUrl(IReadOnlyList<FlSortKey> sort) => Context.Href("table") + (Context.Settings.Query.Length == 0 ? "?" : "&") + "sort=" + Uri.EscapeDataString(SortText(sort));
+
+    private void SetSelection(IReadOnlyList<string> values)
+    {
+        _selectionRequests++;
+        if (!_reject) _selection = values.Order(StringComparer.Ordinal).ToArray();
+    }
+
+    private void SetSort(IReadOnlyList<FlSortKey> values)
+    {
+        _sortRequests++;
+        if (!_reject) _sort = values;
+    }
+
+    private void ReceiveSelection()
+    {
+        string[] visibleIds = VisibleRows.Select(row => row.Id).ToArray();
+        _submitted = RendererInfo.IsInteractive
+            ? visibleIds.Where(_selection.Contains).ToArray()
+            : PostedSelection ?? [];
+        if (!RendererInfo.IsInteractive)
+        {
+            var visible = visibleIds.ToHashSet(StringComparer.Ordinal);
+            _selection = _selection.Where(id => !visible.Contains(id)).Concat(_submitted.Where(visible.Contains))
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        }
+    }
+
+    private RenderFragment TitleCell(Review row) => @<text>
+        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@Context.Href("table", "reviews")">@row.Title</a></span>
+        <span class="fl-table__meta">@row.Id</span>
+    </text>;
+
+    private static RenderFragment StatusCell(Review row) => @<FlBadge Tone="@(row.Status == "Ready" ? FlBadgeTone.Success : FlBadgeTone.Neutral)" Dot>@row.Status</FlBadge>;
+
+    private static RenderFragment ScoreCell(Review row) => @<text>@row.Score.ToString("N0", CultureInfo.CurrentCulture)</text>;
+
+    private RenderFragment ActionCell(Review row) => @<FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Eye"
+        Label="@($"Inspect {row.Title}")" OnClick="@(() => _actions++)" />;
+
+    private const string TableCode = """
+        <FlTable Label="Reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns"
+                 SelectionName="selected" RowLabel="@(row => row.Title)"
+                 @bind-SelectedIds="selection" Sort="sort" SortChanged="ApplySort" SortHref="BuildSortUrl" />
+
+        @code {
+            private readonly IReadOnlyList<FlColumn<Review>> columns =
+            [
+                new("title", "Title", row => @<span>@row.Title</span>) { RowHeader = true, Sortable = true },
+                new("score", "Score", row => @<span>@row.Score</span>) { Numeric = true },
+            ];
+        }
+        """;
+
+    private sealed record Review(string Id, string Title, string Status, int Score);
+}

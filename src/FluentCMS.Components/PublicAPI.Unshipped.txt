@@ -1,4 +1,5 @@
 #nullable enable
+FluentCMS.Components.DisclosureEvents.EventHandlers
 FluentCMS.Components.FlAvatar
 FluentCMS.Components.FlAvatar.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlAvatar.AdditionalAttributes.set -> void
@@ -114,6 +115,19 @@ FluentCMS.Components.FlCheckbox.Indeterminate.get -> bool
 FluentCMS.Components.FlCheckbox.Indeterminate.set -> void
 FluentCMS.Components.FlCheckbox.Label.get -> string?
 FluentCMS.Components.FlCheckbox.Label.set -> void
+FluentCMS.Components.FlColumn<TRow>
+FluentCMS.Components.FlColumn<TRow>.Actions.get -> bool
+FluentCMS.Components.FlColumn<TRow>.Actions.init -> void
+FluentCMS.Components.FlColumn<TRow>.Cell.get -> Microsoft.AspNetCore.Components.RenderFragment<TRow>!
+FluentCMS.Components.FlColumn<TRow>.FlColumn(string! key, string! title, Microsoft.AspNetCore.Components.RenderFragment<TRow>! cell) -> void
+FluentCMS.Components.FlColumn<TRow>.Key.get -> string!
+FluentCMS.Components.FlColumn<TRow>.Numeric.get -> bool
+FluentCMS.Components.FlColumn<TRow>.Numeric.init -> void
+FluentCMS.Components.FlColumn<TRow>.RowHeader.get -> bool
+FluentCMS.Components.FlColumn<TRow>.RowHeader.init -> void
+FluentCMS.Components.FlColumn<TRow>.Sortable.get -> bool
+FluentCMS.Components.FlColumn<TRow>.Sortable.init -> void
+FluentCMS.Components.FlColumn<TRow>.Title.get -> string!
 FluentCMS.Components.FlDateInput<TValue>
 FluentCMS.Components.FlDateInput<TValue>.Disabled.get -> bool
 FluentCMS.Components.FlDateInput<TValue>.Disabled.set -> void
@@ -134,6 +148,24 @@ FluentCMS.Components.FlDensity.Compact = 1 -> FluentCMS.Components.FlDensity
 FluentCMS.Components.FlDirection
 FluentCMS.Components.FlDirection.Ltr = 0 -> FluentCMS.Components.FlDirection
 FluentCMS.Components.FlDirection.Rtl = 1 -> FluentCMS.Components.FlDirection
+FluentCMS.Components.FlDisclosure
+FluentCMS.Components.FlDisclosure.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDisclosure.Actions.set -> void
+FluentCMS.Components.FlDisclosure.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlDisclosure.AdditionalAttributes.set -> void
+FluentCMS.Components.FlDisclosure.Bordered.get -> bool
+FluentCMS.Components.FlDisclosure.Bordered.set -> void
+FluentCMS.Components.FlDisclosure.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDisclosure.ChildContent.set -> void
+FluentCMS.Components.FlDisclosure.FlDisclosure() -> void
+FluentCMS.Components.FlDisclosure.Name.get -> string?
+FluentCMS.Components.FlDisclosure.Name.set -> void
+FluentCMS.Components.FlDisclosure.Open.get -> bool
+FluentCMS.Components.FlDisclosure.Open.set -> void
+FluentCMS.Components.FlDisclosure.OpenChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlDisclosure.OpenChanged.set -> void
+FluentCMS.Components.FlDisclosure.Summary.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDisclosure.Summary.set -> void
 FluentCMS.Components.FlField
 FluentCMS.Components.FlField.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlField.AdditionalAttributes.set -> void
@@ -255,6 +287,10 @@ FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Large = 2 -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Medium = 1 -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Small = 0 -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlSortKey
+FluentCMS.Components.FlSortKey.Descending.get -> bool
+FluentCMS.Components.FlSortKey.FlSortKey(string! key, bool descending = false) -> void
+FluentCMS.Components.FlSortKey.Key.get -> string!
 FluentCMS.Components.FlSwitch
 FluentCMS.Components.FlSwitch.Description.get -> string?
 FluentCMS.Components.FlSwitch.Description.set -> void
@@ -293,6 +329,38 @@ FluentCMS.Components.FlTabStatus.Accent = 0 -> FluentCMS.Components.FlTabStatus
 FluentCMS.Components.FlTabStatus.Danger = 3 -> FluentCMS.Components.FlTabStatus
 FluentCMS.Components.FlTabStatus.Success = 1 -> FluentCMS.Components.FlTabStatus
 FluentCMS.Components.FlTabStatus.Warning = 2 -> FluentCMS.Components.FlTabStatus
+FluentCMS.Components.FlTable<TRow>
+FluentCMS.Components.FlTable<TRow>.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlTable<TRow>.AdditionalAttributes.set -> void
+FluentCMS.Components.FlTable<TRow>.Columns.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlColumn<TRow>!>!
+FluentCMS.Components.FlTable<TRow>.Columns.set -> void
+FluentCMS.Components.FlTable<TRow>.EmptyContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlTable<TRow>.EmptyContent.set -> void
+FluentCMS.Components.FlTable<TRow>.FlTable() -> void
+FluentCMS.Components.FlTable<TRow>.Flush.get -> bool
+FluentCMS.Components.FlTable<TRow>.Flush.set -> void
+FluentCMS.Components.FlTable<TRow>.Label.get -> string!
+FluentCMS.Components.FlTable<TRow>.Label.set -> void
+FluentCMS.Components.FlTable<TRow>.Loading.get -> bool
+FluentCMS.Components.FlTable<TRow>.Loading.set -> void
+FluentCMS.Components.FlTable<TRow>.RowId.get -> System.Func<TRow, string!>?
+FluentCMS.Components.FlTable<TRow>.RowId.set -> void
+FluentCMS.Components.FlTable<TRow>.RowLabel.get -> System.Func<TRow, string!>?
+FluentCMS.Components.FlTable<TRow>.RowLabel.set -> void
+FluentCMS.Components.FlTable<TRow>.Rows.get -> System.Collections.Generic.IReadOnlyList<TRow>!
+FluentCMS.Components.FlTable<TRow>.Rows.set -> void
+FluentCMS.Components.FlTable<TRow>.SelectedIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Components.FlTable<TRow>.SelectedIds.set -> void
+FluentCMS.Components.FlTable<TRow>.SelectedIdsChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<string!>!>
+FluentCMS.Components.FlTable<TRow>.SelectedIdsChanged.set -> void
+FluentCMS.Components.FlTable<TRow>.SelectionName.get -> string?
+FluentCMS.Components.FlTable<TRow>.SelectionName.set -> void
+FluentCMS.Components.FlTable<TRow>.Sort.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlSortKey!>!
+FluentCMS.Components.FlTable<TRow>.Sort.set -> void
+FluentCMS.Components.FlTable<TRow>.SortChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlSortKey!>!>
+FluentCMS.Components.FlTable<TRow>.SortChanged.set -> void
+FluentCMS.Components.FlTable<TRow>.SortHref.get -> System.Func<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlSortKey!>!, string!>?
+FluentCMS.Components.FlTable<TRow>.SortHref.set -> void
 FluentCMS.Components.FlTabs
 FluentCMS.Components.FlTabs.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlTabs.AdditionalAttributes.set -> void
@@ -342,6 +410,11 @@ FluentCMS.Components.FlText.InvalidTime = 8 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Loading = 1 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Remove = 9 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowPassword = 3 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TableEmpty = 10 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TableSelectPage = 11 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TableSelectRow = 12 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TableSortAscending = 13 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TableSortDescending = 14 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlTextArea
 FluentCMS.Components.FlTextArea.AutoGrow.get -> bool
 FluentCMS.Components.FlTextArea.AutoGrow.set -> void
