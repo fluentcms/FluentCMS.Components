@@ -17,7 +17,7 @@ public sealed class DisclosureRoundTripTests(GalleryFixture gallery)
         Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
         await Expect(page.Locator("main")).ToHaveAttributeAsync("data-interactive", "false");
         ILocator details = page.Locator("#disclosure-quiescence");
-        await Expect(details).ToHaveJSPropertyAsync("open", true);
+        Assert.True(await details.EvaluateAsync<bool>("el => el.open"));
         await Expect(details.GetByText("The project access settings are ready.")).ToBeVisibleAsync();
     }
 

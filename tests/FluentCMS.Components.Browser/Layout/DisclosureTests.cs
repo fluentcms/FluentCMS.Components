@@ -31,19 +31,19 @@ public sealed class DisclosureTests(GalleryFixture gallery)
         await keys.TabAsync();
         await keys.AssertFocusAsync("#disclosure-webhook-test");
         await keys.PressAsync("Enter");
-        await Expect(details).ToHaveJSPropertyAsync("open", false);
+        Assert.False(await details.EvaluateAsync<bool>("el => el.open"));
 
         ILocator first = page.Locator("#disclosure-general");
         ILocator second = page.Locator("#disclosure-access");
         await keys.TabToAsync("#disclosure-general summary");
-        await Expect(first).ToHaveJSPropertyAsync("open", true);
+        Assert.True(await first.EvaluateAsync<bool>("el => el.open"));
         await keys.TabAsync();
         await keys.AssertFocusAsync("#disclosure-access summary");
         await keys.PressAsync("Space");
-        await Expect(first).ToHaveJSPropertyAsync("open", false);
-        await Expect(second).ToHaveJSPropertyAsync("open", true);
+        Assert.False(await first.EvaluateAsync<bool>("el => el.open"));
+        Assert.True(await second.EvaluateAsync<bool>("el => el.open"));
         await keys.PressAsync("Enter");
-        await Expect(second).ToHaveJSPropertyAsync("open", false);
+        Assert.False(await second.EvaluateAsync<bool>("el => el.open"));
     }
 
     [Theory]
