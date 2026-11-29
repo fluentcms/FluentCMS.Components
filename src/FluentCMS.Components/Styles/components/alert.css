@@ -40,6 +40,15 @@
 
     & .fl-alert__text {
       margin: 0;
+
+      /* The text is a block, so a host may put paragraphs in it. */
+      & > p {
+        margin: 0;
+      }
+
+      & > p + p {
+        margin-block-start: var(--fl-space-1);
+      }
     }
 
     & .fl-alert__actions {

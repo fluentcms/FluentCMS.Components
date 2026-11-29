@@ -1,0 +1,186 @@
+@page "/empty-state"
+@using FluentCMS.Components
+
+<GalleryPage Title="Empty state" Level="ComponentLevel.Static">
+    <Lede>What a page, a table or a card shows when it has nothing to show. It says what is missing, why, and what to do next, in that order, and offers one main action at most.</Lede>
+
+    <Section Title="In a page" Id="page">
+        <Demo Column Canvas>
+            <FlEmptyState id="empty-page" HeadingLevel="3" Icon="FlIcons.FolderOpen" Title="No projects yet"
+                          Text="A project holds the files, the members and the invoices of one piece of work. Create the first one to start.">
+                <Actions>
+                    <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="@Context.Href("empty-state", "page")">New project</FlButton>
+                    <FlButton Variant="FlButtonVariant.Subtle" Href="@Context.Href("empty-state", "card")">Learn about projects</FlButton>
+                </Actions>
+            </FlEmptyState>
+        </Demo>
+        <p>First use: the main action of the page, and a quieter way to learn more. The title is a heading of the level the page asks for, here <code>h3</code> under the section heading; the host knows that level.</p>
+        <Example Code="@PageCode" />
+    </Section>
+
+    <Section Title="In a card or a panel" Id="card">
+        <Demo Column Narrow>
+            <FlEmptyState id="empty-members" Size="FlSize.Small" Icon="FlIcons.Users" Title="No members" Text="Invite people to work on this project with you.">
+                <Actions><FlButton Size="FlSize.Small" Href="@Context.Href("empty-state", "card")">Invite members</FlButton></Actions>
+            </FlEmptyState>
+            <FlEmptyState id="empty-error" Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="The files could not be loaded" Text="The server did not answer in time. Your files are safe.">
+                <Actions><FlButton Size="FlSize.Small" Icon="FlIcons.RefreshCw" Href="@Context.Href("empty-state", "card")">Try again</FlButton></Actions>
+            </FlEmptyState>
+            <FlEmptyState id="empty-quiet" Size="FlSize.Small" Icon="FlIcons.Bell" Title="You are up to date" Text="New activity on your projects shows here." />
+        </Demo>
+        <p>The small form: nothing yet, an error with a way to try again, and nothing to do. An error says what failed in its title, and its action tries again; it never relies on the icon. With no <code>HeadingLevel</code> the title is a paragraph, for a place that has a heading already.</p>
+    </Section>
+
+    <Section Title="In a table" Id="table">
+        <Demo Column Canvas>
+            <FlCard id="empty-table-card" Title="Members" HeadingLevel="3" Flush>
+                <FlTable id="empty-table" Label="Project members" Rows="NoMembers" RowId="@(row => row)" Columns="_columns" Flush>
+                    <EmptyContent>
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Users" Title="No members" Text="Invite people to work on this project with you." />
+                    </EmptyContent>
+                </FlTable>
+            </FlCard>
+        </Demo>
+        <p>Inside a table it fills the one cell that spans the columns, so the table keeps its header and its single row, and the title is a paragraph, not a heading inside a cell.</p>
+        <Example Code="@TableCode" />
+    </Section>
+
+    <Section Title="An empty result in a list" Id="results">
+        <p>A search is an ordinary <code>GET</code> form, so it works with no script and the address holds the term. A term that matches nothing replaces the list with an empty state, and the way out is a link that clears it. Try <q>zz</q>.</p>
+        <Demo Column Narrow>
+            <form method="get" action="empty-state" id="empty-search" class="fl-stack">
+                @if (Context.Settings.Theme != "auto")
+                {
+                    <input type="hidden" name="theme" value="@Context.Settings.Theme" />
+                }
+                @if (Context.Settings.Density != "comfortable")
+                {
+                    <input type="hidden" name="density" value="@Context.Settings.Density" />
+                }
+                @if (Context.Settings.Direction != "ltr")
+                {
+                    <input type="hidden" name="dir" value="@Context.Settings.Direction" />
+                }
+                <div class="fl-field">
+                    <label class="fl-field__label" for="empty-search-term">Find a member</label>
+                    <span class="fl-input"><input class="fl-input__control" id="empty-search-term" name="q" type="search" value="@Term" /></span>
+                </div>
+                <div class="fl-cluster"><FlButton Type="FlButtonType.Submit">Search</FlButton></div>
+            </form>
+            @if (Found.Count == 0)
+            {
+                <FlEmptyState id="empty-results" Size="FlSize.Small" Icon="FlIcons.Search" Title="No results" Announce>
+                    <ChildContent>No member matches <q>@Term</q>. Check the spelling or search by email.</ChildContent>
+                    <Actions><FlButton Size="FlSize.Small" Href="@Context.Href("empty-state", "results")">Clear search</FlButton></Actions>
+                </FlEmptyState>
+            }
+            else
+            {
+                <ul id="empty-found" class="gallery-rows">
+                    @foreach (string name in Found)
+                    {
+                        <li><span>@name</span></li>
+                    }
+                </ul>
+            }
+        </Demo>
+    </Section>
+
+    <Section Title="Empty and populated by the host" Id="host">
+        <p>The host decides what to show, and the empty state is simply not rendered once there is something. The empty state sits in a status region that was in the page first, so an update is a change inside a region the page already had; the state itself has no role here. Whether and how it is spoken depends on the screen reader. These buttons need an interactive mode and are disabled in static mode.</p>
+        <Demo Column Narrow>
+            <div class="fl-cluster">
+                <FlButton id="empty-add" Disabled="@(!RendererInfo.IsInteractive)" OnClick="Add">Add a member</FlButton>
+                <FlButton id="empty-clear" Disabled="@(!RendererInfo.IsInteractive || _members.Count == 0)" OnClick="@(() => _members.Clear())">Remove all</FlButton>
+            </div>
+            <div id="empty-host-region" role="status" class="gallery-live">
+            @if (_members.Count == 0)
+            {
+                <FlEmptyState id="empty-host" Size="FlSize.Small" Icon="FlIcons.Users" Title="No members" Text="Add the first member." />
+            }
+            </div>
+            @if (_members.Count != 0)
+            {
+                <ul id="empty-host-list" class="gallery-rows">
+                    @foreach (string member in _members)
+                    {
+                        <li><span>@member</span></li>
+                    }
+                </ul>
+            }
+        </Demo>
+        <Example Code="@HostCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Title" Type="string" Default="required">What is missing, or what failed. It is the heading.</ParameterRow>
+            <ParameterRow Name="HeadingLevel" Type="int?" Default="null">2 to 6: the title is that heading. With none it is a paragraph, for a table cell or a card that has a heading.</ParameterRow>
+            <ParameterRow Name="Text, ChildContent" Type="string?, RenderFragment?" Default="null">Why, and what to do next. Both go in one paragraph, so put only text-level content in <code>ChildContent</code>.</ParameterRow>
+            <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Buttons or links, one main at most.</ParameterRow>
+            <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A decorative drawing above the title.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">Medium for a page, Small inside a table, a card or a panel. Large is rejected.</ParameterRow>
+            <ParameterRow Name="Announce" Type="bool" Default="false">Add <code>role="status"</code>: the intent of a polite message when the empty state is the content of its own live region. How it is spoken depends on the reader, and a status region that was in the page first is the more dependable owner, as in the host example. Do not use it inside another live region.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the root; your classes are added.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>div</code> with an optional icon, a title, a paragraph and actions. The icon is hidden from assistive technology.</SpecRow>
+            <SpecRow Name="Keys">None of its own: the actions are buttons or links.</SpecRow>
+            <SpecRow Name="Level">Static. The same markup in every render mode.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-empty-state</code> with <code>--s</code>; parts <code>fl-empty-state__icon</code>, <code>__title</code>, <code>__text</code>, <code>__actions</code>. Own: <code>--fl-empty-state-padding</code>, <code>-icon</code>, <code>-title</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "q")] private string? Query { get; set; }
+
+    private static readonly string[] Everyone = ["Ada Lindqvist", "Jonas Weber", "Priya Nair", "Mateo Ruiz"];
+    private static readonly IReadOnlyList<string> NoMembers = [];
+
+    private readonly List<string> _members = [];
+    private IReadOnlyList<FlColumn<string>> _columns = [];
+
+    private string Term => Query?.Trim() ?? "";
+
+    private IReadOnlyList<string> Found =>
+        Term.Length == 0 ? Everyone : [.. Everyone.Where(name => name.Contains(Term, StringComparison.CurrentCultureIgnoreCase))];
+
+    protected override void OnInitialized() =>
+        _columns = [new FlColumn<string>("name", "Name", row => (RenderFragment)(b => b.AddContent(0, row))) { RowHeader = true }];
+
+    private void Add() => _members.Add(Everyone[_members.Count % Everyone.Length]);
+
+    private const string PageCode = """
+        <FlEmptyState HeadingLevel="3" Icon="FlIcons.FolderOpen" Title="No projects yet"
+                      Text="Create the first one to start.">
+            <Actions><FlButton Variant="FlButtonVariant.Primary" Href="/projects/new">New project</FlButton></Actions>
+        </FlEmptyState>
+        """;
+
+    private const string TableCode = """
+        <FlTable Label="Members" Rows="members" RowId="@(row => row.Id)" Columns="columns">
+            <EmptyContent>
+                <FlEmptyState Size="FlSize.Small" Title="No members" Text="Invite people to work on this project." />
+            </EmptyContent>
+        </FlTable>
+        """;
+
+    private const string HostCode = """
+        @* The status region is in the page from the start; the empty state comes and goes inside it. *@
+        <div role="status">
+            @if (members.Count == 0)
+            {
+                <FlEmptyState Size="FlSize.Small" Title="No members" />
+            }
+        </div>
+        @if (members.Count > 0)
+        {
+            <ul>@foreach (var member in members) { <li>@member</li> }</ul>
+        }
+        """;
+}

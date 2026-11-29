@@ -1,0 +1,282 @@
+@page "/alert"
+@using FluentCMS.Components
+
+<GalleryPage Title="Alert" Level="ComponentLevel.Static">
+    <Lede>A message that stays in the page until it is no longer true, or until it is closed. It speaks about the page, or about the part of the page it sits in. The tone goes with an icon and with words that say the same thing, so the colour is never the only sign.</Lede>
+
+    <Section Title="Tones" Id="tones">
+        <Demo Column>
+            @foreach (var tone in Tones)
+            {
+                <FlAlert Tone="tone.Tone">@tone.Text</FlAlert>
+            }
+        </Demo>
+        <p>Neutral, info, success, warning, danger and pending: the soft fill of the tone, its border, and its text colour for the icon and the words. These alerts are part of the page when it loads, so they are content of the page, not updates.</p>
+        <Example Code="@TonesCode" />
+    </Section>
+
+    <Section Title="Parts" Id="parts">
+        <Demo Column>
+            <FlAlert Tone="FlBadgeTone.Warning" Title="The plan reaches its limit">
+                <ChildContent>The workspace has 48 of its 50 members. A new member cannot be invited once the limit is reached.</ChildContent>
+                <Actions>
+                    <FlButton Size="FlSize.Small" Href="@Context.Href("alert", "parts")">See the plans</FlButton>
+                    <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" Href="@Context.Href("alert", "tones")">Manage members</FlButton>
+                </Actions>
+            </FlAlert>
+            <FlAlert Tone="FlBadgeTone.Info" Title="Without a close button">
+                <ChildContent>An alert that states a lasting fact about the page has no close button.</ChildContent>
+            </FlAlert>
+            <FlAlert NoIcon>Without an icon, for a quiet note inside a form or a card.</FlAlert>
+        </Demo>
+        <p>An icon, a title, a text and actions as small buttons. Each part but the words is optional. The text is a block, so a paragraph or two may go in it.</p>
+        <Example Code="@PartsCode" />
+    </Section>
+
+    <Section Title="Routine and urgent" Id="announcing">
+        <p>A routine alert has <code>role="status"</code>, a polite live region. An urgent one has <code>Assertive</code>, which gives it <code>role="alert"</code>, an assertive one. Keep urgent for an error that appears after an action. How a screen reader speaks either differs between readers and browsers, and this page does not claim any speech: it shows which elements exist and when.</p>
+        <p>An alert that is in the page from the start is content of the page, not an update. These two are such alerts; a reader finds them where they stand.</p>
+        <Demo Column>
+            <FlAlert id="alert-routine" Tone="FlBadgeTone.Success" Title="Saved">The changes were saved.</FlAlert>
+            <FlAlert id="alert-urgent" Tone="FlBadgeTone.Danger" Assertive Title="The changes were not saved">The connection was lost while saving. What you typed is still in the form.</FlAlert>
+        </Demo>
+        <p>A message that arrives later is an update, and a live region reports changes to what it holds, so the region has to be in the page before the message. The host puts the region in, empty and with no box of its own, and puts alerts into it with <code>Announce="false"</code>, which leaves the alert without a role: the region is the only live element in this markup. A region holds the current message, and the host replaces it with the next one instead of adding to a list, so a reader is not handed earlier messages again. Whether and how any of it is spoken depends on the screen reader and the browser, and is not checked here. The buttons need an interactive mode and are disabled in static mode.</p>
+        <Demo Column>
+            <div class="fl-cluster">
+                <FlButton id="alert-add-routine" Disabled="@(!RendererInfo.IsInteractive)" OnClick="AddRoutine">Add a saved message</FlButton>
+                <FlButton id="alert-add-urgent" Disabled="@(!RendererInfo.IsInteractive)" OnClick="AddUrgent">Add a failure</FlButton>
+            </div>
+            <div id="alert-live" role="status" class="fl-stack gallery-live">
+                @foreach (Message message in _routine)
+                {
+                    <FlAlert @key="message.Id" id="@($"alert-live-{message.Id}")" Announce="false" Tone="message.Tone" Title="@message.Title">@message.Text</FlAlert>
+                }
+            </div>
+            <div id="alert-live-urgent" role="alert" class="fl-stack gallery-live">
+                @foreach (Message message in _urgent)
+                {
+                    <FlAlert @key="message.Id" id="@($"alert-live-urgent-{message.Id}")" Announce="false" Tone="message.Tone" Title="@message.Title">@message.Text</FlAlert>
+                }
+            </div>
+        </Demo>
+        <Example Code="@AnnounceCode" />
+    </Section>
+    <Section Title="Closing" Id="closing">
+        <p>A close button is drawn only where it does something. <code>Dismissible</code> needs one of two actions. <code>DismissSubmit</code> makes the button submit the form it is in, so it works with no script: here a <code>GET</code> form adds the closed alert to the address, and the page is built without it.</p>
+        @if (Closed == "plan")
+        {
+            <p id="alert-closed-result" class="gallery-note"><strong>The alert was closed.</strong> <a class="fl-link" href="@Context.Href("alert", "closing")">Show it again</a></p>
+        }
+        else
+        {
+            <form method="get" action="alert" id="alert-form">
+                @if (Context.Settings.Theme != "auto")
+                {
+                    <input type="hidden" name="theme" value="@Context.Settings.Theme" />
+                }
+                @if (Context.Settings.Density != "comfortable")
+                {
+                    <input type="hidden" name="density" value="@Context.Settings.Density" />
+                }
+                @if (Context.Settings.Direction != "ltr")
+                {
+                    <input type="hidden" name="dir" value="@Context.Settings.Direction" />
+                }
+                <FlAlert id="alert-plan" Tone="FlBadgeTone.Warning" Title="Scheduled maintenance" Dismissible DismissSubmit DismissAttributes="@PlanClose">
+                    The workspace is read-only on Sunday from 02:00 to 04:00.
+                </FlAlert>
+            </form>
+        }
+        <p><code>OnDismiss</code> calls the host instead, and needs an interactive mode. In static mode the two alerts below have no close button at all, rather than one that does nothing; on a page that becomes interactive the button is added to the markup the server sent, and nothing else changes. The host owns the state: it stops rendering the alert, and puts focus on the next control that is usable, here the one that shows the alert again. An urgent alert closes the same way.</p>
+        <Demo Column>
+            @if (_open)
+            {
+                <FlAlert id="alert-callback" Tone="FlBadgeTone.Info" Title="A new version is ready" Dismissible OnDismiss="Close">Reload the page to use it.</FlAlert>
+            }
+            else
+            {
+                <p id="alert-callback-result" class="gallery-note"><strong>Closed by the host.</strong></p>
+                <div><button @ref="_restore" id="alert-callback-restore" class="fl-button" type="button" @onclick="@(() => _open = true)">Show it again</button></div>
+            }
+            @if (_urgentOpen)
+            {
+                <FlAlert id="alert-urgent-callback" Tone="FlBadgeTone.Danger" Assertive Title="The file was not uploaded" Dismissible OnDismiss="CloseUrgent">It is larger than 20 MB. Choose a smaller one.</FlAlert>
+            }
+            else
+            {
+                <p id="alert-urgent-result" class="gallery-note"><strong>The urgent alert was closed by the host.</strong></p>
+                <div><button @ref="_restoreUrgent" id="alert-urgent-restore" class="fl-button" type="button" @onclick="@(() => _urgentOpen = true)">Show it again</button></div>
+            }
+        </Demo>        <Example Code="@CloseCode" />
+    </Section>
+
+    <Section Title="States of the close button" Id="alert-states">
+        <p>The alert has no state of its own; only its close button has. Pointed at, focus and pressed are forced by the gallery. These alerts are drawings of the states, so they are inert: they take no focus and do nothing. The working close buttons are above.</p>
+        <StateMatrix States="States" tabindex="0" role="region" aria-label="States of the close button">
+            @foreach (var row in new[] { (Label: "Info", Tone: FlBadgeTone.Info, Text: "Ready to review."), (Label: "Danger", Tone: FlBadgeTone.Danger, Text: "Could not upload.") })
+            {
+                <StateRow Label="@row.Label">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            <FlAlert Tone="row.Tone" class="gallery-card-medium" inert Dismissible DismissSubmit DismissAttributes="@Force(state)">@row.Text</FlAlert>
+                        </td>
+                    }
+                </StateRow>
+            }
+        </StateMatrix>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Tone" Type="FlBadgeTone" Default="Neutral">Neutral, Info, Success, Warning, Danger or Pending. Accent is rejected.</ParameterRow>
+            <ParameterRow Name="Title" Type="string?" Default="null">The first line, in a heavier weight. With an <code>id</code> on the alert, the title is its name through <code>aria-labelledby</code>, with the id <code>…-title</code>.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The text, in a block. An alert needs a title or a text.</ParameterRow>
+            <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Small buttons or links under the text.</ParameterRow>
+            <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="the icon of the tone">Another icon. <code>NoIcon</code> leaves it out.</ParameterRow>
+            <ParameterRow Name="Assertive" Type="bool" Default="false"><code>role="alert"</code> in place of <code>role="status"</code>. Cannot go with <code>Announce="false"</code>.</ParameterRow>
+            <ParameterRow Name="Announce" Type="bool" Default="true">With <code>false</code> the alert has no role: plain content for a live region the host has put in the page, or a lasting fact that is not an update.</ParameterRow>
+            <ParameterRow Name="Dismissible" Type="bool" Default="false">Draw a close button. Needs <code>OnDismiss</code> or <code>DismissSubmit</code>.</ParameterRow>
+            <ParameterRow Name="OnDismiss" Type="EventCallback" Default="None">Run when the button is pressed. The button is drawn only in an interactive mode.</ParameterRow>
+            <ParameterRow Name="DismissSubmit" Type="bool" Default="false">Make the button submit the form it is in. Works in static rendering.</ParameterRow>
+            <ParameterRow Name="DismissAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Attributes for the button, such as <code>name</code>, <code>value</code>, <code>form</code> or <code>formaction</code>. Its type, class and name (<code>aria-label</code> and <code>aria-labelledby</code>) stay the component's.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the alert; your classes are added. The role is set by <code>Assertive</code> and <code>Announce</code>. A name you give with <code>aria-label</code> or <code>aria-labelledby</code> stays, unless the title, through an <code>id</code>, names the alert.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>div</code> with <code>role="status"</code>, or <code>role="alert"</code>, or no role with <code>Announce="false"</code>. The icon is an <code>fl-icon</code> hidden from assistive technology, the title is a <code>p</code>, the text a <code>div</code>, and the close button a <code>button</code>.</SpecRow>
+            <SpecRow Name="Announcing">The alert is the live region, unless <code>Announce="false"</code> puts it inside one of the host's. Content that is in the page from the start is not an update. A message that comes later is reported by a region that was already in the page, and how it is spoken depends on the screen reader. The component never wraps or nests a live region, takes no part in the host's, and ignores <code>aria-live</code>, <code>aria-atomic</code> and <code>aria-relevant</code> on the alert, so the host's region stays the one owner. A region should hold one current message.</SpecRow>
+            <SpecRow Name="Keys">The close button is named Close (<code>FlText.Close</code>), and takes Enter and Space. Focus after it closes is the host's. Actions are buttons or links with their own names.</SpecRow>
+            <SpecRow Name="Level">Static. The close button posts a form, or calls the host in an interactive mode; with neither it is not drawn.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-alert</code> with <code>--info</code>, <code>--success</code>, <code>--warning</code>, <code>--danger</code>, <code>--pending</code>; parts <code>fl-alert__content</code>, <code>__title</code>, <code>__text</code>, <code>__actions</code>, <code>__close</code>.</SpecRow>
+            <SpecRow Name="Tokens">The soft, border and text colours of each tone, hover and pressed, the inset, gap and radius, the focus ring. Own: <code>--fl-alert-bg</code>, <code>-border</code>, <code>-fg</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private sealed record Message(int Id, FlBadgeTone Tone, bool Urgent, string Title, string Text);
+
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "alert-dismissed")] private string? Closed { get; set; }
+
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed"];
+
+    private static readonly (FlBadgeTone Tone, string Text)[] Tones =
+    [
+        (FlBadgeTone.Neutral, "This project is read-only for your role."),
+        (FlBadgeTone.Info, "A new version of the workspace settings is ready to review."),
+        (FlBadgeTone.Success, "The members were imported. 24 were added and 2 were already there."),
+        (FlBadgeTone.Warning, "The workspace has 48 of its 50 members."),
+        (FlBadgeTone.Danger, "The file could not be uploaded. It is larger than 20 MB."),
+        (FlBadgeTone.Pending, "The export is being prepared. It is sent to your email when it is ready."),
+    ];
+
+    private static readonly IReadOnlyDictionary<string, object> PlanClose = new Dictionary<string, object> { ["name"] = "alert-dismissed", ["value"] = "plan" };
+
+    private readonly List<Message> _routine = [];
+    private readonly List<Message> _urgent = [];
+    private int _next = 1;
+    private bool _open = true;
+    private bool _urgentOpen = true;
+    private bool _focusRestore;
+    private bool _focusRestoreUrgent;
+    private ElementReference _restore;
+    private ElementReference _restoreUrgent;
+
+    private void AddRoutine() => Replace(_routine, new(_next, FlBadgeTone.Success, false, "Saved", $"The changes were saved (update {_next++})."));
+
+    private void AddUrgent() => Replace(_urgent, new(_next, FlBadgeTone.Danger, true, "The changes were not saved", $"The connection was lost while saving (attempt {_next++})."));
+
+    // One current message in each region: the next replaces the last.
+    private static void Replace(List<Message> region, Message message)
+    {
+        region.Clear();
+        region.Add(message);
+    }
+
+    private void Close()
+    {
+        _open = false;
+        _focusRestore = true;
+    }
+
+    private void CloseUrgent()
+    {
+        _urgentOpen = false;
+        _focusRestoreUrgent = true;
+    }
+
+    // The alert that was closed held focus, so the host moves it to the control that comes next.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusRestore)
+        {
+            _focusRestore = false;
+            await _restore.FocusAsync();
+        }
+        if (_focusRestoreUrgent)
+        {
+            _focusRestoreUrgent = false;
+            await _restoreUrgent.FocusAsync();
+        }
+    }
+
+    private static IReadOnlyDictionary<string, object>? Force(string state) => state switch
+    {
+        "Hover" => new Dictionary<string, object> { ["data-force"] = "hover" },
+        "Focus" => new Dictionary<string, object> { ["data-force"] = "focus-visible" },
+        "Pressed" => new Dictionary<string, object> { ["data-force"] = "hover active" },
+        _ => null,
+    };
+
+    private const string TonesCode = """
+        <FlAlert Tone="FlBadgeTone.Warning">The workspace has 48 of its 50 members.</FlAlert>
+        """;
+
+    private const string PartsCode = """
+        <FlAlert Tone="FlBadgeTone.Warning" Title="The plan reaches its limit">
+            <ChildContent>A new member cannot be invited once the limit is reached.</ChildContent>
+            <Actions><FlButton Size="FlSize.Small" Href="/plans">See the plans</FlButton></Actions>
+        </FlAlert>
+        """;
+
+    private const string AnnounceCode = """
+        @* In the page from the start: content, found where it stands. *@
+        <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="The changes were not saved">The connection was lost.</FlAlert>
+
+        @* Updates: the region is in the page before any message and holds the current one; the alert inside has no role of its own. *@
+        <div role="status">
+            @foreach (var message in saved)
+            {
+                <FlAlert @key="message.Id" Announce="false" Tone="FlBadgeTone.Success">@message.Text</FlAlert>
+            }
+        </div>
+        <div role="alert">
+            @foreach (var message in failures)
+            {
+                <FlAlert @key="message.Id" Announce="false" Tone="FlBadgeTone.Danger">@message.Text</FlAlert>
+            }
+        </div>
+        """;
+    private const string CloseCode = """
+        @* Works with no script: the button submits the form. *@
+        <form method="get" action="notice">
+            <FlAlert Dismissible DismissSubmit DismissAttributes="@(new Dictionary<string, object> { ["name"] = "dismissed", ["value"] = "plan" })">
+                Read-only on Sunday.
+            </FlAlert>
+        </form>
+
+        @* Interactive only: the button is not drawn in static rendering. Move focus on when it closes. *@
+        @if (open)
+        {
+            <FlAlert Assertive Dismissible OnDismiss="@(() => { open = false; focusRestore = true; })">The upload failed.</FlAlert>
+        }
+        else
+        {
+            <button @ref="restore" type="button" @onclick="@(() => open = true)">Show it again</button>
+        }
+        """;
+}
