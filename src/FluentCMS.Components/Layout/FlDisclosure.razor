@@ -3,7 +3,8 @@
 @using Microsoft.AspNetCore.Components.Web
 
 <details @attributes="HostAttributes" class="@CssClass" name="@GroupName" open="@_renderedOpen"
-         data-fl-disclosure-open="@ControlledState" @onfldisclosuretoggle="ToggleHandler" @onfldisclosuretoggle:stopPropagation="true">
+         data-fl-disclosure-open="@ControlledState" @onfldisclosuretoggle="ToggleHandler"
+         @onfldisclosuretoggle:stopPropagation="@(RendererInfo.IsInteractive && OpenChanged.HasDelegate)">
     <summary class="fl-disclosure__summary">
         <FlIcon Icon="FlIcons.ChevronRight" Directional class="fl-disclosure__chevron" />
         <span class="fl-disclosure__label">@Summary</span>
