@@ -22,7 +22,7 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
         });
 
         string[] before;
-        ILocator main = page.Locator($"main[data-render-mode='{mode.Segment()}']");
+        ILocator main = page.Locator($"#screen[data-render-mode='{mode.Segment()}']");
         try
         {
             var address = new Uri(gallery.BaseAddress, $"{mode.Segment()}/settings?theme=dark&density=compact&dir=rtl");
@@ -33,7 +33,7 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
             await FieldIdentity.AssertAsync(page);
             before = await main.EvaluateAsync<string[]>("""
                 main => {
-                  const parts = root => [...root.querySelectorAll('.gallery-settings .fl-page-header, .gallery-settings .fl-card')];
+                  const parts = root => [...root.querySelectorAll('.gallery-screen-band .fl-page-header, .gallery-settings .fl-card')];
                   const capture = root => parts(root).map(el => {
                     const copy = el.cloneNode(true);
                     const walker = document.createTreeWalker(copy, NodeFilter.SHOW_COMMENT);
@@ -64,7 +64,7 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
                   const before = parts(main).flatMap(el => [el, ...el.querySelectorAll('*')]);
                   window.firstSettings = new Promise(resolve => {
                     const observer = new MutationObserver(() => {
-                      const interactive = document.querySelector('main[data-interactive="true"]');
+                      const interactive = document.querySelector('#screen[data-interactive="true"]');
                       if (!interactive) return;
                       observer.disconnect();
                       resolve({replaced: before.every(el => !el.isConnected), markup: capture(interactive)});

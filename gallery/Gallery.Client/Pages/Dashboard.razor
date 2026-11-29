@@ -1,0 +1,278 @@
+@page "/dashboard"
+@using System.Globalization
+@using FluentCMS.Components
+@inject NavigationManager Location
+
+@* The dashboard reference screen: shipped components and CSS-only patterns in the shared shell, over the sample articles.
+   Every figure that names articles is counted from that sample, and its link opens the list that shows them. *@
+<ScreenShell Title="Dashboard" Trail="Trail">
+    <ChildContent>
+        <div class="fl-stack gallery-screen-page">
+            <header class="fl-page-header">
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading"><h1 class="fl-page-header__title">Good morning, Elena</h1></div>
+                    <p class="fl-page-header__subtitle">@SampleContent.Now.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture) · Northwind Journal</p>
+                </div>
+                <div class="fl-page-header__actions">
+                    <FlButton id="dashboard-settings" Href="@Screen("settings")" Icon="FlIcons.SlidersHorizontal">Site settings</FlButton>
+                    <FlButton id="dashboard-articles" Href="@Screen("content-list")" Variant="FlButtonVariant.Primary" Icon="FlIcons.FileText">All articles</FlButton>
+                </div>
+            </header>
+
+            <div class="fl-stat-tile-group" id="dashboard-tiles">
+                <a class="fl-stat-tile" id="tile-drafts" href="@Screen("content-list", ("view", SampleContent.ViewDrafts))">
+                    <p class="fl-stat-tile__label">Drafts waiting for you</p>
+                    <FlIcon Icon="FlIcons.Pencil" />
+                    <p class="fl-stat-tile__value">@_drafts.Count</p>
+                    <svg class="fl-stat-tile__chart" viewBox="0 0 100 32" aria-hidden="true"><path d="M0 22L14 18L28 20L42 12L56 15L70 9L84 11L96 7V32H0Z" fill="currentColor" fill-opacity="0.1" /><polyline points="0,22 14,18 28,20 42,12 56,15 70,9 84,11 96,7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /><circle cx="96" cy="7" r="2.5" fill="currentColor" /></svg>
+                    <p class="fl-stat-tile__note">Yours, not yet published</p>
+                </a>
+                <a class="fl-stat-tile" id="tile-scheduled" href="@Screen("content-list", ("view", SampleContent.ViewScheduled))">
+                    <p class="fl-stat-tile__label">Scheduled</p>
+                    <FlIcon Icon="FlIcons.Clock" />
+                    <p class="fl-stat-tile__value">@_scheduled.Count</p>
+                    <svg class="fl-stat-tile__chart gallery-screen-chart--pending" viewBox="0 0 100 32" aria-hidden="true"><g fill="currentColor"><rect x="0" y="12" width="11" height="14" rx="3" fill-opacity="0.2" /><rect x="14.8" y="12" width="11" height="14" rx="3" fill-opacity="0.2" /><rect x="29.6" y="12" width="11" height="14" rx="3" fill-opacity="0.2" /><rect x="44.4" y="12" width="11" height="14" rx="3" fill-opacity="0.2" /><rect x="59.2" y="12" width="11" height="14" rx="3" /><rect x="74" y="12" width="11" height="14" rx="3" fill-opacity="0.2" /><rect x="88.8" y="12" width="11" height="14" rx="3" /></g></svg>
+                    <p class="fl-stat-tile__note">Next: @SampleContent.ScheduleTime(_scheduled[0].Schedule!)</p>
+                </a>
+                <a class="fl-stat-tile" id="tile-published" href="@Screen("content-list", ("status", "published"))">
+                    <p class="fl-stat-tile__label">Published in English</p>
+                    <FlIcon Icon="FlIcons.Send" />
+                    <p class="fl-stat-tile__value">@_published</p>
+                    <svg class="fl-stat-tile__chart" viewBox="0 0 100 32" aria-hidden="true"><g fill="currentColor"><rect x="0" y="10" width="10" height="18" rx="2" fill-opacity="0.3" /><rect x="14.8" y="16" width="10" height="12" rx="2" fill-opacity="0.3" /><rect x="29.6" y="4" width="10" height="24" rx="2" fill-opacity="0.3" /><rect x="44.4" y="10" width="10" height="18" rx="2" /><rect x="59.2" y="25" width="10" height="3" rx="1.5" fill-opacity="0.15" /><rect x="74" y="25" width="10" height="3" rx="1.5" fill-opacity="0.15" /><rect x="88.8" y="25" width="10" height="3" rx="1.5" fill-opacity="0.15" /></g></svg>
+                    <p class="fl-stat-tile__note"><span class="fl-stat-tile__trend fl-stat-tile__trend--good"><FlIcon Icon="FlIcons.TrendingUp" Size="FlSize.Small" /><span class="fl-visually-hidden">Up </span>+4</span>compared with last week</p>
+                </a>
+                <a class="fl-stat-tile" id="tile-translation" href="@Screen("content-list", ("view", SampleContent.ViewTranslation))">
+                    <p class="fl-stat-tile__label">Missing translations</p>
+                    <FlIcon Icon="FlIcons.Languages" />
+                    <p class="fl-stat-tile__value">@_untranslated.Count</p>
+                    <svg class="fl-stat-tile__chart gallery-screen-chart--warning" viewBox="0 0 100 32" aria-hidden="true"><g fill="currentColor"><rect x="0" y="16" width="32" height="8" rx="4" fill-opacity="0.45" /><rect x="35" y="16" width="65" height="8" rx="4" /></g></svg>
+                    <p class="fl-stat-tile__note">FR @_untranslated.Count(article => article.Fr == LocaleState.Missing) · DE @_untranslated.Count(article => article.De == LocaleState.Missing)</p>
+                </a>
+            </div>
+
+            <div class="gallery-screen-columns">
+                <div class="fl-stack gallery-screen-columns__main">
+                    <FlCard id="card-drafts" Title="Continue editing" Flush>
+                        <Actions><a class="fl-link fl-link--standalone" href="@Screen("content-list", ("view", SampleContent.ViewDrafts))">All my drafts</a></Actions>
+                        <ChildContent>
+                            <FlTable id="dashboard-drafts" Label="Entries to continue editing" Columns="_columns" Rows="_editing" RowId="@(article => article.Id)" Flush />
+                        </ChildContent>
+                    </FlCard>
+
+                    <FlCard id="card-activity" Title="Recent activity">
+                        <ol class="fl-timeline" role="list">
+                            @foreach (Activity entry in Activities)
+                            {
+                                <li class="fl-timeline__item">
+                                    <span class="fl-timeline__marker">
+                                        @if (entry.Icon is { } icon)
+                                        {
+                                            <FlAvatar Size="FlAvatarSize.Small" Category="entry.Category" Icon="icon" Decorative />
+                                        }
+                                        else
+                                        {
+                                            <FlAvatar Size="FlAvatarSize.Small" Category="entry.Category" Initials="@entry.Initials" Decorative />
+                                        }
+                                    </span>
+                                    <p class="fl-timeline__text">
+                                        <strong>@entry.Actor</strong> @entry.Verb@(" ")
+                                        @if (entry.Article is { } article)
+                                        {
+                                            <a class="fl-link" href="@Find(article)">@article.Title</a>
+                                        }
+                                        else
+                                        {
+                                            @entry.Subject
+                                        }
+                                        <span class="fl-timeline__detail">@entry.Detail</span>
+                                    </p>
+                                    <span class="fl-timeline__time"><time datetime="@entry.At.ToString("s", CultureInfo.InvariantCulture)">@SampleContent.UpdatedText(entry.At)</time> <FlBadge Square Tone="entry.Tone">@entry.Origin</FlBadge></span>
+                                </li>
+                            }
+                        </ol>
+                    </FlCard>
+
+                    <FlCard id="card-types" Title="Content by type">
+                        <Actions>@Types.Sum(type => type.Count) entries in this site</Actions>
+                        <ChildContent>
+                            <div class="fl-stack fl-stack--gap-3">
+                                @foreach ((string name, int count) in Types)
+                                {
+                                    string id = "type-" + name.ToLowerInvariant();
+                                    <div class="fl-field">
+                                        <label class="fl-field__label" for="@id">@name</label>
+                                        <FlProgress id="@id" Value="count" Max="Types[0].Count" ValueText="@count.ToString(CultureInfo.InvariantCulture)" />
+                                        <span class="fl-field__meta">@count</span>
+                                    </div>
+                                }
+                            </div>
+                        </ChildContent>
+                    </FlCard>
+                </div>
+
+                <div class="fl-stack gallery-screen-columns__side">
+                    <FlCard id="card-scheduled" Title="Scheduled">
+                        <Actions><a class="fl-link fl-link--standalone" href="@Screen("content-list", ("view", SampleContent.ViewScheduled))">All scheduled</a></Actions>
+                        <ChildContent>
+                            <ol class="fl-timeline" role="list">
+                                @foreach (Article article in _scheduled)
+                                {
+                                    SampleSchedule schedule = article.Schedule!;
+                                    <li class="fl-timeline__item">
+                                        <span class="fl-timeline__marker"><FlIcon Icon="@(schedule.Unpublishes ? FlIcons.EyeOff : FlIcons.Clock)" /></span>
+                                        <p class="fl-timeline__text"><strong><a class="fl-link fl-link--quiet" href="@Find(article)">@article.Title</a></strong><span class="fl-timeline__detail">Article · EN</span></p>
+                                        <span class="fl-timeline__time">
+                                            <FlBadge Square Tone="@(schedule.Unpublishes ? FlBadgeTone.Danger : FlBadgeTone.Pending)">@(schedule.Unpublishes ? "Unpublishes" : "Publishes")</FlBadge>
+                                            <time datetime="@schedule.At.ToString("s", CultureInfo.InvariantCulture)">@SampleContent.ScheduleTime(schedule)</time>
+                                        </span>
+                                    </li>
+                                }
+                            </ol>
+                        </ChildContent>
+                    </FlCard>
+
+                    <FlCard id="card-coverage" Title="Translation coverage">
+                        <Actions><a class="fl-link fl-link--standalone" href="@Screen("content-list", ("view", SampleContent.ViewTranslation))">@_untranslated.Count missing</a></Actions>
+                        <ChildContent>
+                            <div class="fl-stack fl-stack--gap-3">
+                                @foreach ((string locale, int covered) in Coverage)
+                                {
+                                    string id = "coverage-" + locale.ToLowerInvariant();
+                                    string percent = (covered * 100 / SampleContent.Articles.Count).ToString(CultureInfo.InvariantCulture) + "%";
+                                    <div class="fl-field">
+                                        <label class="fl-field__label" for="@id">@locale</label>
+                                        <FlProgress id="@id" Size="FlSize.Small" Value="covered" Max="SampleContent.Articles.Count" ValueText="@percent" />
+                                        <span class="fl-field__meta">@percent</span>
+                                    </div>
+                                }
+                            </div>
+                        </ChildContent>
+                    </FlCard>
+
+                    <FlCard id="card-agents" Title="Agents and AI">
+                        <div class="fl-stack fl-stack--gap-3">
+                            <div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-3">
+                                <FlAvatar Icon="FlIcons.Bot" Decorative />
+                                <span class="gallery-screen-identity"><span>3 MCP clients connected</span><small>Content Agent, Docs Agent, IDE</small></span>
+                            </div>
+                            <hr class="fl-divider" />
+                            <div class="fl-cluster fl-cluster--nowrap fl-cluster--gap-3">
+                                <FlAvatar Icon="FlIcons.Pencil" Decorative />
+                                <span class="gallery-screen-identity"><span>@_agentArticles articles by the agent</span><small>Agents draft, people publish</small></span>
+                                <FlButton id="dashboard-agent" Href="@Screen("content-list", ("author", SampleContent.Agent.Key))" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
+                                          IconOnly Icon="FlIcons.ArrowRight" Label="Review the agent's articles" />
+                            </div>
+                            <hr class="fl-divider" />
+                            <div class="fl-field">
+                                <label class="fl-field__label" for="ai-budget">AI assist, daily token budget</label>
+                                <FlProgress id="ai-budget" Size="FlSize.Small" Value="42" ValueText="42%" aria-describedby="ai-budget-help" />
+                                <span class="fl-field__meta">42%</span>
+                                <p class="fl-field__help" id="ai-budget-help">Resets at midnight UTC</p>
+                            </div>
+                        </div>
+                    </FlCard>
+
+                    <FlCard id="card-system" Title="System">
+                        <Actions><FlBadge Tone="FlBadgeTone.Success" Dot>Healthy</FlBadge></Actions>
+                        <ChildContent>
+                            <dl class="fl-description-list gallery-screen-facts">
+                                @foreach ((string term, string value) in Facts)
+                                {
+                                    <div class="fl-description-list__item"><dt>@term</dt><dd>@value</dd></div>
+                                }
+                            </dl>
+                        </ChildContent>
+                    </FlCard>
+                </div>
+            </div>
+        </div>
+    </ChildContent>
+    <About>
+        <p>Composed from <code>FlAppShell</code>, <code>FlNavigation</code>, <code>FlBreadcrumb</code>, <code>FlCard</code>, <code>FlTable</code>, <code>FlProgress</code>, <code>FlBadge</code>, <code>FlAvatar</code> and the stat tile, timeline, description list and page header patterns. The figures are counted from the sample articles.</p>
+        <ul>
+            <li>An article opens in the Articles list, filtered to it. The entry editor, the New entry split button and its menu of content types come with <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a>.</li>
+            <li>The site switcher, the content locale, the notifications and the user menu of the header are menus and a tooltip. Until <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a> the frame shows the site and the user as text.</li>
+            <li>The search of the header is a native form that opens the Articles list. Search across content, media and settings and the command palette come with <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>.</li>
+        </ul>
+    </About>
+</ScreenShell>
+
+@code {
+    private static readonly IReadOnlyList<FlBreadcrumbItem> Trail = [new("Home")];
+
+    private static readonly (string Name, int Count)[] Types =
+        [("Articles", SampleContent.Articles.Count), ("Tags", 36), ("Pages", 23), ("Authors", 14), ("Events", 9)];
+
+    private static readonly (string Term, string Value)[] Facts =
+    [
+        ("API", "Healthy"), ("Jobs", "2 running"), ("Dead letters", "0"), ("Webhooks", "99.2% delivered"), ("Plugins", "6 enabled"),
+        ("Version", "v1.0.0-preview.2"),
+    ];
+
+    private static readonly Activity[] Activities =
+    [
+        new("Jonas Weber", "JW", null, 1, "saved", SampleContent.Articles[0], null, "Article · EN · v14", SampleContent.Now.AddMinutes(-12), "Admin", FlBadgeTone.Neutral),
+        new("Ada Lindqvist", "AL", null, 2, "published", SampleContent.Articles[1], null, "Article · FR", SampleContent.Now.AddHours(-2), "Admin", FlBadgeTone.Neutral),
+        new("Content Agent", null, FlIcons.Bot, 5, "drafted", SampleContent.Articles[3], null, "Article · EN · waiting for review", SampleContent.Now.AddHours(-5), "MCP", FlBadgeTone.Accent),
+        new("Scheduled job", null, FlIcons.Timer, 6, "published", SampleContent.Articles[4], null, "Article · DE", new DateTime(2026, 11, 25, 15, 0, 0), "Job", FlBadgeTone.Neutral),
+        new("Priya Nair", "PN", null, 3, "uploaded", null, "6 images to Media / Spring release", "Media library", new DateTime(2026, 11, 25, 10, 0, 0), "Admin", FlBadgeTone.Neutral),
+        new("Elena Marsh", "EM", null, 4, "rotated", null, "the API key Website (delivery)", "API keys", new DateTime(2026, 11, 24, 12, 0, 0), "API", FlBadgeTone.Info),
+    ];
+
+    private readonly IReadOnlyList<Article> _drafts = SampleContent.InView(SampleContent.Articles, SampleContent.ViewDrafts);
+    private readonly IReadOnlyList<Article> _untranslated = SampleContent.InView(SampleContent.Articles, SampleContent.ViewTranslation);
+    private readonly IReadOnlyList<Article> _scheduled = [.. SampleContent.InView(SampleContent.Articles, SampleContent.ViewScheduled).OrderBy(article => article.Schedule!.At)];
+    private readonly int _published = SampleContent.Articles.Count(article => article.En == LocaleState.Published);
+    private readonly int _agentArticles = SampleContent.Articles.Count(article => article.Author == SampleContent.Agent);
+
+    // What a person left unfinished most recently.
+    private readonly IReadOnlyList<Article> _editing = [.. SampleContent.Articles
+        .Where(article => article.En is LocaleState.Draft or LocaleState.Modified && article.Author != SampleContent.Agent)
+        .OrderByDescending(article => article.Updated).Take(3)];
+
+    private IReadOnlyList<FlColumn<Article>> _columns = [];
+
+    // An appearance link changes the address without replacing this page; taking the context draws its links again.
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+
+    private static (string Locale, int Covered)[] Coverage =>
+    [
+        ("EN", SampleContent.Articles.Count),
+        ("FR", SampleContent.Articles.Count(article => article.Fr != LocaleState.Missing)),
+        ("DE", SampleContent.Articles.Count(article => article.De != LocaleState.Missing)),
+    ];
+
+    protected override void OnInitialized() => _columns =
+    [
+        new("entry", "Entry", EntryCell) { RowHeader = true },
+        new("status", "Status", StatusCell),
+        new("updated", "Updated", UpdatedCell),
+        new("open", "Open", OpenCell) { Actions = true },
+    ];
+
+    private string Screen(string page, params (string Key, string? Value)[] changes) => ScreenUrl.Frame(Location.Uri, page, changes);
+
+    private string Find(Article article) => Screen("content-list", ("q", article.Id));
+
+    private RenderFragment EntryCell(Article article) => @<text>
+        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@Find(article)">@article.Title</a></span>
+        <span class="fl-table__meta">
+            Article · EN@(" ")
+            @if (article.Schedule is { } schedule)
+            {
+                <FlBadge Square Tone="FlBadgeTone.Pending" Icon="FlIcons.Clock">@SampleContent.ScheduleText(schedule)</FlBadge>
+            }
+        </span>
+    </text>;
+
+    private static RenderFragment StatusCell(Article article) =>
+        @<FlBadge Dot Tone="@(article.En == LocaleState.Modified ? FlBadgeTone.Warning : FlBadgeTone.Neutral)">@article.En</FlBadge>;
+
+    private static RenderFragment UpdatedCell(Article article) => @<text>@SampleContent.UpdatedText(article.Updated)</text>;
+
+    private RenderFragment OpenCell(Article article) => @<FlButton Href="@Find(article)" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly
+        Icon="FlIcons.ArrowRight" Label="@($"Find {article.Title} in Articles")" />;
+
+    private sealed record Activity(string Actor, string? Initials, FlIconDefinition? Icon, int Category, string Verb, Article? Article, string? Subject,
+        string Detail, DateTime At, string Origin, FlBadgeTone Tone);
+}

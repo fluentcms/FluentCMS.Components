@@ -131,19 +131,199 @@ body.gallery {
 
 /* Page */
 
-/* Settings reference: the gallery keeps its own shell until the shared shell is available. */
-.gallery-settings {
-  max-inline-size: var(--fl-size-xl);
+/* Reference screens: the layout rules that the dashboard, the content list and the settings need and the library does
+   not have. They follow design/system/screens/screens.css, whose comments name the library piece that would make each
+   unnecessary; docs/guides/reference-screens.md lists them with their owner. */
+
+/* The content of the main region, kept to a width that reads on a wide monitor. */
+.gallery-screen-page {
+  max-inline-size: var(--fl-size-3xl);
   margin-inline: auto;
 }
 
-.gallery-settings-section-links {
+/* The page header and the tabs of a page that edits one thing, as bands on the surface that span the main region. A band
+   takes the padding of the region back with a negative margin, and its content keeps the measure of the page under it. */
+.gallery-screen-band {
+  --gallery-screen-inset: var(--fl-inset-m);
+  --gallery-screen-measure: var(--fl-size-3xl);
+
+  margin-inline: calc(-1 * var(--gallery-screen-inset));
+  padding-block: var(--fl-inset-s);
+  padding-inline: calc(var(--gallery-screen-inset) + max(0%, (100% - var(--gallery-screen-measure)) / 2));
+  border-block-end: var(--fl-border-width) solid var(--fl-color-border);
+  background-color: var(--fl-color-surface);
+
+  &:first-child {
+    margin-block-start: calc(-1 * var(--gallery-screen-inset));
+  }
+
+  /* The tabs bring their own line, and their list takes the inset. */
+  &.gallery-screen-band--tabs {
+    --fl-tabs-inset: max(var(--gallery-screen-inset), (100% - var(--gallery-screen-measure)) / 2);
+
+    padding: 0;
+    border-block-end-width: 0;
+  }
+
+  & ~ .gallery-screen-page {
+    margin-block-start: var(--fl-gap-m);
+  }
+}
+
+@container fl-app-shell (inline-size >= 48rem) {
+  .gallery-screen-band {
+    --gallery-screen-inset: var(--fl-inset-l);
+  }
+
+  /* The inset of a sticky box is measured from the padding of the region. */
+  .gallery-screen-band--sticky {
+    position: sticky;
+    inset-block-start: calc(-1 * var(--gallery-screen-inset));
+    z-index: var(--fl-z-sticky);
+  }
+
+  /* What the region scrolls to, a field that takes focus among it, stays clear of the band. */
+  .fl-app-shell__main:has(> .gallery-screen-band--sticky) {
+    scroll-padding-block-start: var(--fl-space-24);
+  }
+}
+
+/* A form reads best in a narrower column; its bands take the same measure. After the band, whose measure this replaces. */
+.gallery-screen-form {
+  --gallery-screen-measure: var(--fl-size-xl);
+
+  &.gallery-screen-page {
+    max-inline-size: var(--gallery-screen-measure);
+  }
+}
+
+/* Dashboard: a main column and a side column, two to one, which become one column where the side would be too narrow. */
+.gallery-screen-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--fl-gap-m);
+
+  & > .gallery-screen-columns__main {
+    flex: 2 1 calc(2 * var(--fl-size-xs));
+    min-inline-size: 0;
+  }
+
+  & > .gallery-screen-columns__side {
+    flex: 1 1 var(--fl-size-xs);
+    min-inline-size: 0;
+  }
+}
+
+/* Dashboard: the charts of the stat tiles that are not in the accent. The chart draws in currentColor. */
+.gallery-screen-chart--pending {
+  color: var(--fl-color-pending-solid);
+}
+
+.gallery-screen-chart--warning {
+  color: var(--fl-color-warning-solid);
+}
+
+/* Dashboard (System): the term and its value on one line in a card of a side column. */
+.gallery-screen-facts > .fl-description-list__item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+
+/* Frame (site, user) and dashboard (Agents and AI): a name over a second, quieter line, beside an avatar. */
+.gallery-screen-identity {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--fl-font-size-s);
+  font-weight: var(--fl-font-weight-medium);
+  line-height: var(--fl-line-height-tight);
+  text-align: start;
+
+  & > * {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & > small {
+    color: var(--fl-color-text-subtle);
+    font-size: var(--fl-font-size-xs);
+    font-weight: var(--fl-font-weight-regular);
+  }
+}
+
+/* Frame: the site and the user are text until their menus ship, each in the place of the button the reference has. */
+.gallery-screen-site,
+.gallery-screen-user {
+  display: flex;
+  align-items: center;
+  gap: var(--fl-space-2);
+  min-inline-size: 0;
+}
+
+.gallery-screen-site {
+  padding: var(--fl-space-2);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-control-radius);
+}
+
+/* Frame: the name beside the avatar of the header shows where the shell has room for it. */
+@container fl-app-shell (inline-size < 80rem) {
+  .gallery-screen-wide {
+    display: none;
+  }
+}
+
+/* Content list: a locale that has no translation: an empty chip with a dashed outline. */
+.gallery-screen-badge-missing {
+  --fl-badge-bg: var(--fl-color-surface);
+  --fl-badge-border: var(--fl-color-border-strong);
+  border-style: dashed;
+}
+
+/* Content list: a filter is as wide as its longest choice, not as its row. */
+.gallery-list-filter {
+  inline-size: auto;
+  max-inline-size: 100%;
+}
+
+/* Content list: the bar of the checked articles shows while a row of the page is checked, and stays while it holds
+   focus, so that clearing the selection does not take the focused button away. */
+.gallery-list:not(:has(.fl-table > tbody .fl-checkbox__control:checked)) .gallery-list-selection:not(:focus-within) {
   display: none;
 }
 
-@media (max-width: 60rem) {
-  .gallery-settings-section-links {
-    display: flex;
+/* Content list: the native disclosure that asks before a deletion, in place of the dialog. */
+.gallery-list-confirm {
+  padding: var(--fl-inset-s);
+  border-block-end: var(--fl-border-width) solid var(--fl-color-border);
+
+  & > p {
+    max-inline-size: var(--fl-size-l);
+    margin-block: var(--fl-space-3);
+    font-size: var(--fl-font-size-s);
+  }
+}
+
+/* The notes of the gallery under a screen: its switches, what the screen is made of and what stands in for later parts. */
+.gallery-screen-about {
+  max-inline-size: var(--fl-size-xl);
+  margin-block-start: var(--fl-space-12);
+  margin-inline: auto;
+  padding-block-start: var(--fl-space-6);
+  border-block-start: var(--fl-border-width) solid var(--fl-color-border);
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-s);
+
+  & > h2 {
+    margin-block: 0 var(--fl-space-3);
+    color: var(--fl-color-text);
+    font-size: var(--fl-font-size-m);
+  }
+
+  & > ul {
+    padding-inline-start: var(--fl-space-5);
   }
 }
 

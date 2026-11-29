@@ -1,0 +1,115 @@
+@* The frame the reference screens share: one FlAppShell with the navigation of the sample site, a breadcrumb and a native
+   search. A screen brings its header and main region with it, so the gallery draws no frame of its own around it (see
+   GalleryPageInfo.Bare). What the design reference opens in a menu is left out here until the menu ships; each screen lists
+   those parts in its About section. *@
+@using System.Web
+@using FluentCMS.Components
+@inject NavigationManager Location
+
+<PageTitle>@Title · FluentCMS Components</PageTitle>
+
+<FlAppShell id="screen" Collapsed="_rail" data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+    <Navigation>
+        <FlNavigation id="screen-nav" Label="Main" BrandHref="@Frame("dashboard")" Collapsed="_rail" CollapsedChanged="SetRail">
+            <Brand>
+                <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
+                <span class="fl-navigation__name">FluentCMS</span>
+            </Brand>
+            <Switcher>
+                <div class="gallery-screen-site">
+                    <FlAvatar Size="FlAvatarSize.Small" Category="6" Initials="NJ" Decorative />
+                    <span class="gallery-screen-identity"><span>Northwind Journal</span><small>Site · 3 locales</small></span>
+                </div>
+            </Switcher>
+            <ChildContent>
+                <FlNavigationSection>
+                    <FlNavigationLink Text="Home" Href="@Frame("dashboard")" Icon="FlIcons.House" />
+                </FlNavigationSection>
+                <FlNavigationSection Title="Content" id="screen-nav-content">
+                    <FlNavigationLink Text="Articles" Href="@Frame("content-list")" Icon="FlIcons.FileText" Count="@SampleContent.Articles.Count.ToString()" />
+                </FlNavigationSection>
+                <FlNavigationSection Title="Manage" id="screen-nav-manage">
+                    <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="screen-nav-settings">
+                        <FlNavigationLink Text="Site settings" Href="@Frame("settings")" />
+                    </FlNavigationLink>
+                </FlNavigationSection>
+                <FlNavigationSection Title="Gallery" id="screen-nav-gallery">
+                    <FlNavigationLink Text="All components" Href="@Context.Href("")" Icon="FlIcons.Layers" />
+                    <FlNavigationLink Text="App shell" Href="@Context.Href("app-shell")" Icon="FlIcons.PanelLeft" />
+                </FlNavigationSection>
+            </ChildContent>
+            <Footer>
+                <FlButton id="screen-rail" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft"
+                          Label="@(_rail ? "Expand sidebar" : "Collapse sidebar")" Href="@ScreenUrl.With(Location.Uri, Context.Page, ("rail", _rail ? null : "1"))" />
+            </Footer>
+        </FlNavigation>
+    </Navigation>
+    <HeaderStart>
+        <FlBreadcrumb Items="Trail" MaxItems="3" />
+    </HeaderStart>
+    <HeaderCenter>
+        <form role="search" method="get" action="content-list" id="screen-search" @onsubmit="SubmitSearch">
+            @foreach (string key in ScreenUrl.FrameKeys)
+            {
+                if (_query[key] is { Length: > 0 } value)
+                {
+                    <input type="hidden" name="@key" value="@value" />
+                }
+            }
+            <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" name="q" id="screen-search-input" @bind-Value="_search"
+                         placeholder="Search articles…" aria-label="Search all articles" />
+        </form>
+    </HeaderCenter>
+    <HeaderEnd>
+        <span class="gallery-screen-user">
+            <FlAvatar Name="Elena Marsh, Super Admin" Initials="EM" Category="4" />
+            <span class="gallery-screen-identity gallery-screen-wide" aria-hidden="true"><span>Elena Marsh</span><small>Super Admin</small></span>
+        </span>
+    </HeaderEnd>
+    <ChildContent>
+        @ChildContent
+        <section class="gallery-screen-about" aria-labelledby="screen-about-heading">
+            <h2 id="screen-about-heading">About this sample screen</h2>
+            <Switches />
+            @About
+        </section>
+    </ChildContent>
+</FlAppShell>
+
+@code {
+    private System.Collections.Specialized.NameValueCollection _query = [];
+    private bool _rail;
+    private string? _search;
+
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired] public IReadOnlyList<FlBreadcrumbItem> Trail { get; set; } = [];
+
+    // The search the address carries, shown again in the field.
+    [Parameter] public string? Search { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public RenderFragment? About { get; set; }
+
+    // The renderer that is actually assigned, not the one the address names.
+    private GalleryMode Mode => GalleryMode.Of(AssignedRenderMode);
+
+    protected override void OnParametersSet()
+    {
+        _query = HttpUtility.ParseQueryString(new Uri(Location.Uri).Query);
+        _rail = _query["rail"] == "1";
+        _search = Search;
+    }
+
+    private string Frame(string page, params (string Key, string? Value)[] changes) => ScreenUrl.Frame(Location.Uri, page, changes);
+
+    // Opening a group in the rail asks for the whole sidebar. Without an interactive renderer the script of the package
+    // expands it on the same markup.
+    private void SetRail(bool collapsed) => Location.NavigateTo(ScreenUrl.With(Location.Uri, Context.Page, ("rail", collapsed ? "1" : null)));
+
+    // Blazor cancels the native submission where this handler runs, so the search keeps the circuit or the client.
+    private void SubmitSearch() => Location.NavigateTo(Frame("content-list", ("q", string.IsNullOrWhiteSpace(_search) ? null : _search.Trim())));
+}
