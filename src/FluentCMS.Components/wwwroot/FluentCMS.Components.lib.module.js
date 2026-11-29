@@ -14,6 +14,10 @@ const invoker = 'button[popovertarget]:not([popovertargetaction="hide" i])';
 const clearButton = '.fl-input > button.fl-input__action[data-fl-clear]';
 const revealButton = '.fl-input > button.fl-input__action[data-fl-reveal]';
 const railGroup = 'details.fl-navigation__group > summary.fl-navigation__link';
+const disclosureState = 'data-fl-disclosure-open';
+const controlledDisclosure = `details.fl-disclosure[${disclosureState}]`;
+const disclosureEvent = 'fldisclosuretoggle';
+const disclosureRequests = new WeakMap();
 const tableSelector = 'table.fl-table[data-fl-table]';
 const tableRow = 'tr[data-fl-table-row]';
 const tableCheck = 'input[data-fl-table-check]';
@@ -22,7 +26,7 @@ const tableSelection = 'data-fl-table-selection';
 const tableChecked = 'data-fl-table-checked';
 const tablePositions = new WeakMap();
 let focusedTable;
-const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}`;
+const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}, ${controlledDisclosure}`;
 
 const visibleRows = table => [...table.querySelectorAll(`:scope > tbody > ${tableRow}`)];
 const rowChecks = table => [...table.querySelectorAll(`:scope > tbody > tr > .fl-table__select > .fl-checkbox > ${tableCheck}`)];
@@ -134,6 +138,50 @@ function onToggle({ target, newState }) {
   if (target.matches?.(panel)) syncInvokers(target.id, newState === 'open');
 }
 
+function modelIsOpen(state) {
+  return state.startsWith('1:');
+}
+
+function disclosureRequest(target) {
+  let request = disclosureRequests.get(target);
+  if (!request) {
+    const model = target.getAttribute(disclosureState);
+    request = { sequence: Number(model.slice(2)), open: modelIsOpen(model) };
+    disclosureRequests.set(target, request);
+  }
+  return request;
+}
+
+function onDisclosureToggle({ target }) {
+  if (!target.matches?.(controlledDisclosure)) return;
+  const request = disclosureRequest(target);
+  if (target.open === request.open) return;
+  request.open = target.open;
+  const detail = { sequence: ++request.sequence, open: request.open };
+  target.dispatchEvent(new CustomEvent(disclosureEvent, { bubbles: true, detail }));
+}
+
+function reconcileDisclosures(targets) {
+  const writes = [];
+  for (const target of targets) {
+    if (!target.isConnected || !target.matches(controlledDisclosure)) {
+      disclosureRequests.delete(target);
+      continue;
+    }
+    const model = target.getAttribute(disclosureState);
+    const request = disclosureRequests.get(target) ?? { sequence: Number(model.slice(2)), open: target.open };
+    // Keep a newer request (or a native toggle whose event hasn't been delivered yet).
+    if (Number(model.slice(2)) < request.sequence || target.open !== request.open) continue;
+    request.open = modelIsOpen(model);
+    disclosureRequests.set(target, request);
+    writes.push([target, request.open]);
+  }
+  // One model render can change multiple group members. Record all decisions before native grouping runs.
+  for (const [target, open] of writes) {
+    if (target.open !== open) target.open = open;
+  }
+}
+
 function numericValue(input) {
   return input.value === '' ? null : input.valueAsNumber;
 }
@@ -238,6 +286,7 @@ function onReset(event) {
 }
 
 function apply(element, changedPanels) {
+  if (element.matches(controlledDisclosure)) disclosureRequest(element);
   if (element.matches(tableSelector)) {
     syncTableRows(element);
     syncTableSelection(element);
@@ -261,12 +310,14 @@ function visit(root, selector, action) {
 
 function onMutations(records) {
   const changedPanels = new Set();
+  let changedDisclosures;
   let changedTables;
   let changedTableModels;
   let recoverTable;
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
       if (attributeName === mixedAttribute) apply(target);
+      else if (attributeName === disclosureState) (changedDisclosures ??= new Set()).add(target);
       else if (attributeName === tableSelection || attributeName === tableChecked) {
         const table = target.closest(tableSelector);
         if (table) (changedTableModels ??= new Set()).add(table);
@@ -289,6 +340,7 @@ function onMutations(records) {
       }
     }
   }
+  if (changedDisclosures) reconcileDisclosures(changedDisclosures);
   if (focusedTable && !focusedTable.isConnected) focusedTable = null;
   for (const table of changedTables ?? []) {
     if (table.isConnected) {
@@ -310,6 +362,7 @@ function start() {
   if (started) return;
   started = true;
   if (supports.popover) document.addEventListener('toggle', onToggle, true);
+  document.addEventListener('toggle', onDisclosureToggle, true);
   document.addEventListener('focusin', onTableFocus);
   document.addEventListener('focusout', onTableBlur);
   document.addEventListener('keydown', onTableKeys);
@@ -327,18 +380,26 @@ function start() {
   visit(document.documentElement, needsSetup, apply);
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, tableSelection, tableChecked, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
+    attributeFilter: [mixedAttribute, tableSelection, tableChecked, disclosureState, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
   });
+}
+
+let disclosureRegistered = false;
+function afterStarted(blazor) {
+  start();
+  if (disclosureRegistered) return;
+  blazor.registerCustomEventType(disclosureEvent, { createEventArgs: event => ({ value: event.detail }) });
+  disclosureRegistered = true;
 }
 
 let enhancedLoadRegistered = false;
 function afterWebStarted(blazor) {
-  start();
+  afterStarted(blazor);
   if (enhancedLoadRegistered) return;
   enhancedLoadRegistered = true;
   // Enhanced navigation can keep the table nodes and change only their SSR attributes.
   blazor.addEventListener('enhancedload', () => visit(document.documentElement, tableSelector, apply));
 }
 
-export { afterWebStarted, start as afterStarted };
+export { afterWebStarted, afterStarted };
 start();

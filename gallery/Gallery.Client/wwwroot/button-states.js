@@ -13,6 +13,11 @@ const blocks = {
     pattern: /^&\.fl-card--link:(hover|active|focus-visible)$/,
     twin: state => `&.fl-card--link[data-force~="${state}"]:where(#card-states .gallery-matrix a)`,
   },
+  '.fl-disclosure': {
+    part: '& > .fl-disclosure__summary',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&:where(#disclosure-states .gallery-matrix [data-force~="${state}"] > summary)`,
+  },
   '.fl-input': {
     pattern: /^&(?::(hover)|:has\(> \.fl-input__control:(focus-visible)\))$/,
     twin: state => `&:has(> .fl-input__control[data-force~="${state}"]):where(:is(#input-matrix, #number-matrix) .gallery-matrix .fl-input)`,
