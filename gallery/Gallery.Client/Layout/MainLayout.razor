@@ -45,7 +45,7 @@
         GallerySettings settings = GallerySettings.FromUri(Navigation.Uri);
         _context = new GalleryContext(page, settings);
 
-        _bare = GalleryPages.All.Any(entry => entry.Bare && entry.Path == page);
+        _bare = GalleryPages.All.Any(entry => entry.Bare && string.Equals(entry.Path, page, StringComparison.OrdinalIgnoreCase));
     }
 
     // The host writes the settings on <html> when it renders the document. Where the page is

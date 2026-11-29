@@ -113,7 +113,7 @@
             <Section Title="Spec">
                 <SpecTable>
                     <SpecRow Name="Element">A <code>div</code> around, in this order: the skip link, an <code>aside</code> with the dialog that holds the navigation, the <code>header</code> and the <code>main</code> with <code>tabindex="-1"</code>.</SpecRow>
-                    <SpecRow Name="ARIA and keys">The first Tab stop is the skip link; Enter moves focus to the main region. The menu button is named "Open navigation" and carries <code>aria-haspopup="dialog"</code>. The dialog has a name, takes focus in, holds it while it is modal, and gives it back to the menu button when it closes. Following the focus after a resize, the control that had it keeps it.</SpecRow>
+                    <SpecRow Name="ARIA and keys">The first Tab stop is the skip link; Enter moves focus to the main region. The menu button is named "Open navigation" and carries <code>aria-haspopup="dialog"</code>. The dialog has a name, takes focus in, holds it while it is modal, and gives it back to the menu button when it closes. Following the focus after a resize, the control that had it keeps it. From the breakpoint the one dialog is the sidebar, so assistive technology reaches the navigation as a non-modal dialog named Navigation that holds it: one dialog and one navigation, not two. The breakpoint is the content width of the shell, to the fraction, in the stylesheet and in the script. With no script the drawer still opens by the menu button as a modal; if the window then grows, it stays a modal drawer with its close button and backdrop until it is dismissed.</SpecRow>
                     <SpecRow Name="Level">Native. The drawer is a native dialog opened by an invoker command. The script of the package closes it when the shell grows wide, gives focus a place when the browser has none to give back, and closes it when a link in it is followed. The rail is held by the host.</SpecRow>
                     <SpecRow Name="Classes"><code>fl-app-shell</code> with <code>--collapsed</code>. Parts: <code>__skip</code>, <code>__sidebar</code>, <code>__drawer</code>, <code>__close</code>, <code>__header</code>, <code>__menu</code>, <code>__start</code>, <code>__center</code>, <code>__end</code> and <code>__main</code>.</SpecRow>
                     <SpecRow Name="Tokens">Canvas, surface, border and text colours, the size steps of the sidebar and the drawer, and the header. Own: <code>--fl-app-shell-block-size</code>, <code>-sidebar-size</code>, <code>-drawer-size</code> and <code>-header-size</code>.</SpecRow>
@@ -136,7 +136,8 @@
     // ?rail=1 opens the page with the sidebar collapsed, which is how a static page starts as a rail.
     [SupplyParameterFromQuery(Name = "rail")] public string? Rail { get; set; }
 
-    private GalleryMode Mode => GalleryMode.FromBase(Location.BaseUri) ?? GalleryMode.Static;
+    // The renderer that is actually assigned, as the layout of the other pages reports it, not the one the address names.
+    private GalleryMode Mode => GalleryMode.Of(AssignedRenderMode);
 
     protected override void OnInitialized() => _collapsed = Rail == "1";
 

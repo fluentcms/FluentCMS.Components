@@ -279,8 +279,11 @@ function onRailGroup(event) {
 // The app shell. The drawer and the sidebar are one dialog that is open as a modal below 48rem of the width of the shell;
 // the rest of the behaviour is native (invoker commands, closedby, the skip link). What HTML lacks is the width: when the
 // shell grows past the breakpoint while the drawer is open it gives up modality, and the control that had focus keeps it.
-function shellIsWide(shell) {
-  return shell.clientWidth >= 48 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+// The container query measures the content box of the shell, to the fraction; so does this.
+function shellIsWide(shell, contentWidth) {
+  const style = getComputedStyle(shell);
+  const width = contentWidth ?? shell.getBoundingClientRect().width - ['paddingInlineStart', 'paddingInlineEnd', 'borderInlineStartWidth', 'borderInlineEndWidth'].reduce((sum, key) => sum + parseFloat(style[key]), 0);
+  return width >= 48 * parseFloat(getComputedStyle(document.documentElement).fontSize);
 }
 
 // Where focus goes when the browser has none to give back: the menu button if it shows, else the main region.
@@ -299,13 +302,14 @@ function releaseDrawer(shell, drawer) {
 }
 
 const shellObserver = new ResizeObserver(entries => {
-  for (const { target: shell } of entries) {
-    if (!shell.isConnected) {
+  for (const { target: shell, contentBoxSize } of entries) {
+    // A node that an enhanced navigation kept may have stopped being a shell.
+    if (!shell.isConnected || !shell.matches(appShell)) {
       shellObserver.unobserve(shell);
       continue;
     }
     const drawer = shell.querySelector(`:scope > .fl-app-shell__sidebar > ${shellDrawer}[open]`);
-    if (drawer && shellIsWide(shell)) releaseDrawer(shell, drawer);
+    if (drawer && shellIsWide(shell, contentBoxSize?.[0]?.inlineSize)) releaseDrawer(shell, drawer);
   }
 });
 
@@ -486,7 +490,7 @@ function afterWebStarted(blazor) {
   if (enhancedLoadRegistered) return;
   enhancedLoadRegistered = true;
   // Enhanced navigation can keep the table nodes and change only their SSR attributes.
-  blazor.addEventListener('enhancedload', () => visit(document.documentElement, tableSelector, apply));
+  blazor.addEventListener('enhancedload', () => visit(document.documentElement, `${tableSelector}, ${appShell}`, apply));
 }
 
 export { afterWebStarted, afterStarted };

@@ -175,8 +175,9 @@
         background-color: var(--fl-color-surface);
         transition: inline-size var(--fl-duration-normal) var(--fl-ease-standard);
 
-        /* Closed or not, the dialog is the sidebar. */
-        & > .fl-app-shell__drawer {
+        /* Closed, the dialog is the sidebar. While it is a modal (opened below the breakpoint, and the window then grew with no
+           script to release it) it stays the drawer, with its close button, so that a pointer or a touch can dismiss it. */
+        & > .fl-app-shell__drawer:not(:modal) {
           display: block;
           position: static;
           inline-size: 100%;
