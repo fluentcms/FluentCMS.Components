@@ -34,6 +34,7 @@ public sealed partial class FlTextArea : IFlFieldControl
     FieldIdentifier IFlFieldControl.FieldIdentifier => FieldIdentifier;
     int IFlFieldControl.Length => _typed ?? CurrentValueAsString?.Length ?? 0;
     string? IFlFieldControl.GroupRole => null;
+    void IFlFieldControl.FieldChanged() => _binding.Refresh(StateHasChanged);
 
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
 

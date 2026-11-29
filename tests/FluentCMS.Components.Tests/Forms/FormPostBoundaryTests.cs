@@ -12,7 +12,7 @@ public sealed class FormPostBoundaryTests : IDisposable
     private int _changes;
 
     [Fact]
-    public async Task MalformedNumberIsAFrameworkParseErrorNotAHostRejectionOfAValidWireValue()
+    public async Task MalformedNumberIsAParseErrorNotAHostRejectionOfAValidWireValue()
     {
         var editContext = new EditContext(this);
         Expression<Func<int>> expression = () => _seats;
@@ -39,7 +39,7 @@ public sealed class FormPostBoundaryTests : IDisposable
         await cut.Find("input[type=number]").ChangeAsync("not a number");
         Assert.Equal(0, _changes);
         Assert.Equal(6, _seats);
-        Assert.Equal("The Seats field must be a number.", Assert.Single(editContext.GetValidationMessages(field)));
+        Assert.Equal("Enter a number for Seats.", Assert.Single(editContext.GetValidationMessages(field)));
         var input = cut.Find("input[type=number]");
         Assert.Equal("true", input.GetAttribute("aria-invalid"));
         Assert.Equal($"{input.Id}__error {input.Id}__help", input.GetAttribute("aria-describedby"));

@@ -27,6 +27,7 @@ public sealed partial class FlTimeInput<TValue> : IFlFieldControl
     int? IFlFieldControl.MaxLength => null;
     int IFlFieldControl.Length => 0;
     string? IFlFieldControl.GroupRole => null;
+    void IFlFieldControl.FieldChanged() => _field.Refresh(StateHasChanged);
 
     // Keep the string binder rather than Razor's automatic typed binder for a literal input type.
     private const string NativeType = "time";

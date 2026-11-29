@@ -11,6 +11,8 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
     private FlFieldContext? _field;
     private string? _reserved;
     private string? _stem;
+    private int _version;
+    private (FieldIdentifier Identifier, IReadOnlyDictionary<string, object>? Attributes, IServiceProvider Services, string? Label) _last;
 
     internal string? Id { get; private set; }
 
@@ -26,12 +28,14 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
             _field?.Detach(owner);
             _field = field;
         }
+        _last = (identifier, attributes, services, standaloneLabel);
         Id = ResolveId(identifier, attributes, services, standaloneLabel);
 
         if (field is null)
         {
             return;
         }
+        _version = field.Version;
         if (field.Controls.Contains(owner))
         {
             field.Changed();
@@ -44,14 +48,28 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
 
     internal void Changed() => _field?.Changed();
 
+    // The field changed what its controls read, and this control did not receive parameters since.
+    internal void Refresh(Action render)
+    {
+        if (_field is not { } field || _version == field.Version)
+        {
+            return;
+        }
+        _version = field.Version;
+        Id = ResolveId(_last.Identifier, _last.Attributes, _last.Services, _last.Label);
+        field.Changed();
+        render();
+    }
+
     internal void Dispose(IServiceProvider services)
     {
         _field?.Detach(owner);
         Release(services);
     }
 
-    internal bool IsRequired(IReadOnlyDictionary<string, object>? attributes) =>
-        _field?.Required == true || HostValue(attributes, "required") is not (null or false);
+    // A native required checkbox must be ticked, so a required group of checkboxes or switches leaves it off each one.
+    internal bool IsRequired(IReadOnlyDictionary<string, object>? attributes, bool binary = false) =>
+        (_field is { Required: true } field && !(binary && field.IsGroup)) || HostValue(attributes, "required") is not (null or false);
 
     internal string? AriaInvalid(EditContext? edit, FieldIdentifier identifier, IReadOnlyDictionary<string, object>? attributes)
     {
