@@ -308,9 +308,14 @@ public sealed class BreadcrumbTests(GalleryFixture gallery)
 
         await page.Locator($"{Long} button.fl-breadcrumb__more").ClickAsync();
         await Expect(page.Locator($"{Long}[data-fl-breadcrumb='expanded']")).ToHaveCountAsync(1);
-        // What an enhanced page update does to a nav it keeps: the new document's attributes are written over it.
+        await Expect(page.Locator($"{Long} button.fl-breadcrumb__more")).ToHaveAttributeAsync("aria-expanded", "true");
+        // An artificial, partial reset: only the state attribute goes back to the server's empty value, as if a page update had
+        // written it over the nav and left the rest of the DOM alone. The real update is the separate test below.
         await page.EvaluateAsync("() => document.querySelector('#breadcrumb-long').setAttribute('data-fl-breadcrumb', '')");
         await WaitCollapsedAsync(page);
+        // The button comes back in step with the hidden ancestors: collapsed, and saying so.
+        await Expect(page.Locator($"{Long} button.fl-breadcrumb__more")).ToHaveAttributeAsync("aria-expanded", "false");
+        Assert.Equal("Show 3 more levels", await page.Locator($"{Long} button.fl-breadcrumb__more").GetAttributeAsync("aria-label"));
         Assert.Equal(["Northwind", "Spring launch"], await LinkNamesAsync(page, Long));
         await page.Locator($"{Long} button.fl-breadcrumb__more").ClickAsync();
         await Expect(page.Locator($"{Long} a[href$='#trail']")).ToBeFocusedAsync();
@@ -367,6 +372,9 @@ public sealed class BreadcrumbTests(GalleryFixture gallery)
         Assert.Contains(state, EnhancedStates);
         if (state == "collapsed")
         {
+            // Normal behaviour after a real update: shortened again, and the button says so.
+            await Expect(page.Locator($"{Long} button.fl-breadcrumb__more")).ToHaveAttributeAsync("aria-expanded", "false");
+            Assert.Equal(["Northwind", "Spring launch"], await LinkNamesAsync(page, Long));
             await page.Locator($"{Long} button.fl-breadcrumb__more").ClickAsync();
         }
 
@@ -375,5 +383,42 @@ public sealed class BreadcrumbTests(GalleryFixture gallery)
         Assert.Equal(1, await page.Locator($"{Long} [aria-current=page]").CountAsync());
         // Every trail on the page is still in a state the script owns, never the bare markup of the server.
         Assert.Equal(0, await page.Locator("nav.fl-breadcrumb[data-fl-breadcrumb='']").CountAsync());
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task ATrailThatChangesOnTheSameInstanceStartsShortenedAgainAndLeavesNothingStale(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "breadcrumb");
+        IPage page = sample.Page;
+        const string Changing = "#breadcrumb-changing";
+        await WaitCollapsedAsync(page, Changing);
+        ILocator button = page.Locator($"{Changing} button.fl-breadcrumb__more");
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
+        await button.ClickAsync();
+        await Expect(page.Locator($"{Changing} a[href$='#trail']")).ToBeFocusedAsync();
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "true");
+        Assert.Equal(LongNames, await LinkNamesAsync(page, Changing));
+
+        await page.Locator("#breadcrumb-to-short").ClickAsync();
+        await Expect(page.Locator($"{Changing} .fl-breadcrumb__current")).ToHaveTextAsync("Overview");
+        Assert.Equal(["Northwind"], await LinkNamesAsync(page, Changing));
+        Assert.Equal(0, await page.Locator($"{Changing} button, {Changing}[data-fl-breadcrumb], {Changing} [data-fl-overflow]").CountAsync());
+        Assert.Equal(1, await page.Locator($"{Changing} [aria-current=page]").CountAsync());
+
+        await page.Locator("#breadcrumb-to-long").ClickAsync();
+        await WaitCollapsedAsync(page, Changing);
+        Assert.Equal(["Northwind", "Spring launch"], await LinkNamesAsync(page, Changing));
+        await Expect(button).ToBeVisibleAsync();
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(button).ToHaveAccessibleNameAsync("Show 3 more levels");
+        await Expect(page.Locator($"{Changing} a[href$='#trail']")).ToBeHiddenAsync();
+
+        KeyboardDriver keys = page.Keys();
+        await button.FocusAsync();
+        await keys.PressAsync("Enter");
+        await keys.AssertFocusAsync($"{Changing} a[href$='#trail']");
+        Assert.Equal(LongNames, await LinkNamesAsync(page, Changing));
+        Assert.Equal(1, await page.Locator($"{Changing} [aria-current=page]").CountAsync());
     }
 }

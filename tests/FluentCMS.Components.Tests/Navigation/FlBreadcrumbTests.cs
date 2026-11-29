@@ -269,6 +269,40 @@ public sealed class FlBreadcrumbTests : IDisposable
         Assert.Contains("Icon", error.Message);
     }
 
+    [Fact]
+    public void TheSameInstanceMovesFromShortThroughOverflowAndBackWithNothingStale()
+    {
+        var cut = _context.Render<FlBreadcrumb>(p => p.Add(b => b.Items, Trail(3)).Add(b => b.MaxItems, 3));
+        Assert.Empty(cut.FindAll("button, [data-fl-overflow], [data-fl-more]"));
+        Assert.False(cut.Find("nav").HasAttribute("data-fl-breadcrumb"));
+
+        cut.Render(p => p.Add(b => b.Items, Trail(6)).Add(b => b.MaxItems, 3));
+        Assert.Equal("", cut.Find("nav").GetAttribute("data-fl-breadcrumb"));
+        Assert.Equal(["/level-1", "/level-2", "/level-3", "/level-4", "/level-5"], cut.FindAll("a").Select(a => a.GetAttribute("href")));
+        Assert.Equal("Show 3 more levels", Assert.Single(cut.FindAll("button")).GetAttribute("aria-label"));
+        Assert.Equal("false", cut.Find("button").GetAttribute("aria-expanded"));
+        Assert.Equal(3, cut.FindAll("[data-fl-overflow]").Count);
+        Assert.Equal("Current page", cut.Find("[aria-current=page]").TextContent);
+
+        cut.Render(p => p.Add(b => b.Items, Trail(5)).Add(b => b.MaxItems, 3));
+        Assert.Equal("Show 2 more levels", cut.Find("button").GetAttribute("aria-label"));
+        Assert.Equal(2, cut.FindAll("[data-fl-overflow]").Count);
+        Assert.Equal(["/level-1", "/level-2", "/level-3", "/level-4"], cut.FindAll("a").Select(a => a.GetAttribute("href")));
+
+        cut.Render(p => p.Add(b => b.Items, Trail(5)).Add(b => b.MaxItems, 5));
+        Assert.Empty(cut.FindAll("button, [data-fl-overflow], [data-fl-more], [hidden]"));
+        Assert.False(cut.Find("nav").HasAttribute("data-fl-breadcrumb"));
+        Assert.Equal(["/level-1", "/level-2", "/level-3", "/level-4"], cut.FindAll("a").Select(a => a.GetAttribute("href")));
+        Assert.Single(cut.FindAll("[aria-current]"));
+
+        cut.Render(p => p.Add(b => b.Items, Trail(1)));
+        Assert.Empty(cut.FindAll("a, button, svg"));
+        Assert.Equal("Current page", cut.Find("[aria-current=page]").TextContent);
+
+        cut.Render(p => p.Add(b => b.Items, Trail(6)).Add(b => b.MaxItems, 4));
+        Assert.Equal("Show 2 more levels", cut.Find("button").GetAttribute("aria-label"));
+        Assert.Equal([false, true, true, false, false, false], cut.FindAll("li:not([data-fl-more])").Select(i => i.HasAttribute("data-fl-overflow")));
+    }
     public void Dispose() => _context.Dispose();
 
     private sealed class FrenchTexts : IFlTextProvider

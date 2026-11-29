@@ -2,7 +2,7 @@
 @using FluentCMS.Components
 
 <GalleryPage Title="Breadcrumb" Level="ComponentLevel.Native">
-    <Lede>The way from the root of the application to this page. Every level but the last is a link; the last is the current page. It stays on one line. A long trail leaves out its middle behind a button that shows the levels in place.</Lede>
+    <Lede>The way from the root of the application to this page. Every ancestor is a link; the current page, the last level, need not be. It stays on one line. A long trail leaves out its middle behind a button that shows the levels in place.</Lede>
 
     <Section Title="Trail" Id="trail">
         <Demo Column>
@@ -25,15 +25,16 @@
             <FlBreadcrumb id="breadcrumb-long" Label="Breadcrumb, shortened" Items="LongTrail" MaxItems="3" />
         </Demo>
         <p>Past <code>MaxItems</code> levels the middle is left out: the root, a button for the levels between, the parent and the current page stay. The button shows the levels in place and focus moves to the first of them. This is the library script, with no call to .NET, so it works on a static page.</p>
-        <p><strong>Without the script</strong> the whole trail is rendered: every level is a link, the button is not shown, and the levels truncate instead. No level is ever reachable only through the button.</p>
+        <p><strong>Without the script</strong> the whole trail is rendered: every ancestor is a link, the button is not shown, and the levels truncate instead. No ancestor is ever reachable only through the button.</p>
         <Example Code="@LongCode" />
     </Section>
 
     <Section Title="A narrow place" Id="narrow">
         <Demo Column>
             <FlBreadcrumb id="breadcrumb-narrow" class="gallery-breadcrumb-place" Label="Breadcrumb, in a narrow place" Items="NarrowTrail" />
+            <FlBreadcrumb id="breadcrumb-short" Label="Breadcrumb, short names" Items="ShortNames" />
         </Demo>
-        <p>In a place that is too narrow every level gives way and truncates, the current page first, and none goes below one target. A truncated level carries its full name in a tooltip.</p>
+        <p>In a place that is too narrow every level gives way and truncates, the current page first, and none goes below one target, even a link with a one-letter name. A truncated level carries its full name in a tooltip.</p>
     </Section>
 
     <Section Title="A deep trail without a limit" Id="deep">
@@ -58,6 +59,17 @@
             </div>
         </Demo>
         <p>Each level takes its direction from its own text, so a cut ends a level where its text ends, whatever the language of the page. The chevrons and the order follow the direction of the page or of the container.</p>
+    </Section>
+
+    <Section Title="A trail that changes" Id="changing">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-changing" Label="Breadcrumb, changing" Items="@(_changeLong ? LongTrail : ShortTrail)" MaxItems="3" />
+            <div class="fl-cluster">
+                <FlButton id="breadcrumb-to-short" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _changeLong = false)">Short trail</FlButton>
+                <FlButton id="breadcrumb-to-long" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _changeLong = true)">Long trail</FlButton>
+            </div>
+        </Demo>
+        <p>The host may change <code>Items</code> or <code>MaxItems</code> on the same breadcrumb. A trail that grows past the limit starts shortened again, and one that shrinks back shows every level with no button. This needs an interactive render mode, so the buttons are disabled in static mode.</p>
     </Section>
 
     <Section Title="States" Id="breadcrumb-states">
@@ -94,7 +106,7 @@
 
     <Section Title="Parameters">
         <ParameterTable>
-            <ParameterRow Name="Items" Type="IReadOnlyList<FlBreadcrumbItem>" Default="required">One <code>FlBreadcrumbItem(text, href)</code> for each level, the last being the current page. Every level but the last needs an <code>Href</code>. The last has none, and needs visible text. An <code>Icon</code> on a level shows only the icon, and its text names the link.</ParameterRow>
+            <ParameterRow Name="Items" Type="IReadOnlyList<FlBreadcrumbItem>" Default="required">One <code>FlBreadcrumbItem(text, href)</code> for each level, the last being the current page. Every ancestor needs an <code>Href</code>. The last level, the current page, is never a link and needs visible text. An <code>Icon</code> on a level shows only the icon, and its text names the link.</ParameterRow>
             <ParameterRow Name="MaxItems" Type="int?" Default="null">The number of levels shown when the trail is longer: the root and the last <code>MaxItems - 1</code>. At least 3. Without it the whole trail is always shown.</ParameterRow>
             <ParameterRow Name="Label" Type="string?" Default="Breadcrumb">The name of the navigation. Give each one on a page its own.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>nav</code>. Your classes are added to its own. It is named by <code>Label</code>.</ParameterRow>
@@ -105,7 +117,7 @@
         <SpecTable>
             <SpecRow Name="Element">A <code>nav</code> around an <code>ol</code>. A level is an <code>li</code> with an <code>a</code>; the last holds a <code>span aria-current="page"</code>. The separator is an icon inside the <code>li</code> it comes before, hidden from a screen reader.</SpecRow>
             <SpecRow Name="Keys">Native links: Tab and Enter. The button for the left-out levels is a native button, so Enter and Space activate it. It is named with their number and carries <code>aria-expanded</code>. The levels appear in place and focus moves to the first of them.</SpecRow>
-            <SpecRow Name="Level">Native. The server always renders every level as a link, and the same markup in every render mode, with no ids. The library script shortens a long trail after the page loads and shows it again on request, on the page as it is, with no call to .NET and no new address. With no script the whole trail stays, and its levels truncate. The trail is shown in full for a moment before the script shortens it.</SpecRow>
+            <SpecRow Name="Level">Native. The server always renders every ancestor as a link, and the same markup in every render mode, with no ids. The library script shortens a long trail after the page loads and shows it again on request, on the page as it is, with no call to .NET and no new address. With no script the whole trail stays, and its levels truncate. The trail is shown in full for a moment before the script shortens it.</SpecRow>
             <SpecRow Name="Classes"><code>fl-breadcrumb</code>; parts <code>fl-breadcrumb__list</code>, <code>__item</code>, <code>__separator</code>, <code>__link</code>, <code>__current</code> and <code>__more</code>.</SpecRow>
             <SpecRow Name="Tokens">Colour: text, muted and subtle text, hover and pressed. Size: <code>--fl-target-min</code>, small icon and radius. Type: small size, medium weight, tight line height. The focus ring is drawn inside the level.</SpecRow>
         </SpecTable>
@@ -131,6 +143,12 @@
         [new("Home", Address("trail")) { Icon = FlIcons.House }, new("Settings", Address("one-level")), new("Roles")];
 
     private static readonly IReadOnlyList<FlBreadcrumbItem> OneLevel = [new("Dashboard")];
+
+    private bool _changeLong = true;
+
+    private IReadOnlyList<FlBreadcrumbItem> ShortTrail => [new("Northwind", Address("changing")), new("Overview")];
+
+    private IReadOnlyList<FlBreadcrumbItem> ShortNames => [new("1", Address("narrow")), new("i", Address("trail")), new("Report")];
 
     private static readonly IReadOnlyList<FlBreadcrumbItem> CurrentOnly = [new("Projects")];
 

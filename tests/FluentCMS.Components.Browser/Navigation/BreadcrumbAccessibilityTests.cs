@@ -51,6 +51,29 @@ public sealed class BreadcrumbAccessibilityTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData]
+    public async Task AnAncestorWithAOneLetterNameStillHasAnAnchorOfAtLeast24By24(RenderMode mode)
+    {
+        foreach (int width in new[] { 320, 1280 })
+        {
+            foreach (string density in new[] { "comfortable", "compact" })
+            {
+                await using GalleryPage sample = await gallery.OpenAsync(mode, "breadcrumb", new GalleryOptions { Density = density, Width = width, Height = 640 });
+                IPage page = sample.Page;
+                await Expect(page.Locator("#breadcrumb-long[data-fl-breadcrumb='collapsed']")).ToHaveCountAsync(1);
+                string[] small = await page.Locator("#breadcrumb-short a, #breadcrumb-long a, #breadcrumb-narrow a, #breadcrumb-deep a").EvaluateAllAsync<string[]>("""
+                    anchors => anchors.flatMap(a => {
+                      if (a.getClientRects().length === 0) return [];
+                      const {width, height} = a.getBoundingClientRect();
+                      return width >= 24 && height >= 24 ? [] : [`${a.closest('nav').id} "${a.textContent}": ${width} x ${height}`];
+                    })
+                    """);
+                Assert.Empty(small);
+                Assert.Equal(2, await page.Locator("#breadcrumb-short a").CountAsync());
+            }
+        }
+    }
+    [Theory]
+    [ModeData]
     public async Task AtThreeHundredTwentyPixelsTheTrailsHoldTheirTargetsInBothDirections(RenderMode mode)
     {
         foreach (string direction in new[] { "ltr", "rtl" })

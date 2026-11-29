@@ -267,7 +267,7 @@ function onReset(event) {
   }, 0);
 }
 
-// The server renders every level as a link. A trail with a button starts shortened, and the button shows the levels
+// The server renders every ancestor as a link. A trail with a button starts shortened, and the button shows the levels
 // in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
 // is shortened again by the attribute observer.
 function onCrumbMore({ target }) {
@@ -280,7 +280,11 @@ function onCrumbMore({ target }) {
 }
 
 function apply(element, changedPanels) {
-  if (element.matches(crumb) && !element.getAttribute(crumbState)) element.setAttribute(crumbState, 'collapsed');
+  if (element.matches(crumb) && !element.getAttribute(crumbState)) {
+    element.setAttribute(crumbState, 'collapsed');
+    // The button must agree with the hidden ancestors, also when only the state was reset.
+    element.querySelector(crumbMore)?.setAttribute('aria-expanded', 'false');
+  }
   if (element.matches(controlledDisclosure)) disclosureRequest(element);
   if (element.matches(tableSelector)) {
     syncTableRows(element);

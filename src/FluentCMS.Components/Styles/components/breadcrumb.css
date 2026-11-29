@@ -53,7 +53,7 @@
       }
     }
 
-    /* Without the script every level is a visible link and the button has nothing to do. The script sets the state
+    /* Without the script every ancestor is a visible link and the button has nothing to do. The script sets the state
        on the <nav>: collapsed leaves out the middle levels and shows the button, expanded shows every level. */
     &[data-fl-breadcrumb="collapsed"] .fl-breadcrumb__item[data-fl-overflow],
     &:not([data-fl-breadcrumb="collapsed"]) .fl-breadcrumb__item[data-fl-more] {
@@ -76,6 +76,8 @@
     }
 
     & .fl-breadcrumb__link {
+      /* The link itself is the target, so a short name cannot make it smaller than one. */
+      min-inline-size: var(--fl-target-min);
       color: inherit;
       text-decoration: none;
 
