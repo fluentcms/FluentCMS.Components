@@ -1,0 +1,230 @@
+@page "/breadcrumb"
+@using FluentCMS.Components
+
+<GalleryPage Title="Breadcrumb" Level="ComponentLevel.Native">
+    <Lede>The way from the root of the application to this page. Every ancestor is a link; the current page, the last level, need not be. It stays on one line. A long trail leaves out its middle behind a button that shows the levels in place.</Lede>
+
+    <Section Title="Trail" Id="trail">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-trail" Items="Trail" />
+            <FlBreadcrumb id="breadcrumb-home" Label="Breadcrumb, with a home icon" Items="HomeTrail" />
+        </Demo>
+        <p>The separator is a chevron of the icon set, marked as directional, so it points along the reading direction and is not read aloud. The root may be an icon; its text is then its name.</p>
+        <Example Code="@TrailCode" />
+    </Section>
+
+    <Section Title="One level" Id="one-level">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-one" Label="Breadcrumb, one level" Items="OneLevel" />
+        </Demo>
+        <p>A page at the root of the application is just the current page. The last level has no link, whether or not it has an <code>Href</code>.</p>
+    </Section>
+
+    <Section Title="A long trail" Id="long">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-long" Label="Breadcrumb, shortened" Items="LongTrail" MaxItems="3" />
+        </Demo>
+        <p>Past <code>MaxItems</code> levels the middle is left out: the root, a button for the levels between, the parent and the current page stay. The button shows the levels in place and focus moves to the first of them. This is the library script, with no call to .NET, so it works on a static page.</p>
+        <p><strong>Without the script</strong> the whole trail is rendered: every ancestor is a link, the button is not shown, and the levels truncate instead. No ancestor is ever reachable only through the button.</p>
+        <Example Code="@LongCode" />
+    </Section>
+
+    <Section Title="A narrow place" Id="narrow">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-narrow" class="gallery-breadcrumb-place" Label="Breadcrumb, in a narrow place" Items="NarrowTrail" />
+            <FlBreadcrumb id="breadcrumb-short" Label="Breadcrumb, short names" Items="ShortNames" />
+        </Demo>
+        <p>In a place that is too narrow every level gives way and truncates, the current page first, and none goes below one target, even a link with a one-letter name. A truncated level carries its full name in a tooltip.</p>
+    </Section>
+
+    <Section Title="A deep trail without a limit" Id="deep">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-deep" Label="Breadcrumb, nine levels" Items="Deep" />
+        </Demo>
+        <p>With no <code>MaxItems</code> every level stays, whatever the script does. In a place that cannot hold them the levels truncate to their targets, and a trail that still does not fit scrolls inside its own list, which keyboard focus follows, so that the page never scrolls sideways.</p>
+    </Section>
+
+    <Section Title="The same name twice" Id="duplicates">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-duplicates" Label="Breadcrumb, same names" Items="Duplicates" />
+        </Demo>
+        <p>Two levels may read the same. Each keeps its own destination and its place in the order; nothing is merged by name.</p>
+    </Section>
+
+    <Section Title="Right to left and left to right" Id="mixed">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-mixed" class="gallery-breadcrumb-place" Label="Breadcrumb, mixed languages" Items="Mixed" />
+            <div dir="rtl" class="gallery-breadcrumb-place">
+                <FlBreadcrumb id="breadcrumb-mixed-rtl" Label="Breadcrumb, right to left" Items="MixedRtl" />
+            </div>
+        </Demo>
+        <p>Each level takes its direction from its own text, so a cut ends a level where its text ends, whatever the language of the page. The chevrons and the order follow the direction of the page or of the container.</p>
+    </Section>
+
+    <Section Title="A trail that changes" Id="changing">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-changing" Label="Breadcrumb, changing" Items="@(_changeLong ? LongTrail : ShortTrail)" MaxItems="3" />
+            <div class="fl-cluster">
+                <FlButton id="breadcrumb-to-short" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _changeLong = false)">Short trail</FlButton>
+                <FlButton id="breadcrumb-to-long" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _changeLong = true)">Long trail</FlButton>
+            </div>
+        </Demo>
+        <p>The host may change <code>Items</code> or <code>MaxItems</code> on the same breadcrumb. A trail that grows past the limit starts shortened again, and one that shrinks back shows every level with no button. This needs an interactive render mode, so the buttons are disabled in static mode.</p>
+    </Section>
+
+    <Section Title="States" Id="breadcrumb-states">
+        <p>Pointed at, focus and pressed are forced by the gallery; the others are real. The button for the left-out levels is drawn on its own, because it only shows once the script has shortened a trail.</p>
+        <StateMatrix States="States">
+            <StateRow Label="Level">
+                @foreach (string state in States)
+                {
+                    <td>
+                        @if (state == "Current")
+                        {
+                            <FlBreadcrumb Label="@($"Breadcrumb, {state}")" Items="CurrentOnly" />
+                        }
+                        else
+                        {
+                            <FlBreadcrumb Label="@($"Breadcrumb, {state}")" Items="Pair" data-force="@Force(state)" />
+                        }
+                    </td>
+                }
+            </StateRow>
+            <StateRow Label="More">
+                @foreach (string state in States)
+                {
+                    <td>
+                        @if (state != "Current")
+                        {
+                            <span class="fl-breadcrumb" data-force="@Force(state)"><button class="fl-breadcrumb__more" type="button" aria-label="Show 3 more levels"><FlIcon Icon="FlIcons.Ellipsis" /></button></span>
+                        }
+                    </td>
+                }
+            </StateRow>
+        </StateMatrix>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Items" Type="IReadOnlyList<FlBreadcrumbItem>" Default="required">One <code>FlBreadcrumbItem(text, href)</code> for each level, the last being the current page. Every ancestor needs an <code>Href</code>. The last level, the current page, is never a link and needs visible text. An <code>Icon</code> on a level shows only the icon, and its text names the link.</ParameterRow>
+            <ParameterRow Name="MaxItems" Type="int?" Default="null">The number of levels shown when the trail is longer: the root and the last <code>MaxItems - 1</code>. At least 3. Without it the whole trail is always shown.</ParameterRow>
+            <ParameterRow Name="Label" Type="string?" Default="Breadcrumb">The name of the navigation. Give each one on a page its own.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>nav</code>. Your classes are added to its own. It is named by <code>Label</code>.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>nav</code> around an <code>ol</code>. A level is an <code>li</code> with an <code>a</code>; the last holds a <code>span aria-current="page"</code>. The separator is an icon inside the <code>li</code> it comes before, hidden from a screen reader.</SpecRow>
+            <SpecRow Name="Keys">Native links: Tab and Enter. The button for the left-out levels is a native button, so Enter and Space activate it. It is named with their number and carries <code>aria-expanded</code>. The levels appear in place and focus moves to the first of them.</SpecRow>
+            <SpecRow Name="Level">Native. The server always renders every ancestor as a link, and the same markup in every render mode, with no ids. The library script shortens a long trail after the page loads and shows it again on request, on the page as it is, with no call to .NET and no new address. With no script the whole trail stays, and its levels truncate. The trail is shown in full for a moment before the script shortens it.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-breadcrumb</code>; parts <code>fl-breadcrumb__list</code>, <code>__item</code>, <code>__separator</code>, <code>__link</code>, <code>__current</code> and <code>__more</code>.</SpecRow>
+            <SpecRow Name="Tokens">Colour: text, muted and subtle text, hover and pressed. Size: <code>--fl-target-min</code>, small icon and radius. Type: small size, medium weight, tight line height. The focus ring is drawn inside the level.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Current"];
+
+    private static string? Force(string state) => state switch
+    {
+        "Hover" => "hover", "Focus" => "focus-visible", "Pressed" => "hover active", _ => null,
+    };
+
+    private string Address(string fragment) => Context.Href("breadcrumb", fragment);
+
+    private IReadOnlyList<FlBreadcrumbItem> Trail =>
+        [new("Northwind", Address("trail")), new("Projects", Address("one-level")), new("Quarterly report")];
+
+    private IReadOnlyList<FlBreadcrumbItem> HomeTrail =>
+        [new("Home", Address("trail")) { Icon = FlIcons.House }, new("Settings", Address("one-level")), new("Roles")];
+
+    private static readonly IReadOnlyList<FlBreadcrumbItem> OneLevel = [new("Dashboard")];
+
+    private bool _changeLong = true;
+
+    private IReadOnlyList<FlBreadcrumbItem> ShortTrail => [new("Northwind", Address("changing")), new("Overview")];
+
+    private IReadOnlyList<FlBreadcrumbItem> ShortNames => [new("1", Address("narrow")), new("i", Address("trail")), new("Report")];
+
+    private static readonly IReadOnlyList<FlBreadcrumbItem> CurrentOnly = [new("Projects")];
+
+    private IReadOnlyList<FlBreadcrumbItem> Pair => [new("Projects", Address("breadcrumb-states")), new("Report")];
+
+    private IReadOnlyList<FlBreadcrumbItem> LongTrail =>
+    [
+        new("Northwind", Address("long")),
+        new("Files", Address("trail")),
+        new("Marketing", Address("one-level")),
+        new("Campaigns", Address("narrow")),
+        new("Spring launch", Address("duplicates")),
+        new("Brand guidelines.pdf"),
+    ];
+
+    private IReadOnlyList<FlBreadcrumbItem> NarrowTrail =>
+        [new("Northwind", Address("narrow")), new("Projects and programmes", Address("trail")), new("Quarterly report for the board")];
+
+    private IReadOnlyList<FlBreadcrumbItem> Deep =>
+    [
+        new("Northwind", Address("deep")),
+        new("Content", Address("trail")),
+        new("Articles", Address("one-level")),
+        new("Features", Address("long")),
+        new("Investigations", Address("narrow")),
+        new("Local government", Address("duplicates")),
+        new("Budget 2027", Address("mixed")),
+        new("Draft revisions", Address("breadcrumb-states")),
+        new("Revision 14 for the board"),
+    ];
+
+    private IReadOnlyList<FlBreadcrumbItem> Duplicates =>
+    [
+        new("Northwind", Address("duplicates")),
+        new("Settings", Address("trail")),
+        new("Settings", Address("one-level")),
+        new("Settings"),
+    ];
+
+    private IReadOnlyList<FlBreadcrumbItem> Mixed =>
+    [
+        new("Northwind", Address("mixed")),
+        new("مشاريع التسويق والحملات الإعلانية", Address("trail")),
+        new("Spring launch campaign", Address("one-level")),
+        new("تقرير الربع الأول للمجلس والإدارة العليا"),
+    ];
+
+    private IReadOnlyList<FlBreadcrumbItem> MixedRtl =>
+    [
+        new("نورثويند", Address("mixed")),
+        new("Marketing and campaigns", Address("trail")),
+        new("حملة الربيع", Address("one-level")),
+        new("Quarterly report for the board"),
+    ];
+
+    private const string TrailCode = """
+        <FlBreadcrumb Items="@([
+            new("Northwind", "/"),
+            new("Projects", "/projects"),
+            new("Quarterly report"),
+        ])" />
+        """;
+
+    private const string LongCode = """
+        <FlBreadcrumb Label="Path of the file" MaxItems="3" Items="levels" />
+
+        @code {
+            private static readonly FlBreadcrumbItem[] levels =
+            [
+                new("Northwind", "/"),
+                new("Files", "/files"),
+                new("Marketing", "/files/marketing"),
+                new("Campaigns", "/files/marketing/campaigns"),
+                new("Spring launch", "/files/marketing/campaigns/spring"),
+                new("Brand guidelines.pdf"),
+            ];
+        }
+        """;
+}

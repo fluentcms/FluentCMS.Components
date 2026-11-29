@@ -18,6 +18,10 @@
       margin: 0;
       padding: 0;
       list-style: none;
+      /* Where even the smallest levels do not fit, the list scrolls and keyboard focus follows. The page does not. */
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: thin;
     }
 
     /* Every level gives way when the trail is too long for its place, down
@@ -33,9 +37,10 @@
         min-inline-size: var(--fl-target-min);
       }
 
-      /* The current page gives way before the levels that lead to it. */
+      /* The current page gives way before the levels that lead to it, down to its smallest width. The factor is this large
+         so that the share of the other levels is nothing at all, since shrinking is weighted by width. */
       &:has(> .fl-breadcrumb__current) {
-        flex-shrink: 4;
+        flex-shrink: 99999;
       }
 
       /* A level that a long trail leaves out. */
@@ -46,6 +51,13 @@
       & > .fl-breadcrumb__separator {
         color: var(--fl-color-text-subtle);
       }
+    }
+
+    /* Without the script every ancestor is a visible link and the button has nothing to do. The script sets the state
+       on the <nav>: collapsed leaves out the middle levels and shows the button, expanded shows every level. */
+    &[data-fl-breadcrumb="collapsed"] .fl-breadcrumb__item[data-fl-overflow],
+    &:not([data-fl-breadcrumb="collapsed"]) .fl-breadcrumb__item[data-fl-more] {
+      display: none;
     }
 
     & .fl-breadcrumb__link,
@@ -59,9 +71,13 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      /* The level takes its direction from its own text, so a cut ends the text where it ends, not where the page does. */
+      unicode-bidi: plaintext;
     }
 
     & .fl-breadcrumb__link {
+      /* The link itself is the target, so a short name cannot make it smaller than one. */
+      min-inline-size: var(--fl-target-min);
       color: inherit;
       text-decoration: none;
 

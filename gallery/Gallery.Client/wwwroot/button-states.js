@@ -60,6 +60,18 @@ function addTwins(parent) {
           }
         }
       }
+    } else if (rule.selectorText === '.fl-breadcrumb') {
+      // The matrix puts the attribute on the trail, or on the box around a lone button, and the state shows on the part inside.
+      for (const part of rule.cssRules) {
+        const inner = part.selectorText === '& .fl-breadcrumb__link' ? '.fl-breadcrumb__link' : part.selectorText === '& .fl-breadcrumb__more' ? '.fl-breadcrumb__more' : null;
+        for (let i = 0; inner && i < part.cssRules.length; i++) {
+          const state = part.cssRules[i];
+          const match = /^&:(hover|active|focus-visible)$/.exec(state.selectorText);
+          if (match) {
+            part.insertRule(`&:where(#breadcrumb-states .gallery-matrix [data-force~="${match[1]}"] ${inner}) { ${state.style.cssText} }`, ++i);
+          }
+        }
+      }
     } else if (!rule.selectorText && rule.cssRules) {
       addTwins(rule);
     }

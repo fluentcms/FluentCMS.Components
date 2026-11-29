@@ -103,8 +103,8 @@ Each component declares one of three levels, shown on its gallery page.
 
 | Level | Meaning | Examples |
 | --- | --- | --- |
-| Static | Markup and CSS. Works fully with no code running. | button as a link or a submit, card, badge, navigation, breadcrumb, pagination, form inputs inside a form |
-| Native | Behaviour from native elements and the script. Works fully in static SSR. | dialog, drawer, menu, popover, tooltip, tabs, disclosure |
+| Static | Markup and CSS. Works fully with no code running. | button as a link or a submit, card, badge, navigation, pagination, form inputs inside a form |
+| Native | Behaviour from native elements and the script. Works fully in static SSR. | dialog, drawer, menu, popover, tooltip, tabs, disclosure, breadcrumb with a long trail |
 | Interactive | Needs an interactive mode for its full function, and renders a documented static fallback. | table with sort and selection callbacks, combobox, file drop zone with progress, tree with lazy loading, toasts raised from code |
 
 Rules for every component: no `@rendermode` inside the library; no service that exists in one mode only; nothing done in `OnInitialized` that needs the browser. The transition from prerendering to interactivity must not flash. Browser tests must check that the component's first interactive render matches its prerendered markup, including IDs.
@@ -170,7 +170,7 @@ The list comes from the screens of the selected design, and the design system (s
 | Layout and navigation | `FlCard` | `<section>` | Static | C1 |
 | Layout and navigation | `FlAppShell` | grid, drawer on narrow windows | Native | C2 |
 | Layout and navigation | `FlNavigation`, `FlNavigationSection`, `FlNavigationLink` | `<nav>`, `<details>` | Native | C2 |
-| Layout and navigation | `FlBreadcrumb` | `<nav>`, `<ol>` | Static | C2 |
+| Layout and navigation | `FlBreadcrumb` | `<nav>`, `<ol>` | Native | C2 |
 | Layout and navigation | `FlTabs`, `FlTab` | tablist pattern | Native | C2 |
 | Layout and navigation | `FlDisclosure` | `<details>` | Native | C2 |
 | Overlays and feedback | `FlAlert` | `<div role>` | Static | C2 |
