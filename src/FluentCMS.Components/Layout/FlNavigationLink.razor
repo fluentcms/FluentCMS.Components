@@ -1,11 +1,14 @@
 @namespace FluentCMS.Components
+@using FluentCMS.Components.DisclosureEvents
 @using Microsoft.AspNetCore.Components.Web
 
 <li>
     @if (IsGroup)
     {
-        <details class="@GroupClass" @attributes="HostAttributes" open="@IsOpen">
-            <summary class="fl-navigation__link" title="@Tooltip" @onclick="OnSummaryClick" @onclick:preventDefault="@HoldsToggle">
+        @* The state comes before open: a group that opens while it first renders gets open added after it. *@
+        <details class="@GroupClass" @attributes="HostAttributes" data-fl-disclosure-open="@GroupState" open="@NativeOpen()"
+                 @onfldisclosuretoggle="OnGroupToggle" @onfldisclosuretoggle:stopPropagation="@RendererInfo.IsInteractive">
+            <summary class="fl-navigation__link" title="@Tooltip" @onclick="RailClick" @onclick:preventDefault="@HoldsToggle">
                 @Contents
                 <FlIcon Icon="FlIcons.ChevronRight" Size="FlSize.Small" Directional="true" class="fl-navigation__chevron" />
             </summary>

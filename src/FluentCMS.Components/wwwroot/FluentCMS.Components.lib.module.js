@@ -15,7 +15,8 @@ const clearButton = '.fl-input > button.fl-input__action[data-fl-clear]';
 const revealButton = '.fl-input > button.fl-input__action[data-fl-reveal]';
 const railGroup = 'details.fl-navigation__group > summary.fl-navigation__link';
 const disclosureState = 'data-fl-disclosure-open';
-const controlledDisclosure = `details.fl-disclosure[${disclosureState}]`;
+// A bound disclosure, and a group of a navigation: both keep their state in .NET and hear of each toggle of the page.
+const controlledDisclosure = `details:is(.fl-disclosure, .fl-navigation__group)[${disclosureState}]`;
 const disclosureEvent = 'fldisclosuretoggle';
 const disclosureRequests = new WeakMap();
 const tableSelector = 'table.fl-table[data-fl-table]';
@@ -34,6 +35,7 @@ const shellDrawer = 'dialog.fl-app-shell__drawer';
 const shellMenu = '.fl-app-shell__menu';
 const shellMain = '.fl-app-shell__main';
 const needsSetup = `[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}, ${controlledDisclosure}, ${crumb}, ${appShell}`;
+const afterEnhancedLoad = `${tableSelector}, ${numberBox}, ${invoker}, ${appShell}`;
 
 const visibleRows = table => [...table.querySelectorAll(`:scope > tbody > ${tableRow}`)];
 const rowChecks = table => [...table.querySelectorAll(`:scope > tbody > tr > .fl-table__select > .fl-checkbox > ${tableCheck}`)];
@@ -631,10 +633,12 @@ function afterWebStarted(blazor) {
   afterStarted(blazor);
   if (enhancedLoadRegistered) return;
   enhancedLoadRegistered = true;
-  // Enhanced navigation can keep the table nodes and change only their SSR attributes, keep a node that has become a
-  // shell, and it drops the attributes the script gave the tabs; all are made again from the server's markup.
+  // Enhanced navigation keeps nodes and writes the server's attributes and values over them. That undoes what the script
+  // set on a table, on the step buttons of a number input and on the invoker of a popover, and a value leaves no record.
+  // It can also keep a node that has become a shell, and it drops the attributes the script gave the tabs; all are made
+  // again from the server's markup.
   blazor.addEventListener('enhancedload', () => {
-    visit(document.documentElement, `${tableSelector}, ${appShell}`, apply);
+    visit(document.documentElement, afterEnhancedLoad, apply);
     for (const root of document.querySelectorAll(tabset)) syncTabs(root, true);
   });
 }

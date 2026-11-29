@@ -29,8 +29,19 @@ public sealed partial class FlTable<TRow>
         "class", "role", "aria-busy", "aria-label", "aria-labelledby", "data-fl-table", "data-fl-table-selection",
     };
 
-    private readonly List<(string Id, TRow Row)> _rows = [];
+    private readonly record struct RowEntry(string Id, TRow Row, EventCallback<ChangeEventArgs> Select);
+
+    private readonly List<RowEntry> _rows = [];
     private readonly HashSet<string> _selection = new(StringComparer.Ordinal);
+    private FlSortKey[] _sort = [];
+    private readonly HashSet<string> _keys = new(StringComparer.Ordinal);
+    // What the state above was built from. A caller that changes one of these passes another instance.
+    private IReadOnlyList<TRow>? _builtRows;
+    private Func<TRow, string>? _builtRowId;
+    private IReadOnlyList<string>? _builtSelection;
+    private IReadOnlyList<FlColumn<TRow>>? _builtColumns;
+    private IReadOnlyList<FlSortKey>? _builtSort;
+    private Task _proposals = Task.CompletedTask;
     private int _selectionVersion;
     private bool Selectable => !string.IsNullOrWhiteSpace(SelectionName);
     private bool AllVisibleSelected => !Loading && _rows.Count > 0 && _rows.All(row => _selection.Contains(row.Id));
@@ -58,43 +69,57 @@ public sealed partial class FlTable<TRow>
             throw new InvalidOperationException("SortChanged needs a SortHref to keep sorting available without script.");
         }
 
-        var keys = new HashSet<string>(StringComparer.Ordinal);
-        foreach (FlColumn<TRow> column in Columns)
+        bool columnsChanged = !ReferenceEquals(Columns, _builtColumns);
+        if (columnsChanged)
         {
-            if (string.IsNullOrWhiteSpace(column.Key) || !keys.Add(column.Key) || string.IsNullOrWhiteSpace(column.Title) || column.Cell is null)
+            _keys.Clear();
+            foreach (FlColumn<TRow> column in Columns)
             {
-                throw new InvalidOperationException("Each table column needs a unique Key, Title and Cell.");
+                if (string.IsNullOrWhiteSpace(column.Key) || !_keys.Add(column.Key) || string.IsNullOrWhiteSpace(column.Title) || column.Cell is null)
+                {
+                    throw new InvalidOperationException("Each table column needs a unique Key, Title and Cell.");
+                }
             }
+            _builtColumns = Columns;
         }
-        keys.Clear();
-        foreach (FlSortKey sort in Sort)
+        if (columnsChanged || !ReferenceEquals(Sort, _builtSort))
         {
-            if (!keys.Add(sort.Key) || !Columns.Any(column => column.Sortable && column.Key == sort.Key))
-            {
-                throw new InvalidOperationException("Sort keys must be distinct and name sortable columns.");
-            }
+            // The order usually comes from the address, where an old link can name a column that is gone, or a key twice.
+            _keys.Clear();
+            _sort = [.. Sort.Where(sort => Columns.Any(column => column.Sortable && column.Key == sort.Key) && _keys.Add(sort.Key))];
+            _builtSort = Sort;
         }
 
-        keys.Clear();
-        _rows.Clear();
-        foreach (TRow row in Rows)
+        if (!ReferenceEquals(Rows, _builtRows) || RowId != _builtRowId)
         {
-            string id = RowId(row);
-            if (string.IsNullOrWhiteSpace(id) || !keys.Add(id))
+            _keys.Clear();
+            _builtRows = null;
+            _rows.Clear();
+            foreach (TRow row in Rows)
             {
-                throw new InvalidOperationException("RowId must return a unique nonblank value for each row on the page.");
+                string id = RowId(row);
+                if (string.IsNullOrWhiteSpace(id) || !_keys.Add(id))
+                {
+                    throw new InvalidOperationException("RowId must return a unique nonblank value for each row on the page.");
+                }
+                _rows.Add(new(id, row, EventCallback.Factory.Create<ChangeEventArgs>(this, args => SelectAsync([id], args.Value is true))));
             }
-            _rows.Add((id, row));
+            _builtRows = Rows;
+            _builtRowId = RowId;
         }
-        _selection.Clear();
-        _selection.UnionWith(SelectedIds);
+        if (!ReferenceEquals(SelectedIds, _builtSelection))
+        {
+            _selection.Clear();
+            _selection.UnionWith(SelectedIds);
+            _builtSelection = SelectedIds;
+        }
     }
 
     private int SortIndex(string key)
     {
-        for (int i = 0; i < Sort.Count; i++)
+        for (int i = 0; i < _sort.Length; i++)
         {
-            if (Sort[i].Key == key)
+            if (_sort[i].Key == key)
             {
                 return i;
             }
@@ -107,10 +132,10 @@ public sealed partial class FlTable<TRow>
         int index = SortIndex(key);
         if (!append)
         {
-            return index == 0 ? Sort[0].Descending ? [] : [new(key, true)] : [new(key)];
+            return index == 0 ? _sort[0].Descending ? [] : [new(key, true)] : [new(key)];
         }
 
-        List<FlSortKey> proposed = [.. Sort];
+        List<FlSortKey> proposed = [.. _sort];
         if (index < 0)
         {
             proposed.Add(new(key));
@@ -135,18 +160,28 @@ public sealed partial class FlTable<TRow>
     }
 
     private EventCallback<MouseEventArgs> SortHandler(string key) => SortChanged.HasDelegate
-        ? EventCallback.Factory.Create<MouseEventArgs>(this, args => SortChanged.InvokeAsync(ProposeSort(key, args.ShiftKey)))
+        ? EventCallback.Factory.Create<MouseEventArgs>(this, args => InOrderAsync(() => SortChanged.InvokeAsync(ProposeSort(key, args.ShiftKey))))
         : default;
 
-    private EventCallback<ChangeEventArgs> SelectionHandler(string id) => SelectedIdsChanged.HasDelegate
-        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => UpdateSelectionAsync([id], args.Value is true))
-        : default;
+    private EventCallback<ChangeEventArgs> SelectionHandler(RowEntry row) => SelectedIdsChanged.HasDelegate ? row.Select : default;
 
     private EventCallback<ChangeEventArgs> PageHandler => SelectedIdsChanged.HasDelegate
-        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => UpdateSelectionAsync(_rows.Select(row => row.Id), args.Value is true))
+        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => SelectAsync([.. _rows.Select(row => row.Id)], args.Value is true))
         : default;
 
-    private async Task UpdateSelectionAsync(IEnumerable<string> ids, bool selected)
+    private Task SelectAsync(string[] ids, bool selected) => InOrderAsync(() => UpdateSelectionAsync(ids, selected));
+
+    private Task InOrderAsync(Func<Task> propose) => _proposals = ProposeInOrderAsync(_proposals, propose);
+
+    // A proposal is built from what the caller made of the one before it. A caller that is still handling that one has
+    // not passed its answer back, so the next proposal waits for it. A failed one has reported that to its own event.
+    private static async Task ProposeInOrderAsync(Task previous, Func<Task> propose)
+    {
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        await propose();
+    }
+
+    private async Task UpdateSelectionAsync(string[] ids, bool selected)
     {
         if (Loading)
         {

@@ -50,6 +50,58 @@ public sealed class ScriptTests(GalleryFixture gallery)
         await CheckNumberAsync(page, false);
     }
 
+    // An enhanced navigation writes the attributes of the server over the ones the script set on the nodes it keeps.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task EnhancedNavigationOnTheSamePageKeepsAnOpenPopoverReportedAsExpanded(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "script");
+        IPage page = sample.Page;
+        ILocator trigger = page.Locator("#script-trigger");
+        await InitializerReadyAsync(page);
+        await WatchEnhancedLoadAsync(page);
+        await trigger.ClickAsync();
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+        await trigger.EvaluateAsync("el => { window.retainedTrigger = el; }");
+
+        // A click made by script is not a press outside the popover, so the popover stays open.
+        await Compact(page).EvaluateAsync("el => el.click()");
+        await page.WaitForFunctionAsync("() => window.sawEnhancedLoad");
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", "compact");
+        Assert.True(await trigger.EvaluateAsync<bool>("el => el === window.retainedTrigger"));
+        await Expect(page.Locator("#script-popover")).ToBeVisibleAsync();
+        await Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task EnhancedNavigationOnTheSamePageKeepsAStepButtonOffAtItsLimit(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "number-input");
+        IPage page = sample.Page;
+        ILocator up = page.Locator(".fl-number-input:has(#number-at-limit) .fl-number-input__step").Last;
+        await Expect(up).ToBeDisabledAsync();
+        await WatchEnhancedLoadAsync(page);
+        await up.EvaluateAsync("el => { window.retainedStep = el; }");
+
+        await Compact(page).ClickAsync();
+        await page.WaitForFunctionAsync("() => window.sawEnhancedLoad");
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", "compact");
+        Assert.True(await up.EvaluateAsync<bool>("el => el === window.retainedStep"));
+        await Expect(page.Locator("#number-at-limit")).ToHaveValueAsync("99");
+        await Expect(up).ToBeDisabledAsync();
+    }
+
+    private static ILocator Compact(IPage page) =>
+        page.GetByRole(AriaRole.Group, new() { Name = "Density" }).GetByRole(AriaRole.Link, new() { Name = "Compact" });
+
+    // The listener is added after the one of the package, so it runs after the package has seen the navigation.
+    private static async Task WatchEnhancedLoadAsync(IPage page)
+    {
+        await page.WaitForFunctionAsync("() => window.Blazor?.addEventListener");
+        await page.EvaluateAsync("() => Blazor.addEventListener('enhancedload', () => window.sawEnhancedLoad = true)");
+    }
+
     [Theory]
     [ModeData(RenderMode.Server)]
     public async Task InteractiveReplacementGetsItsOwnMixedProperty(RenderMode mode)
