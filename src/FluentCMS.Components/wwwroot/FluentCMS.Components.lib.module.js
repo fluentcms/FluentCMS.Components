@@ -14,6 +14,10 @@ const invoker = 'button[popovertarget]:not([popovertargetaction="hide" i])';
 const clearButton = '.fl-input > button.fl-input__action[data-fl-clear]';
 const revealButton = '.fl-input > button.fl-input__action[data-fl-reveal]';
 const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}`;
+const disclosureState = 'data-fl-disclosure-open';
+const controlledDisclosure = `details.fl-disclosure[${disclosureState}]`;
+const disclosureEvent = 'fldisclosuretoggle';
+const reportedDisclosures = new WeakMap();
 
 function syncInvokers(id, open) {
   for (const button of document.querySelectorAll(`${invoker}[popovertarget="${CSS.escape(id)}"]`)) {
@@ -23,6 +27,20 @@ function syncInvokers(id, open) {
 
 function onToggle({ target, newState }) {
   if (target.matches?.(panel)) syncInvokers(target.id, newState === 'open');
+}
+
+function modelIsOpen(state) {
+  return state.startsWith('1:');
+}
+
+function onDisclosureToggle({ target }) {
+  if (!target.matches?.(controlledDisclosure)) return;
+  const state = target.getAttribute(disclosureState);
+  const previous = reportedDisclosures.get(target);
+  const before = previous?.state === state ? previous.open : modelIsOpen(state);
+  if (target.open === before) return;
+  reportedDisclosures.set(target, { state, open: target.open });
+  target.dispatchEvent(new CustomEvent(disclosureEvent, { bubbles: true, detail: target.open }));
 }
 
 function numericValue(input) {
@@ -125,7 +143,12 @@ function onMutations(records) {
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
       if (attributeName === mixedAttribute) apply(target);
-      else if (supports.steps) syncNumber(target);
+      else if (attributeName === disclosureState) {
+        if (target.matches(controlledDisclosure)) {
+          const open = modelIsOpen(target.getAttribute(disclosureState));
+          if (target.open !== open) target.open = open;
+        }
+      } else if (supports.steps) syncNumber(target);
     } else {
       if (supports.steps && target.matches?.(numberBox)) syncSteps(target);
       for (const node of addedNodes) {
@@ -146,6 +169,7 @@ function start() {
   if (started) return;
   started = true;
   if (supports.popover) document.addEventListener('toggle', onToggle, true);
+  document.addEventListener('toggle', onDisclosureToggle, true);
   document.addEventListener('click', onInputAction);
   if (supports.steps) {
     document.addEventListener('click', onStep);
@@ -157,9 +181,17 @@ function start() {
   visit(document.documentElement, needsSetup, apply);
   new MutationObserver(onMutations).observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
+    attributeFilter: [mixedAttribute, disclosureState, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
   });
 }
 
-export { start as afterWebStarted, start as afterStarted };
+let disclosureRegistered = false;
+function afterStarted(blazor) {
+  start();
+  if (disclosureRegistered) return;
+  blazor.registerCustomEventType(disclosureEvent, { createEventArgs: event => ({ value: event.detail }) });
+  disclosureRegistered = true;
+}
+
+export { afterStarted as afterWebStarted, afterStarted };
 start();

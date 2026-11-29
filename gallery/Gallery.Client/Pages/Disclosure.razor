@@ -1,0 +1,204 @@
+@page "/disclosure"
+@using FluentCMS.Components
+
+<GalleryPage Title="Disclosure" Level="ComponentLevel.Native">
+    <Lede>Show or hide a section without leaving the page. The summary and named groups work even when JavaScript is off.</Lede>
+
+    <Section Title="Plain" Id="plain">
+        <Demo Column Narrow>
+            <FlDisclosure id="disclosure-plain">
+                <Summary>Advanced options</Summary>
+                <ChildContent>Options that most projects leave as they are.</ChildContent>
+            </FlDisclosure>
+            <FlDisclosure Open>
+                <Summary>Advanced options</Summary>
+                <ChildContent>
+                    <FlField Label="Identifier">
+                        <FlTextInput id="disclosure-identifier" name="identifier" @bind-Value="_identifier" Mono />
+                    </FlField>
+                </ChildContent>
+            </FlDisclosure>
+        </Demo>
+        <Example Code="@PlainCode" />
+    </Section>
+
+    <Section Title="Bordered" Id="bordered">
+        <Demo Canvas Column Narrow>
+            <FlDisclosure Bordered>
+                <Summary>Notifications</Summary>
+                <ChildContent>Who is told about a change, and how.</ChildContent>
+            </FlDisclosure>
+            <FlDisclosure Bordered Open>
+                <Summary>Notifications</Summary>
+                <ChildContent>Who is told about a change, and how.</ChildContent>
+            </FlDisclosure>
+        </Demo>
+    </Section>
+
+    <Section Title="Header actions" Id="actions">
+        <p>Put independent controls beside the summary, not inside it. The actions are still reachable when the disclosure is closed. The test button below counts presses in an interactive mode.</p>
+        <Demo Canvas Column Narrow>
+            <FlDisclosure id="disclosure-webhook" Bordered>
+                <Summary>Webhook for new files</Summary>
+                <Actions><FlButton id="disclosure-webhook-test" Size="FlSize.Small" OnClick="@(() => _tests++)">Test</FlButton></Actions>
+                <ChildContent>Called each time a file is added to the project.</ChildContent>
+            </FlDisclosure>
+            <FlDisclosure id="disclosure-long" Bordered Open>
+                <Summary>Webhook for members that join, with a name that is too long</Summary>
+                <Actions><FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.Ellipsis" Label="More for the member webhook" /></Actions>
+                <ChildContent>
+                    <FlField Label="Address">
+                        <FlTextInput id="disclosure-address" name="address" @bind-Value="_address" />
+                    </FlField>
+                </ChildContent>
+            </FlDisclosure>
+            <p id="disclosure-webhook-result" role="status">@(_tests == 1 ? "1 test run" : $"{_tests} tests run")</p>
+        </Demo>
+    </Section>
+
+    <Section Title="One open at a time" Id="group">
+        <p>Give disclosures the same nonempty <code>Name</code> to let the browser close one when another opens. Names are shared across the document, not scoped to a wrapper. Start with at most one open member.</p>
+        <Demo Canvas Column Narrow>
+            <div class="fl-stack fl-stack--gap-2">
+                <FlDisclosure id="disclosure-general" Bordered Name="disclosure-gallery-group" Open="@_general" OpenChanged="@OnGeneralChanged">
+                    <Summary>General</Summary>
+                    <ChildContent>The name and the description of the project.</ChildContent>
+                </FlDisclosure>
+                <FlDisclosure id="disclosure-access" Bordered Name="disclosure-gallery-group" Open="@_access" OpenChanged="@OnAccessChanged">
+                    <Summary>Access</Summary>
+                    <ChildContent>Who can see the project and who can change it.</ChildContent>
+                </FlDisclosure>
+                <FlDisclosure Bordered Name="disclosure-gallery-group">
+                    <Summary>Integrations</Summary>
+                    <ChildContent>What the project sends to other services.</ChildContent>
+                </FlDisclosure>
+            </div>
+            <FlButton id="disclosure-select-general" OnClick="@SelectGeneral">Open General from host</FlButton>
+            <p id="disclosure-group-model">General @(_general ? "open" : "closed") (@_generalChanges) · Access @(_access ? "open" : "closed") (@_accessChanges)</p>
+        </Demo>
+    </Section>
+
+    <Section Title="Binding" Id="binding">
+        <p><code>Open</code> sets the initial state. Add <code>@@bind-Open</code> in an interactive mode to keep a model in step with the browser, including when a named sibling closes this item. With an explicit <code>OpenChanged</code> callback the caller can decline the change by keeping its previous value. When changing a group from code, set all its bound values so that only the intended member is open. An initial render or a host write does not call <code>OpenChanged</code> for that state.</p>
+        <Demo Column Narrow>
+            <FlDisclosure id="disclosure-bound" Open="@_open" OpenChanged="@OnOpenChanged">
+                <Summary>Project access</Summary>
+                <ChildContent>Manage who can see this project.</ChildContent>
+            </FlDisclosure>
+            <div class="fl-cluster">
+                <FlButton id="disclosure-set-open" OnClick="@(() => _open = true)">Open from host</FlButton>
+                <FlButton id="disclosure-set-closed" OnClick="@(() => _open = false)">Close from host</FlButton>
+                <FlButton id="disclosure-reject" OnClick="@(() => _accept = !_accept)">@(_accept ? "Reject changes" : "Accept changes")</FlButton>
+                <FlButton id="disclosure-rerender" OnClick="@(() => _renders++)">Rerender host</FlButton>
+            </div>
+            <p id="disclosure-model" role="status">@Status</p>
+        </Demo>
+        <Example Code="@BoundCode" />
+    </Section>
+
+    <Section Title="States" Id="disclosure-states">
+        <StateMatrix States="States">
+            @foreach (bool bordered in new[] { false, true })
+            {
+                <StateRow Label="@(bordered ? "Bordered" : "Plain")">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            <FlDisclosure Bordered="bordered" Open="@(state == "Open")" data-force="@Force(state)" class="gallery-narrow">
+                                <Summary>Options</Summary>
+                                <ChildContent>Content</ChildContent>
+                            </FlDisclosure>
+                        </td>
+                    }
+                </StateRow>
+            }
+        </StateMatrix>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Summary" Type="RenderFragment" Default="Required">Text or phrasing content that names the disclosure. Keep controls in Actions. The text may be clipped visually, but its full name remains available to assistive technology.</ParameterRow>
+            <ParameterRow Name="Open" Type="bool" Default="false">Renders the native open state. Use with OpenChanged to control it interactively.</ParameterRow>
+            <ParameterRow Name="OpenChanged" Type="EventCallback&lt;bool&gt;" Default="None">Notifies the interactive caller of a native state change. Keep Open unchanged to reject the request.</ParameterRow>
+            <ParameterRow Name="Bordered" Type="bool" Default="false">Draws a bordered surface and full-width body.</ParameterRow>
+            <ParameterRow Name="Name" Type="string?" Default="null">The native exclusive group. Leave it empty for an independent disclosure.</ParameterRow>
+            <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Independent controls after the summary. Give them accessible names that describe what they do.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The content shown when open.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the details element. Your classes are added to its own.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element"><code>details</code> with a first-child <code>summary</code>, optional actions, then the content. The decorative chevron is hidden from assistive technology.</SpecRow>
+            <SpecRow Name="Keyboard">Tab reaches the summary. Enter or Space opens or closes it and focus stays there. Tab then reaches any header actions, even when closed. The browser announces the native state.</SpecRow>
+            <SpecRow Name="Level">Native. In static SSR the browser owns the state; binding needs Server or WebAssembly interactivity. On older browsers without named groups each item still opens independently.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-disclosure</code>, <code>--bordered</code>; parts <code>__summary</code>, <code>__chevron</code>, <code>__label</code>, <code>__actions</code>, <code>__content</code>.</SpecRow>
+            <SpecRow Name="Tokens">Surface, border, text, hover and pressed colours; control and row height, radius, space, typography, focus ring and motion tokens.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Open"];
+
+    private string? _identifier = "quarterly-report";
+    private string? _address = "https://example.com/hooks/members";
+    private int _tests;
+    private bool _general = true;
+    private bool _access;
+    private int _generalChanges;
+    private int _accessChanges;
+    private bool _open = true;
+    private bool _accept = true;
+    private int _changes;
+    private int _renders;
+
+    private string Status => $"{(_open ? "Open" : "Closed")} · Changes: {_changes} · Host rerenders: {_renders}";
+
+    private void OnGeneralChanged(bool open)
+    {
+        _generalChanges++;
+        _general = open;
+    }
+
+    private void OnAccessChanged(bool open)
+    {
+        _accessChanges++;
+        _access = open;
+    }
+
+    private void SelectGeneral() => (_general, _access) = (true, false);
+
+    private void OnOpenChanged(bool open)
+    {
+        _changes++;
+        if (_accept)
+        {
+            _open = open;
+        }
+    }
+
+    private static string? Force(string state) => state switch
+    {
+        "Hover" => "hover", "Focus" => "focus-visible", "Pressed" => "hover active", _ => null,
+    };
+
+    private const string PlainCode = """
+        <FlDisclosure>
+            <Summary>Advanced options</Summary>
+            <ChildContent>Options that most projects leave as they are.</ChildContent>
+        </FlDisclosure>
+        """;
+
+    private const string BoundCode = """
+        <FlDisclosure Bordered @bind-Open="_open">
+            <Summary>Project access</Summary>
+            <ChildContent>Manage who can see this project.</ChildContent>
+        </FlDisclosure>
+
+        @code {
+            private bool _open = true;
+        }
+        """;
+}

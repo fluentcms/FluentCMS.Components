@@ -1,4 +1,5 @@
 #nullable enable
+FluentCMS.Components.DisclosureEvents.EventHandlers
 FluentCMS.Components.FlAvatar
 FluentCMS.Components.FlAvatar.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlAvatar.AdditionalAttributes.set -> void
@@ -134,6 +135,24 @@ FluentCMS.Components.FlDensity.Compact = 1 -> FluentCMS.Components.FlDensity
 FluentCMS.Components.FlDirection
 FluentCMS.Components.FlDirection.Ltr = 0 -> FluentCMS.Components.FlDirection
 FluentCMS.Components.FlDirection.Rtl = 1 -> FluentCMS.Components.FlDirection
+FluentCMS.Components.FlDisclosure
+FluentCMS.Components.FlDisclosure.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDisclosure.Actions.set -> void
+FluentCMS.Components.FlDisclosure.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlDisclosure.AdditionalAttributes.set -> void
+FluentCMS.Components.FlDisclosure.Bordered.get -> bool
+FluentCMS.Components.FlDisclosure.Bordered.set -> void
+FluentCMS.Components.FlDisclosure.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDisclosure.ChildContent.set -> void
+FluentCMS.Components.FlDisclosure.FlDisclosure() -> void
+FluentCMS.Components.FlDisclosure.Name.get -> string?
+FluentCMS.Components.FlDisclosure.Name.set -> void
+FluentCMS.Components.FlDisclosure.Open.get -> bool
+FluentCMS.Components.FlDisclosure.Open.set -> void
+FluentCMS.Components.FlDisclosure.OpenChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlDisclosure.OpenChanged.set -> void
+FluentCMS.Components.FlDisclosure.Summary.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDisclosure.Summary.set -> void
 FluentCMS.Components.FlField
 FluentCMS.Components.FlField.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlField.AdditionalAttributes.set -> void
