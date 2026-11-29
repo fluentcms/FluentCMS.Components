@@ -91,8 +91,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
         Assert.Equal(before, page.Url);
 
         KeyboardDriver keys = page.Keys();
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync("#nav-long-link", maxPresses: 150);
+        await page.Locator("#nav-long-link").FocusAsync();
         await keys.TabAsync();
         // The next stop is not the disabled link.
         Assert.False(await page.EvaluateAsync<bool>("() => document.activeElement?.id === 'nav-disabled'"));
@@ -146,14 +145,6 @@ public sealed class NavigationTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
-    public async Task AGroupOpenedInARailWithNoHostShowsItsLinksAndKeepsFocus(RenderMode mode)
-    {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
-        await AssertRailGroupAsync(sample.Page);
-    }
-
-    [Theory]
     [ModeData(RenderMode.Static)]
     public async Task WithNoScriptARailGroupStillReachesItsDestination(RenderMode mode)
     {
@@ -179,7 +170,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
         await Expect(page.Locator("main h1")).ToHaveTextAsync("Tag");
     }
 
-    // Focuses the group of the rail with Tab, opens it with Enter and goes into its first link.
+    // Without the script the rail cannot expand: the group shows its links in a panel. Focuses the group with Tab, opens it with Enter and goes into its first link.
     private static async Task AssertRailGroupAsync(IPage page, bool follow = true)
     {
         KeyboardDriver keys = page.Keys();

@@ -669,7 +669,7 @@ body.gallery {
   block-size: 40rem;
 }
 
-.gallery-nav-side--rail {
+.gallery-nav-side:has(> .fl-navigation--collapsed) {
   inline-size: var(--fl-space-14);
 }
 

@@ -18,7 +18,7 @@ public sealed partial class FlNavigation : IDisposable
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "aria-label", "aria-labelledby",
+        "class", "aria-label", "aria-labelledby", "data-fl-bound",
     };
 
     private FlNavigationContext _context = default!;
@@ -84,4 +84,3 @@ public sealed partial class FlNavigation : IDisposable
         _context.LinksChanged -= Refresh;
     }
 }
-

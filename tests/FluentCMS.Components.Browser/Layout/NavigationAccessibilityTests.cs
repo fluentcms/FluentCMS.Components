@@ -144,11 +144,12 @@ public sealed class NavigationAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
-    public async Task TheRailPanelOpensOnTheEndSideInRightToLeft(RenderMode mode)
+    [ModeData(RenderMode.Static)]
+    public async Task WithNoScriptTheRailPanelOpensOnTheEndSideInRightToLeft(RenderMode mode)
     {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation", new GalleryOptions { Direction = "rtl" });
-        IPage page = sample.Page;
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await context.NewPageAsync();
+        Assert.True((await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/navigation?dir=rtl").AbsoluteUri))?.Ok);
         await page.Locator("#nav-rail-group summary").FocusAsync();
         await page.Keyboard.PressAsync("Enter");
         ILocator children = page.Locator("#nav-rail-group .fl-navigation__children");

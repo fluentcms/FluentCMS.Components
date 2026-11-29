@@ -31,6 +31,7 @@ public sealed partial class FlNavigationLink : IDisposable
     private bool _expandedSeen;
     private bool _lastExpanded;
     private bool _registered;
+    private (string?, FlNavigationMatch, bool, bool) _eligibility;
 
     private bool IsGroup => ChildContent is not null;
     internal bool CanBeCurrent => !IsGroup && !Disabled && !string.IsNullOrWhiteSpace(Href);
@@ -103,6 +104,13 @@ public sealed partial class FlNavigationLink : IDisposable
             _expandedSeen = true;
         }
         Evaluate(notify: _initialized);
+        // What decides whether the link can be current may change while the instance stays; the others must hear of it.
+        (string?, FlNavigationMatch, bool, bool) eligibility = (Href, Match, Disabled, IsGroup);
+        if (_initialized && eligibility != _eligibility)
+        {
+            Navigation.Changed();
+        }
+        _eligibility = eligibility;
         _initialized = true;
     }
 
@@ -154,4 +162,3 @@ public sealed partial class FlNavigationLink : IDisposable
         }
     }
 }
-

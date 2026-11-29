@@ -89,10 +89,10 @@
     </Section>
 
     <Section Title="A rail, driven by the host" Id="rail">
-        <p>The navigation draws a rail when <code>Collapsed</code> is true: icons only, each text kept in the page for a screen reader and shown in a <code>title</code>. The host owns the state, the layout around it and the button that collapses, which sits in the <code>Footer</code>. When a group is opened in the rail the navigation raises <code>CollapsedChanged(false)</code> and keeps the focus on the summary, so the host can expand the sidebar. Everything here is the host's: this sample is a small stand-in for the shell of a later release. It needs an interactive render mode. In static rendering the button does nothing and the rail stays a rail.</p>
+        <p>The navigation draws a rail when <code>Collapsed</code> is true: icons only, each text kept in the page for a screen reader and shown in a <code>title</code>. The host owns the state, the layout around it and the button that collapses, which sits in the <code>Footer</code>. When a group is opened in the rail and the host binds <code>CollapsedChanged</code>, the navigation raises <code>CollapsedChanged(false)</code> and keeps the focus on the summary, so the host can expand the sidebar; the script of the package then leaves it alone. Everything here is the host's: this sample is a small stand-in for the shell of a later release. It needs an interactive render mode. In static rendering the button does nothing.</p>
         <Demo Canvas Scroll>
             <div class="gallery-nav-shell" id="nav-shell-frame" data-collapsed="@(_collapsed ? "true" : "false")">
-                <div class="gallery-nav-side @(_collapsed ? "gallery-nav-side--rail" : null)">
+                <div class="gallery-nav-side">
                     <FlNavigation id="nav-shell" Label="Shell sample" BrandHref="@Context.Href("")" Collapsed="_collapsed" CollapsedChanged="OnCollapsedChanged">
                         <Brand>
                             <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
@@ -123,9 +123,9 @@
     </Section>
 
     <Section Title="A rail with no host" Id="rail-static">
-        <p>With no script and no host to expand it, a rail still reaches its groups: an open group shows its children in a panel beside its icon while it is pointed at or holds focus, and Tab goes into the panel. Links are real links.</p>
+        <p>Where the host binds nothing, the script of the package expands the rail on the same markup when a group is opened, in static rendering as well, and the summary keeps focus. The shell of the sample follows the navigation. With no script a rail still reaches its groups: an open group shows its children in a panel beside its icon while it is pointed at or holds focus, and Tab goes into the panel. Links are real links.</p>
         <Demo Canvas Scroll>
-            <div class="gallery-nav-side gallery-nav-side--rail">
+            <div class="gallery-nav-side">
                 <FlNavigation id="nav-rail" Label="Rail sample" Collapsed>
                     <FlNavigationSection>
                         <FlNavigationLink Text="Home" Href="@Context.Href("")" Icon="FlIcons.House" />
@@ -253,7 +253,7 @@
         <SpecTable>
             <SpecRow Name="Element">A <code>nav</code> with a name. The brand is an <code>a</code>. A section is an optional heading and a <code>ul</code>; a link is an <code>a</code> in an <code>li</code>; a group is a <code>details</code> whose <code>summary</code> is drawn as a link, with a <code>ul</code> of links.</SpecRow>
             <SpecRow Name="ARIA and keys">A list of links, not a tree or a menu. Tab moves through the links and Enter follows one. <code>aria-current="page"</code> is on one link and never on a group or its summary, so a current link is not announced twice. A group is the native disclosure: Enter and Space open and close it. A disabled link has <code>aria-disabled="true"</code>, <code>role="link"</code> and no <code>href</code>. Count and badge are text in the name. The rail keeps every text in the page.</SpecRow>
-            <SpecRow Name="Level">Static. Links, groups and the current page render the same in every mode. The collapse button, the layout and the narrow drawer are the host's; a host binds <code>Collapsed</code> to honour the request of a group opened in the rail. In static rendering the rail shows an open group as a panel beside it.</SpecRow>
+            <SpecRow Name="Level">Static. Links, groups and the current page render the same in every mode. The collapse button, the layout and the narrow drawer are the host's; a host binds <code>Collapsed</code> to honour the request of a group opened in the rail. Without a bound <code>CollapsedChanged</code> the script of the package expands the rail when a group is opened, and raises a bubbling <code>fl-navigation-expand</code> event for a shell around it; without script the rail shows an open group as a panel beside it.</SpecRow>
             <SpecRow Name="Classes"><code>fl-navigation</code> with <code>--collapsed</code>. Parts: <code>__brand</code> with <code>__logo</code> and <code>__name</code>, <code>__switcher</code>, <code>__body</code>, <code>__heading</code>, <code>__list</code>, <code>__link</code> with <code>__label</code>, <code>__count</code>, <code>__badge</code> and <code>__chevron</code>, <code>__group</code>, <code>__children</code> and <code>__footer</code>.</SpecRow>
             <SpecRow Name="Tokens">Text, border, hover, pressed, accent and neutral colours, the item height, spacing and focus ring. Own: <code>--fl-navigation-padding</code>, <code>-brand-size</code>, <code>-link-padding</code>, <code>-link-bg</code>, <code>-link-bg-hover</code>, <code>-link-bg-pressed</code>, <code>-link-fg</code>, <code>-link-fg-hover</code>, <code>-link-icon</code> and <code>-link-bar</code>.</SpecRow>
         </SpecTable>
@@ -315,6 +315,3 @@
         </FlNavigation>
         """;
 }
-
-
-

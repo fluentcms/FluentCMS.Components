@@ -58,6 +58,37 @@ public sealed class FlNavigationTests : IDisposable
         [.. cut.FindAll("[aria-current]").Select(e => e.TextContent.Trim())];
 
     [Fact]
+    public void CurrentFollowsChangedDestinationsWithoutNewNavigation()
+    {
+        Navigation.NavigateTo("/projects");
+        var cut = Render(Section(null, Link("First", "/projects"), Link("Second", "/docs")));
+        Assert.Equal(["First"], Current(cut));
+        var before = cut.FindComponents<FlNavigationLink>().Select(c => c.Instance).ToArray();
+
+        cut.Render(p => p.Add(n => n.ChildContent, Section(null, Link("First", "/docs"), Link("Second", "/projects"))));
+
+        Assert.Equal(before, cut.FindComponents<FlNavigationLink>().Select(c => c.Instance).ToArray());
+        Assert.Equal(["/docs", "/projects"], cut.FindAll("a").Select(a => a.GetAttribute("href")));
+        Assert.Equal(["Second"], Current(cut));
+    }
+
+    [Fact]
+    public void CurrentFollowsALinkThatIsDisabledOrChangesItsMatchWithoutNewNavigation()
+    {
+        Navigation.NavigateTo("/content/new");
+        RenderFragment Content(bool disabled, FlNavigationMatch match) => Section(null,
+            Link("Content", "/content", FlNavigationMatch.Prefix), Link("New", "/content/new", match, disabled));
+        var cut = Render(Content(false, FlNavigationMatch.All));
+        Assert.Equal(["New"], Current(cut));
+
+        cut.Render(p => p.Add(n => n.ChildContent, Content(true, FlNavigationMatch.All)));
+        Assert.Equal(["Content"], Current(cut));
+
+        cut.Render(p => p.Add(n => n.ChildContent, Content(false, FlNavigationMatch.Prefix)));
+        Assert.Equal(["New"], Current(cut));
+    }
+
+    [Fact]
     public void ANavigationIsANamedNavLandmarkAroundSectionsOfNativeLinks()
     {
         Navigation.NavigateTo("/projects");
@@ -282,6 +313,16 @@ public sealed class FlNavigationTests : IDisposable
     }
 
     [Fact]
+    public void ANavigationMarksItselfBoundOnlyWhenTheHostHandlesCollapsedChanged()
+    {
+        Assert.False(Render(Section(null, Link("Home", "/")), collapsed: true).Find("nav").HasAttribute("data-fl-bound"));
+
+        var bound = Render(Section(null, Link("Home", "/")), collapsed: true,
+            collapsedChanged: EventCallback.Factory.Create<bool>(this, _ => { }), more: p => p.AddUnmatched("data-fl-bound", "false"));
+        Assert.Equal("true", bound.Find("nav").GetAttribute("data-fl-bound"));
+    }
+
+    [Fact]
     public async Task AnExpandedNavigationNeverAsksTheHostToExpand()
     {
         var requests = new List<bool>();
@@ -463,5 +504,3 @@ public sealed class FlNavigationTests : IDisposable
 
     public void Dispose() => _context.Dispose();
 }
-
-

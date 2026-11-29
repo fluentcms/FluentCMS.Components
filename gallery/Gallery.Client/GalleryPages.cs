@@ -33,4 +33,3 @@ public static class GalleryPages
         new("script", "Script"),
     ];
 }
-

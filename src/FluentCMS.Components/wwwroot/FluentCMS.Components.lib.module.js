@@ -13,6 +13,7 @@ const panel = ':is(.fl-popover, .fl-menu)[popover][id]';
 const invoker = 'button[popovertarget]:not([popovertargetaction="hide" i])';
 const clearButton = '.fl-input > button.fl-input__action[data-fl-clear]';
 const revealButton = '.fl-input > button.fl-input__action[data-fl-reveal]';
+const railGroup = 'details.fl-navigation__group > summary.fl-navigation__link';
 const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}`;
 
 function syncInvokers(id, open) {
@@ -92,6 +93,22 @@ function onInputAction({ target }) {
   input.focus();
 }
 
+// A group opened in a rail has no room for its links, so the navigation becomes the full sidebar on the same markup.
+// A navigation whose host binds CollapsedChanged (data-fl-bound) leaves that to the host, which holds the state. The
+// summary keeps focus: nothing is replaced, and the details opens by itself, since this runs before its default action.
+function onRailGroup({ target }) {
+  const summary = target.closest?.(railGroup);
+  const nav = summary?.closest('.fl-navigation');
+  if (!nav?.matches('.fl-navigation--collapsed:not([data-fl-bound])') || summary.parentElement.open) return;
+
+  nav.classList.remove('fl-navigation--collapsed');
+  for (const link of nav.querySelectorAll('.fl-navigation__link[title]')) {
+    if (link.title === link.querySelector('.fl-navigation__label')?.textContent) link.removeAttribute('title');
+  }
+  // A shell around the navigation can follow it.
+  nav.dispatchEvent(new CustomEvent('fl-navigation-expand', { bubbles: true }));
+}
+
 function onReset(event) {
   if (!(event.target instanceof HTMLFormElement)) return;
   // The cancelable reset event precedes the browser's restoration of the form values.
@@ -147,6 +164,7 @@ function start() {
   started = true;
   if (supports.popover) document.addEventListener('toggle', onToggle, true);
   document.addEventListener('click', onInputAction);
+  document.addEventListener('click', onRailGroup);
   if (supports.steps) {
     document.addEventListener('click', onStep);
     document.addEventListener('reset', onReset, true);

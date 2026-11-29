@@ -44,8 +44,8 @@ internal sealed class FlNavigationContext(NavigationManager navigation)
     }
 
     // Links that already rendered have read the current link, so they render again only if it moved. A link that
-    // joins while the first render is under way (inside a group) can outrank one that was drawn before it.
-    private void Changed()
+    // joins, leaves or changes where it points, or whether it can be current, while a render is under way, can outrank one that was drawn before it.
+    internal void Changed()
     {
         bool read = _resolved;
         FlNavigationLink? before = _current;
