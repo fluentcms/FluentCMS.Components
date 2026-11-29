@@ -214,7 +214,9 @@ In the WebKit build that Playwright installs on Windows, links are left out of t
 
 ## Continuous integration
 
-Every pull request and push to `main` runs four checks in parallel on Ubuntu: **Build, pack and size report**, **Component tests (bUnit)**, **Browser tests (Chromium)**, and **Design system**. The browser check runs static SSR, interactive server and WebAssembly. The nightly workflow runs the same suite in Firefox and WebKit; a Linux WebKit run is not a Safari run. Both workflows can also be started from the Actions tab.
+Every pull request and push to `main` runs these checks in parallel on Ubuntu: **Build, pack and size report**, **Component tests (bUnit)**, **Browser tests (Chromium)**, and **Design system**. The browser check is three jobs, one per render mode: static SSR, interactive server and WebAssembly. The nightly workflow runs all three modes in one job per engine, Firefox and WebKit; a Linux WebKit run is not a Safari run. Both workflows can also be started from the Actions tab. A new push to a pull request cancels the run still going for its older commit; runs on `main` are never cancelled.
+
+All jobs share one NuGet package cache per SDK version and set of project files. A job that misses it restores the whole solution, so the cache holds every package no matter which job saves it.
 
 To repeat the PR checks locally, install the Chromium engine as described above, then run from the repository root:
 
