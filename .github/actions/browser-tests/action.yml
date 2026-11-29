@@ -1,9 +1,12 @@
 name: Run the gallery browser tests
-description: Build the gallery and run the entire Playwright project in all render modes.
+description: Build the gallery and run the Playwright project in the chosen render modes.
 inputs:
   browser:
     description: Playwright engine (chromium, firefox or webkit).
     required: true
+  modes:
+    description: Render modes to run, separated by commas (static, server, wasm).
+    default: static,server,wasm
 runs:
   using: composite
   steps:
@@ -19,15 +22,19 @@ runs:
         path: ~/.cache/ms-playwright
         key: playwright-ubuntu-24.04-${{ runner.arch }}-${{ inputs.browser }}-${{ hashFiles('tests/FluentCMS.Components.Browser/bin/Debug/net10.0/.playwright/package/browsers.json') }}
 
+    # The ubuntu-24.04 image already has the libraries Chromium needs, so it skips the apt step.
     - name: Install engine and Linux dependencies
       shell: bash
       env:
         BROWSER: ${{ inputs.browser }}
-      run: pwsh tests/FluentCMS.Components.Browser/bin/Debug/net10.0/playwright.ps1 install --with-deps "$BROWSER"
+      run: |
+        deps=--with-deps
+        if [ "$BROWSER" = chromium ]; then deps=; fi
+        pwsh tests/FluentCMS.Components.Browser/bin/Debug/net10.0/playwright.ps1 install $deps "$BROWSER"
 
     - name: Run browser tests
       shell: bash
       env:
         FLUENTCMS_BROWSER: ${{ inputs.browser }}
-        FLUENTCMS_MODES: static,server,wasm
+        FLUENTCMS_MODES: ${{ inputs.modes }}
       run: dotnet test --project tests/FluentCMS.Components.Browser --no-build
