@@ -194,11 +194,13 @@ public Task PageHasNoAxeViolations(RenderMode mode, string page) =>
     Accessibility.AssertNoViolationsAsync(gallery, mode, page);
 ```
 
-`[ModeData(RenderMode.Static)]` limits a test to the modes it names. The helpers are in `tests/FluentCMS.Components.Browser/Harness`:
+`[ModeData(RenderMode.Static)]` limits a test to the modes it names. A test that checks only markup, CSS or layout (density, target size, reflow, forced colours) sets `Check = PageCheck.Look` and names its page with `Page` or `Pages`. On a page listed in `Harness/StaticPages.cs` it then runs in static alone, since that page's prerender test proves the first interactive render matches. `Check = PageCheck.Axe` keeps static and one server row, which scans in light only. A test that presses keys, clicks or checks a callback leaves `Check` unset and keeps every mode. Add a page to `StaticPages` only when its component is declared Static, its markup is the same in every mode, and a prerender test covers it.
+
+The helpers are in `tests/FluentCMS.Components.Browser/Harness`:
 
 | Helper | Checks |
 | --- | --- |
-| `Accessibility.AssertNoViolationsAsync` | axe-core finds nothing, in light, dark and right to left. A failure names the rule, the target and the help address |
+| `Accessibility.AssertNoViolationsAsync` | axe-core finds nothing, in light, dark and right to left (light only in an interactive mode on a page in `StaticPages`). A failure names the rule, the target and the help address |
 | `page.Keys()` | Drives the page with the keyboard. `AssertFocusNameAsync` checks the focused element's accessible name with Playwright; `TabToAndAssertPaintChangeAsync` checks a known point on its focus indicator |
 | `Wcag.AssertTargetSizesAsync` | Every operable target is at least 24 by 24 CSS pixels in both densities. This is the [project rule](design/system/RECIPE.md), not a check that permits smaller targets if they are spaced apart |
 | `Wcag.AssertNoHorizontalScrollAsync` | The page does not scroll sideways at 320 pixels (1.4.10) |

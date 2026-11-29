@@ -14,12 +14,17 @@ public static class Accessibility
         ("right to left", new GalleryOptions { Theme = "light", Direction = "rtl" }),
     ];
 
-    // Opens the page in each of the three looks and runs axe-core on it. Any violation fails the
-    // test, with one block for each rule that names the rule, the targets and the help address.
+    // All three looks, or light alone for the interactive smoke row of a page in StaticPages, whose
+    // other looks the static row covers.
+    public static IEnumerable<(string Name, GalleryOptions Options)> Looks(RenderMode mode, string path) =>
+        mode.IsInteractive() && StaticPages.Contains(path) ? Schemes.Take(1) : Schemes;
+
+    // Opens the page in each of its looks and runs axe-core on it. Any violation fails the test,
+    // with one block for each rule that names the rule, the targets and the help address.
     public static async Task AssertNoViolationsAsync(GalleryFixture gallery, RenderMode mode, string path)
     {
         List<string> report = [];
-        foreach ((string name, GalleryOptions options) in Schemes)
+        foreach ((string name, GalleryOptions options) in Looks(mode, path))
         {
             await using GalleryPage page = await gallery.OpenAsync(mode, path, options);
             List<string> violations = await ViolationsAsync(page.Page);

@@ -247,7 +247,7 @@ public sealed class SegmentedTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "segmented", Check = PageCheck.Look)]
     public async Task ForcedColoursMarkTheChoiceWithHighlight(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "segmented");

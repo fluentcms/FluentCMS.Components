@@ -196,11 +196,11 @@ public sealed class FormPostTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Axe)]
     public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task BothDensitiesKeepTargetsAndReflow(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })

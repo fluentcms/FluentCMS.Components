@@ -7,7 +7,7 @@ namespace FluentCMS.Components.Browser.Data;
 public sealed class BadgeTests(GalleryFixture gallery)
 {
     [Theory]
-    [ModeData]
+    [ModeData(Page = "badge", Check = PageCheck.Axe)]
     public Task GalleryPassesAxe(RenderMode mode) =>
         Accessibility.AssertNoViolationsAsync(gallery, mode, "badge");
 
@@ -29,7 +29,7 @@ public sealed class BadgeTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "badge", Check = PageCheck.Look)]
     public async Task ForcedColoursKeepTheDotAndTheBorder(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "badge");
@@ -43,7 +43,7 @@ public sealed class BadgeTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "badge", Check = PageCheck.Look)]
     public async Task BothDensitiesAndRightToLeftReflowAtThreeHundredTwentyPixels(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })

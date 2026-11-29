@@ -124,11 +124,11 @@ public sealed class SelectTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Axe)]
     public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task BothDensitiesReflowAndKeepNativeTargetsAtLeast24By24(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })

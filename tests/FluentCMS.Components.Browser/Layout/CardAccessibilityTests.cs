@@ -7,12 +7,12 @@ namespace FluentCMS.Components.Browser.Layout;
 public sealed class CardAccessibilityTests(GalleryFixture gallery)
 {
     [Theory]
-    [ModeData]
+    [ModeData(Page = "card", Check = PageCheck.Axe)]
     public Task GalleryPassesAxe(RenderMode mode) =>
         Accessibility.AssertNoViolationsAsync(gallery, mode, "card");
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "card", Check = PageCheck.Look)]
     public async Task BothDensitiesKeepEveryActionableTargetAtLeast24By24(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })
@@ -33,7 +33,7 @@ public sealed class CardAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "card", Check = PageCheck.Look)]
     public async Task OnlyTheStateMatrixForcesLinkStatesAndTheyLookDifferent(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "card");
@@ -60,7 +60,7 @@ public sealed class CardAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "card", Check = PageCheck.Look)]
     public async Task ForcedColoursKeepTheBorderAndTheFocusIndicator(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "card");

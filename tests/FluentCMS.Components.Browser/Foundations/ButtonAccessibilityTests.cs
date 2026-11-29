@@ -7,12 +7,12 @@ namespace FluentCMS.Components.Browser.Foundations;
 public sealed class ButtonAccessibilityTests(GalleryFixture gallery)
 {
     [Theory]
-    [ModeData]
+    [ModeData(Page = "button", Check = PageCheck.Axe)]
     public Task GalleryPassesAxe(RenderMode mode) =>
         Accessibility.AssertNoViolationsAsync(gallery, mode, "button");
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "button", Check = PageCheck.Look)]
     public async Task BothDensitiesReflowAndKeepEveryButtonAtLeast24By24(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })
@@ -34,7 +34,7 @@ public sealed class ButtonAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "button", Check = PageCheck.Look)]
     public async Task OnlyMatrixSpecimensForceTheirInteractionStates(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "button");
@@ -73,7 +73,7 @@ public sealed class ButtonAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "button", Check = PageCheck.Look)]
     public async Task IconOnlyHasANameWithoutExposingItsDecorativeSvg(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "button");
