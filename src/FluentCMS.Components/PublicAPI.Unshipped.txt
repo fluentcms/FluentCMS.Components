@@ -45,6 +45,22 @@ FluentCMS.Components.FlBadgeTone.Neutral = 0 -> FluentCMS.Components.FlBadgeTone
 FluentCMS.Components.FlBadgeTone.Pending = 6 -> FluentCMS.Components.FlBadgeTone
 FluentCMS.Components.FlBadgeTone.Success = 2 -> FluentCMS.Components.FlBadgeTone
 FluentCMS.Components.FlBadgeTone.Warning = 3 -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBreadcrumb
+FluentCMS.Components.FlBreadcrumb.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlBreadcrumb.AdditionalAttributes.set -> void
+FluentCMS.Components.FlBreadcrumb.FlBreadcrumb() -> void
+FluentCMS.Components.FlBreadcrumb.Items.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlBreadcrumbItem!>!
+FluentCMS.Components.FlBreadcrumb.Items.set -> void
+FluentCMS.Components.FlBreadcrumb.Label.get -> string?
+FluentCMS.Components.FlBreadcrumb.Label.set -> void
+FluentCMS.Components.FlBreadcrumb.MaxItems.get -> int?
+FluentCMS.Components.FlBreadcrumb.MaxItems.set -> void
+FluentCMS.Components.FlBreadcrumbItem
+FluentCMS.Components.FlBreadcrumbItem.FlBreadcrumbItem(string! text, string? href = null) -> void
+FluentCMS.Components.FlBreadcrumbItem.Href.get -> string?
+FluentCMS.Components.FlBreadcrumbItem.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlBreadcrumbItem.Icon.init -> void
+FluentCMS.Components.FlBreadcrumbItem.Text.get -> string!
 FluentCMS.Components.FlButton
 FluentCMS.Components.FlButton.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlButton.AdditionalAttributes.set -> void
@@ -412,6 +428,7 @@ FluentCMS.Components.FlTag.RemoveSubmit.set -> void
 FluentCMS.Components.FlTag.Text.get -> string!
 FluentCMS.Components.FlTag.Text.set -> void
 FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Breadcrumb = 15 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
@@ -421,6 +438,8 @@ FluentCMS.Components.FlText.InvalidDateTime = 7 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidTime = 8 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Loading = 1 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Remove = 9 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ShowMoreLevels = 17 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ShowOneMoreLevel = 16 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowPassword = 3 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableEmpty = 10 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSelectPage = 11 -> FluentCMS.Components.FlText

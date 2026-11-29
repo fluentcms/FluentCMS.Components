@@ -21,6 +21,9 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.TableSelectRow => "Select {0}",
         FlText.TableSortAscending => "Sort key {0}, ascending",
         FlText.TableSortDescending => "Sort key {0}, descending",
+        FlText.Breadcrumb => "Breadcrumb",
+        FlText.ShowOneMoreLevel => "Show 1 more level",
+        FlText.ShowMoreLevels => "Show {0} more levels",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

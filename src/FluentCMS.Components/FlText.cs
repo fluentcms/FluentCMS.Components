@@ -17,4 +17,7 @@ public enum FlText
     TableSelectRow,
     TableSortAscending,
     TableSortDescending,
+    Breadcrumb,
+    ShowOneMoreLevel,
+    ShowMoreLevels,
 }

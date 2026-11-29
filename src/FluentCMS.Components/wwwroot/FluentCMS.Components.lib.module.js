@@ -26,7 +26,10 @@ const tableSelection = 'data-fl-table-selection';
 const tableChecked = 'data-fl-table-checked';
 const tablePositions = new WeakMap();
 let focusedTable;
-const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}, ${controlledDisclosure}`;
+const crumb = 'nav.fl-breadcrumb[data-fl-breadcrumb]';
+const crumbMore = 'button.fl-breadcrumb__more';
+const crumbState = 'data-fl-breadcrumb';
+const needsSetup = `[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}, ${controlledDisclosure}, ${crumb}`;
 
 const visibleRows = table => [...table.querySelectorAll(`:scope > tbody > ${tableRow}`)];
 const rowChecks = table => [...table.querySelectorAll(`:scope > tbody > tr > .fl-table__select > .fl-checkbox > ${tableCheck}`)];
@@ -284,7 +287,24 @@ function onReset(event) {
   }, 0);
 }
 
+// The server renders every ancestor as a link. A trail with a button starts shortened, and the button shows the levels
+// in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
+// is shortened again by the attribute observer.
+function onCrumbMore({ target }) {
+  const button = target.closest?.(crumbMore);
+  const nav = button?.closest(crumb);
+  if (!nav || nav.getAttribute(crumbState) !== 'collapsed') return;
+  nav.setAttribute(crumbState, 'expanded');
+  button.setAttribute('aria-expanded', 'true');
+  nav.querySelector('[data-fl-overflow] a.fl-breadcrumb__link')?.focus();
+}
+
 function apply(element, changedPanels) {
+  if (element.matches(crumb) && !element.getAttribute(crumbState)) {
+    element.setAttribute(crumbState, 'collapsed');
+    // The button must agree with the hidden ancestors, also when only the state was reset.
+    element.querySelector(crumbMore)?.setAttribute('aria-expanded', 'false');
+  }
   if (element.matches(controlledDisclosure)) disclosureRequest(element);
   if (element.matches(tableSelector)) {
     syncTableRows(element);
@@ -315,7 +335,7 @@ function onMutations(records) {
   let recoverTable;
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
-      if (attributeName === mixedAttribute) apply(target);
+      if (attributeName === mixedAttribute || attributeName === crumbState) apply(target);
       else if (attributeName === disclosureState) (changedDisclosures ??= new Set()).add(target);
       else if (attributeName === tableSelection || attributeName === tableChecked) {
         const table = target.closest(tableSelector);
@@ -369,6 +389,7 @@ function start() {
   window.addEventListener('change', onTableChange, true);
   document.addEventListener('click', onInputAction);
   window.addEventListener('click', onRailGroup);
+  document.addEventListener('click', onCrumbMore);
   document.addEventListener('reset', onReset, true);
   if (supports.steps) {
     document.addEventListener('click', onStep);
@@ -379,7 +400,7 @@ function start() {
   visit(document.documentElement, needsSetup, apply);
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, tableSelection, tableChecked, disclosureState, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
+    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
   });
 }
 

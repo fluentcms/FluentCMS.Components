@@ -436,6 +436,12 @@ body.gallery {
   max-inline-size: 100%;
 }
 
+.gallery-breadcrumb-place {
+  flex: none;
+  inline-size: 16rem;
+  max-inline-size: 100%;
+}
+
 .gallery-card-narrow {
   inline-size: 11rem;
 }
