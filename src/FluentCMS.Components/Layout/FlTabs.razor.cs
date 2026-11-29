@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 
 namespace FluentCMS.Components;
@@ -10,6 +9,9 @@ namespace FluentCMS.Components;
 // a row of pages. The server markup works with no script: a panel tab is a jump link to its panel, and
 // every panel is in the page. The library's script turns that markup into the ARIA tabs pattern in every
 // render mode. It owns role, aria-selected, tabindex, hidden and the panel's name; this component owns the rest.
+//
+// The host's children are rendered twice, once in the list, where each FlTab draws its tab, and once after
+// it, where each draws its panel. Both follow the host's order and keys, so tabs and panels never part.
 public sealed partial class FlTabs
 {
     [Parameter] public string? Label { get; set; }
@@ -27,24 +29,24 @@ public sealed partial class FlTabs
         "class", "id", "role", "aria-label", "aria-labelledby", "data-fl-tabs",
     };
 
-    private static readonly HashSet<string> OwnedTabAttributes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "class", "id", "href", "role", "tabindex", "aria-controls", "aria-selected", "aria-current", "aria-disabled", "onclick",
-    };
-
+    // The tabs drawn in the list. Only for the form of the set and for checks, never for order.
     private readonly List<FlTab> _tabs = [];
     private string _id = "";
     private string? _reserved;
     private string? _stem;
     private string? _lastValue;
     private string? _local;
-    // Counts the presses .NET has handled. The script counts the presses it sent; while some are still on
-    // their way it keeps the selection it showed, and once they are all answered it takes the selection this
-    // component rendered, which may be the old one when the host did not accept the change.
+    // Counts the presses whose answer is complete. The script counts the presses it sent; while some are
+    // still open it keeps the selection it showed, and once all are answered it takes the selection this
+    // component rendered, which may be the old one when the host did not accept the change. A host that
+    // awaits its decision leaves the press open until it has decided.
     private int _revision;
+    private int _open;
     private bool _disposed;
 
-    private bool IsPanels => _tabs.Count > 0 && _tabs.TrueForAll(tab => tab.Href is null);
+    internal bool IsPanels => _tabs.Count > 0 && _tabs.TrueForAll(tab => tab.Href is null);
+
+    private bool IsPages => _tabs.Count > 0 && _tabs.TrueForAll(tab => tab.Href is not null);
 
     private string? RevisionAttribute => IsPanels ? _revision.ToString(CultureInfo.InvariantCulture) : null;
 
@@ -61,34 +63,26 @@ public sealed partial class FlTabs
 
     private string? CurrentValue => ValueChanged.HasDelegate ? Value : _local ?? Value;
 
-    internal FlTab? Selected
-    {
-        get
-        {
-            string? current = CurrentValue;
-            FlTab? match = _tabs.Find(tab => tab.Value == current);
-            return match ?? (IsPanels ? _tabs.Find(tab => !tab.Disabled) : null);
-        }
-    }
-
-    internal bool IsSelected(FlTab tab) => ReferenceEquals(Selected, tab);
+    // Only the tab with the value is selected. When none has it, the first panel in the page is shown, which
+    // is the first enabled tab in the host's order; the stylesheet and the script both take that one.
+    internal bool IsSelected(string value) => CurrentValue == value;
 
     // A disabled tab that is not selected has no panel, so nothing can reach its content.
-    internal bool HasPanel(FlTab tab) => IsPanels && _tabs.Contains(tab) && (!tab.Disabled || IsSelected(tab));
+    internal bool HasPanel(FlTab tab) => IsPanels && (!tab.Disabled || IsSelected(tab.Value));
 
-    internal string TabId(FlTab tab) => $"{_id}__tab-{Hex(tab.Value)}";
+    internal string TabId(string value) => $"{_id}__tab-{Hex(value)}";
 
-    internal string PanelId(FlTab tab) => $"{_id}__panel-{Hex(tab.Value)}";
+    internal string PanelId(string value) => $"{_id}__panel-{Hex(value)}";
 
     // Ids come from the value, not the position, so a reordered or growing set keeps them.
     private static string Hex(string value) => Convert.ToHexStringLower(Encoding.UTF8.GetBytes(value));
 
     // Relative to the base and with the query, so that the link stays in this document under any <base>.
-    private string JumpHref(FlTab tab)
+    internal string JumpHref(string value)
     {
         string here = Navigation.ToBaseRelativePath(Navigation.Uri);
         int fragment = here.IndexOf('#', StringComparison.Ordinal);
-        return (fragment < 0 ? here : here[..fragment]) + "#" + PanelId(tab);
+        return (fragment < 0 ? here : here[..fragment]) + "#" + PanelId(value);
     }
 
     internal void Register(FlTab tab)
@@ -108,7 +102,7 @@ public sealed partial class FlTabs
         }
     }
 
-    internal void Refresh()
+    private void Refresh()
     {
         if (!_disposed)
         {
@@ -136,6 +130,8 @@ public sealed partial class FlTabs
             _id = hostId;
             return;
         }
+        // Generated ids are unique within one render root. Two sets with the same name in different roots,
+        // such as two interactive islands of one page, would get the same ids: give one of them an id.
         string stem = FlIds.Stem("tabs", name);
         if (_stem != stem)
         {
@@ -156,95 +152,44 @@ public sealed partial class FlTabs
                 throw new InvalidOperationException($"Each FlTab in a FlTabs needs its own Value; '{tab.Value}' is used twice.");
             }
         }
-        if (_tabs.Exists(tab => tab.Href is null) && _tabs.Exists(tab => tab.Href is not null))
+        if (!IsPanels && !IsPages && _tabs.Count > 0)
         {
             throw new InvalidOperationException("The tabs of one FlTabs are either all pages, each with an Href, or all panels, with none.");
         }
     }
 
-    private async Task SelectAsync(FlTab tab, MouseEventArgs press)
+    internal async Task SelectAsync(FlTab tab, MouseEventArgs press)
     {
         // A press with a modifier is left to the browser, as the script does, and is not counted.
         if (press.CtrlKey || press.ShiftKey || press.AltKey || press.MetaKey || tab.Disabled)
         {
             return;
         }
-        _revision++;
-        if (tab.Value == CurrentValue)
+        // While an earlier choice is still open, a choice of the current tab is the user turning back,
+        // and the host hears it like any other.
+        if (tab.Value == CurrentValue && _open == 0)
         {
+            _revision++;
             return;
         }
-        if (ValueChanged.HasDelegate)
+        _open++;
+        try
         {
-            await ValueChanged.InvokeAsync(tab.Value);
+            if (ValueChanged.HasDelegate)
+            {
+                await ValueChanged.InvokeAsync(tab.Value);
+            }
+            else
+            {
+                _local = tab.Value;
+            }
         }
-        else
+        finally
         {
-            _local = tab.Value;
+            _open--;
+            _revision++;
         }
     }
-
-    private RenderFragment RenderTab(FlTab tab) => builder =>
-    {
-        bool panels = IsPanels;
-        bool selected = IsSelected(tab);
-        builder.OpenElement(0, "a");
-        builder.SetKey(tab.Value);
-        builder.AddMultipleAttributes(1, FlFieldBinding.Except(tab.AdditionalAttributes, OwnedTabAttributes));
-        builder.AddAttribute(2, "class", FlFieldBinding.WithHostClass("fl-tabs__tab", tab.AdditionalAttributes));
-        if (panels)
-        {
-            builder.AddAttribute(3, "id", TabId(tab));
-            builder.AddAttribute(4, "href", tab.Disabled ? null : JumpHref(tab));
-            builder.AddAttribute(5, "aria-controls", HasPanel(tab) ? PanelId(tab) : null);
-        }
-        else
-        {
-            builder.AddAttribute(6, "href", tab.Disabled ? null : tab.Href);
-            // As FlButton does: a link that cannot be followed keeps the role of a link.
-            builder.AddAttribute(7, "role", tab.Disabled ? "link" : null);
-            builder.AddAttribute(8, "aria-current", selected ? "page" : null);
-        }
-        builder.AddAttribute(9, "aria-disabled", tab.Disabled ? "true" : null);
-        if (panels && !tab.Disabled)
-        {
-            builder.AddAttribute(10, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, press => SelectAsync(tab, press)));
-        }
-        if (tab.Icon is { } icon)
-        {
-            builder.OpenComponent<FlIcon>(11);
-            builder.AddComponentParameter(12, nameof(FlIcon.Icon), icon);
-            builder.CloseComponent();
-        }
-        builder.AddContent(13, tab.Text);
-        // A space between the parts keeps the words of the name apart; between flex items it takes no room.
-        if (tab.Count is { } count)
-        {
-            builder.AddContent(22, " ");
-            builder.OpenElement(14, "span");
-            builder.AddAttribute(15, "class", "fl-tabs__count");
-            builder.AddContent(16, count);
-            builder.CloseElement();
-        }
-        if (tab.Status is { } status)
-        {
-            builder.OpenElement(17, "span");
-            builder.AddAttribute(18, "class", status switch
-            {
-                FlTabStatus.Success => "fl-tabs__dot fl-tabs__dot--success",
-                FlTabStatus.Warning => "fl-tabs__dot fl-tabs__dot--warning",
-                FlTabStatus.Danger => "fl-tabs__dot fl-tabs__dot--danger",
-                _ => "fl-tabs__dot",
-            });
-            builder.CloseElement();
-            builder.AddContent(23, " ");
-            builder.OpenElement(19, "span");
-            builder.AddAttribute(20, "class", "fl-visually-hidden");
-            builder.AddContent(21, tab.StatusText);
-            builder.CloseElement();
-        }
-        builder.CloseElement();
-    };
 
     private void Release()
     {
@@ -261,4 +206,11 @@ public sealed partial class FlTabs
         _disposed = true;
         Release();
     }
+}
+
+// Which part of a FlTab is drawn where the host's children are rendered.
+internal sealed class FlTabPart
+{
+    internal static readonly FlTabPart Tab = new();
+    internal static readonly FlTabPart Panel = new();
 }

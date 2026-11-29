@@ -81,13 +81,13 @@
     </Section>
 
     <Section Title="As pages" Id="pages">
-        <p>When each tab has an address of its own, give every tab an <code>Href</code>. The list is then a navigation of plain links, the current one carries <code>aria-current="page"</code>, and it needs no script. A disabled page has no address.</p>
+        <p>When each tab has an address of its own, give every tab an <code>Href</code>. The list is then a navigation of plain links, the current one carries <code>aria-current="page"</code>, and it needs no script. A disabled page has no address. These are pages of this gallery.</p>
         <Demo Column>
-            <FlTabs id="tabs-pages" Label="Account" Value="general">
-                <FlTab Value="general" Text="General" Href="@Context.Href("tabs", "pages")" />
-                <FlTab Value="roles" Text="Roles" Href="@Context.Href("tabs", "binding")" />
-                <FlTab Value="keys" Text="API keys" Count="3" Href="@Context.Href("tabs", "in-a-card")" />
-                <FlTab Value="billing" Text="Billing" Href="@Context.Href("tabs", "pages")" Disabled />
+            <FlTabs id="tabs-pages" Label="Layout pages" Value="tabs">
+                <FlTab Value="tabs" Text="Tabs" Href="@Context.Href("tabs")" />
+                <FlTab Value="card" Text="Card" Href="@Context.Href("card")" />
+                <FlTab Value="segmented" Text="Segmented" Count="3" Href="@Context.Href("segmented")" />
+                <FlTab Value="table" Text="Table" Href="@Context.Href("tabs")" Disabled />
             </FlTabs>
         </Demo>
         <Example Code="@PagesCode" />
@@ -120,13 +120,36 @@
                 <FlTab Value="archive" Text="Archive" Disabled><div class="gallery-block">Archived reports</div></FlTab>
                 <FlTab Value="sources" Text="Sources"><div class="gallery-block">Where the visits came from</div></FlTab>
             </FlTabs>
-            <p>Value in .NET: <output id="tabs-bound-value" for="tabs-bound">@_report</output>. Changes received: <output id="tabs-bound-changes">@_changes</output>.</p>
+            <p>Value in .NET: <output id="tabs-bound-value" for="tabs-bound">@_report</output>. Changes received: <output id="tabs-bound-changes">@_changes</output>. Requests: <output id="tabs-bound-requests">@string.Join(", ", _requests)</output>. Waiting: <output id="tabs-bound-waiting">@_waiting.Count</output>.</p>
             <div class="fl-cluster">
                 <FlButton id="tabs-bound-refuse" Pressed="_refuse" OnClick="ToggleRefuse">Refuse changes</FlButton>
+                <FlButton id="tabs-bound-hold" Pressed="_hold" OnClick="ToggleHold">Hold each change</FlButton>
+                <FlButton id="tabs-bound-decide" OnClick="DecideNext">Decide the next change</FlButton>
                 <FlButton id="tabs-bound-sources" OnClick="ChooseSources">Choose Sources from .NET</FlButton>
             </div>
+            <p>While a change is held, the host awaits its decision, for at most 30 seconds, and then accepts it unless it refuses changes.</p>
         </Demo>
         <Example Code="@BindingCode" />
+    </Section>
+
+    <Section Title="Changing the tabs" Id="changing">
+        <p>The host decides the tabs, their order and the id. A new tab can come first, the order can turn round, the same tabs can become pages and panels again, and the ids follow the id of the set. Tabs and panels keep the host's order and their own ids.</p>
+        <Demo Column>
+            <FlTabs id="@_changingId" Label="Charts" @bind-Value="_changing">
+                @foreach (string name in _changingTabs)
+                {
+                    @* One FlTab for each name in both forms, so the same tab turns from panel to page and back. *@
+                    <FlTab @key="name" Value="@name.ToLowerInvariant()" Text="@name" Href="@(_changingPages ? Context.Href(name.ToLowerInvariant()) : null)"
+                           ChildContent="@(_changingPages ? null : Chart(name))" />
+                }
+            </FlTabs>
+            <div class="fl-cluster">
+                <FlButton id="tabs-changing-add" OnClick="AddFirst">Add Badge first</FlButton>
+                <FlButton id="tabs-changing-reverse" OnClick="Reverse">Reverse the order</FlButton>
+                <FlButton id="tabs-changing-pages" Pressed="_changingPages" OnClick="TogglePages">Make them pages</FlButton>
+                <FlButton id="tabs-changing-id" OnClick="ChangeId">Change the id</FlButton>
+            </div>
+        </Demo>
     </Section>
 
     <Section Title="Without a script" Id="no-script">
@@ -138,11 +161,11 @@
         <h3>FlTabs</h3>
         <ParameterTable>
             <ParameterRow Name="Label" Type="string?" Default="null">The name of the list of tabs. Without it, an <code>aria-labelledby</code> of your own names it.</ParameterRow>
-            <ParameterRow Name="Value" Type="string?" Default="null">The value of the selected tab, or of the current page. Bind with <code>@@bind-Value</code>. Tabs with panels select the first enabled tab when no tab has the value; pages have no current page then.</ParameterRow>
-            <ParameterRow Name="ValueChanged" Type="EventCallback<string?>" Default="none">The value of a tab that was chosen, in an interactive mode. With it the host owns the value and may refuse a change; without it the tabs keep the choice themselves.</ParameterRow>
+            <ParameterRow Name="Value" Type="string?" Default="null">The value of the selected tab, or of the current page. Bind with <code>@@bind-Value</code>. When no tab has the value, tabs with panels show the first enabled tab, in the order the host gives; pages have no current page then.</ParameterRow>
+            <ParameterRow Name="ValueChanged" Type="EventCallback<string?>" Default="none">The value of a tab that was chosen, in an interactive mode, once for each choice and in order, including a turn back to the current tab while an earlier choice is still being decided. With it the host owns the value and may refuse a change, or await its decision; the page shows the user's latest choice until every decision is in, and then the host's value. Without it the tabs keep the choice themselves.</ParameterRow>
             <ParameterRow Name="Contained" Type="bool" Default="false">At the top of a card or a panel: the list takes the inset of the region, and the panel starts under the line.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The <code>FlTab</code> components, in order.</ParameterRow>
-            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the outer element. An <code>id</code> of your own is the stem of the ids of the tabs and panels.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the outer element. An <code>id</code> of your own is the stem of the ids of the tabs and panels. Without one, the stem comes from the name; a second set with the same name in the same render root gets <code>_2</code>. Two sets with the same name in different render roots, such as two interactive islands of one page, cannot tell each other apart: give each an <code>id</code>.</ParameterRow>
         </ParameterTable>
         <h3>FlTab</h3>
         <ParameterTable>
@@ -163,7 +186,8 @@
         <SpecTable>
             <SpecRow Name="Element">A <code>div class="fl-tabs"</code> around a <code>nav class="fl-tabs__list"</code> of <code>a class="fl-tabs__tab"</code>, and one <code>div class="fl-tabs__panel"</code> for each tab. The script gives the list <code>role="tablist"</code>, each link <code>role="tab"</code>, and each panel <code>role="tabpanel"</code> with its tab as its name. As pages: the same list of links, with no panels and no roles.</SpecRow>
             <SpecRow Name="ARIA and keys"><ul><li>The tabs pattern, with automatic activation. The list has a name; a tab has <code>aria-selected</code> and <code>aria-controls</code>; a panel has <code>aria-labelledby</code> and <code>tabindex="0"</code>.</li><li>Roving focus: only the selected tab is in the tab order. Left and Right move to the tab before and after, in the reading direction, and wrap around; Home and End go to the first and the last; Space chooses the tab in focus. The tab that takes focus is selected.</li><li>Tab leaves the list for the panel.</li><li>A disabled tab has <code>aria-disabled="true"</code> and no <code>href</code>, and is passed over. A disabled page also keeps <code>role="link"</code>.</li><li>A status dot has a text for a screen reader beside it.</li><li>As pages: native links, and <code>aria-current="page"</code> on the current one.</li></ul></SpecRow>
-            <SpecRow Name="Ownership">The component renders the ids, the links, <code>aria-controls</code>, <code>aria-disabled</code>, the selected panel's <code>data-fl-selected</code> and <code>data-fl-tabs</code>, which counts the presses .NET has answered. The script owns <code>role</code>, <code>aria-selected</code>, <code>tabindex</code>, <code>hidden</code> and the panel's <code>aria-labelledby</code>. It shows a press at once; in an interactive mode, once .NET has answered every press, it shows the tab .NET rendered, so a host that refuses a change wins without a race.</SpecRow>
+            <SpecRow Name="Order">The host's children are rendered twice, once in the list, where each <code>FlTab</code> draws its tab, and once after it, where each draws its panel, so tabs and panels keep the host's order and keys. Put only <code>FlTab</code> components in a <code>FlTabs</code>.</SpecRow>
+            <SpecRow Name="Ownership">The component renders the ids, the links, <code>aria-controls</code>, <code>aria-disabled</code>, the selected panel's <code>data-fl-selected</code> and <code>data-fl-tabs</code>, which counts the presses .NET has answered. The script owns <code>role</code>, <code>aria-selected</code>, <code>tabindex</code>, <code>hidden</code> and the panel's <code>aria-labelledby</code>. It shows a press at once; in an interactive mode, once the host has decided every press, it shows the tab .NET rendered, so a host that refuses a change wins without a race, and focus that is still in the list moves with it. When the tabs become pages, the script takes its roles back.</SpecRow>
             <SpecRow Name="Level">Native. The script makes the tabs in static rendering, in the interactive modes and on a plain page. Without a script, the tabs are links to panels that are all in the page. Pages are links and need no script.</SpecRow>
             <SpecRow Name="Classes"><code>fl-tabs</code>; <code>--contained</code>; parts <code>fl-tabs__list</code>, <code>__tab</code> (with <code>__count</code>, <code>__dot</code> and its tones <code>--success</code>, <code>--warning</code>, <code>--danger</code>), <code>__panel</code>.</SpecRow>
             <SpecRow Name="Tokens">Row height, inset and gap; the text, muted text, border, hover, pressed, accent, accent soft, accent text, neutral soft and text, the solids of success, warning and danger, and the disabled colours; the focus ring inside the tab. Own: <code>--fl-tabs-height</code>, <code>-inset</code>, <code>-gap</code>, <code>-fg</code>, <code>-fg-hover</code>, <code>-wash</code>, <code>-wash-pressed</code>, <code>-indicator</code>, <code>-count-bg</code>, <code>-count-fg</code>, <code>-dot</code>.</SpecRow>
@@ -182,16 +206,65 @@
     private int _changes;
     private bool _refuse;
 
-    private void ChangeReport(string? value)
+    private async Task ChangeReport(string? value)
     {
         _changes++;
+        _requests.Add(value);
+        if (_hold)
+        {
+            var decision = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _waiting.Enqueue(decision);
+            StateHasChanged();
+            try
+            {
+                await decision.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            }
+            catch (TimeoutException)
+            {
+                // A decision that never comes is the same as one that accepts.
+            }
+        }
         if (!_refuse)
         {
             _report = value;
         }
     }
 
+    private bool _hold;
+    private readonly List<string?> _requests = [];
+    private readonly Queue<TaskCompletionSource> _waiting = new();
+    private string _changingId = "tabs-changing";
+    private string? _changing = "card";
+    private bool _changingPages;
+    private List<string> _changingTabs = ["Card", "Segmented"];
+
     private void ToggleRefuse() => _refuse = !_refuse;
+
+    private void ToggleHold() => _hold = !_hold;
+
+    private void DecideNext()
+    {
+        if (_waiting.TryDequeue(out TaskCompletionSource? decision))
+        {
+            decision.TrySetResult();
+        }
+    }
+
+    private void AddFirst()
+    {
+        if (!_changingTabs.Contains("Badge"))
+        {
+            _changingTabs = ["Badge", .. _changingTabs];
+        }
+    }
+
+    private static RenderFragment Chart(string name) => @<div class="gallery-block">The @name.ToLowerInvariant() chart</div>;
+
+    private void Reverse() => _changingTabs = [.. Enumerable.Reverse(_changingTabs)];
+
+    private void TogglePages() => _changingPages = !_changingPages;
+
+    private void ChangeId() => _changingId = _changingId == "tabs-changing" ? "tabs-changed" : "tabs-changing";
 
     private void ChooseSources() => _report = "sources";
 

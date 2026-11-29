@@ -71,15 +71,17 @@ public sealed class TabsTests(GalleryFixture gallery)
             await Expect(page.Locator($"#{target}")).ToContainTextAsync(name, new() { IgnoreCase = true });
         }
 
-        // As pages, every destination is a link of the gallery that keeps the query and loads.
-        ILocator pages = page.Locator("#tabs-pages").GetByRole(AriaRole.Navigation, new() { Name = "Account", Exact = true });
-        await Expect(pages.Locator("[aria-current='page']")).ToHaveTextAsync("General");
-        foreach (string name in new[] { "Roles", "API keys 3", "General" })
-        {
-            await pages.GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
-            await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($"/{mode.Segment()}/tabs\\?theme=dark&dir=rtl#"));
-            await Expect(page.Locator("main h1")).ToHaveTextAsync("Tabs");
-        }
+        // As pages, each tab is a link to a page of the gallery: a new document in the same mode and appearance.
+        ILocator pages = page.Locator("#tabs-pages").GetByRole(AriaRole.Navigation, new() { Name = "Layout pages", Exact = true });
+        await Expect(pages.Locator("[aria-current='page']")).ToHaveTextAsync("Tabs");
+        await Expect(pages.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Tabs", "Card", "Segmented 3", "Table"]);
+        await Expect(pages.GetByRole(AriaRole.Link, new() { Name = "Table", Exact = true })).ToHaveAttributeAsync("aria-disabled", "true");
+        await pages.GetByRole(AriaRole.Link, new() { Name = "Card", Exact = true }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/card?theme=dark&dir=rtl").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync("Card");
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-theme", "dark");
+        Assert.EndsWith($"/{mode.Segment()}/", await page.EvaluateAsync<string>("() => document.baseURI"), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -283,10 +285,10 @@ public sealed class TabsTests(GalleryFixture gallery)
         ILocator pages = page.Locator("#tabs-pages");
         await Expect(pages.GetByRole(AriaRole.Tab)).ToHaveCountAsync(0);
         await Expect(pages.GetByRole(AriaRole.Tablist)).ToHaveCountAsync(0);
-        ILocator nav = pages.GetByRole(AriaRole.Navigation, new() { Name = "Account", Exact = true });
+        ILocator nav = pages.GetByRole(AriaRole.Navigation, new() { Name = "Layout pages", Exact = true });
         await Expect(nav.GetByRole(AriaRole.Link)).ToHaveCountAsync(4);
-        await Expect(nav.GetByRole(AriaRole.Link, new() { Name = "General", Exact = true })).ToHaveAttributeAsync("aria-current", "page");
-        await Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Billing", Exact = true })).ToHaveAttributeAsync("aria-disabled", "true");
+        await Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Tabs", Exact = true })).ToHaveAttributeAsync("aria-current", "page");
+        await Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Table", Exact = true })).ToHaveAttributeAsync("aria-disabled", "true");
         // A panel tab, by contrast, is a tab and not a link once the script has run.
         await Expect(page.Locator(Project).GetByRole(AriaRole.Link)).ToHaveCountAsync(0);
         await Expect(page.Locator(Project).GetByRole(AriaRole.Tab)).ToHaveCountAsync(5);

@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace FluentCMS.Components;
 
-// A tab of a FlTabs. The parent draws the tab in its list; this component draws the panel, so that the
-// panel always shows this component's own content.
+// A tab of a FlTabs. The parent renders its children twice: in the list this component draws its tab, and
+// after the list it draws its panel. Each part keeps the place the host gave it.
 public sealed partial class FlTab
 {
     [Parameter, EditorRequired] public string Value { get; set; } = "";
@@ -18,10 +20,16 @@ public sealed partial class FlTab
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [CascadingParameter] private FlTabs? Parent { get; set; }
+    [CascadingParameter] private FlTabPart? Part { get; set; }
+
+    private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "class", "id", "href", "role", "tabindex", "aria-controls", "aria-selected", "aria-current", "aria-disabled", "onclick",
+    };
 
     private FlTabs Tabs => Parent ?? throw new InvalidOperationException("A FlTab belongs inside a FlTabs.");
 
-    private string? _drawn;
+    private (string Value, bool Disabled, bool Page)? _registered;
 
     protected override void OnParametersSet()
     {
@@ -38,28 +46,82 @@ public sealed partial class FlTab
             throw new InvalidOperationException("A FlTab with an Href is a page and has no panel; remove its ChildContent.");
         }
 
-        // The parent draws the tab, so it hears of a change in what it draws, and only then: the parent's
-        // render passes new parameters here, and telling it of every one would never end.
-        string drawn = Describe();
-        if (drawn != _drawn)
+        // The tab part tells the parent what decides the form of the set and its checks, and only when that
+        // changes: the parent's render passes new parameters here, and telling it every time would never end.
+        FlTabs tabs = Tabs;
+        if (Part == FlTabPart.Tab && _registered != (Value, Disabled, Href is not null))
         {
-            _drawn = drawn;
-            Tabs.Register(this);
+            _registered = (Value, Disabled, Href is not null);
+            tabs.Register(this);
         }
     }
 
-    private string Describe()
+    private void DrawTab(RenderTreeBuilder builder)
     {
-        var parts = new List<string?> { Value, Text, Icon?.Content, Count?.ToString(System.Globalization.CultureInfo.InvariantCulture), Status?.ToString(), StatusText, Disabled.ToString(), Href };
-        if (AdditionalAttributes is not null)
+        FlTabs tabs = Tabs;
+        bool panels = tabs.IsPanels;
+        builder.OpenElement(0, "a");
+        builder.AddMultipleAttributes(1, FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes));
+        builder.AddAttribute(2, "class", FlFieldBinding.WithHostClass("fl-tabs__tab", AdditionalAttributes));
+        if (panels)
         {
-            foreach (var attribute in AdditionalAttributes)
-            {
-                parts.Add(attribute.Key + "=" + attribute.Value);
-            }
+            builder.AddAttribute(3, "id", tabs.TabId(Value));
+            builder.AddAttribute(4, "href", Disabled ? null : tabs.JumpHref(Value));
+            builder.AddAttribute(5, "aria-controls", tabs.HasPanel(this) ? tabs.PanelId(Value) : null);
         }
-        return string.Join("\u001f", parts);
+        else
+        {
+            builder.AddAttribute(6, "href", Disabled ? null : Href);
+            // As FlButton does: a link that cannot be followed keeps the role of a link.
+            builder.AddAttribute(7, "role", Disabled ? "link" : null);
+            builder.AddAttribute(8, "aria-current", tabs.IsSelected(Value) ? "page" : null);
+        }
+        builder.AddAttribute(9, "aria-disabled", Disabled ? "true" : null);
+        if (panels && !Disabled)
+        {
+            builder.AddAttribute(10, "onclick", EventCallback.Factory.Create<MouseEventArgs>(tabs, press => tabs.SelectAsync(this, press)));
+        }
+        if (Icon is { } icon)
+        {
+            builder.OpenComponent<FlIcon>(11);
+            builder.AddComponentParameter(12, nameof(FlIcon.Icon), icon);
+            builder.CloseComponent();
+        }
+        builder.AddContent(13, Text);
+        // A space between the parts keeps the words of the name apart; between flex items it takes no room.
+        if (Count is { } count)
+        {
+            builder.AddContent(14, " ");
+            builder.OpenElement(15, "span");
+            builder.AddAttribute(16, "class", "fl-tabs__count");
+            builder.AddContent(17, count);
+            builder.CloseElement();
+        }
+        if (Status is { } status)
+        {
+            builder.OpenElement(18, "span");
+            builder.AddAttribute(19, "class", status switch
+            {
+                FlTabStatus.Success => "fl-tabs__dot fl-tabs__dot--success",
+                FlTabStatus.Warning => "fl-tabs__dot fl-tabs__dot--warning",
+                FlTabStatus.Danger => "fl-tabs__dot fl-tabs__dot--danger",
+                _ => "fl-tabs__dot",
+            });
+            builder.CloseElement();
+            builder.AddContent(20, " ");
+            builder.OpenElement(21, "span");
+            builder.AddAttribute(22, "class", "fl-visually-hidden");
+            builder.AddContent(23, StatusText);
+            builder.CloseElement();
+        }
+        builder.CloseElement();
     }
 
-    public void Dispose() => Parent?.Unregister(this);
+    public void Dispose()
+    {
+        if (_registered is not null)
+        {
+            Parent?.Unregister(this);
+        }
+    }
 }

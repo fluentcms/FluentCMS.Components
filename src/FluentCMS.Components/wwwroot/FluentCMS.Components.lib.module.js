@@ -107,16 +107,18 @@ function onReset(event) {
 // renders: the selected panel's data-fl-selected and, in data-fl-tabs, how many presses .NET has answered.
 // A press is shown at once. Once every press it sent has an answer, the selection .NET rendered wins, so a
 // host that refused a change gets its tab back, and an answer to an older press never draws an older tab
-// over a newer one.
+// over a newer one. When .NET's answer moves the selection while focus is in the list, focus follows it.
 const tabset = '.fl-tabs[data-fl-tabs]';
-const tabsAttributes = new Set(['data-fl-tabs', 'data-fl-selected', 'aria-disabled']);
+const tabsAttributes = new Set(['data-fl-tabs', 'data-fl-selected', 'aria-disabled', 'aria-controls']);
 const tabsState = new WeakMap();
 
 const tabsOf = root => [...root.querySelectorAll(':scope > .fl-tabs__list > .fl-tabs__tab')];
 const panelsOf = root => [...root.querySelectorAll(':scope > .fl-tabs__panel')];
 const enabledTab = tab => tab.getAttribute('aria-disabled') !== 'true';
 const answered = root => Number(root.getAttribute('data-fl-tabs')) || 0;
-const renderedPanel = root => root.querySelector(':scope > .fl-tabs__panel[data-fl-selected]')?.id ?? null;
+// With no tab of the value, the first panel, which is the first enabled tab's in the host's order.
+const renderedPanel = root =>
+  (root.querySelector(':scope > .fl-tabs__panel[data-fl-selected]') ?? root.querySelector(':scope > .fl-tabs__panel'))?.id ?? null;
 
 function tabsetOf(tab) {
   const list = tab?.parentElement;
@@ -151,14 +153,31 @@ function drawTabs(root, state) {
 
 function syncTabs(root, fresh = false) {
   let state = tabsState.get(root);
+  let adopted = false;
   if (!state || fresh) {
     state = { sent: answered(root), selected: renderedPanel(root) };
     tabsState.set(root, state);
   } else if (answered(root) >= state.sent) {
     state.sent = answered(root);
     state.selected = renderedPanel(root);
+    adopted = true;
   }
   drawTabs(root, state);
+  const focused = document.activeElement;
+  if (adopted && focused?.matches('.fl-tabs__tab') && tabsetOf(focused) === root) {
+    tabsOf(root).find(tab => tab.getAttribute('tabindex') === '0' && tab !== focused)?.focus();
+  }
+}
+
+// A set that became a list of pages keeps its elements; take back what the script gave them.
+function unmakeTabs(root) {
+  tabsState.delete(root);
+  root.querySelector(':scope > .fl-tabs__list')?.removeAttribute('role');
+  for (const tab of root.querySelectorAll(':scope > .fl-tabs__list > .fl-tabs__tab')) {
+    for (const name of ['role', 'aria-selected', 'tabindex']) {
+      if (name !== 'role' || tab.getAttribute('role') === 'tab') tab.removeAttribute(name);
+    }
+  }
 }
 
 // In the capture phase, so that no link handler, Blazor's included, follows the jump link first.
@@ -224,6 +243,7 @@ function onMutations(records) {
       if (tabsAttributes.has(attributeName)) {
         const root = target.closest(tabset);
         if (root) changedTabsets.add(root);
+        else if (attributeName === 'data-fl-tabs' && target.matches('.fl-tabs')) unmakeTabs(target);
       } else if (attributeName === mixedAttribute) apply(target);
       else if (supports.steps) syncNumber(target);
     } else {

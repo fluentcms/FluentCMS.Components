@@ -158,11 +158,15 @@
     }
 
     /* The server sends every panel, so that with no script each one is reached by its link. Where a
-       script runs, the page shows only the selected panel, or the one a link points to, until the
-       library's script has made the tabs; then it is the script that hides panels. */
+       script runs, the page shows only the selected panel, or the first when no tab has the value, or
+       the one a link points to, until the library's script has made the tabs; then it is the script
+       that hides panels. */
     @media (scripting: enabled) {
-      &[data-fl-tabs]:not(:has(> .fl-tabs__list[role="tablist"])) > .fl-tabs__panel:not([data-fl-selected], :target) {
-        display: none;
+      &[data-fl-tabs]:not(:has(> .fl-tabs__list[role="tablist"])) {
+        &:has(> .fl-tabs__panel[data-fl-selected]) > .fl-tabs__panel:not([data-fl-selected], :target),
+        &:not(:has(> .fl-tabs__panel[data-fl-selected])) > .fl-tabs__panel:not(:nth-child(1 of .fl-tabs__panel), :target) {
+          display: none;
+        }
       }
     }
 

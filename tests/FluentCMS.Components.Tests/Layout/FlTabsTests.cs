@@ -101,7 +101,8 @@ public sealed class FlTabsTests : IDisposable
         // With no script a panel is plain content after the links: no landmark that two sets could name alike.
         Assert.All(panels, panel => Assert.False(panel.HasAttribute("hidden") || panel.HasAttribute("role") || panel.HasAttribute("tabindex") || panel.HasAttribute("aria-labelledby")));
         Assert.Equal(tabs.Where(t => t.HasAttribute("aria-controls")).Select(t => t.GetAttribute("aria-controls")), panels.Select(p => p.Id));
-        Assert.Equal([true, false, false], panels.Select(p => p.HasAttribute("data-fl-selected")));
+        // No Value: no panel is marked, and the first, Overview's, is the one shown.
+        Assert.Equal([false, false, false], panels.Select(p => p.HasAttribute("data-fl-selected")));
     }
 
     [Fact]
@@ -127,15 +128,66 @@ public sealed class FlTabsTests : IDisposable
     }
 
     [Fact]
-    public void TheValueChoosesThePanelAndAnUnknownValueFallsBackToTheFirstEnabledTab()
+    public void TheValueChoosesThePanelAndWithoutOneTheFirstPanelIsTheFirstEnabledTab()
     {
         Tab[] tabs = [new("a", "A") { Disabled = true }, new("b", "B") { Content = "b" }, new("c", "C") { Content = "c" }];
         var cut = RenderTabs(tabs, p => p.Add(t => t.Value, "c"));
         Assert.Equal("c", cut.Find(".fl-tabs__panel[data-fl-selected]").TextContent);
 
+        // No tab is marked; the stylesheet and the script show the first panel, whichever tab the host put first.
         cut.Render(p => p.Add(t => t.Value, "nope"));
-        Assert.Equal("b", cut.Find(".fl-tabs__panel[data-fl-selected]").TextContent);
-        Assert.Single(cut.FindAll(".fl-tabs__panel[data-fl-selected]"));
+        Assert.Empty(cut.FindAll(".fl-tabs__panel[data-fl-selected]"));
+        Assert.Equal(["b", "c"], cut.FindAll(".fl-tabs__panel").Select(p => p.TextContent));
+    }
+
+    [Fact]
+    public void TabsAndPanelsFollowTheHostOrderWhenTabsAreAddedAndMoved()
+    {
+        Tab a = new("a", "A") { Content = "a" }, b = new("b", "B") { Content = "b" }, c = new("c", "C") { Content = "c" };
+        var cut = RenderTabs([a, b], p => p.Add(t => t.Value, "a"));
+        string[] ids = [.. cut.FindAll("[id]").Select(e => e.Id!)];
+
+        cut.Render(p => p.Add(t => t.ChildContent, Tabs([c, a, b])));
+        Assert.Equal(["C", "A", "B"], cut.FindAll("a.fl-tabs__tab").Select(t => t.TextContent));
+        Assert.Equal(["c", "a", "b"], cut.FindAll(".fl-tabs__panel").Select(p => p.TextContent));
+        Assert.All(ids, id => Assert.NotNull(cut.Find($"[id='{id}']")));
+
+        cut.Render(p => p.Add(t => t.ChildContent, Tabs([b, a, c])));
+        Assert.Equal(["B", "A", "C"], cut.FindAll("a.fl-tabs__tab").Select(t => t.TextContent));
+        Assert.Equal(["b", "a", "c"], cut.FindAll(".fl-tabs__panel").Select(p => p.TextContent));
+        Assert.Equal(cut.FindAll("a.fl-tabs__tab").Select(t => t.GetAttribute("aria-controls")), cut.FindAll(".fl-tabs__panel").Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task AnOpenDecisionKeepsThePressOpenAndTheUserCanTurnBack()
+    {
+        List<string?> received = [];
+        var decisions = new List<TaskCompletionSource>();
+        string? value = "overview";
+        var cut = RenderTabs(Project, p => p.Add(t => t.Value, value).Add(t => t.ValueChanged, async (string? v) =>
+        {
+            received.Add(v);
+            var decision = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            decisions.Add(decision);
+            await decision.Task;
+            value = v;
+        }));
+        string Answered() => cut.Find("div.fl-tabs").GetAttribute("data-fl-tabs")!;
+
+        Task members = cut.FindAll("a.fl-tabs__tab")[1].ClickAsync(new MouseEventArgs());
+        Assert.Equal("0", Answered());
+        // Overview is still the value, but the user turns back to it while Members is open: the host hears it.
+        Task overview = cut.FindAll("a.fl-tabs__tab")[0].ClickAsync(new MouseEventArgs());
+        Assert.Equal(["members", "overview"], received);
+        Assert.Equal("0", Answered());
+
+        decisions[0].SetResult();
+        await members;
+        cut.WaitForAssertion(() => Assert.Equal("1", Answered()));
+        decisions[1].SetResult();
+        await overview;
+        cut.WaitForAssertion(() => Assert.Equal("2", Answered()));
+        Assert.Equal("overview", value);
     }
 
     [Fact]
