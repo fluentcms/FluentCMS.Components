@@ -46,7 +46,9 @@
         List<string> parts = [];
         foreach (string? key in current.AllKeys)
         {
-            if (key is null || key is "theme" or "density" or "dir")
+            // The settings are read without regard to the case of their names, so a name in another case is the setting and is replaced.
+            if (key is null || key.Equals("theme", StringComparison.OrdinalIgnoreCase) || key.Equals("density", StringComparison.OrdinalIgnoreCase)
+                || key.Equals("dir", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }

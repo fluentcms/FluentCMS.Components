@@ -280,4 +280,59 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
 
         Assert.Fail($"{state}: the platform tree has dialog/navigation/Card link = {actual}, expected ({dialogs}, {navigations}, {cards}).");
     }
+
+    // The settings are read without regard to the case of their names; so a name in another case is the setting, not a page parameter.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ASettingWrittenInAnotherCaseIsReplacedNotCopiedAndOtherParametersStayWhole(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await context.NewPageAsync();
+        string address = new Uri(gallery.BaseAddress, $"{mode.Segment()}/App-Shell?q=kept&rail=1&Theme=dark&tag=a&tag=b%20c&density=compact&DIR=rtl").AbsoluteUri;
+        Assert.True((await page.GotoAsync(address))?.Ok);
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-theme", "dark");
+
+        // Every query key of the address, one by one, as written: a duplicated owned key shows here.
+        static string[] Keys(string url) => [.. new Uri(url).Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(part => part.Split('=')[0])];
+
+        // The switch to Light: one theme, and it is Light.
+        await page.Locator(".gallery-shell-switches").GetByRole(AriaRole.Link, new() { Name = "Light", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync(new Regex("theme=light", RegexOptions.IgnoreCase));
+        Assert.Single(Keys(page.Url), key => key.Equals("theme", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("light", System.Web.HttpUtility.ParseQueryString(new Uri(page.Url).Query)["theme"]);
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-theme", "light");
+        AssertPageParameters(page.Url);
+
+        // Auto: no theme key in any case. Density and direction written in another case are still the settings and are kept once.
+        await page.Locator(".gallery-shell-switches").GetByRole(AriaRole.Link, new() { Name = "Auto", Exact = true }).ClickAsync();
+        await page.WaitForFunctionAsync("() => !/theme=/i.test(location.search)");
+        Assert.DoesNotContain(Keys(page.Url), key => key.Equals("theme", StringComparison.OrdinalIgnoreCase));
+        Assert.Single(Keys(page.Url), key => key.Equals("density", StringComparison.OrdinalIgnoreCase));
+        Assert.Single(Keys(page.Url), key => key.Equals("dir", StringComparison.OrdinalIgnoreCase));
+        AssertPageParameters(page.Url);
+
+        // The link to another render mode carries the dark theme once, and every other parameter whole.
+        await page.Locator(".gallery-shell-switches").GetByRole(AriaRole.Link, new() { Name = "Dark", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync(new Regex("theme=dark", RegexOptions.IgnoreCase));
+        string modeLink = (await page.Locator(".gallery-shell-switches [aria-label='Render mode'] a").First.GetAttributeAsync("href"))!;
+        string[] modeKeys = [.. modeLink[(modeLink.IndexOf('?') + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries).Select(part => part.Split('=')[0])];
+        Assert.Single(modeKeys, key => key.Equals("theme", StringComparison.OrdinalIgnoreCase));
+        Assert.Single(modeKeys, key => key.Equals("density", StringComparison.OrdinalIgnoreCase));
+        Assert.Single(modeKeys, key => key.Equals("dir", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(2, modeKeys.Count(key => key == "tag"));
+        Assert.Contains("theme=dark", modeLink, StringComparison.Ordinal);
+
+        // A link to another route carries the settings once and none of the page's parameters.
+        string other = (await page.Locator("#shell-nav a:has(.fl-navigation__label:text-is('Card'))").GetAttributeAsync("href"))!;
+        Assert.DoesNotContain("tag=", other, StringComparison.Ordinal);
+        Assert.DoesNotContain("q=", other, StringComparison.Ordinal);
+
+        static void AssertPageParameters(string url)
+        {
+            var query = System.Web.HttpUtility.ParseQueryString(new Uri(url).Query);
+            Assert.Equal("kept", query["q"]);
+            Assert.Equal("1", query["rail"]);
+            Assert.Equal(["a", "b c"], query.GetValues("tag")!);
+        }
+    }
 }
