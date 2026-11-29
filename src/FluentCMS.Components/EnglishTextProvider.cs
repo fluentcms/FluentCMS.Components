@@ -21,6 +21,13 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.TableSelectRow => "Select {0}",
         FlText.TableSortAscending => "Sort key {0}, ascending",
         FlText.TableSortDescending => "Sort key {0}, descending",
+        FlText.PaginationEmpty => "No items",
+        FlText.PaginationNavigation => "Pagination",
+        FlText.PaginationNext => "Next page",
+        FlText.PaginationPage => "Page {0:N0}",
+        FlText.PaginationPageSize => "Rows per page",
+        FlText.PaginationPrevious => "Previous page",
+        FlText.PaginationRange => "{0:N0} to {1:N0} of {2:N0}",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

@@ -17,4 +17,11 @@ public enum FlText
     TableSelectRow,
     TableSortAscending,
     TableSortDescending,
+    PaginationEmpty,
+    PaginationNavigation,
+    PaginationNext,
+    PaginationPage,
+    PaginationPageSize,
+    PaginationPrevious,
+    PaginationRange,
 }
