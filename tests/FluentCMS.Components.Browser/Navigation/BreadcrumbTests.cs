@@ -179,9 +179,25 @@ public sealed class BreadcrumbTests(GalleryFixture gallery)
 
         await keys.ShiftTabAsync();
         await keys.ShiftTabAsync();
+        // The ancestor in focus is a link to a section of this same document.
+        ILocator marketing = page.Locator(Long).GetByRole(AriaRole.Link, new() { Name = "Marketing", Exact = true });
+        await Expect(marketing).ToBeFocusedAsync();
+        string expected = new Uri(gallery.BaseAddress, $"{mode.Segment()}/breadcrumb#one-level").AbsoluteUri;
+        Assert.Equal(expected, await marketing.EvaluateAsync<string>("a => a.href"));
+        var documents = new List<string>();
+        page.Request += (_, request) =>
+        {
+            if (request.IsNavigationRequest)
+            {
+                documents.Add(request.Url);
+            }
+        };
         await keys.PressAsync("Enter");
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("#marketing|#one-level"));
-        Assert.EndsWith("#one-level", page.Url);
+        // A web-first assertion, read from the browser: WaitForURLAsync after the key press could miss a
+        // fragment navigation that the client heard between its URL check and its wait.
+        await Expect(page).ToHaveURLAsync(expected);
+        await Expect(page.Locator("#one-level")).ToBeInViewportAsync();
+        Assert.Empty(documents);
     }
 
     [Theory]

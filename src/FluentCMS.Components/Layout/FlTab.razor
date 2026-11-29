@@ -1,0 +1,11 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+
+@if (Part == FlTabPart.Tab)
+{
+    @((RenderFragment)DrawTab)
+}
+else if (Tabs.HasPanel(this))
+{
+    <div class="fl-tabs__panel" id="@Tabs.PanelId(Value)" data-fl-selected="@Tabs.IsSelected(Value)">@ChildContent</div>
+}
