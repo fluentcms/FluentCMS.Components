@@ -95,8 +95,9 @@ public sealed partial class FlField : IDisposable
         }
     }
 
+    // Only a counted control's length is shown, so an uncounted one leaves it out.
     private string Snapshot() => string.Join("|", _context.Controls.Select(control =>
-        $"{control.Id}:{control.GroupRole}:{control.MaxLength}:{control.Length}:{control.GroupRequired}:{control.GroupDescription}"));
+        $"{control.Id}:{control.GroupRole}:{control.MaxLength}:{(control.MaxLength is null ? null : control.Length)}:{control.GroupRequired}:{control.GroupDescription}"));
 
     private void OnValidationStateChanged(object? sender, ValidationStateChangedEventArgs e)
     {

@@ -472,6 +472,7 @@ FluentCMS.Components.FlText.PaginationPage = 21 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationPageSize = 22 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationPrevious = 23 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationRange = 24 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.InvalidNumber = 25 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Remove = 9 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowMoreLevels = 17 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowOneMoreLevel = 16 -> FluentCMS.Components.FlText

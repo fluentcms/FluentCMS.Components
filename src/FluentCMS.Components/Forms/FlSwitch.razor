@@ -6,7 +6,7 @@
     <input @attributes="FlFieldBinding.Except(AdditionalAttributes, FlChoiceAttributes.BinaryOwned)"
            class="@FlFieldBinding.WithValidationClass("fl-switch__control", EditContext, FieldIdentifier)"
            type="checkbox" role="switch" id="@_binding.Id" name="@Name" value="true" @bind="CurrentValue" disabled="@Disabled"
-           required="@_binding.IsRequired(AdditionalAttributes)" aria-invalid="@_binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes)"
+           required="@_binding.IsRequired(AdditionalAttributes, binary: true)" aria-invalid="@_binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes)"
            aria-describedby="@_binding.DescribedBy(AdditionalAttributes, DescriptionId)" />
     @if (!_binding.InSingleField && !string.IsNullOrWhiteSpace(Label))
     {

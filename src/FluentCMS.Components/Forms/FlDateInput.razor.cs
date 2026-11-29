@@ -25,6 +25,7 @@ public sealed partial class FlDateInput<TValue> : IFlFieldControl
     int? IFlFieldControl.MaxLength => null;
     int IFlFieldControl.Length => 0;
     string? IFlFieldControl.GroupRole => null;
+    void IFlFieldControl.FieldChanged() => _field.Refresh(StateHasChanged);
 
     private string? Name => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
 

@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Components.Forms;
 
 namespace FluentCMS.Components;
 
-// The framework's InputNumber owns parsing, invariant formatting, the supported types (int, long, short,
-// float, double, decimal and their nullable forms) and the parsing error; this adds the box and the field.
+// The framework's InputNumber owns parsing, invariant formatting and the supported types (int, long, short,
+// float, double, decimal and their nullable forms); this adds the box, the field and the library's parsing error.
 public sealed partial class FlNumberInput<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue> : IFlFieldControl
 {
     [Parameter] public decimal? Min { get; set; }
@@ -27,6 +27,9 @@ public sealed partial class FlNumberInput<[DynamicallyAccessedMembers(Dynamicall
     private static readonly bool Integral = Underlying == typeof(int) || Underlying == typeof(long) || Underlying == typeof(short);
     private static readonly bool Supported = Integral || Underlying == typeof(float) || Underlying == typeof(double) || Underlying == typeof(decimal);
 
+    // The framework's default message; a ParsingErrorMessage the host sets is kept as the framework formats it.
+    private static readonly string FrameworkParsingErrorMessage = new InputNumber<int>().ParsingErrorMessage;
+
     // class goes on the box; the rest of the host's attributes go on the native input.
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -43,6 +46,7 @@ public sealed partial class FlNumberInput<[DynamicallyAccessedMembers(Dynamicall
     int? IFlFieldControl.MaxLength => null;
     int IFlFieldControl.Length => 0;
     string? IFlFieldControl.GroupRole => null;
+    void IFlFieldControl.FieldChanged() => _binding.Refresh(StateHasChanged);
 
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
 
@@ -83,6 +87,20 @@ public sealed partial class FlNumberInput<[DynamicallyAccessedMembers(Dynamicall
     private string? PartId(string part) => _binding.Id is { } id ? $"{id}__{part}" : null;
 
     private static string? Format(decimal? value) => value?.ToString(CultureInfo.InvariantCulture);
+
+    protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out TValue result,
+        [NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        if (base.TryParseValueFromString(value, out result, out validationErrorMessage))
+        {
+            return true;
+        }
+        if (string.Equals(ParsingErrorMessage, FrameworkParsingErrorMessage, StringComparison.Ordinal))
+        {
+            validationErrorMessage = Services.GetText(FlText.InvalidNumber, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName);
+        }
+        return false;
+    }
 
     protected override void OnParametersSet()
     {

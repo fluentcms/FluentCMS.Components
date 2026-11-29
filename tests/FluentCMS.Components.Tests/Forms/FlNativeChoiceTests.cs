@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Rendering;
 
 namespace FluentCMS.Components.Tests.Forms;
@@ -70,6 +71,26 @@ public sealed class FlNativeChoiceTests : IDisposable
         cut.Render(p => p.Add(f => f.For, "weekly-next").Add(f => f.Error, null));
         Assert.Equal("weekly-next", cut.Find("input").Id);
         Assert.Equal("weekly-next__help weekly-next__description policy", cut.Find("input").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void ARequiredFieldOfSeveralCheckboxesAndSwitchesDoesNotRequireEachOne()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Notifications").Add(f => f.Required, true)
+            .Add(f => f.ChildContent, (RenderFragment)(builder =>
+            {
+                Binary<FlCheckbox>(builder, 0, () => _settings.Mail, "Weekly summary");
+                Binary<FlCheckbox>(builder, 10, () => _settings.Schedule, "Scheduled publishing");
+                Binary<FlSwitch>(builder, 20, () => _settings.Digest, "Daily digest");
+            })));
+
+        Assert.NotNull(cut.Find("[role=group] .fl-field__required"));
+        Assert.Equal(3, cut.FindAll("input[type=checkbox]").Count);
+        Assert.Empty(cut.FindAll("input[required]"));
+
+        var single = _context.Render<FlField>(p => p.Add(f => f.Label, "Accept the terms").Add(f => f.Required, true)
+            .Add(f => f.ChildContent, (RenderFragment)(builder => Binary<FlCheckbox>(builder, 0, () => _settings.Mail, null))));
+        Assert.True(single.Find("input[type=checkbox]").HasAttribute("required"));
     }
 
     [Fact]
@@ -178,10 +199,21 @@ public sealed class FlNativeChoiceTests : IDisposable
             .Add(c => c.ValueExpression, expression).Add(c => c.ValueChanged, v => _settings.Signup = v);
     }
 
+    private static void Binary<TControl>(RenderTreeBuilder builder, int sequence, Expression<Func<bool>> expression, string? label)
+        where TControl : InputBase<bool>
+    {
+        builder.OpenComponent<TControl>(sequence);
+        builder.AddComponentParameter(sequence + 1, nameof(InputBase<bool>.Value), expression.Compile()());
+        builder.AddComponentParameter(sequence + 2, nameof(InputBase<bool>.ValueExpression), expression);
+        builder.AddComponentParameter(sequence + 3, nameof(FlCheckbox.Label), label);
+        builder.CloseComponent();
+    }
+
     private sealed class Settings
     {
         public bool Mail { get; set; }
         public bool Schedule { get; set; }
+        public bool Digest { get; set; }
         public string? Signup { get; set; }
     }
 
