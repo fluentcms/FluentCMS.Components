@@ -98,7 +98,7 @@ public sealed class FlNumberInputTests : IDisposable
     }
 
     [Fact]
-    public async Task MalformedTextIsAFrameworkParsingErrorShownByTheField()
+    public async Task MalformedTextIsAParsingErrorNamedAfterTheFieldLabel()
     {
         var edit = new EditContext(_model);
         int changes = 0;
@@ -122,7 +122,7 @@ public sealed class FlNumberInputTests : IDisposable
             await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = text });
             var input = cut.Find("input");
             Assert.Equal("true", input.GetAttribute("aria-invalid"));
-            Assert.Equal("The Seats field must be a number.", cut.Find(".fl-field__error").TextContent);
+            Assert.Equal("Enter a number for Seats.", cut.Find(".fl-field__error").TextContent);
             Assert.StartsWith($"{input.Id}__error", input.GetAttribute("aria-describedby"), StringComparison.Ordinal);
         }
         Assert.Equal(0, changes);
@@ -131,6 +131,36 @@ public sealed class FlNumberInputTests : IDisposable
         await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "8" });
         Assert.Equal(1, changes);
         Assert.Empty(cut.FindAll(".fl-field__error"));
+    }
+
+    [Fact]
+    public async Task TheParsingErrorIsLocalizedAndAHostMessageStillWins()
+    {
+        _context.Services.AddSingleton<IFlTextProvider>(new StepTexts());
+        var edit = new EditContext(_model);
+        Expression<Func<int>> expression = () => _model.Seats;
+        var field = FieldIdentifier.Create(expression);
+        string? parsingErrorMessage = null;
+        var cut = _context.Render<EditForm>(p => p.Add(f => f.EditContext, edit).Add(f => f.ChildContent, (RenderFragment<EditContext>)(_ => builder =>
+        {
+            builder.OpenComponent<FlNumberInput<int>>(0);
+            builder.AddComponentParameter(1, nameof(FlNumberInput<int>.Value), _model.Seats);
+            builder.AddComponentParameter(2, nameof(FlNumberInput<int>.ValueExpression), expression);
+            builder.AddAttribute(3, "aria-label", "Places");
+            if (parsingErrorMessage is not null)
+            {
+                builder.AddComponentParameter(4, nameof(FlNumberInput<int>.ParsingErrorMessage), parsingErrorMessage);
+            }
+            builder.CloseComponent();
+        })));
+
+        await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "abc" });
+        Assert.Equal("Nombre pour Seats", Assert.Single(edit.GetValidationMessages(field)));
+
+        parsingErrorMessage = "{0} takes digits only.";
+        cut.Render();
+        await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "x" });
+        Assert.Equal("Seats takes digits only.", Assert.Single(edit.GetValidationMessages(field)));
     }
 
     [Fact]
@@ -230,6 +260,7 @@ public sealed class FlNumberInputTests : IDisposable
         {
             FlText.Decrease => "Diminuer",
             FlText.Increase => "Augmenter",
+            FlText.InvalidNumber => "Nombre pour {0}",
             _ => null,
         };
     }

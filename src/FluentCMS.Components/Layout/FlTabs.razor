@@ -1,0 +1,14 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+
+@{ Validate(); }
+<div @attributes="RootAttributes" class="@RootClass" id="@_id" data-fl-tabs="@RevisionAttribute">
+    <nav class="fl-tabs__list" aria-label="@ListLabel" aria-labelledby="@ListLabelledBy">
+        <CascadingValue Value="FlTabPart.Tab" IsFixed="true">
+            <CascadingValue Value="this">@ChildContent</CascadingValue>
+        </CascadingValue>
+    </nav>
+    <CascadingValue Value="FlTabPart.Panel" IsFixed="true">
+        <CascadingValue Value="this">@ChildContent</CascadingValue>
+    </CascadingValue>
+</div>

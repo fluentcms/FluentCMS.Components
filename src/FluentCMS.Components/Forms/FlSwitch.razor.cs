@@ -23,6 +23,7 @@ public sealed partial class FlSwitch : IFlFieldControl
     int? IFlFieldControl.MaxLength => null;
     int IFlFieldControl.Length => 0;
     string? IFlFieldControl.GroupRole => null;
+    void IFlFieldControl.FieldChanged() => _binding.Refresh(StateHasChanged);
 
     private string? Name => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
     private string? DescriptionId => !string.IsNullOrWhiteSpace(Description) ? $"{_binding.Id}__description" : null;

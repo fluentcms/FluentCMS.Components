@@ -147,24 +147,6 @@ body.gallery {
   }
 }
 
-.gallery-settings-notice {
-  margin: 0;
-  padding: var(--fl-inset-m);
-  border: var(--fl-border-width) solid var(--fl-color-border);
-  border-inline-start-width: var(--fl-border-width-strong);
-  border-inline-start-color: var(--fl-color-accent);
-  border-radius: var(--fl-radius-m);
-  background-color: var(--fl-color-surface);
-}
-
-.gallery-settings-notice[role="alert"] {
-  border-inline-start-color: var(--fl-color-danger-solid);
-}
-
-.gallery-settings-notice p {
-  margin: 0;
-}
-
 .gallery-settings-short {
   max-inline-size: var(--fl-size-2xs);
 }
@@ -694,6 +676,12 @@ body.gallery {
 
 .gallery-nav-cell {
   inline-size: 12rem;
+}
+
+/* A live region has to be in the page before its message. While it holds none it takes no room, so it adds no gap to the stack around it. */
+.gallery-settings-feedback:not(:has(.fl-alert)),
+.gallery-live:not(:has(.fl-alert, .fl-empty-state)) {
+  position: absolute;
 }
 
 /* The switches of the gallery, in the main region of a page that is a shell of its own. */

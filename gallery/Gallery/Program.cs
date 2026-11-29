@@ -1,5 +1,10 @@
+using System.Globalization;
 using Gallery.Client;
 using Gallery.Components;
+
+// The gallery names its culture instead of taking the machine's or the browser's, so that the text a component prints is the
+// same in the static, server and client renderings. A host picks its own culture and gives its server and its client the same.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("en-US");
 
 var builder = WebApplication.CreateBuilder(args);
 

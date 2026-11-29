@@ -9,6 +9,12 @@ const blocks = {
     pattern: /^&:(hover|active|focus-visible)$/,
     twin: state => `&[data-force~="${state}"]:where(#button-matrix .gallery-matrix button)`,
   },
+  // The close button of an alert is the part the matrix forces; the attribute is on the button itself.
+  '.fl-alert': {
+    part: '& > .fl-alert__close',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#alert-states .gallery-matrix button)`,
+  },
   '.fl-card': {
     pattern: /^&\.fl-card--link:(hover|active|focus-visible)$/,
     twin: state => `&.fl-card--link[data-force~="${state}"]:where(#card-states .gallery-matrix a)`,
@@ -32,6 +38,12 @@ const blocks = {
     part: '& > .fl-segmented__item',
     pattern: /^&(?::(hover|active)|:has\(> \.fl-segmented__control:(focus-visible)\))$/,
     twin: state => `&:where(#segmented-matrix .gallery-matrix [data-force~="${state}"] > :last-child)`,
+  },
+  // The tab is a part of the tabs; the matrix forces each tab of its own list.
+  '.fl-tabs': {
+    part: '& .fl-tabs__tab',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#tabs-matrix .gallery-matrix a)`,
   },
   // A link carries the attribute itself. A group carries it on its <details>, which is what the host's other
   // attributes reach, and the state shows on its summary.

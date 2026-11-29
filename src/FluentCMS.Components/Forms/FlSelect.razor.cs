@@ -31,6 +31,7 @@ public sealed partial class FlSelect : IFlFieldControl
     int? IFlFieldControl.MaxLength => null;
     int IFlFieldControl.Length => 0;
     string? IFlFieldControl.GroupRole => null;
+    void IFlFieldControl.FieldChanged() => _binding.Refresh(StateHasChanged);
 
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
     private string SelectedValue => Value is { } value && _values.Contains(value) ? value : "";

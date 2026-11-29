@@ -1,6 +1,6 @@
-/* Tabs: views of one subject, one shown at a time. A list of tabs with
-   role="tablist" over the panels; or a <nav> of links when each tab is a page
-   of its own. More tabs than fit scroll inside the list. */
+/* Tabs: views of one subject, one shown at a time. A <nav> list of jump links over the panels, which the
+   library's script makes role="tablist"; or the same list of links when each tab is a page of its own.
+   More tabs than fit scroll inside the list. */
 
 @layer fl.components {
   .fl-tabs {
@@ -154,6 +154,19 @@
       &:focus-visible {
         outline: var(--fl-focus-ring);
         outline-offset: var(--fl-focus-ring-offset);
+      }
+    }
+
+    /* The server sends every panel, so that with no script each one is reached by its link. Where a
+       script runs, the page shows only the selected panel, or the first when no tab has the value, or
+       the one a link points to, until the library's script has made the tabs; then it is the script
+       that hides panels. */
+    @media (scripting: enabled) {
+      &[data-fl-tabs]:not(:has(> .fl-tabs__list[role="tablist"])) {
+        &:has(> .fl-tabs__panel[data-fl-selected]) > .fl-tabs__panel:not([data-fl-selected], :target),
+        &:not(:has(> .fl-tabs__panel[data-fl-selected])) > .fl-tabs__panel:not(:nth-child(1 of .fl-tabs__panel), :target) {
+          display: none;
+        }
       }
     }
 

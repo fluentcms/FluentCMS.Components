@@ -109,6 +109,7 @@ public sealed class GalleryFixture : IAsyncLifetime
     {
         ViewportSize = new ViewportSize { Width = options.Width, Height = options.Height },
         ColorScheme = options.Theme == "dark" ? ColorScheme.Dark : ColorScheme.Light,
+        Locale = options.Locale,
         ReducedMotion = options.ReducedMotion ? Microsoft.Playwright.ReducedMotion.Reduce : Microsoft.Playwright.ReducedMotion.NoPreference,
     });
 

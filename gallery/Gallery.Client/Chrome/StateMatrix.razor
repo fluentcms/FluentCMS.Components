@@ -1,5 +1,5 @@
 @* The table of states: variants down, states across. Its rows are StateRow. *@
-<div class="gallery-demo gallery-scroll">
+<div class="gallery-demo gallery-scroll" @attributes="AdditionalAttributes">
     <table class="gallery-matrix">
         <thead>
             <tr>
@@ -20,4 +20,8 @@
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    // For a matrix of inert drawings, which has nothing to focus: the host makes the scroll region itself a tab stop.
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 }

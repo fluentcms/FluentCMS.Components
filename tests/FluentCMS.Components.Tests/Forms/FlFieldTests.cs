@@ -239,6 +239,59 @@ public sealed class FlFieldTests : IDisposable
     }
 
     [Fact]
+    public async Task AnEditInAnUncountedInputRendersTheFieldOnce()
+    {
+        var cut = _context.Render<BoundHost>();
+        int before = cut.Instance.ContentRenders;
+
+        await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "A longer company name" });
+
+        Assert.Equal("A longer company name", cut.Instance.Company);
+        Assert.Equal(before + 1, cut.Instance.ContentRenders);
+    }
+
+    [Fact]
+    public void AFieldRenderSetsTheParametersOfItsContentOnce()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Name")
+            .AddChildContent<ParameterProbe>(probe => probe.Add(x => x.Token, new object())));
+        var probe = cut.FindComponent<ParameterProbe>().Instance;
+        Assert.NotNull(probe.Field);
+        probe.Sets = 0;
+
+        cut.Render(p => p.Add(f => f.Error, "Enter a name.").AddChildContent<ParameterProbe>(x => x.Add(y => y.Token, new object())));
+
+        Assert.Equal(1, probe.Sets);
+    }
+
+    [Fact]
+    public void InputsInsideAComponentWithoutParametersFollowTheField()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Company").AddChildContent<WrappedInput>());
+        var input = cut.Find("input");
+        Assert.False(input.HasAttribute("required"));
+        Assert.False(input.HasAttribute("aria-invalid"));
+
+        cut.Render(p => p.Add(f => f.Required, true).Add(f => f.Error, "Enter a company.").AddChildContent<WrappedInput>());
+        input = cut.Find("input");
+        Assert.True(input.HasAttribute("required"));
+        Assert.Equal("true", input.GetAttribute("aria-invalid"));
+        Assert.Equal($"{input.Id}__error", input.GetAttribute("aria-describedby"));
+
+        cut.Render(p => p.Add(f => f.Required, false).Add(f => f.Error, null).AddChildContent<WrappedInput>());
+        input = cut.Find("input");
+        Assert.False(input.HasAttribute("required"));
+        Assert.False(input.HasAttribute("aria-invalid"));
+        Assert.False(input.HasAttribute("aria-describedby"));
+
+        var group = _context.Render<FlField>(p => p.Add(f => f.Label, "Notifications").Add(f => f.Required, true)
+            .Add(f => f.Help, "Pick any.").AddChildContent<WrappedChoices>());
+        Assert.NotNull(group.Find("[role=group]"));
+        Assert.Equal(2, group.FindAll("input[type=checkbox]").Count);
+        Assert.Empty(group.FindAll("input[required], input[aria-describedby]"));
+    }
+
+    [Fact]
     public void AHintFillsTheMetaSlotWhenThereIsNoCounter()
     {
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Company").Add(f => f.Hint, "Optional")
@@ -338,6 +391,74 @@ public sealed class FlFieldTests : IDisposable
             builder.AddAttribute(sequence + 4, "aria-label", ariaLabel);
         }
         builder.CloseComponent();
+    }
+
+    private sealed class BoundHost : ComponentBase
+    {
+        public string? Company { get; private set; } = "Northwind";
+        public int ContentRenders { get; private set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<FlField>(0);
+            builder.AddComponentParameter(1, nameof(FlField.Label), "Company");
+            builder.AddComponentParameter(2, nameof(FlField.ChildContent), (RenderFragment)(inner =>
+            {
+                ContentRenders++;
+                inner.OpenComponent<FlTextInput>(0);
+                inner.AddComponentParameter(1, nameof(FlTextInput.Value), Company);
+                inner.AddComponentParameter(2, nameof(FlTextInput.ValueChanged), EventCallback.Factory.Create<string?>(this, v => Company = v));
+                inner.AddComponentParameter(3, nameof(FlTextInput.ValueExpression), (Expression<Func<string?>>)(() => Company));
+                inner.CloseComponent();
+            }));
+            builder.CloseComponent();
+        }
+    }
+
+    private sealed class ParameterProbe : IComponent
+    {
+        [Parameter] public object? Token { get; set; }
+        [CascadingParameter] internal FlFieldContext? Field { get; set; }
+
+        public int Sets { get; set; }
+
+        public void Attach(RenderHandle renderHandle)
+        {
+        }
+
+        public Task SetParametersAsync(ParameterView parameters)
+        {
+            Sets++;
+            parameters.SetParameterProperties(this);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class WrappedInput : ComponentBase
+    {
+        private string? Company { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder) => Input(builder, 0, () => Company, null);
+    }
+
+    private sealed class WrappedChoices : ComponentBase
+    {
+        private bool Mail { get; set; }
+        private bool Digest { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<FlCheckbox>(0);
+            builder.AddComponentParameter(1, nameof(FlCheckbox.Value), Mail);
+            builder.AddComponentParameter(2, nameof(FlCheckbox.ValueExpression), (Expression<Func<bool>>)(() => Mail));
+            builder.AddComponentParameter(3, nameof(FlCheckbox.Label), "Weekly summary");
+            builder.CloseComponent();
+            builder.OpenComponent<FlCheckbox>(4);
+            builder.AddComponentParameter(5, nameof(FlCheckbox.Value), Digest);
+            builder.AddComponentParameter(6, nameof(FlCheckbox.ValueExpression), (Expression<Func<bool>>)(() => Digest));
+            builder.AddComponentParameter(7, nameof(FlCheckbox.Label), "Daily digest");
+            builder.CloseComponent();
+        }
     }
 
     internal sealed class Project
