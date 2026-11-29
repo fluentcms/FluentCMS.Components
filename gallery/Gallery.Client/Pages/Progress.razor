@@ -1,0 +1,125 @@
+@page "/progress"
+@using FluentCMS.Components
+
+<GalleryPage Title="Progress" Level="ComponentLevel.Static">
+    <Lede>How far a task is: an upload, an import, a quota. With a value it shows the part that is done; without one it shows only that the task runs. It is a native <code>progress</code>, so the value and the maximum come from its attributes.</Lede>
+
+    <Section Title="With a value, and without" Id="values">
+        <Demo Column Narrow>
+            <FlProgress id="progress-zero" Label="Not started" Value="0" />
+            <FlProgress id="progress-quarter" Label="A quarter" Value="25" />
+            <FlProgress id="progress-more" Label="More than half" Value="60" />
+            <FlProgress id="progress-done" Label="Done" Value="100" />
+            <FlProgress id="progress-working" Label="Working" />
+        </Demo>
+        <p>0, 25, 60 and 100 percent, then without a value: a part of the track travels along it, and stands still as a dashed track under reduced motion. Zero is a value: the bar is empty but it is a bar with a known end. With no <code>Value</code> the end is not known, and the bar has no value for assistive technology to read.</p>
+        <Example Code="@ValuesCode" />
+    </Section>
+
+    <Section Title="With a label and a figure" Id="figures">
+        <Demo Column Narrow>
+            <div class="fl-field">
+                <label class="fl-field__label" for="progress-import">Importing invoices</label>
+                <FlProgress id="progress-import" Value="62" />
+                <span class="fl-field__meta">62%</span>
+            </div>
+            <div class="fl-field">
+                <label class="fl-field__label" for="progress-storage">Storage</label>
+                <FlProgress id="progress-storage" Tone="FlBadgeTone.Warning" Value="86" ValueText="17.2 of 20 GB" />
+                <span class="fl-field__meta">17.2 of 20 GB</span>
+                <p class="fl-field__help">Files over the limit are not uploaded.</p>
+            </div>
+            <div class="fl-field">
+                <label class="fl-field__label" for="progress-export">Preparing the export</label>
+                <FlProgress id="progress-export" />
+            </div>
+        </Demo>
+        <p>The label, the figure and the help are those of a field: the label names the bar, and the figure stands at the end of the label row. A figure that is not a percentage is also the <code>ValueText</code>, so it is read as it is shown. The component does not draw the label; give the bar an <code>id</code> and point a <code>label</code> at it, or give it a <code>Label</code>.</p>
+        <Example Code="@FieldCode" />
+    </Section>
+
+    <Section Title="In a row" Id="row">
+        <Demo Column Narrow>
+            <FlProgress id="progress-budget" Label="Budget spent" Value="40" ShowValue />
+            <FlProgress id="progress-upload" Label="Upload" Value="100" Tone="FlBadgeTone.Success" ShowValue ValueText="Done" />
+            <FlProgress id="progress-row-working" Label="Preparing" ShowValue />
+        </Demo>
+        <p>With <code>ShowValue</code> the figure follows the bar as text, so the state is never only a colour or a length. It is hidden from assistive technology, because the bar already says it.</p>
+    </Section>
+
+    <Section Title="Tones and heights" Id="tones">
+        <Demo Column Narrow>
+            @foreach (var tone in Tones)
+            {
+                <FlProgress Tone="tone.Tone" Label="@tone.Name" Value="tone.Value" />
+            }
+            <FlProgress Size="FlSize.Small" Label="Small" Value="60" />
+            <FlProgress Size="FlSize.Small" Label="Small, working" />
+        </Demo>
+        <p>A tone repeats what the label or the figure says: a quota near its limit says so in words. Medium is 8 px, and small 4 px for the edge of a card or a row of a table.</p>
+    </Section>
+
+    <Section Title="A value that changes" Id="changing">
+        <p>The host owns the number. This bar goes up by a quarter each time; in static mode a page cannot change by itself, so the buttons are disabled.</p>
+        <Demo Column Narrow>
+            <FlProgress id="progress-live" Label="Import" Value="_value" ShowValue Tone="@(_value == 100 ? FlBadgeTone.Success : FlBadgeTone.Accent)" />
+            <div class="fl-cluster">
+                <FlButton id="progress-advance" Disabled="@(!RendererInfo.IsInteractive || _value >= 100)" OnClick="Advance">Advance</FlButton>
+                <FlButton id="progress-reset" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _value = 0)">Start again</FlButton>
+            </div>
+        </Demo>
+        <p>The bar is not a live region and does not announce each step. A host that wants a message at the end adds an <a class="fl-link" href="@Context.Href("alert")">alert</a> when the task completes.</p>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Value" Type="double?" Default="null">The part that is done, from 0 to <code>Max</code>. Without it the end is not known.</ParameterRow>
+            <ParameterRow Name="Max" Type="double" Default="100">The whole task. Greater than 0.</ParameterRow>
+            <ParameterRow Name="Label" Type="string?" Default="null">The name of the bar, as <code>aria-label</code>. Omit it where a <code>label</code> points at the id, or <code>aria-labelledby</code> names the bar.</ParameterRow>
+            <ParameterRow Name="ValueText" Type="string?" Default="the percentage">The figure as it is shown and read, such as "17.2 of 20 GB". Also <code>aria-valuetext</code>.</ParameterRow>
+            <ParameterRow Name="ShowValue" Type="bool" Default="false">Draw the figure beside the bar. With no value it says Loading.</ParameterRow>
+            <ParameterRow Name="Tone" Type="FlBadgeTone" Default="Accent">Accent, Neutral, Success, Warning, Danger, Info or Pending.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">Medium or Small.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>progress</code>; your classes are added.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element"><code>progress.fl-progress</code> with <code>value</code> and <code>max</code>; with no value, no <code>value</code> attribute. Its content is the figure, for a browser that does not draw it.</SpecRow>
+            <SpecRow Name="Name and value">The native progress bar role. It is named by a <code>label</code>, <code>aria-labelledby</code> or <code>aria-label</code>. A figure that is not a percentage is the <code>aria-valuetext</code>. There are no keys and no focus.</SpecRow>
+            <SpecRow Name="Motion">The bar without a value moves along its track, and under reduced motion it is a still, dashed track.</SpecRow>
+            <SpecRow Name="Level">Static. The component renders the same markup in every render mode; a host that changes the value needs an interactive mode.</SpecRow>
+            <SpecRow Name="Not here">No toast, no service and no upload. The component draws a number the host gives it.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-progress</code> with <code>--neutral</code>, <code>--success</code>, <code>--warning</code>, <code>--danger</code>, <code>--info</code>, <code>--pending</code>, <code>--s</code>. Own: <code>--fl-progress-height</code>, <code>-track</code>, <code>-fill</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    private static readonly (string Name, FlBadgeTone Tone, double Value)[] Tones =
+    [
+        ("Accent", FlBadgeTone.Accent, 30), ("Neutral", FlBadgeTone.Neutral, 40), ("Success", FlBadgeTone.Success, 50),
+        ("Warning", FlBadgeTone.Warning, 60), ("Danger", FlBadgeTone.Danger, 70), ("Info", FlBadgeTone.Info, 80), ("Pending", FlBadgeTone.Pending, 90),
+    ];
+
+    private double _value;
+
+    private void Advance() => _value = Math.Min(100, _value + 25);
+
+    private const string ValuesCode = """
+        <FlProgress Label="Import" Value="25" />
+        <FlProgress Label="Import" Value="0" />
+        <FlProgress Label="Working" />
+        """;
+
+    private const string FieldCode = """
+        <div class="fl-field">
+            <label class="fl-field__label" for="storage">Storage</label>
+            <FlProgress id="storage" Tone="FlBadgeTone.Warning" Value="17.2" Max="20" ValueText="17.2 of 20 GB" />
+            <span class="fl-field__meta">17.2 of 20 GB</span>
+        </div>
+        """;
+}

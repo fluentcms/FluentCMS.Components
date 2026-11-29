@@ -147,24 +147,6 @@ body.gallery {
   }
 }
 
-.gallery-settings-notice {
-  margin: 0;
-  padding: var(--fl-inset-m);
-  border: var(--fl-border-width) solid var(--fl-color-border);
-  border-inline-start-width: var(--fl-border-width-strong);
-  border-inline-start-color: var(--fl-color-accent);
-  border-radius: var(--fl-radius-m);
-  background-color: var(--fl-color-surface);
-}
-
-.gallery-settings-notice[role="alert"] {
-  border-inline-start-color: var(--fl-color-danger-solid);
-}
-
-.gallery-settings-notice p {
-  margin: 0;
-}
-
 .gallery-settings-short {
   max-inline-size: var(--fl-size-2xs);
 }

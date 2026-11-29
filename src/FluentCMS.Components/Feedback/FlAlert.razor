@@ -1,0 +1,30 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+
+<div class="@CssClass" role="@(Assertive ? "alert" : "status")" aria-labelledby="@LabelledBy" @attributes="HostAttributes">
+    @if (!NoIcon)
+    {
+        <FlIcon Icon="ToneIcon" />
+    }
+    <div class="fl-alert__content">
+        @if (Title is not null)
+        {
+            <p class="fl-alert__title" id="@TitleId">@Title</p>
+        }
+        @if (ChildContent is not null)
+        {
+            <div class="fl-alert__text">@ChildContent</div>
+        }
+        @if (Actions is not null)
+        {
+            <div class="fl-alert__actions">@Actions</div>
+        }
+    </div>
+    @if (ShowClose)
+    {
+        <button class="fl-alert__close" type="@(DismissSubmit ? "submit" : "button")" aria-label="@CloseName"
+                @onclick="DismissHandler" @attributes="DismissHostAttributes">
+            <FlIcon Icon="FlIcons.X" />
+        </button>
+    }
+</div>

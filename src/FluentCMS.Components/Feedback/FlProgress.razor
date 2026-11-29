@@ -1,0 +1,31 @@
+@namespace FluentCMS.Components
+
+@if (ShowValue)
+{
+    <span class="fl-cluster fl-cluster--nowrap">
+        @Bar
+        <span aria-hidden="true">@Figure</span>
+    </span>
+}
+else
+{
+    @Bar
+}
+
+@code {
+    private RenderFragment Bar => builder =>
+    {
+        builder.OpenElement(0, "progress");
+        builder.AddAttribute(1, "class", CssClass);
+        if (Value is double value)
+        {
+            builder.AddAttribute(2, "value", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        builder.AddAttribute(3, "max", Max.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.AddAttribute(4, "aria-label", Label);
+        builder.AddAttribute(5, "aria-valuetext", ValueText);
+        builder.AddMultipleAttributes(6, HostAttributes);
+        builder.AddContent(7, Figure);
+        builder.CloseElement();
+    };
+}
