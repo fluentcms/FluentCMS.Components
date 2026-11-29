@@ -29,7 +29,11 @@ let focusedTable;
 const crumb = 'nav.fl-breadcrumb[data-fl-breadcrumb]';
 const crumbMore = 'button.fl-breadcrumb__more';
 const crumbState = 'data-fl-breadcrumb';
-const needsSetup = `[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}, ${controlledDisclosure}, ${crumb}`;
+const appShell = '.fl-app-shell';
+const shellDrawer = 'dialog.fl-app-shell__drawer';
+const shellMenu = '.fl-app-shell__menu';
+const shellMain = '.fl-app-shell__main';
+const needsSetup = `[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}, ${controlledDisclosure}, ${crumb}, ${appShell}`;
 
 const visibleRows = table => [...table.querySelectorAll(`:scope > tbody > ${tableRow}`)];
 const rowChecks = table => [...table.querySelectorAll(`:scope > tbody > tr > .fl-table__select > .fl-checkbox > ${tableCheck}`)];
@@ -261,7 +265,8 @@ function onInputAction({ target }) {
 function onRailGroup(event) {
   const summary = event.target.closest?.(railGroup);
   const nav = summary?.closest('.fl-navigation');
-  if (event.defaultPrevented || !nav?.matches('.fl-navigation--collapsed')) return;
+  // In a modal drawer the navigation is drawn whole, whatever the sidebar is: a group is an ordinary disclosure there.
+  if (event.defaultPrevented || !nav?.matches('.fl-navigation--collapsed') || summary.closest(':modal')) return;
   if (summary.parentElement.open) event.preventDefault();
   nav.classList.remove('fl-navigation--collapsed');
   for (const link of nav.querySelectorAll('.fl-navigation__link[title]')) {
@@ -271,6 +276,64 @@ function onRailGroup(event) {
   nav.dispatchEvent(new CustomEvent('fl-navigation-expand', { bubbles: true }));
 }
 
+// The app shell. The drawer and the sidebar are one dialog that is open as a modal below 48rem of the width of the shell;
+// the rest of the behaviour is native (invoker commands, closedby, the skip link). What HTML lacks is the width: when the
+// shell grows past the breakpoint while the drawer is open it gives up modality, and the control that had focus keeps it.
+function shellIsWide(shell) {
+  return shell.clientWidth >= 48 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+}
+
+// Where focus goes when the browser has none to give back: the menu button if it shows, else the main region.
+function recoverShellFocus(shell) {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  const menu = shell.querySelector(`:scope > header > ${shellMenu}`);
+  (menu?.checkVisibility() ? menu : shell.querySelector(`:scope > ${shellMain}`))?.focus({ preventScroll: true });
+}
+
+function releaseDrawer(shell, drawer) {
+  const focused = drawer.contains(document.activeElement) ? document.activeElement : null;
+  drawer.close();
+  // The browser sends focus back to the menu button, which is hidden now; the control that had focus is still there.
+  if (focused?.isConnected && focused.checkVisibility()) focused.focus({ preventScroll: true });
+  else recoverShellFocus(shell);
+}
+
+const shellObserver = new ResizeObserver(entries => {
+  for (const { target: shell } of entries) {
+    if (!shell.isConnected) {
+      shellObserver.unobserve(shell);
+      continue;
+    }
+    const drawer = shell.querySelector(`:scope > .fl-app-shell__sidebar > ${shellDrawer}[open]`);
+    if (drawer && shellIsWide(shell)) releaseDrawer(shell, drawer);
+  }
+});
+
+// The drawer closes when a link in it is followed, so that a page that stays (a client navigation) does not keep it open.
+function onShellClick(event) {
+  const link = event.target.closest?.(`${shellDrawer}[open] a[href]`);
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.target && link.target !== '_self') return;
+  link.closest(shellDrawer).close();
+}
+
+// The skip link moves focus itself: where Blazor handles the link (a client or enhanced navigation) it scrolls to the main
+// region but does not focus it.
+function onSkipLink(event) {
+  const link = event.target.closest?.('.fl-app-shell__skip');
+  if (!link || event.button !== 0) return;
+  document.getElementById(decodeURIComponent(link.hash.slice(1)))?.focus();
+}
+
+// A close that left focus on the page itself (a pointer opening in WebKit, a removed opener) is given a place.
+function onShellClose({ target }) {
+  if (target.matches?.(`.fl-app-shell__sidebar > ${shellDrawer}`)) recoverShellFocus(target.closest(appShell));
+}
+
+// A navigation that the script expanded in a collapsed shell expands the shell with it.
+function onNavigationExpand({ target }) {
+  target.closest?.('.fl-app-shell--collapsed')?.classList.remove('fl-app-shell--collapsed');
+}
 function onReset(event) {
   if (!(event.target instanceof HTMLFormElement)) return;
   // The cancelable reset event precedes the browser's restoration of the form values.
@@ -305,6 +368,7 @@ function apply(element, changedPanels) {
     // The button must agree with the hidden ancestors, also when only the state was reset.
     element.querySelector(crumbMore)?.setAttribute('aria-expanded', 'false');
   }
+  if (element.matches(appShell)) shellObserver.observe(element);
   if (element.matches(controlledDisclosure)) disclosureRequest(element);
   if (element.matches(tableSelector)) {
     syncTableRows(element);
@@ -390,6 +454,10 @@ function start() {
   document.addEventListener('click', onInputAction);
   window.addEventListener('click', onRailGroup);
   document.addEventListener('click', onCrumbMore);
+  document.addEventListener('click', onShellClick);
+  document.addEventListener('click', onSkipLink);
+  document.addEventListener('close', onShellClose, true);
+  document.addEventListener('fl-navigation-expand', onNavigationExpand);
   document.addEventListener('reset', onReset, true);
   if (supports.steps) {
     document.addEventListener('click', onStep);

@@ -1,5 +1,23 @@
 #nullable enable
 FluentCMS.Components.DisclosureEvents.EventHandlers
+FluentCMS.Components.FlAppShell
+FluentCMS.Components.FlAppShell.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlAppShell.AdditionalAttributes.set -> void
+FluentCMS.Components.FlAppShell.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlAppShell.ChildContent.set -> void
+FluentCMS.Components.FlAppShell.Collapsed.get -> bool
+FluentCMS.Components.FlAppShell.Collapsed.set -> void
+FluentCMS.Components.FlAppShell.FlAppShell() -> void
+FluentCMS.Components.FlAppShell.HeaderCenter.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlAppShell.HeaderCenter.set -> void
+FluentCMS.Components.FlAppShell.HeaderEnd.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlAppShell.HeaderEnd.set -> void
+FluentCMS.Components.FlAppShell.HeaderStart.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlAppShell.HeaderStart.set -> void
+FluentCMS.Components.FlAppShell.Navigation.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlAppShell.Navigation.set -> void
+FluentCMS.Components.FlAppShell.SkipLinkText.get -> string?
+FluentCMS.Components.FlAppShell.SkipLinkText.set -> void
 FluentCMS.Components.FlAvatar
 FluentCMS.Components.FlAvatar.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlAvatar.AdditionalAttributes.set -> void
@@ -431,16 +449,20 @@ FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Breadcrumb = 15 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CloseNavigation = 20 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Increase = 5 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidDate = 6 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidDateTime = 7 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidTime = 8 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Loading = 1 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Navigation = 21 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.OpenNavigation = 19 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Remove = 9 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowMoreLevels = 17 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowOneMoreLevel = 16 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowPassword = 3 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.SkipToContent = 18 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableEmpty = 10 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSelectPage = 11 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSelectRow = 12 -> FluentCMS.Components.FlText

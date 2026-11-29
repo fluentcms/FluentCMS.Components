@@ -20,4 +20,8 @@ public enum FlText
     Breadcrumb,
     ShowOneMoreLevel,
     ShowMoreLevels,
+    SkipToContent,
+    OpenNavigation,
+    CloseNavigation,
+    Navigation,
 }

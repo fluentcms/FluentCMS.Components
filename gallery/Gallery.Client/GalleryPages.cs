@@ -1,6 +1,7 @@
 namespace Gallery.Client;
 
-public sealed record GalleryPageInfo(string Path, string Title);
+// Bare: the page draws its own frame, with its header and main region, in place of the header and main region of the gallery.
+public sealed record GalleryPageInfo(string Path, string Title, bool Bare = false);
 
 // The list of pages in the header. A new page adds its line here; the path is its @page route without the slash.
 public static class GalleryPages
@@ -15,6 +16,7 @@ public static class GalleryPages
         new("avatar", "Avatar"),
         new("card", "Card"),
         new("navigation", "Navigation"),
+        new("app-shell", "App shell", Bare: true),
         new("breadcrumb", "Breadcrumb"),
         new("disclosure", "Disclosure"),
         new("table", "Table"),

@@ -65,7 +65,8 @@ public sealed class GalleryFixture : IAsyncLifetime
                 throw new InvalidOperationException($"Opening {address} returned {status}.");
             }
 
-            string ready = $"main[data-render-mode='{mode.Segment()}']" + (mode.IsInteractive() ? "[data-interactive='true']" : "");
+            // A page that is a shell of its own carries the same attributes on its shell, since the main region is the shell's.
+            string ready = $"[data-render-mode='{mode.Segment()}']" + (mode.IsInteractive() ? "[data-interactive='true']" : "");
             await page.WaitForSelectorAsync(ready, new PageWaitForSelectorOptions { Timeout = (float)InteractiveTimeout.TotalMilliseconds });
             if (options.Theme is "light" or "dark")
             {

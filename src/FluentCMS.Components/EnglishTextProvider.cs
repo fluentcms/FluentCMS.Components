@@ -24,6 +24,10 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.Breadcrumb => "Breadcrumb",
         FlText.ShowOneMoreLevel => "Show 1 more level",
         FlText.ShowMoreLevels => "Show {0} more levels",
+        FlText.SkipToContent => "Skip to content",
+        FlText.OpenNavigation => "Open navigation",
+        FlText.CloseNavigation => "Close navigation",
+        FlText.Navigation => "Navigation",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

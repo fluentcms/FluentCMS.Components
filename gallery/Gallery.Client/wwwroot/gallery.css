@@ -695,3 +695,10 @@ body.gallery {
 .gallery-nav-cell {
   inline-size: 12rem;
 }
+
+/* The switches of the gallery, in the main region of a page that is a shell of its own. */
+
+.gallery-shell-switches {
+  margin-block-end: var(--fl-space-4);
+}
+

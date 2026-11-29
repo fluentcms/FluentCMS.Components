@@ -1,0 +1,46 @@
+@* The four switches of the gallery: render mode, theme, density and direction. Each option is a link. *@
+@inject NavigationManager Navigation
+
+<div class="gallery-switches">
+    <Switch Label="Render mode" Options="_modes" />
+    <Switch Label="Theme" Options="_themes" />
+    <Switch Label="Density" Options="_densities" />
+    <Switch Label="Direction" Options="_directions" />
+</div>
+
+@code {
+    private IReadOnlyList<SwitchOption> _modes = [];
+    private IReadOnlyList<SwitchOption> _themes = [];
+    private IReadOnlyList<SwitchOption> _densities = [];
+    private IReadOnlyList<SwitchOption> _directions = [];
+
+    [CascadingParameter]
+    public GalleryContext Context { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        GalleryMode? hosting = GalleryMode.FromBase(Navigation.BaseUri);
+        GalleryMode mode = hosting ?? GalleryMode.Static;
+        GallerySettings settings = Context.Settings;
+
+        // A link to another mode leaves the base, so the browser loads a new document and
+        // the host sets the mode. Published alone there is no host, and the one mode is shown.
+        _modes = hosting is not null
+            ? [.. GalleryMode.All.Select(m => new SwitchOption(m.ShortName, $"../{m.Segment}/{Context.Page}{settings.Query}", m == mode))]
+            : [new SwitchOption(mode.ShortName, null, true)];
+
+        _themes = Options(GallerySettings.Themes, settings.Theme, value => settings with { Theme = value });
+        _densities = Options(GallerySettings.Densities, settings.Density, value => settings with { Density = value });
+        _directions = Options(GallerySettings.Directions, settings.Direction, value => settings with { Direction = value });
+    }
+
+    private IReadOnlyList<SwitchOption> Options(IReadOnlyList<string> values, string current, Func<string, GallerySettings> with) =>
+        [.. values.Select(value => new SwitchOption(Label(value), (Context with { Settings = with(value) }).Href(Context.Page), value == current))];
+
+    private static string Label(string value) => value switch
+    {
+        "ltr" => "LTR",
+        "rtl" => "RTL",
+        _ => char.ToUpperInvariant(value[0]) + value[1..],
+    };
+}
