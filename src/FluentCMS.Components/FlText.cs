@@ -28,4 +28,8 @@ public enum FlText
     PaginationPrevious,
     PaginationRange,
     InvalidNumber,
+    SkipToContent,
+    OpenNavigation,
+    CloseNavigation,
+    Navigation,
 }

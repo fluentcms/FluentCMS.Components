@@ -1,7 +1,9 @@
 /* App shell: the frame of an application: a sidebar, a header and the main
    region, which scrolls. Below 48rem of its own width the sidebar leaves the
    grid, and the navigation opens as a drawer from the menu button of the
-   header. The drawer is drawn here on a plain <dialog>. */
+   header. The sidebar and the drawer are one <dialog> that holds the
+   navigation once: closed and wide, it is drawn as the sidebar; opened as a
+   modal below 48rem, it is the drawer. */
 
 @layer fl.components {
   .fl-app-shell {
@@ -15,7 +17,8 @@
     position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: var(--fl-app-shell-header-size) minmax(0, 1fr);
+    /* The header grows when its controls wrap, so that none is cut off. */
+    grid-template-rows: minmax(var(--fl-app-shell-header-size), auto) minmax(0, 1fr);
     block-size: var(--fl-app-shell-block-size);
     background-color: var(--fl-color-canvas);
     color: var(--fl-color-text);
@@ -29,9 +32,9 @@
       inset-block-start: var(--fl-space-2);
       inset-inline-start: var(--fl-space-2);
       z-index: var(--fl-z-sticky);
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
+      /* Seen only with focus, but it keeps the size of a target while it is hidden: the clip hides it and its hit area. */
+      block-size: var(--fl-control-height-m);
+      padding-inline: var(--fl-control-padding-m);
       clip-path: inset(50%);
       border-radius: var(--fl-control-radius);
       background-color: var(--fl-color-accent);
@@ -43,9 +46,6 @@
       white-space: nowrap;
 
       &:focus-visible {
-        inline-size: auto;
-        block-size: var(--fl-control-height-m);
-        padding-inline: var(--fl-control-padding-m);
         clip-path: none;
         outline: var(--fl-focus-ring);
         outline-offset: var(--fl-focus-ring-offset);
@@ -53,25 +53,27 @@
       }
     }
 
+    /* Below the breakpoint the sidebar is not drawn. A sidebar that holds the drawer has no box of its own: only the
+       drawer in it can show, and only while it is open. (The drawer may also be a sibling, as in the first drawing of the
+       shell, which clones the navigation; it then has its own place and the sidebar stays out.) */
     & > .fl-app-shell__sidebar {
       display: none;
-      grid-column: 1;
-      grid-row: 1 / -1;
-      inline-size: var(--fl-app-shell-sidebar-size);
-      min-block-size: 0;
-      overflow: hidden;
-      border-inline-end: var(--fl-border-width) solid var(--fl-color-border);
-      background-color: var(--fl-color-surface);
-      transition: inline-size var(--fl-duration-normal) var(--fl-ease-standard);
+
+      /* :where keeps the specificity of the rule above, so the wide layout below still wins. */
+      &:where(:has(> .fl-app-shell__drawer)) {
+        display: contents;
+      }
     }
 
     & > .fl-app-shell__header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: var(--fl-gap-s);
+      gap: var(--fl-space-2) var(--fl-gap-s);
       grid-column: 2;
       grid-row: 1;
       min-inline-size: 0;
+      padding-block: var(--fl-space-2);
       padding-inline: var(--fl-inset-m);
       border-block-end: var(--fl-border-width) solid var(--fl-color-border);
       background-color: var(--fl-color-surface);
@@ -80,7 +82,7 @@
       & > .fl-app-shell__start {
         display: none;
         align-items: center;
-        flex: 1 1 var(--fl-size-2xs);
+        flex: 1 1 var(--fl-size-3xs);
         min-inline-size: 0;
       }
 
@@ -88,16 +90,24 @@
       & > .fl-app-shell__center {
         display: flex;
         align-items: center;
-        flex: 1 1 var(--fl-size-xs);
+        flex: 1 1 var(--fl-size-3xs);
         min-inline-size: 0;
         max-inline-size: var(--fl-size-m);
+
+        & > * {
+          flex: 1;
+          min-inline-size: 0;
+        }
       }
 
+      /* The controls at the end drop to a line of their own before any is cut off. */
       & > .fl-app-shell__end {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: var(--fl-space-1);
         flex: none;
+        max-inline-size: 100%;
         margin-inline-start: auto;
       }
     }
@@ -118,7 +128,8 @@
       }
     }
 
-    & > .fl-app-shell__drawer {
+    /* The drawer: opened as a modal. */
+    & .fl-app-shell__drawer {
       position: fixed;
       inset-block: 0;
       inset-inline: 0 auto;
@@ -155,24 +166,46 @@
     @container fl-app-shell (min-inline-size: 48rem) {
       & > .fl-app-shell__sidebar {
         display: block;
+        grid-column: 1;
+        grid-row: 1 / -1;
+        inline-size: var(--fl-app-shell-sidebar-size);
+        min-block-size: 0;
+        overflow: hidden;
+        border-inline-end: var(--fl-border-width) solid var(--fl-color-border);
+        background-color: var(--fl-color-surface);
+        transition: inline-size var(--fl-duration-normal) var(--fl-ease-standard);
+
+        /* Closed, the dialog is the sidebar. While it is a modal (opened below the breakpoint, and the window then grew with no
+           script to release it) it stays the drawer, with its close button, so that a pointer or a touch can dismiss it. */
+        & > .fl-app-shell__drawer:not(:modal) {
+          display: block;
+          position: static;
+          inline-size: 100%;
+          max-inline-size: none;
+          block-size: 100%;
+          max-block-size: none;
+          border: 0;
+          background-color: transparent;
+          box-shadow: none;
+
+          & > .fl-app-shell__close {
+            display: none;
+          }
+        }
       }
 
       & > .fl-app-shell__header {
-        gap: var(--fl-gap-m);
+        gap: var(--fl-space-2) var(--fl-gap-m);
         padding-inline: var(--fl-inset-l);
 
         & > .fl-app-shell__menu {
           display: none;
         }
 
-        & > .fl-app-shell__start {
-          display: flex;
-        }
-
         /* The start and the end share what the search leaves, which keeps
            the search near the middle. */
         & > .fl-app-shell__center {
-          flex: 0 1 var(--fl-size-m);
+          flex: 1 1 var(--fl-size-xs);
         }
 
         & > .fl-app-shell__end {
@@ -183,6 +216,13 @@
 
       & > .fl-app-shell__main {
         padding: var(--fl-inset-l);
+      }
+    }
+
+    /* The breadcrumb gives way first: it shows only where the search and the controls at the end leave room for it. */
+    @container fl-app-shell (min-inline-size: 64rem) {
+      & > .fl-app-shell__header > .fl-app-shell__start {
+        display: flex;
       }
     }
   }

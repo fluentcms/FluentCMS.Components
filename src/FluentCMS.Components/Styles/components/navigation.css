@@ -192,7 +192,7 @@
       /* Current: the link of this page, and a group that hides it. */
       &[aria-current="page"],
       .fl-navigation__group:not([open]):has([aria-current="page"]) > &,
-      .fl-navigation--collapsed .fl-navigation__group:has([aria-current="page"]) > & {
+      .fl-navigation--collapsed:not(:modal *) .fl-navigation__group:has([aria-current="page"]) > & {
         --fl-navigation-link-bg: var(--fl-color-accent-soft);
         --fl-navigation-link-bg-hover: var(--fl-color-accent-soft-hover);
         --fl-navigation-link-bg-pressed: var(--fl-color-accent-soft-hover);
@@ -237,9 +237,10 @@
       }
     }
 
-    /* Collapsed: a rail of icons. The texts stay in the page for a screen
+    /* Collapsed: a rail of icons, except in a modal drawer, which always has room for
+       the whole navigation. The texts stay in the page for a screen
        reader and for the tooltip of each link; a group shows as its icon. */
-    &.fl-navigation--collapsed {
+    &.fl-navigation--collapsed:not(:modal *) {
       & > .fl-navigation__brand > .fl-navigation__name,
       & .fl-navigation__label,
       & .fl-navigation__count,
@@ -331,7 +332,7 @@
       & .fl-navigation__link {
         &[aria-current="page"],
         .fl-navigation__group:not([open]):has([aria-current="page"]) > &,
-        .fl-navigation--collapsed .fl-navigation__group:has([aria-current="page"]) > & {
+        .fl-navigation--collapsed:not(:modal *) .fl-navigation__group:has([aria-current="page"]) > & {
           --fl-navigation-link-fg: Highlight;
           --fl-navigation-link-fg-hover: Highlight;
           --fl-navigation-link-bar: Highlight;

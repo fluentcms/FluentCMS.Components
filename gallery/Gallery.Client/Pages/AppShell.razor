@@ -1,0 +1,160 @@
+@page "/app-shell"
+@using FluentCMS.Components
+@inject NavigationManager Location
+
+@* This page is the reference shell: it brings the header and the one main region of the document, so the gallery draws no
+   frame of its own around it (see GalleryPageInfo.Bare). Its navigation lists the pages of the gallery, and its search is a
+   real form that comes back to this page. *@
+<FlAppShell id="shell" Collapsed="_collapsed" data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+    <Navigation>
+        <FlNavigation id="shell-nav" Label="Gallery pages" BrandHref="@Context.Href("")" Collapsed="_collapsed" CollapsedChanged="SetCollapsed">
+            <Brand>
+                <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
+                <span class="fl-navigation__name">FluentCMS</span>
+            </Brand>
+            <ChildContent>
+                <FlNavigationSection>
+                    <FlNavigationLink Text="Start" Href="@Context.Href("")" Icon="FlIcons.House" />
+                    <FlNavigationLink Text="App shell" Href="@Context.Href("app-shell")" Icon="FlIcons.PanelLeft" />
+                </FlNavigationSection>
+                <FlNavigationSection Title="Components" id="shell-nav-components">
+                    <FlNavigationLink Text="Button" Href="@Context.Href("button")" Icon="FlIcons.Plus" />
+                    <FlNavigationLink Text="Card" Href="@Context.Href("card")" Icon="FlIcons.Folder" />
+                    <FlNavigationLink Text="Navigation" Href="@Context.Href("navigation")" Icon="FlIcons.Layers" />
+                    <FlNavigationLink Text="Table" Href="@Context.Href("table")" Icon="FlIcons.FileText" />
+                </FlNavigationSection>
+                <FlNavigationSection Title="Reference" id="shell-nav-reference">
+                    <FlNavigationLink Text="Forms" Icon="FlIcons.Settings" id="shell-nav-forms">
+                        <FlNavigationLink Text="Field" Href="@Context.Href("field")" />
+                        <FlNavigationLink Text="Text input" Href="@Context.Href("text-input")" />
+                        <FlNavigationLink Text="Select" Href="@Context.Href("select")" />
+                    </FlNavigationLink>
+                    <FlNavigationLink Text="System" Icon="FlIcons.Plug" id="shell-nav-system">
+                        <FlNavigationLink Text="Tokens" Href="@Context.Href("tokens")" />
+                        <FlNavigationLink Text="Texts" Href="@Context.Href("texts")" />
+                        <FlNavigationLink Text="Render modes" Href="@Context.Href("render-modes")" />
+                    </FlNavigationLink>
+                </FlNavigationSection>
+            </ChildContent>
+            <Footer>
+                <FlButton id="shell-toggle" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft" Label="@(_collapsed ? "Expand sidebar" : "Collapse sidebar")"
+                          aria-expanded="@(_collapsed ? "false" : "true")" OnClick="Toggle" />
+            </Footer>
+        </FlNavigation>
+    </Navigation>
+    <HeaderStart>
+        <FlBreadcrumb Items="_trail" MaxItems="3" />
+    </HeaderStart>
+    <HeaderCenter>
+        <form role="search" method="get" action="app-shell" id="shell-search">
+            @if (Context.Settings.Theme != GallerySettings.Themes[0])
+            {
+                <input type="hidden" name="theme" value="@Context.Settings.Theme" />
+            }
+            @if (Context.Settings.Density != GallerySettings.Densities[0])
+            {
+                <input type="hidden" name="density" value="@Context.Settings.Density" />
+            }
+            @if (Context.Settings.Direction != GallerySettings.Directions[0])
+            {
+                <input type="hidden" name="dir" value="@Context.Settings.Direction" />
+            }
+            <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" name="q" id="shell-search-input" @bind-Value="_query" placeholder="Search the gallery" aria-label="Search" />
+        </form>
+    </HeaderCenter>
+    <HeaderEnd>
+        <FlButton id="shell-language" Variant="FlButtonVariant.Subtle" Icon="FlIcons.Globe" Href="@Context.Href("texts")">Language and texts of the library</FlButton>
+        <FlButton id="shell-tokens" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Settings" Label="Tokens" Href="@Context.Href("tokens")" />
+    </HeaderEnd>
+    <ChildContent>
+        <div class="gallery-shell-switches"><Switches /></div>
+        <GalleryPage Title="App shell" Level="ComponentLevel.Native">
+            <Lede>The frame of an application: a skip link, a sidebar that holds the navigation, a header with a breadcrumb, a search and actions, and the one main region, which scrolls. This page is the example. Its navigation lists the pages of the gallery, and its search is a real form.</Lede>
+
+            @if (!string.IsNullOrWhiteSpace(Q))
+            {
+                <Section Title="Search" Id="search-result">
+                    <p id="shell-search-result">You searched for <strong>@Q</strong>. The form of the header is a plain GET form: it comes back to this page with <code>?q=</code>, with or without a render mode.</p>
+                </Section>
+            }
+
+            <Section Title="Landmarks" Id="landmarks">
+                <p>The sidebar is a complementary landmark that holds the navigation landmark. The header is the banner, and there is one <code>main</code>, which takes focus when the skip link is followed. The shell makes the ids of its parts from its own <code>id</code> (<code>shell-main</code>, <code>shell-drawer</code>), and the skip link keeps the path and the query of the page, so it also works under a base address.</p>
+            </Section>
+
+            <Section Title="One navigation, two shapes" Id="narrow">
+                <p>The navigation is rendered once. Its container is a native <code>&lt;dialog&gt;</code>: from 48 rem of the width of the shell it is drawn as the sidebar, and below that it is closed and the menu button of the header opens it as a modal drawer, with no script, through <code>command="show-modal"</code>. Escape, the close button and a click outside close it. Following a link in it closes it. When the shell grows past 48 rem while the drawer is open the script gives up the modality, and focus stays on the control that had it. There is never a second navigation, so no id, name or landmark appears twice.</p>
+                <p>A navigation in the drawer is always drawn whole, even while the sidebar is a rail. Opening a group there is, for a host that binds <code>CollapsedChanged</code>, the same request to expand the sidebar as in the rail.</p>
+            </Section>
+
+            <Section Title="The rail" Id="rail">
+                <p>The host holds the state of the sidebar: it passes <code>Collapsed</code> to the shell and to the navigation, answers <code>CollapsedChanged</code> of the navigation, and puts the toggle in the <code>Footer</code> of the navigation. When a group is opened in the rail the navigation asks for the expansion; in static rendering the script of the package expands the navigation and the shell on the same markup.</p>
+                <p>Collapsed: <strong id="shell-state">@(_collapsed ? "yes" : "no")</strong>. Requests to expand: <strong id="shell-requests">@_requests</strong>.</p>
+            </Section>
+
+            <Section Title="Header" Id="header">
+                <p>The breadcrumb gives way first, then the search shrinks, and the controls at the end drop to a second line before any of them is cut off. The search slot holds a real search form. A shared command palette comes in a later release.</p>
+            </Section>
+
+            <Section Title="Parameters">
+                <ParameterTable>
+                    <ParameterRow Name="id" Type="string (attribute)" Default="required">The shell makes the ids of its main region and its drawer from it, so that they are the same when the page becomes interactive.</ParameterRow>
+                    <ParameterRow Name="Navigation" Type="RenderFragment?" Default="null">The navigation of the sidebar and of the drawer, rendered once. Put one <code>FlNavigation</code> here.</ParameterRow>
+                    <ParameterRow Name="HeaderStart" Type="RenderFragment?" Default="null">The breadcrumb. It is hidden below 48 rem.</ParameterRow>
+                    <ParameterRow Name="HeaderCenter" Type="RenderFragment?" Default="null">The search: a real form with a search input.</ParameterRow>
+                    <ParameterRow Name="HeaderEnd" Type="RenderFragment?" Default="null">Actions, the locale, the account.</ParameterRow>
+                    <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The main region.</ParameterRow>
+                    <ParameterRow Name="Collapsed" Type="bool" Default="false">Draw the sidebar as a rail. The host holds this state and passes the same value to the navigation.</ParameterRow>
+                    <ParameterRow Name="SkipLinkText" Type="string?" Default="null">The text of the skip link. By default the text of <code>FlText.SkipToContent</code>.</ParameterRow>
+                    <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the shell. Your classes are added to its own.</ParameterRow>
+                </ParameterTable>
+            </Section>
+
+            <Section Title="Spec">
+                <SpecTable>
+                    <SpecRow Name="Element">A <code>div</code> around, in this order: the skip link, an <code>aside</code> with the dialog that holds the navigation, the <code>header</code> and the <code>main</code> with <code>tabindex="-1"</code>.</SpecRow>
+                    <SpecRow Name="ARIA and keys">The first Tab stop is the skip link; Enter moves focus to the main region. The menu button is named "Open navigation" and carries <code>aria-haspopup="dialog"</code>. The dialog has a name, takes focus in, holds it while it is modal, and gives it back to the menu button when it closes. Following the focus after a resize, the control that had it keeps it. From the breakpoint the one dialog is the sidebar, so assistive technology reaches the navigation as a non-modal dialog named Navigation that holds it: one dialog and one navigation, not two. The breakpoint is the content width of the shell, to the fraction, in the stylesheet and in the script. With no script the drawer still opens by the menu button as a modal; if the window then grows, it stays a modal drawer with its close button and backdrop until it is dismissed.</SpecRow>
+                    <SpecRow Name="Level">Native. The drawer is a native dialog opened by an invoker command. The script of the package closes it when the shell grows wide, gives focus a place when the browser has none to give back, and closes it when a link in it is followed. The rail is held by the host.</SpecRow>
+                    <SpecRow Name="Classes"><code>fl-app-shell</code> with <code>--collapsed</code>. Parts: <code>__skip</code>, <code>__sidebar</code>, <code>__drawer</code>, <code>__close</code>, <code>__header</code>, <code>__menu</code>, <code>__start</code>, <code>__center</code>, <code>__end</code> and <code>__main</code>.</SpecRow>
+                    <SpecRow Name="Tokens">Canvas, surface, border and text colours, the size steps of the sidebar and the drawer, and the header. Own: <code>--fl-app-shell-block-size</code>, <code>-sidebar-size</code>, <code>-drawer-size</code> and <code>-header-size</code>.</SpecRow>
+                </SpecTable>
+            </Section>
+        </GalleryPage>
+    </ChildContent>
+</FlAppShell>
+
+@code {
+    private IReadOnlyList<FlBreadcrumbItem> _trail = [];
+    private bool _collapsed;
+    private int _requests;
+    private string? _query;
+
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
+
+    // ?rail=1 opens the page with the sidebar collapsed, which is how a static page starts as a rail.
+    [SupplyParameterFromQuery(Name = "rail")] public string? Rail { get; set; }
+
+    // The renderer that is actually assigned, as the layout of the other pages reports it, not the one the address names.
+    private GalleryMode Mode => GalleryMode.Of(AssignedRenderMode);
+
+    protected override void OnInitialized() => _collapsed = Rail == "1";
+
+    protected override void OnParametersSet()
+    {
+        _query = Q;
+        _trail = [new FlBreadcrumbItem("Gallery", Context.Href("")), new FlBreadcrumbItem("App shell")];
+    }
+
+    private void Toggle() => _collapsed = !_collapsed;
+
+    private void SetCollapsed(bool collapsed)
+    {
+        _collapsed = collapsed;
+        if (!collapsed)
+        {
+            _requests++;
+        }
+    }
+}

@@ -1,0 +1,32 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+
+<div class="@CssClass" @attributes="HostAttributes">
+    <a class="fl-app-shell__skip" href="@SkipHref">@SkipText</a>
+    @* The navigation is rendered once. Below the breakpoint this dialog is the drawer; from the breakpoint it is drawn as
+       the sidebar, so one navigation, with one set of ids, is all there is. *@
+    <aside class="fl-app-shell__sidebar">
+        <dialog class="fl-app-shell__drawer" id="@DrawerId" aria-label="@NavigationLabel" closedby="any">
+            @Navigation
+            <FlButton class="fl-app-shell__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="@CloseLabel"
+                      command="close" commandfor="@DrawerId" />
+        </dialog>
+    </aside>
+    <header class="fl-app-shell__header">
+        <FlButton class="fl-app-shell__menu" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Menu" Label="@OpenLabel"
+                  aria-haspopup="dialog" command="show-modal" commandfor="@DrawerId" />
+        @if (HeaderStart is not null)
+        {
+            <div class="fl-app-shell__start">@HeaderStart</div>
+        }
+        @if (HeaderCenter is not null)
+        {
+            <div class="fl-app-shell__center">@HeaderCenter</div>
+        }
+        @if (HeaderEnd is not null)
+        {
+            <div class="fl-app-shell__end">@HeaderEnd</div>
+        }
+    </header>
+    <main class="fl-app-shell__main" id="@MainId" tabindex="-1">@ChildContent</main>
+</div>
