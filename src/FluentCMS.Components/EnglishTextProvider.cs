@@ -40,6 +40,11 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.ComboboxOptions => "Options",
         FlText.ComboboxSearching => "Searching…",
         FlText.ComboboxShowOptions => "Show options",
+        FlText.TreeItems => "{0:N0} items",
+        FlText.TreeOneItem => "1 item",
+        FlText.TreeEmpty => "No items",
+        FlText.TreeRetry => "Could not load. Try again",
+        FlText.TreeLoadFailed => "{0} could not be loaded",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

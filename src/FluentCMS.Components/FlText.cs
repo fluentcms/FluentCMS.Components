@@ -36,4 +36,9 @@ public enum FlText
     ComboboxOptions,
     ComboboxSearching,
     ComboboxShowOptions,
+    TreeItems,
+    TreeOneItem,
+    TreeEmpty,
+    TreeRetry,
+    TreeLoadFailed,
 }

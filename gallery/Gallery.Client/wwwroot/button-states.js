@@ -96,6 +96,21 @@ function addTwins(parent) {
           }
         }
       }
+    } else if (rule.selectorText === '.fl-tree') {
+      // The matrix puts the attribute on the tree, since the component owns its items, and the state shows on the row
+      // of its one item. The hover of a selected or current row is nested in the rule of that state.
+      const forced = state => `#tree-states .gallery-matrix [data-force~="${state}"]`;
+      for (let i = 0; i < rule.cssRules.length; i++) {
+        const part = rule.cssRules[i];
+        const text = part.selectorText ?? '';
+        const state = /^& \.fl-tree__row:(hover|active)$/.exec(text)?.[1] ?? (text.includes('.fl-tree__row:focus-visible') ? 'focus-visible' : null);
+        if (state) {
+          rule.insertRule(`&:where(${forced(state)}) .fl-tree__row { ${part.style.cssText} }`, ++i);
+        } else if (text.includes('[aria-selected="true"]')) {
+          const hover = [...part.cssRules].findIndex(child => child.selectorText === '&:hover');
+          if (hover >= 0) part.insertRule(`:where(${forced('hover')}) & { ${part.cssRules[hover].style.cssText} }`, hover + 1);
+        }
+      }
     } else if (!rule.selectorText && rule.cssRules) {
       addTwins(rule);
     }
