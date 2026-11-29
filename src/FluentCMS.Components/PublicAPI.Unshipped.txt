@@ -71,6 +71,22 @@ FluentCMS.Components.FlBadgeTone.Neutral = 0 -> FluentCMS.Components.FlBadgeTone
 FluentCMS.Components.FlBadgeTone.Pending = 6 -> FluentCMS.Components.FlBadgeTone
 FluentCMS.Components.FlBadgeTone.Success = 2 -> FluentCMS.Components.FlBadgeTone
 FluentCMS.Components.FlBadgeTone.Warning = 3 -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBreadcrumb
+FluentCMS.Components.FlBreadcrumb.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlBreadcrumb.AdditionalAttributes.set -> void
+FluentCMS.Components.FlBreadcrumb.FlBreadcrumb() -> void
+FluentCMS.Components.FlBreadcrumb.Items.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlBreadcrumbItem!>!
+FluentCMS.Components.FlBreadcrumb.Items.set -> void
+FluentCMS.Components.FlBreadcrumb.Label.get -> string?
+FluentCMS.Components.FlBreadcrumb.Label.set -> void
+FluentCMS.Components.FlBreadcrumb.MaxItems.get -> int?
+FluentCMS.Components.FlBreadcrumb.MaxItems.set -> void
+FluentCMS.Components.FlBreadcrumbItem
+FluentCMS.Components.FlBreadcrumbItem.FlBreadcrumbItem(string! text, string? href = null) -> void
+FluentCMS.Components.FlBreadcrumbItem.Href.get -> string?
+FluentCMS.Components.FlBreadcrumbItem.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlBreadcrumbItem.Icon.init -> void
+FluentCMS.Components.FlBreadcrumbItem.Text.get -> string!
 FluentCMS.Components.FlButton
 FluentCMS.Components.FlButton.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlButton.AdditionalAttributes.set -> void
@@ -251,6 +267,61 @@ FluentCMS.Components.FlIconDefinition.Content.get -> string!
 FluentCMS.Components.FlIconDefinition.FlIconDefinition() -> void
 FluentCMS.Components.FlIconDefinition.FlIconDefinition(string! content) -> void
 FluentCMS.Components.FlIcons
+FluentCMS.Components.FlNavigation
+FluentCMS.Components.FlNavigation.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlNavigation.AdditionalAttributes.set -> void
+FluentCMS.Components.FlNavigation.Brand.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigation.Brand.set -> void
+FluentCMS.Components.FlNavigation.BrandHref.get -> string?
+FluentCMS.Components.FlNavigation.BrandHref.set -> void
+FluentCMS.Components.FlNavigation.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigation.ChildContent.set -> void
+FluentCMS.Components.FlNavigation.Collapsed.get -> bool
+FluentCMS.Components.FlNavigation.Collapsed.set -> void
+FluentCMS.Components.FlNavigation.CollapsedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlNavigation.CollapsedChanged.set -> void
+FluentCMS.Components.FlNavigation.FlNavigation() -> void
+FluentCMS.Components.FlNavigation.Footer.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigation.Footer.set -> void
+FluentCMS.Components.FlNavigation.Label.get -> string?
+FluentCMS.Components.FlNavigation.Label.set -> void
+FluentCMS.Components.FlNavigation.Switcher.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigation.Switcher.set -> void
+FluentCMS.Components.FlNavigationLink
+FluentCMS.Components.FlNavigationLink.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlNavigationLink.AdditionalAttributes.set -> void
+FluentCMS.Components.FlNavigationLink.Badge.get -> string?
+FluentCMS.Components.FlNavigationLink.Badge.set -> void
+FluentCMS.Components.FlNavigationLink.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigationLink.ChildContent.set -> void
+FluentCMS.Components.FlNavigationLink.Count.get -> string?
+FluentCMS.Components.FlNavigationLink.Count.set -> void
+FluentCMS.Components.FlNavigationLink.Disabled.get -> bool
+FluentCMS.Components.FlNavigationLink.Disabled.set -> void
+FluentCMS.Components.FlNavigationLink.Expanded.get -> bool
+FluentCMS.Components.FlNavigationLink.Expanded.set -> void
+FluentCMS.Components.FlNavigationLink.ExpandedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlNavigationLink.ExpandedChanged.set -> void
+FluentCMS.Components.FlNavigationLink.FlNavigationLink() -> void
+FluentCMS.Components.FlNavigationLink.Href.get -> string?
+FluentCMS.Components.FlNavigationLink.Href.set -> void
+FluentCMS.Components.FlNavigationLink.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlNavigationLink.Icon.set -> void
+FluentCMS.Components.FlNavigationLink.Match.get -> FluentCMS.Components.FlNavigationMatch
+FluentCMS.Components.FlNavigationLink.Match.set -> void
+FluentCMS.Components.FlNavigationLink.Text.get -> string?
+FluentCMS.Components.FlNavigationLink.Text.set -> void
+FluentCMS.Components.FlNavigationMatch
+FluentCMS.Components.FlNavigationMatch.All = 0 -> FluentCMS.Components.FlNavigationMatch
+FluentCMS.Components.FlNavigationMatch.Prefix = 1 -> FluentCMS.Components.FlNavigationMatch
+FluentCMS.Components.FlNavigationSection
+FluentCMS.Components.FlNavigationSection.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlNavigationSection.AdditionalAttributes.set -> void
+FluentCMS.Components.FlNavigationSection.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlNavigationSection.ChildContent.set -> void
+FluentCMS.Components.FlNavigationSection.FlNavigationSection() -> void
+FluentCMS.Components.FlNavigationSection.Title.get -> string?
+FluentCMS.Components.FlNavigationSection.Title.set -> void
 FluentCMS.Components.FlNumberInput<TValue>
 FluentCMS.Components.FlNumberInput<TValue>.AlignEnd.get -> bool
 FluentCMS.Components.FlNumberInput<TValue>.AlignEnd.set -> void
@@ -421,6 +492,7 @@ FluentCMS.Components.FlTag.RemoveSubmit.set -> void
 FluentCMS.Components.FlTag.Text.get -> string!
 FluentCMS.Components.FlTag.Text.set -> void
 FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Breadcrumb = 15 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
@@ -430,6 +502,8 @@ FluentCMS.Components.FlText.InvalidDateTime = 7 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidTime = 8 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Loading = 1 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Remove = 9 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ShowMoreLevels = 17 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ShowOneMoreLevel = 16 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowPassword = 3 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableEmpty = 10 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSelectPage = 11 -> FluentCMS.Components.FlText

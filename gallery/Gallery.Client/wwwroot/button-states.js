@@ -39,6 +39,13 @@ const blocks = {
     pattern: /^&(?::(hover|active)|:has\(> \.fl-segmented__control:(focus-visible)\))$/,
     twin: state => `&:where(#segmented-matrix .gallery-matrix [data-force~="${state}"] > :last-child)`,
   },
+  // A link carries the attribute itself. A group carries it on its <details>, which is what the host's other
+  // attributes reach, and the state shows on its summary.
+  '.fl-navigation': {
+    part: '& .fl-navigation__link',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#navigation-states .gallery-matrix a), &:where(#navigation-states .gallery-matrix [data-force~="${state}"] > summary)`,
+  },
 };
 
 function addTwins(parent) {
@@ -63,6 +70,18 @@ function addTwins(parent) {
           if (match) {
             const selector = `&[data-force~="${match[1]}"]:where(#tag-states .gallery-matrix button)`;
             part.insertRule(`${selector} { ${state.style.cssText} }`, ++i);
+          }
+        }
+      }
+    } else if (rule.selectorText === '.fl-breadcrumb') {
+      // The matrix puts the attribute on the trail, or on the box around a lone button, and the state shows on the part inside.
+      for (const part of rule.cssRules) {
+        const inner = part.selectorText === '& .fl-breadcrumb__link' ? '.fl-breadcrumb__link' : part.selectorText === '& .fl-breadcrumb__more' ? '.fl-breadcrumb__more' : null;
+        for (let i = 0; inner && i < part.cssRules.length; i++) {
+          const state = part.cssRules[i];
+          const match = /^&:(hover|active|focus-visible)$/.exec(state.selectorText);
+          if (match) {
+            part.insertRule(`&:where(#breadcrumb-states .gallery-matrix [data-force~="${match[1]}"] ${inner}) { ${state.style.cssText} }`, ++i);
           }
         }
       }

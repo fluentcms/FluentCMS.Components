@@ -17,6 +17,8 @@ public static class GalleryPages
         new("alert", "Alert"),
         new("empty-state", "Empty state"),
         new("progress", "Progress"),
+        new("navigation", "Navigation"),
+        new("breadcrumb", "Breadcrumb"),
         new("disclosure", "Disclosure"),
         new("table", "Table"),
         new("field", "Field"),

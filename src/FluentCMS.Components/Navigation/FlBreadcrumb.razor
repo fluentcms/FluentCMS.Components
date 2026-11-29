@@ -1,0 +1,37 @@
+@namespace FluentCMS.Components
+
+<nav class="@CssClass" aria-label="@Name" data-fl-breadcrumb="@(Collapsible ? "" : null)" @attributes="HostAttributes">
+    <ol class="fl-breadcrumb__list">
+        @for (int i = 0; i < Items.Count; i++)
+        {
+            FlBreadcrumbItem item = Items[i];
+            @if (Collapsible && i == 1)
+            {
+                <li class="fl-breadcrumb__item" data-fl-more>
+                    <FlIcon Icon="FlIcons.ChevronRight" Size="FlSize.Small" Directional class="fl-breadcrumb__separator" />
+                    <button class="fl-breadcrumb__more" type="button" aria-label="@MoreName" aria-expanded="false">
+                        <FlIcon Icon="FlIcons.Ellipsis" />
+                    </button>
+                </li>
+            }
+            <li class="fl-breadcrumb__item" data-fl-overflow="@(IsLeftOut(i) ? "" : null)">
+                @if (i > 0)
+                {
+                    <FlIcon Icon="FlIcons.ChevronRight" Size="FlSize.Small" Directional class="fl-breadcrumb__separator" />
+                }
+                @if (i == Items.Count - 1)
+                {
+                    <span class="fl-breadcrumb__current" aria-current="page" title="@item.Text">@item.Text</span>
+                }
+                else if (item.Icon is { } icon)
+                {
+                    <a class="fl-breadcrumb__link" href="@item.Href" aria-label="@item.Text"><FlIcon Icon="icon" /></a>
+                }
+                else
+                {
+                    <a class="fl-breadcrumb__link" href="@item.Href" title="@item.Text">@item.Text</a>
+                }
+            </li>
+        }
+    </ol>
+</nav>

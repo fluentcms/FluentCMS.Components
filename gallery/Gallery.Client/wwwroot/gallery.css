@@ -418,6 +418,12 @@ body.gallery {
   max-inline-size: 100%;
 }
 
+.gallery-breadcrumb-place {
+  flex: none;
+  inline-size: 16rem;
+  max-inline-size: 100%;
+}
+
 .gallery-card-narrow {
   inline-size: 11rem;
 }
@@ -633,4 +639,41 @@ body.gallery {
     padding-block-start: 0;
     border-block-start: 0;
   }
+}
+
+/* Navigation specimens: a sidebar and its rail, and a stand-in for the page that a host draws beside them. */
+
+.gallery-nav-side {
+  flex: none;
+  inline-size: var(--fl-size-xs);
+  max-inline-size: 100%;
+  min-block-size: 14rem;
+  border: 1px solid var(--fl-color-border);
+  border-radius: var(--fl-radius-l);
+  background-color: var(--fl-color-surface);
+}
+
+.gallery-nav-side--tall {
+  block-size: 42rem;
+}
+
+.gallery-nav-side:has(> .fl-navigation--collapsed) {
+  inline-size: var(--fl-space-14);
+}
+
+.gallery-nav-shell {
+  display: flex;
+  gap: var(--fl-space-4);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.gallery-nav-page {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--fl-font-size-s);
+}
+
+.gallery-nav-cell {
+  inline-size: 12rem;
 }
