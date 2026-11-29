@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Outside pull requests each run gets its own group: a shared one would queue pushes to main and drop the pending ones.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     name: Build, pack and size report
@@ -41,14 +46,19 @@ jobs:
       - run: dotnet test --project tests/FluentCMS.Components.Tests
 
   browser:
-    name: Browser tests (Chromium)
+    name: Browser tests (Chromium, ${{ matrix.mode }})
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [static, server, wasm]
     steps:
       - *checkout
       - uses: ./.github/actions/browser-tests
         with:
           browser: chromium
+          modes: ${{ matrix.mode }}
 
   design:
     name: Design system
