@@ -16,6 +16,11 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.InvalidDateTime => "Enter a date and time for {0}.",
         FlText.InvalidTime => "Enter a time for {0}.",
         FlText.Remove => "Remove {0}",
+        FlText.TableEmpty => "No records to show.",
+        FlText.TableSelectPage => "Select all rows on this page",
+        FlText.TableSelectRow => "Select {0}",
+        FlText.TableSortAscending => "Sort key {0}, ascending",
+        FlText.TableSortDescending => "Sort key {0}, descending",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

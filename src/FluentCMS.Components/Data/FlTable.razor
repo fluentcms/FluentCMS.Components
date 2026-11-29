@@ -1,0 +1,137 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+@typeparam TRow
+
+<div class="@(Flush ? "fl-table-scroll fl-table-scroll--flush" : "fl-table-scroll")" role="region" aria-label="@Label" tabindex="0">
+    <table @attributes="HostAttributes" class="@CssClass" data-fl-table="" data-fl-table-selection="@SelectionVersion" aria-busy="@(Loading ? "true" : null)">
+        <caption class="fl-visually-hidden">@Label</caption>
+        <thead>
+            <tr>
+                @if (Selectable)
+                {
+                    <th scope="col" class="fl-table__select">
+                        <span class="fl-checkbox" hidden>
+                            <input class="fl-checkbox__control" type="checkbox" data-fl-table-page="" checked="@AllVisibleSelected"
+                                   disabled="@(Loading || _rows.Count == 0)" aria-label="@Services.GetText(FlText.TableSelectPage)" @onchange="PageHandler" />
+                        </span>
+                    </th>
+                }
+                @foreach (FlColumn<TRow> column in Columns)
+                {
+                    int index = SortIndex(column.Key);
+                    string? direction = index < 0 ? null : Sort[index].Descending ? "descending" : "ascending";
+                    string? href = SortDestination(column);
+                    <th @key="column.Key" scope="col" class="@ColumnClass(column)" aria-sort="@(index == 0 ? direction : null)">
+                        @if (href is not null)
+                        {
+                            <a class="fl-table__sort" href="@href" @onclick="SortHandler(column.Key)"
+                               @onclick:preventDefault="@(SortChanged.HasDelegate && RendererInfo.IsInteractive)">@Header(column, index)</a>
+                        }
+                        else
+                        {
+                            @Header(column, index)
+                        }
+                    </th>
+                }
+            </tr>
+        </thead>
+        @if (Loading)
+        {
+            <tbody aria-hidden="true">
+                @for (int i = 0; i < 3; i++)
+                {
+                    <tr>
+                        @if (Selectable)
+                        {
+                            <td class="fl-table__select"></td>
+                        }
+                        @foreach (FlColumn<TRow> column in Columns)
+                        {
+                            <td class="@ColumnClass(column)">
+                                @if (!column.Actions)
+                                {
+                                    <span class="@(i == 1 ? "fl-skeleton fl-skeleton--short" : "fl-skeleton")"></span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        }
+        else if (_rows.Count == 0)
+        {
+            <tbody>
+                <tr><td class="fl-table__empty" colspan="@(Columns.Count + (Selectable ? 1 : 0))">
+                    @if (EmptyContent is not null)
+                    {
+                        @EmptyContent
+                    }
+                    else
+                    {
+                        <p class="fl-table__empty-text">@Services.GetText(FlText.TableEmpty)</p>
+                    }
+                </td></tr>
+            </tbody>
+        }
+        else
+        {
+            <tbody>
+                @foreach ((string id, TRow row) in _rows)
+                {
+                    <tr @key="id" data-fl-table-row="@id">
+                        @if (Selectable)
+                        {
+                            <td class="fl-table__select">
+                                <span class="fl-checkbox">
+                                    <input class="fl-checkbox__control" type="checkbox" name="@SelectionName" value="@id" checked="@_selection.Contains(id)"
+                                           data-fl-table-check="" data-fl-table-checked="@ExpectedSelection(id)"
+                                           aria-label="@Services.GetText(FlText.TableSelectRow, RowLabel!(row))" @onchange="SelectionHandler(id)" />
+                                </span>
+                            </td>
+                        }
+                        @foreach (FlColumn<TRow> column in Columns)
+                        {
+                            if (column.RowHeader)
+                            {
+                                <th @key="column.Key" scope="row" class="@ColumnClass(column)">@column.Cell(row)</th>
+                            }
+                            else
+                            {
+                                <td @key="column.Key" class="@ColumnClass(column)">@column.Cell(row)</td>
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        }
+    </table>
+</div>
+@if (Loading)
+{
+    <p class="fl-visually-hidden" role="status">@Services.GetText(FlText.Loading)</p>
+}
+
+@code {
+    private RenderFragment Header(FlColumn<TRow> column, int index) => @<text>
+        @if (column.Actions)
+        {
+            <span class="fl-visually-hidden">@column.Title</span>
+        }
+        else
+        {
+            @column.Title
+        }
+        @if (column.Sortable && SortHref is not null)
+        {
+            <FlIcon Icon="@(index < 0 ? FlIcons.ChevronsUpDown : Sort[index].Descending ? FlIcons.ArrowDown : FlIcons.ArrowUp)" Size="FlSize.Small" />
+        }
+        @if (index >= 0)
+        {
+            @if (Sort.Count > 1)
+            {
+                <span class="fl-table__order" aria-hidden="true">@(index + 1)</span>
+            }
+            <span class="fl-visually-hidden">@Services.GetText(Sort[index].Descending ? FlText.TableSortDescending : FlText.TableSortAscending, index + 1)</span>
+        }
+    </text>;
+}
