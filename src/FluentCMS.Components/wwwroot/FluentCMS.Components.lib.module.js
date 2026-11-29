@@ -15,7 +15,8 @@ const clearButton = '.fl-input > button.fl-input__action[data-fl-clear]';
 const revealButton = '.fl-input > button.fl-input__action[data-fl-reveal]';
 const railGroup = 'details.fl-navigation__group > summary.fl-navigation__link';
 const disclosureState = 'data-fl-disclosure-open';
-const controlledDisclosure = `details.fl-disclosure[${disclosureState}]`;
+// A bound disclosure, and a group of a navigation: both keep their state in .NET and hear of each toggle of the page.
+const controlledDisclosure = `details:is(.fl-disclosure, .fl-navigation__group)[${disclosureState}]`;
 const disclosureEvent = 'fldisclosuretoggle';
 const disclosureRequests = new WeakMap();
 const tableSelector = 'table.fl-table[data-fl-table]';
@@ -30,6 +31,7 @@ const crumb = 'nav.fl-breadcrumb[data-fl-breadcrumb]';
 const crumbMore = 'button.fl-breadcrumb__more';
 const crumbState = 'data-fl-breadcrumb';
 const needsSetup = `[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}, ${controlledDisclosure}, ${crumb}`;
+const afterEnhancedLoad = `${tableSelector}, ${numberBox}, ${invoker}`;
 
 const visibleRows = table => [...table.querySelectorAll(`:scope > tbody > ${tableRow}`)];
 const rowChecks = table => [...table.querySelectorAll(`:scope > tbody > tr > .fl-table__select > .fl-checkbox > ${tableCheck}`)];
@@ -417,8 +419,9 @@ function afterWebStarted(blazor) {
   afterStarted(blazor);
   if (enhancedLoadRegistered) return;
   enhancedLoadRegistered = true;
-  // Enhanced navigation can keep the table nodes and change only their SSR attributes.
-  blazor.addEventListener('enhancedload', () => visit(document.documentElement, tableSelector, apply));
+  // Enhanced navigation keeps nodes and writes the server's attributes and values over them. That undoes what the script
+  // set on a table, on the step buttons of a number input and on the invoker of a popover, and a value leaves no record.
+  blazor.addEventListener('enhancedload', () => visit(document.documentElement, afterEnhancedLoad, apply));
 }
 
 export { afterWebStarted, afterStarted };

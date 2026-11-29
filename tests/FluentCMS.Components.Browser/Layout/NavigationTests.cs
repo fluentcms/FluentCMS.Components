@@ -246,6 +246,52 @@ public sealed class NavigationTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task AGroupThatTheBrowserOpenedItselfClosesWithOneActivationAndStaysClosed(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
+        IPage page = sample.Page;
+        ILocator group = page.Locator("#nav-group-closed");
+        await Expect(group).ToHaveJSPropertyAsync("open", false);
+
+        // Find in page and a fragment open a details with no click. To the page, setting the property is the same.
+        await group.EvaluateAsync("el => { el.open = true; }");
+        await Expect(group.Locator(".fl-navigation__children")).ToBeVisibleAsync();
+        await group.Locator("summary").ClickAsync();
+
+        await Expect(group).ToHaveJSPropertyAsync("open", false);
+        await page.WaitForTimeoutAsync(400);
+        Assert.False(await group.EvaluateAsync<bool>("el => el.open"), "A render opened the group again.");
+
+        await group.Locator("summary").ClickAsync();
+        await Expect(group).ToHaveJSPropertyAsync("open", true);
+        await page.WaitForTimeoutAsync(400);
+        Assert.True(await group.EvaluateAsync<bool>("el => el.open"), "A render closed the group again.");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task AGroupReportsAChangeTheBrowserMadeItselfAndThenTheActivationAfterIt(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
+        IPage page = sample.Page;
+        ILocator group = page.Locator("#nav-refuse-group");
+        ILocator reports = page.Locator("#nav-refuse-group-reports");
+        // The group holds the current link, so it starts open and has reported nothing.
+        await Expect(group).ToHaveJSPropertyAsync("open", true);
+        await Expect(reports).ToHaveTextAsync("");
+
+        await group.EvaluateAsync("el => { el.open = false; }");
+        await Expect(reports).ToHaveTextAsync("close");
+
+        await group.Locator("summary").PressAsync("Enter");
+        await Expect(reports).ToHaveTextAsync("close open");
+        await page.WaitForTimeoutAsync(400);
+        Assert.True(await group.EvaluateAsync<bool>("el => el.open"), "A render closed the group again.");
+        await Expect(group.Locator("summary")).ToBeFocusedAsync();
+    }
+
+    [Theory]
     [ModeData]
     public async Task AGroupClosedOverTheCurrentLinkIsDrawnAsCurrentWithoutASecondCurrent(RenderMode mode)
     {

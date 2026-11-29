@@ -69,6 +69,32 @@ public sealed class FlDisclosureTests : IDisposable
         Assert.True(cut.Instance.Open);
     }
 
+    [Fact]
+    public async Task AFailedNotificationDoesNotStopTheTogglesAfterIt()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        List<bool> notifications = [];
+        bool fail = true;
+        var cut = _context.Render<FlDisclosure>(p => p.Add(c => c.Summary, "Access").Add(c => c.Open, true)
+            .Add(c => c.OpenChanged, open =>
+            {
+                if (fail)
+                {
+                    throw new InvalidOperationException("The host failed.");
+                }
+                notifications.Add(open);
+            }));
+        var details = cut.Find("details");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => details.TriggerEventAsync("onfldisclosuretoggle", Request(1, false)));
+        fail = false;
+        await details.TriggerEventAsync("onfldisclosuretoggle", Request(2, true));
+        await details.TriggerEventAsync("onfldisclosuretoggle", Request(3, false));
+
+        Assert.Equal([true, false], notifications);
+        Assert.Equal("1:3", details.GetAttribute("data-fl-disclosure-open"));
+    }
+
     private static ChangeEventArgs Request(long sequence, bool open) => new()
     {
         Value = JsonSerializer.SerializeToElement(new { sequence, open }),

@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -80,11 +81,112 @@ public sealed class FlTableTests : IDisposable
             .Add(c => c.SortChanged, _ => { }))).Message, StringComparison.Ordinal);
     }
 
-    private static ComponentParameterCollectionBuilder<FlTable<Row>> Core(ComponentParameterCollectionBuilder<FlTable<Row>> p,
-        IReadOnlyList<Row>? rows = null, bool sortLinks = true)
+    [Fact]
+    public async Task UnknownUnsortableAndRepeatedSortKeysAreIgnoredInTheHeadersAndInProposals()
     {
-        p.Add(c => c.Label, "Work items").Add(c => c.Rows, rows ?? Rows).Add(c => c.Columns, Columns)
-            .Add(c => c.RowId, row => row.Id).Add(c => c.RowLabel, row => row.Title).Add(c => c.SelectionName, "items");
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        FlColumn<Row>[] columns = [.. Columns, new("id", "Id", row => b => b.AddContent(0, row.Id))];
+        var sorts = new List<IReadOnlyList<FlSortKey>>();
+        var cut = _context.Render<FlTable<Row>>(p => Core(p, columns: columns).Add(c => c.SortChanged, sorts.Add)
+            .Add(c => c.Sort, [new("removed"), new("id"), new("score", true), new("score"), new("title")]));
+
+        Assert.Equal("descending", cut.Find("thead .fl-table__num").GetAttribute("aria-sort"));
+        Assert.Single(cut.FindAll("[aria-sort]"));
+        Assert.Equal(["2", "1"], cut.FindAll("thead .fl-table__order").Select(order => order.TextContent));
+        Assert.Equal("?sort=", cut.Find("thead .fl-table__num a").GetAttribute("href"));
+
+        await cut.Find("thead th:not(.fl-table__num) a").ClickAsync(new MouseEventArgs { ShiftKey = true });
+        Assert.Equal(["score:True", "title:True"], Assert.Single(sorts).Select(key => $"{key.Key}:{key.Descending}"));
+    }
+
+    [Fact]
+    public async Task ASecondProposalStartsFromWhatTheCallerMadeOfTheFirst()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var cut = _context.Render<SlowHost>();
+        SlowHost host = cut.Instance;
+
+        Task first = cut.Find("input[value=item-2]").ChangeAsync(true);
+        Task second = cut.Find("input[value=item-1]").ChangeAsync(true);
+        Task third = cut.Find("thead th:not(.fl-table__num) a").ClickAsync(new MouseEventArgs());
+        Task fourth = cut.Find("thead th:not(.fl-table__num) a").ClickAsync(new MouseEventArgs());
+        Assert.Equal(1, host.Started);
+        host.Gate.SetResult();
+        await Task.WhenAll(first, second, third, fourth);
+
+        Assert.Equal(["item-1", "item-2"], host.Selection.Order(StringComparer.Ordinal));
+        Assert.True(Assert.Single(host.Sort).Descending);
+        Assert.Equal(4, host.Started);
+    }
+
+    [Fact]
+    public void RowsAndSelectionAreReadAgainOnlyWhenTheCallerPassesOtherInstances()
+    {
+        int idsRead = 0;
+        Func<Row, string> rowId = row =>
+        {
+            idsRead++;
+            return row.Id;
+        };
+        string[] selection = ["item-2"];
+        var cut = _context.Render<FlTable<Row>>(p => Core(p, rowId: rowId).Add(c => c.SelectedIds, selection));
+        Assert.Equal(2, idsRead);
+
+        cut.Render(p => p.Add(c => c.Flush, true).Add(c => c.Rows, Rows).Add(c => c.RowId, rowId).Add(c => c.SelectedIds, selection));
+        Assert.Equal(2, idsRead);
+        Assert.True(cut.Find("input[value=item-2]").HasAttribute("checked"));
+
+        cut.Render(p => p.Add(c => c.Rows, [Rows[1]]).Add(c => c.SelectedIds, ["item-1"]));
+        Assert.Equal(3, idsRead);
+        Assert.Equal("item-1", Assert.Single(cut.FindAll("tbody [data-fl-table-row]")).GetAttribute("data-fl-table-row"));
+        Assert.True(cut.Find("input[value=item-1]").HasAttribute("checked"));
+    }
+
+    // A caller whose handlers finish later, as one that saves before it applies a change.
+    private sealed class SlowHost : ComponentBase
+    {
+        public TaskCompletionSource Gate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public IReadOnlyList<string> Selection { get; private set; } = [];
+        public IReadOnlyList<FlSortKey> Sort { get; private set; } = [];
+        public int Started { get; private set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<FlTable<Row>>(0);
+            builder.AddComponentParameter(1, nameof(FlTable<Row>.Label), "Work items");
+            builder.AddComponentParameter(2, nameof(FlTable<Row>.Rows), (IReadOnlyList<Row>)Rows);
+            builder.AddComponentParameter(3, nameof(FlTable<Row>.Columns), (IReadOnlyList<FlColumn<Row>>)Columns);
+            builder.AddComponentParameter(4, nameof(FlTable<Row>.RowId), (Func<Row, string>)(row => row.Id));
+            builder.AddComponentParameter(5, nameof(FlTable<Row>.RowLabel), (Func<Row, string>)(row => row.Title));
+            builder.AddComponentParameter(6, nameof(FlTable<Row>.SelectionName), "items");
+            builder.AddComponentParameter(7, nameof(FlTable<Row>.SortHref), (Func<IReadOnlyList<FlSortKey>, string>)(_ => "?sort"));
+            builder.AddComponentParameter(8, nameof(FlTable<Row>.SelectedIds), Selection);
+            builder.AddComponentParameter(9, nameof(FlTable<Row>.Sort), Sort);
+            builder.AddComponentParameter(10, nameof(FlTable<Row>.SelectedIdsChanged), EventCallback.Factory.Create<IReadOnlyList<string>>(this, SelectAsync));
+            builder.AddComponentParameter(11, nameof(FlTable<Row>.SortChanged), EventCallback.Factory.Create<IReadOnlyList<FlSortKey>>(this, SortAsync));
+            builder.CloseComponent();
+        }
+
+        private async Task SelectAsync(IReadOnlyList<string> ids)
+        {
+            Started++;
+            await Gate.Task;
+            Selection = ids;
+        }
+
+        private async Task SortAsync(IReadOnlyList<FlSortKey> sort)
+        {
+            Started++;
+            await Gate.Task;
+            Sort = sort;
+        }
+    }
+
+    private static ComponentParameterCollectionBuilder<FlTable<Row>> Core(ComponentParameterCollectionBuilder<FlTable<Row>> p,
+        IReadOnlyList<Row>? rows = null, bool sortLinks = true, IReadOnlyList<FlColumn<Row>>? columns = null, Func<Row, string>? rowId = null)
+    {
+        p.Add(c => c.Label, "Work items").Add(c => c.Rows, rows ?? Rows).Add(c => c.Columns, columns ?? Columns)
+            .Add(c => c.RowId, rowId ?? (row => row.Id)).Add(c => c.RowLabel, row => row.Title).Add(c => c.SelectionName, "items");
         if (sortLinks)
         {
             p.Add(c => c.SortHref, sort => "?sort=" + string.Join(',', sort.Select(key => key.Key + (key.Descending ? ":desc" : ":asc"))));

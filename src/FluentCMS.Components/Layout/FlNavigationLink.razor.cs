@@ -22,7 +22,7 @@ public sealed partial class FlNavigationLink : IDisposable
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "href", "role", "aria-current", "aria-disabled", "open",
+        "class", "href", "role", "aria-current", "aria-disabled", "open", "data-fl-disclosure-open", "onfldisclosuretoggle",
     };
 
     private bool _open;
@@ -34,6 +34,10 @@ public sealed partial class FlNavigationLink : IDisposable
     // The panel of a group that the user opened in the rail, which the page toggles by itself.
     private bool _panelOpen;
     private bool _wasCollapsed;
+    // A live group is toggled by the page, which reports each toggle with a number; the script writes what GroupState asks for.
+    private bool _live;
+    private bool _nativeOpen;
+    private long _toggles;
     private (string?, FlNavigationMatch, bool, bool) _eligibility;
 
     private bool IsGroup => ChildContent is not null;
@@ -43,6 +47,9 @@ public sealed partial class FlNavigationLink : IDisposable
     // to the browser and to the script of the package. RendererInfo.IsInteractive is false while prerendering, so the
     // prerendered markup is the markup of the first interactive render.
     private bool HoldsToggle => RendererInfo.IsInteractive && Navigation?.Collapsed == true;
+    private EventCallback<MouseEventArgs> RailClick => HoldsToggle ? EventCallback.Factory.Create<MouseEventArgs>(this, OnRailClick) : default;
+    private string GroupState => FormattableString.Invariant($"{(IsOpen ? 1 : 0)}:{_toggles}");
+    internal FlNavigationLink? Group => Parent;
     internal bool CanBeCurrent => !IsGroup && !Disabled && !string.IsNullOrWhiteSpace(Href);
     private bool IsCurrent => CanBeCurrent && ReferenceEquals(Navigation?.Current, this);
     private string? Tooltip => Navigation?.Collapsed == true ? Text : null;
@@ -123,12 +130,7 @@ public sealed partial class FlNavigationLink : IDisposable
             _lastExpanded = Expanded;
             _expandedSeen = true;
         }
-        if (Navigation.Collapsed != _wasCollapsed)
-        {
-            _panelOpen = false;
-            _wasCollapsed = Navigation.Collapsed;
-        }
-        Evaluate(notify: _initialized);
+        FollowContext(notify: _initialized);
         // What decides whether the link can be current may change while the instance stays; the others must hear of it.
         (string?, FlNavigationMatch, bool, bool) eligibility = (Href, Match, Disabled, IsGroup);
         if (_initialized && eligibility != _eligibility)
@@ -138,6 +140,32 @@ public sealed partial class FlNavigationLink : IDisposable
         _eligibility = eligibility;
         _initialized = true;
     }
+
+    // The navigation is cascaded as a fixed value, so its context says when the rail or the current link changed.
+    internal void ContextChanged()
+    {
+        if (_initialized)
+        {
+            FollowContext(notify: true);
+            StateHasChanged();
+        }
+    }
+
+    private void FollowContext(bool notify)
+    {
+        if (Navigation!.Collapsed != _wasCollapsed)
+        {
+            _panelOpen = false;
+            _wasCollapsed = Navigation.Collapsed;
+        }
+        Evaluate(notify);
+    }
+
+    // A render that wrote the open attribute of a live group would undo a toggle of the page that it has not heard of yet.
+    // The attribute keeps what the group had when it became live, and the state beside it carries every later change.
+    private bool NativeOpen() => _live ? _nativeOpen : _nativeOpen = IsOpen;
+
+    protected override void OnAfterRender(bool firstRender) => _live = IsGroup && RendererInfo.IsInteractive;
 
     // A group is open while it holds the current link, from the moment it starts to hold it. A rail shows the group as its
     // icon, drawn as current, and opens it only when asked; the sidebar opens it when it expands.
@@ -168,35 +196,54 @@ public sealed partial class FlNavigationLink : IDisposable
 
     // In a live rail the click is held back (HoldsToggle), so what it toggles is the panel, drawn from _panelOpen,
     // while _open keeps what the sidebar had. Opening the panel asks the sidebar to expand; closing it asks nothing
-    // and reports the group as closed. In the sidebar the browser toggles the details when the click ends, which in
-    // WebAssembly is after this call returns: waiting for it lets the render agree with the page instead of undoing it.
-    private async Task OnSummaryClick(MouseEventArgs _)
+    // and reports the group as closed.
+    private async Task OnRailClick(MouseEventArgs _)
     {
-        if (Navigation!.Collapsed)
+        if (!Navigation!.Collapsed)
         {
-            _panelOpen = !_panelOpen;
-            bool changed = _open != _panelOpen;
-            _open = _panelOpen;
-            // Blazor reads HoldsToggle once this call has first returned, and in WebAssembly the callbacks below render at once.
-            // Expanding the sidebar there would withdraw the hold, and the browser would toggle the details it has just been shown open.
-            await Task.Yield();
-            if (changed)
-            {
-                await ExpandedChanged.InvokeAsync(_open);
-            }
-            if (_panelOpen)
-            {
-                await Navigation.RequestExpandAsync();
-            }
             return;
         }
-
+        _panelOpen = !_panelOpen;
+        bool changed = _open != _panelOpen;
+        _open = _panelOpen;
+        // Blazor reads HoldsToggle once this call has first returned, and in WebAssembly the callbacks below render at once.
+        // Expanding the sidebar there would withdraw the hold, and the browser would toggle the details it has just been shown open.
         await Task.Yield();
-        _open = !_open;
-        await ExpandedChanged.InvokeAsync(_open);
+        if (changed)
+        {
+            await ExpandedChanged.InvokeAsync(_open);
+        }
+        if (_panelOpen)
+        {
+            await Navigation.RequestExpandAsync();
+        }
     }
+
+    // Everywhere else the page toggles the details, whether the user asked or the browser opened it for a match of
+    // find in page or for a fragment. The script reports the state the element is in, so nothing here has to guess it.
+    private Task OnGroupToggle(ChangeEventArgs args)
+    {
+        if (!DisclosureRequest.TryRead(args, out long toggles, out bool open) || toggles <= _toggles)
+        {
+            return Task.CompletedTask;
+        }
+        _toggles = toggles;
+        if (Navigation!.Collapsed)
+        {
+            _panelOpen = open;
+        }
+        if (_open == open)
+        {
+            return Task.CompletedTask;
+        }
+        _open = open;
+        return ExpandedChanged.InvokeAsync(open);
+    }
+
     void IDisposable.Dispose()
     {
+        // The context has nothing more to tell a link that is going.
+        _initialized = false;
         if (_registered)
         {
             Navigation!.Unregister(this);

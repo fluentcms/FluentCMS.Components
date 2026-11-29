@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 
 namespace FluentCMS.Components;
@@ -77,22 +76,20 @@ public sealed partial class FlDisclosure
 
     private Task OnNativeToggleAsync(ChangeEventArgs args)
     {
-        if (!OpenChanged.HasDelegate || args.Value is not JsonElement { ValueKind: JsonValueKind.Object } request
-            || !request.TryGetProperty("sequence", out var number) || number.ValueKind != JsonValueKind.Number
-            || !number.TryGetInt64(out long sequence) || sequence <= _receivedSequence
-            || !request.TryGetProperty("open", out var open) || open.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        if (!OpenChanged.HasDelegate || !DisclosureRequest.TryRead(args, out long sequence, out bool open) || sequence <= _receivedSequence)
         {
             return Task.CompletedTask;
         }
 
         _receivedSequence = sequence;
-        return _notifications = NotifyInOrderAsync(_notifications, sequence, open.GetBoolean());
+        return _notifications = NotifyInOrderAsync(_notifications, sequence, open);
     }
 
     private async Task NotifyInOrderAsync(Task previous, long sequence, bool open)
     {
         // Keep asynchronous callers in browser order; Open may still hold an older request's value.
-        await previous;
+        // A notification that failed has reported that to its own toggle, and must not fail the ones after it.
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
         if (sequence <= _acknowledgedSequence || !OpenChanged.HasDelegate)
         {
             return;

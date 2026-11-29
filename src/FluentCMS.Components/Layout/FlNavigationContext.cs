@@ -3,105 +3,156 @@ using Microsoft.AspNetCore.Components;
 namespace FluentCMS.Components;
 
 // What the links of one navigation share: its state as a rail, and which link the address makes current.
+// The navigation cascades it as a fixed value, so nothing renders a link because the navigation rendered:
+// a link hears here of what changes for it.
 internal sealed class FlNavigationContext(NavigationManager navigation)
 {
     private readonly List<FlNavigationLink> _links = [];
     private FlNavigationLink? _current;
-    private bool _resolved;
+    private int _currentLength = -1;
+    // The address in parts, read once for each change of it and not once for each link.
+    private (string Scheme, string Authority, string Path)? _location;
+    private bool _locationRead;
 
-    internal bool Collapsed { get; set; }
+    internal bool Collapsed { get; private set; }
     internal Func<Task>? Expand { get; set; }
+    internal FlNavigationLink? Current => _current;
 
-    internal event Action? LinksChanged;
-
-    internal FlNavigationLink? Current
+    // Every link draws the rail: its title, and a group its panel.
+    internal void SetCollapsed(bool collapsed)
     {
-        get
+        if (Collapsed == collapsed)
         {
-            if (!_resolved)
-            {
-                _current = Resolve();
-                _resolved = true;
-            }
-            return _current;
+            return;
+        }
+        Collapsed = collapsed;
+        foreach (FlNavigationLink link in _links.ToArray())
+        {
+            link.ContextChanged();
         }
     }
 
-    internal void Invalidate() => _resolved = false;
+    internal void LocationChanged()
+    {
+        _locationRead = false;
+        Resolve();
+    }
 
+    // A link that joins is current only if it beats the one that is: the first of two equal links wins.
     internal void Register(FlNavigationLink link)
     {
         _links.Add(link);
-        Changed();
+        int length = Match(link);
+        if (length > _currentLength)
+        {
+            FlNavigationLink? before = _current;
+            _current = link;
+            _currentLength = length;
+            // The link has not rendered yet, and it tells its own group itself (ChildRegistered).
+            Notify(before, null);
+        }
     }
 
     internal void Unregister(FlNavigationLink link)
     {
-        if (_links.Remove(link))
+        if (_links.Remove(link) && ReferenceEquals(link, _current))
         {
-            Changed();
+            Resolve();
         }
     }
 
-    // Links that already rendered have read the current link, so they render again only if it moved. A link that
-    // joins, leaves or changes where it points, or whether it can be current, while a render is under way, can outrank one that was drawn before it.
-    internal void Changed()
-    {
-        bool read = _resolved;
-        FlNavigationLink? before = _current;
-        Invalidate();
-        if (read && !ReferenceEquals(Current, before))
-        {
-            LinksChanged?.Invoke();
-        }
-    }
+    // A link changed where it points, or whether it can be current.
+    internal void Changed() => Resolve();
+
+    // The navigation is going: its links leave one by one and none of them is to be drawn again.
+    internal void Close() => _links.Clear();
 
     internal Task RequestExpandAsync() => Collapsed && Expand is { } expand ? expand() : Task.CompletedTask;
 
     // Of the links that match the address, the one with the longest path is the current one, so that a link
     // to /content and a link to /content/new are never both current. The first of two equal links wins.
-    private FlNavigationLink? Resolve()
+    private void Resolve()
     {
-        FlNavigationLink? best = null;
-        int bestLength = -1;
+        FlNavigationLink? before = _current;
+        _current = null;
+        _currentLength = -1;
         foreach (FlNavigationLink link in _links)
         {
-            int length = link.CanBeCurrent ? Match(link.Href!, link.Match) : -1;
-            if (length > bestLength)
+            int length = Match(link);
+            if (length > _currentLength)
             {
-                best = link;
-                bestLength = length;
+                _current = link;
+                _currentLength = length;
             }
         }
-        return best;
+        if (!ReferenceEquals(before, _current))
+        {
+            Notify(before, _current);
+        }
+    }
+
+    // Only the links that gain or lose the current page, and the groups that hold them, draw anything else.
+    private static void Notify(FlNavigationLink? before, FlNavigationLink? after)
+    {
+        before?.ContextChanged();
+        before?.Group?.ContextChanged();
+        after?.ContextChanged();
+        if (!ReferenceEquals(after?.Group, before?.Group))
+        {
+            after?.Group?.ContextChanged();
+        }
+    }
+
+    private (string Scheme, string Authority, string Path)? Location
+    {
+        get
+        {
+            if (!_locationRead)
+            {
+                _locationRead = true;
+                try
+                {
+                    Uri location = navigation.ToAbsoluteUri(navigation.Uri);
+                    _location = (location.Scheme, location.Authority, location.AbsolutePath.TrimEnd('/'));
+                }
+                catch (UriFormatException)
+                {
+                    _location = null;
+                }
+            }
+            return _location;
+        }
     }
 
     // The length of the path of the link when the address is that path or, for a prefix, below it; otherwise -1.
     // Query and fragment do not count, and a path is only below another across a "/", so /projects-archive is not
     // below /projects.
-    private int Match(string href, FlNavigationMatch match)
+    private int Match(FlNavigationLink link)
     {
-        Uri target, location;
+        if (!link.CanBeCurrent || Location is not var (scheme, authority, current))
+        {
+            return -1;
+        }
+
+        Uri target;
         try
         {
-            target = navigation.ToAbsoluteUri(href);
-            location = navigation.ToAbsoluteUri(navigation.Uri);
+            target = navigation.ToAbsoluteUri(link.Href);
         }
         catch (UriFormatException)
         {
             return -1;
         }
 
-        if (!string.Equals(target.Scheme, location.Scheme, StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(target.Authority, location.Authority, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(target.Scheme, scheme, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(target.Authority, authority, StringComparison.OrdinalIgnoreCase))
         {
             return -1;
         }
 
         string path = target.AbsolutePath.TrimEnd('/');
-        string current = location.AbsolutePath.TrimEnd('/');
         bool same = string.Equals(path, current, StringComparison.OrdinalIgnoreCase);
-        bool below = match == FlNavigationMatch.Prefix && current.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
+        bool below = link.Match == FlNavigationMatch.Prefix && current.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase);
         return same || below ? path.Length : -1;
     }
 }

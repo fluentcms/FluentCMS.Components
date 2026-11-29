@@ -55,7 +55,6 @@ public sealed partial class FlNavigation : IDisposable
     {
         _context = new FlNavigationContext(Navigation) { Expand = ExpandAsync };
         _lastCollapsed = Collapsed;
-        _context.LinksChanged += Refresh;
         Navigation.LocationChanged += OnLocationChanged;
     }
 
@@ -71,7 +70,7 @@ public sealed partial class FlNavigation : IDisposable
             _expandedHere = false;
             _lastCollapsed = Collapsed;
         }
-        _context.Collapsed = IsCollapsed;
+        _context.SetCollapsed(IsCollapsed);
     }
 
     // A host that handles CollapsedChanged holds the state and is asked. Without one the navigation expands itself:
@@ -84,28 +83,24 @@ public sealed partial class FlNavigation : IDisposable
             return;
         }
         _expandedHere = true;
-        _context.Collapsed = false;
-        Refresh();
+        _context.SetCollapsed(false);
+        StateHasChanged();
     }
 
-    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
-    {
-        _context.Invalidate();
-        Refresh();
-    }
-
-    private void Refresh()
-    {
-        if (!_disposed)
+    // The address can change off the renderer, and the links it touches render from the context.
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(() =>
         {
-            _ = InvokeAsync(StateHasChanged);
-        }
-    }
+            if (!_disposed)
+            {
+                _context.LocationChanged();
+            }
+        });
 
     void IDisposable.Dispose()
     {
         _disposed = true;
         Navigation.LocationChanged -= OnLocationChanged;
-        _context.LinksChanged -= Refresh;
+        _context.Close();
     }
 }

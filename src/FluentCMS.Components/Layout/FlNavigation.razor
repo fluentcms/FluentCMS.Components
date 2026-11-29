@@ -1,7 +1,7 @@
 @namespace FluentCMS.Components
 @implements IDisposable
 
-<CascadingValue Value="_context">
+<CascadingValue Value="_context" IsFixed="true">
     <nav class="@CssClass" aria-label="@Label" @attributes="HostAttributes">
         @if (Brand is not null)
         {

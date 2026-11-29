@@ -19,7 +19,7 @@
                 @foreach (FlColumn<TRow> column in Columns)
                 {
                     int index = SortIndex(column.Key);
-                    string? direction = index < 0 ? null : Sort[index].Descending ? "descending" : "ascending";
+                    string? direction = index < 0 ? null : _sort[index].Descending ? "descending" : "ascending";
                     string? href = SortDestination(column);
                     <th @key="column.Key" scope="col" class="@ColumnClass(column)" aria-sort="@(index == 0 ? direction : null)">
                         @if (href is not null)
@@ -76,8 +76,10 @@
         else
         {
             <tbody>
-                @foreach ((string id, TRow row) in _rows)
+                @foreach (RowEntry entry in _rows)
                 {
+                    string id = entry.Id;
+                    TRow row = entry.Row;
                     <tr @key="id" data-fl-table-row="@id">
                         @if (Selectable)
                         {
@@ -85,7 +87,7 @@
                                 <span class="fl-checkbox">
                                     <input class="fl-checkbox__control" type="checkbox" name="@SelectionName" value="@id" checked="@_selection.Contains(id)"
                                            data-fl-table-check="" data-fl-table-checked="@ExpectedSelection(id)"
-                                           aria-label="@Services.GetText(FlText.TableSelectRow, RowLabel!(row))" @onchange="SelectionHandler(id)" />
+                                           aria-label="@Services.GetText(FlText.TableSelectRow, RowLabel!(row))" @onchange="SelectionHandler(entry)" />
                                 </span>
                             </td>
                         }
@@ -123,15 +125,15 @@
         }
         @if (column.Sortable && SortHref is not null)
         {
-            <FlIcon Icon="@(index < 0 ? FlIcons.ChevronsUpDown : Sort[index].Descending ? FlIcons.ArrowDown : FlIcons.ArrowUp)" Size="FlSize.Small" />
+            <FlIcon Icon="@(index < 0 ? FlIcons.ChevronsUpDown : _sort[index].Descending ? FlIcons.ArrowDown : FlIcons.ArrowUp)" Size="FlSize.Small" />
         }
         @if (index >= 0)
         {
-            @if (Sort.Count > 1)
+            @if (_sort.Length > 1)
             {
                 <span class="fl-table__order" aria-hidden="true">@(index + 1)</span>
             }
-            <span class="fl-visually-hidden">@Services.GetText(Sort[index].Descending ? FlText.TableSortDescending : FlText.TableSortAscending, index + 1)</span>
+            <span class="fl-visually-hidden">@Services.GetText(_sort[index].Descending ? FlText.TableSortDescending : FlText.TableSortAscending, index + 1)</span>
         }
     </text>;
 }

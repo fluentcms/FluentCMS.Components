@@ -1,3 +1,5 @@
+using System.Text.Json;
+using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -58,6 +60,78 @@ public sealed class FlNavigationTests : IDisposable
 
     private static string[] Current(IRenderedComponent<FlNavigation> cut) =>
         [.. cut.FindAll("[aria-current]").Select(e => e.TextContent.Trim())];
+
+    // Once a group is live the page toggles the details and the script writes what this state asks for.
+    private static bool IsOpen(IElement details) => details.GetAttribute("data-fl-disclosure-open")!.StartsWith("1:", StringComparison.Ordinal);
+
+    private static ChangeEventArgs Toggle(long sequence, bool open) => new() { Value = JsonSerializer.SerializeToElement(new { sequence, open }) };
+
+    private static RenderFragment Plain(string text, string href) => builder =>
+    {
+        builder.OpenComponent<FlNavigationLink>(0);
+        builder.AddComponentParameter(1, nameof(FlNavigationLink.Text), text);
+        builder.AddComponentParameter(2, nameof(FlNavigationLink.Href), href);
+        builder.CloseComponent();
+    };
+
+    [Fact]
+    public void ARenderOfTheNavigationLeavesItsLinksAloneAndAMoveOfTheAddressRendersTheTwoItTouches()
+    {
+        Navigation.NavigateTo("/projects");
+        var cut = Render(Section(null, Plain("Projects", "/projects"), Plain("Members", "/members"), Plain("Files", "/files")));
+        var links = cut.FindComponents<FlNavigationLink>();
+        int[] before = [.. links.Select(link => link.RenderCount)];
+
+        cut.Render(p => p.AddUnmatched("class", "wide"));
+        Assert.Equal(before, links.Select(link => link.RenderCount));
+
+        Navigation.NavigateTo("/members");
+        cut.WaitForAssertion(() => Assert.Equal(["Members"], Current(cut)));
+        Assert.Equal([before[0] + 1, before[1] + 1, before[2]], links.Select(link => link.RenderCount));
+    }
+
+    [Fact]
+    public void ALinkThatLeavesHandsTheCurrentPageToTheNextBestAndALaterOneCanTakeIt()
+    {
+        Navigation.NavigateTo("/content/new");
+        RenderFragment Content(bool exact, bool late) => Section(null, Join(
+            Plain("Content", "/content/"), exact ? Plain("New", "/content/new") : Join(), late ? Plain("Late", "/CONTENT/new/") : Join(),
+            Link("Below", "/content", FlNavigationMatch.Prefix)));
+        var cut = Render(Content(exact: true, late: false));
+        Assert.Equal(["New"], Current(cut));
+
+        cut.Render(p => p.Add(n => n.ChildContent, Content(exact: false, late: false)));
+        Assert.Equal(["Below"], Current(cut));
+
+        cut.Render(p => p.Add(n => n.ChildContent, Content(exact: false, late: true)));
+        Assert.Equal(["Late"], Current(cut));
+    }
+
+    [Fact]
+    public async Task AGroupTakesItsStateFromTheElementAndReportsOnlyAChange()
+    {
+        var reported = new List<bool>();
+        var cut = Render(Section(null, Link("Settings", expandedChanged: EventCallback.Factory.Create<bool>(this, reported.Add),
+            children: Join(Link("General", "/settings/general")))));
+        var details = cut.Find("details");
+        Assert.Equal("0:0", details.GetAttribute("data-fl-disclosure-open"));
+
+        // The browser opened the group itself, as for a match of find in page: no click came before it.
+        await details.TriggerEventAsync("onfldisclosuretoggle", Toggle(1, true));
+        Assert.Equal("1:1", details.GetAttribute("data-fl-disclosure-open"));
+        // The element is still open. A component that flipped its state for each report would now close it.
+        await details.TriggerEventAsync("onfldisclosuretoggle", Toggle(2, true));
+        Assert.Equal("1:2", details.GetAttribute("data-fl-disclosure-open"));
+        await details.TriggerEventAsync("onfldisclosuretoggle", Toggle(2, false));
+        Assert.Equal("1:2", details.GetAttribute("data-fl-disclosure-open"));
+        await details.TriggerEventAsync("onfldisclosuretoggle", Toggle(3, false));
+        Assert.Equal("0:3", details.GetAttribute("data-fl-disclosure-open"));
+
+        Assert.Equal([true, false], reported);
+        // A render must not write the attribute over a toggle it has not heard of yet.
+        Assert.False(details.HasAttribute("open"));
+        await Assert.ThrowsAsync<MissingEventHandlerException>(() => cut.Find("summary").ClickAsync());
+    }
 
     [Fact]
     public void CurrentFollowsChangedDestinationsWithoutNewNavigation()
@@ -244,10 +318,10 @@ public sealed class FlNavigationTests : IDisposable
         var cut = Render(Section(null, Link("Settings", expandedChanged: EventCallback.Factory.Create<bool>(this, reported.Add),
             children: Join(Link("General", "/settings/general")))));
 
-        await cut.Find("summary").ClickAsync();
-        Assert.True(cut.Find("details").HasAttribute("open"));
-        await cut.Find("summary").ClickAsync();
-        Assert.False(cut.Find("details").HasAttribute("open"));
+        await cut.Find("details").TriggerEventAsync("onfldisclosuretoggle", Toggle(1, true));
+        Assert.True(IsOpen(cut.Find("details")));
+        await cut.Find("details").TriggerEventAsync("onfldisclosuretoggle", Toggle(2, false));
+        Assert.False(IsOpen(cut.Find("details")));
         Assert.Equal([true, false], reported);
     }
 
@@ -261,7 +335,7 @@ public sealed class FlNavigationTests : IDisposable
         Navigation.NavigateTo("/settings/general");
         cut.WaitForAssertion(() =>
         {
-            Assert.True(cut.Find("details").HasAttribute("open"));
+            Assert.True(IsOpen(cut.Find("details")));
             Assert.Equal(["General"], Current(cut));
         });
     }
@@ -273,9 +347,9 @@ public sealed class FlNavigationTests : IDisposable
         var cut = Render(Content(false));
 
         cut.Render(p => p.Add(n => n.ChildContent, Content(true)));
-        Assert.True(cut.Find("details").HasAttribute("open"));
+        Assert.True(IsOpen(cut.Find("details")));
         cut.Render(p => p.Add(n => n.ChildContent, Content(false)));
-        Assert.False(cut.Find("details").HasAttribute("open"));
+        Assert.False(IsOpen(cut.Find("details")));
     }
 
     [Fact]
@@ -293,12 +367,12 @@ public sealed class FlNavigationTests : IDisposable
 
         Assert.Equal([false], requests);
         // A live rail draws the panel the click opened, and the sidebar draws what the user has open.
-        Assert.True(cut.Find("details").HasAttribute("open"));
+        Assert.True(IsOpen(cut.Find("details")));
 
         cut.Render(p => p.Add(n => n.Collapsed, false));
         Assert.DoesNotContain("fl-navigation--collapsed", cut.Find("nav").ClassList);
         Assert.False(cut.Find("summary").HasAttribute("title"));
-        Assert.True(cut.Find("details").HasAttribute("open"));
+        Assert.True(IsOpen(cut.Find("details")));
     }
 
     [Fact]
@@ -308,10 +382,11 @@ public sealed class FlNavigationTests : IDisposable
         var cut = Render(Section(null, Link("Settings", children: Join(Link("Roles", "/settings/roles")))), collapsed: true);
 
         Assert.False(cut.Find("details").HasAttribute("open"));
+        Assert.False(IsOpen(cut.Find("details")));
         Assert.Equal(["Roles"], Current(cut));
 
         cut.Render(p => p.Add(n => n.Collapsed, false));
-        Assert.True(cut.Find("details").HasAttribute("open"));
+        Assert.True(IsOpen(cut.Find("details")));
         Assert.Equal(["Roles"], Current(cut));
     }
 
@@ -322,7 +397,8 @@ public sealed class FlNavigationTests : IDisposable
 
         await cut.Find("summary").ClickAsync();
         Assert.DoesNotContain("fl-navigation--collapsed", cut.Find("nav").ClassList);
-        Assert.True(cut.Find("details").HasAttribute("open"));
+        Assert.True(IsOpen(cut.Find("details")));
+        Assert.False(cut.Find("summary").HasAttribute("title"));
 
         // A render with another class keeps what the user did.
         cut.Render(p => p.AddUnmatched("class", "wide"));
@@ -356,15 +432,15 @@ public sealed class FlNavigationTests : IDisposable
         Assert.True(cut.Find("details").HasAttribute("open"));
 
         cut.Render(p => p.Add(n => n.Collapsed, true));
-        Assert.False(cut.Find("details").HasAttribute("open"));
+        Assert.False(IsOpen(cut.Find("details")));
         cut.Render(p => p.Add(n => n.Collapsed, false));
-        Assert.True(cut.Find("details").HasAttribute("open"));
+        Assert.True(IsOpen(cut.Find("details")));
 
         cut.Render(p => p.Add(n => n.Collapsed, true));
         await cut.Find("summary").ClickAsync();
         Assert.Equal([false], requests);
         cut.Render(p => p.Add(n => n.Collapsed, false));
-        Assert.True(cut.Find("details").HasAttribute("open"));
+        Assert.True(IsOpen(cut.Find("details")));
     }
 
     [Fact]
@@ -442,8 +518,9 @@ public sealed class FlNavigationTests : IDisposable
         var cut = Render(Section(null, Link("Settings", children: Join(Link("General", "/settings/general")))),
             collapsedChanged: EventCallback.Factory.Create<bool>(this, requests.Add));
 
-        await cut.Find("summary").ClickAsync();
+        await cut.Find("details").TriggerEventAsync("onfldisclosuretoggle", Toggle(1, true));
 
+        Assert.True(IsOpen(cut.Find("details")));
         Assert.Empty(requests);
     }
 
