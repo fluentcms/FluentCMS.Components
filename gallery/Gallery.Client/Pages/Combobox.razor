@@ -1,0 +1,305 @@
+@page "/combobox"
+@using System.ComponentModel.DataAnnotations
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Combobox" Level="ComponentLevel.Interactive">
+    <Lede>Search a list and choose one option, or several. Without an interactive mode the same value is edited in a native select or a group of checkboxes, and posts under the same name.</Lede>
+
+    <Section Title="One choice" Id="single">
+        <p>Type to filter the list. The arrow keys open the list and move through it, Enter chooses, and Escape closes the list; a second Escape clears the text. Focus stays in the input. Tomas is shown but cannot be chosen.</p>
+        <Demo Column Narrow>
+            <FlField Label="Assignee" Help="The member who owns the task.">
+                <FlCombobox id="combo-assignee" name="sample_assignee" Options="_members" @bind-Value="_assignee" Placeholder="Choose a member" Clearable />
+            </FlField>
+            <p>Bound value: <output id="combo-assignee-value">@(_assignee ?? "(none)")</output></p>
+            <div class="fl-cluster">
+                <FlButton id="combo-set-priya" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _assignee = "priya")">Set to Priya</FlButton>
+                <FlButton id="combo-drop-chosen" Disabled="@(!RendererInfo.IsInteractive)" OnClick="DropChosen">Drop the chosen option</FlButton>
+                <FlButton id="combo-restore" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _members = Members)">Restore options</FlButton>
+            </div>
+        </Demo>
+        <p>The value is the option's <code>Value</code>; the input shows its label. A member that leaves the options stays chosen, with the label it was chosen under, until another one is chosen.</p>
+        <Example Code="@SingleCode" />
+    </Section>
+
+    <Section Title="Several choices" Id="multiple">
+        <p>Bind an array or a list of strings. The chosen options sit in the box as tags, the list stays open while you choose, and Backspace in the empty input removes the last tag. Each tag has a button named after it.</p>
+        <Demo Column Narrow>
+            <FlField Label="Teams" Help="Everyone in these teams is notified.">
+                <FlCombobox id="combo-teams" name="sample_teams" Options="Teams" @bind-Value="_teams" Placeholder="Add a team" />
+            </FlField>
+            <p>Bound value: <output id="combo-teams-value">@(_teams.Length == 0 ? "(none)" : string.Join(", ", _teams))</output></p>
+        </Demo>
+        <Example Code="@MultipleCode" />
+    </Section>
+
+    <Section Title="Search" Id="search">
+        <p>With <code>Search</code>, the list for a typed text comes from the host. <code>Options</code> are what the list offers before anything is typed, and what the static form offers. This sample answers a text of one letter slowly and ignores cancellation, so type <kbd class="fl-kbd">p</kbd> <kbd class="fl-kbd">r</kbd> quickly: the answer for “p” arrives last and is dropped.</p>
+        <Demo Column Narrow>
+            <FlField Label="Reviewer" Help="Search everyone in the workspace.">
+                <FlCombobox id="combo-reviewer" name="sample_reviewer" Options="Suggested" Search="FindAsync" @bind-Value="_reviewer" Placeholder="Search for a reviewer" />
+            </FlField>
+            <p>Bound value: <output id="combo-reviewer-value">@(_reviewer ?? "(none)")</output>. Answers, in the order they arrived: <output id="combo-search-log">@(_answers.Count == 0 ? "(none)" : string.Join(", ", _answers))</output></p>
+        </Demo>
+        <Example Code="@SearchCode" />
+    </Section>
+
+    <Section Title="Sizes and states" Id="sizes">
+        <Demo Column Narrow>
+            <FlCombobox id="combo-small" name="size_small" Options="Members" @bind-Value="_sized" Size="FlSize.Small" aria-label="Small assignee" />
+            <FlCombobox id="combo-medium" name="size_medium" Options="Members" @bind-Value="_sized" aria-label="Medium assignee" />
+            <FlCombobox id="combo-large" name="size_large" Options="Members" @bind-Value="_sized" Size="FlSize.Large" aria-label="Large assignee" />
+            <FlCombobox id="combo-small-teams" name="size_small_teams" Options="Teams" @bind-Value="_sizedTeams" Size="FlSize.Small" aria-label="Small teams" />
+            <FlCombobox id="combo-large-teams" name="size_large_teams" Options="Teams" @bind-Value="_sizedTeams" Size="FlSize.Large" aria-label="Large teams" />
+        </Demo>
+        <p>One row of tags keeps the height of a control of the same size; more tags wrap and the box grows.</p>
+        <div id="combobox-matrix">
+            <StateMatrix States="States">
+                @foreach (string row in Rows)
+                {
+                    <StateRow Label="@row">
+                        @foreach (string state in States)
+                        {
+                            string id = $"combo-{row.ToLowerInvariant()}-{state.ToLowerInvariant()}";
+                            <td>
+                                @if (row == "Single")
+                                {
+                                    <FlCombobox id="@id" name="@id" Options="Members" Value="@("ada")" ValueExpression="() => _sample" class="gallery-medium" aria-label="Sample"
+                                                ReadOnly="@(state == "Read-only")" Disabled="@(state == "Disabled")"
+                                                aria-invalid="@(state == "Invalid" ? "true" : null)" data-force="@Force(state)" />
+                                }
+                                else
+                                {
+                                    <FlCombobox id="@id" name="@id" Options="Teams" Value="@SampleTeams" ValueExpression="() => _sampleTeams" class="gallery-medium" aria-label="Sample"
+                                                ReadOnly="@(state == "Read-only")" Disabled="@(state == "Disabled")"
+                                                aria-invalid="@(state == "Invalid" ? "true" : null)" data-force="@Force(state)" />
+                                }
+                            </td>
+                        }
+                    </StateRow>
+                }
+            </StateMatrix>
+        </div>
+        <p>A read-only or disabled combobox has no buttons on its tags, and its list does not open. A read-only value is still posted; a disabled one is not.</p>
+    </Section>
+
+    <Section Title="In a form" Id="form">
+        <p>Save posts this named form. The host requires an assignee and at least one team. In static mode the assignee is a native select and each group of choices is a set of checkboxes under one name; in an interactive mode the combobox carries the same names and values in hidden inputs. The watchers post under a name supplied by the host, the locked reviewer is read-only and still posted, and the disabled owner is not.</p>
+        @if (_saved)
+        {
+            <p class="gallery-note" role="status" id="combo-saved">Saved. Assignee: <strong>@Draft!.Assignee</strong>. Teams: <strong>@List(Draft.Teams)</strong>. Watchers: <strong>@List(Watchers)</strong>. Reviewer: <strong>@(Reviewer ?? "(not sent)")</strong>. Owner: <strong>@(Owner ?? "(not sent)")</strong>.</p>
+        }
+        <Demo Column Narrow>
+            <EditForm id="combo-form" EditContext="_editContext" FormName="combobox-assignment" OnValidSubmit="Save" OnInvalidSubmit="NotSaved" class="fl-stack">
+                <DataAnnotationsValidator />
+                <FlField Label="Assignee" Required Help="The member who owns the task.">
+                    <FlCombobox id="combo-form-assignee" Options="Members" @bind-Value="Draft!.Assignee" Placeholder="Choose a member" Clearable />
+                </FlField>
+                <FlField Label="Teams" Help="Everyone in these teams is notified.">
+                    <FlCombobox id="combo-form-teams" Options="Teams" @bind-Value="Draft!.Teams" Placeholder="Add a team" />
+                </FlField>
+                <FlField Label="Watchers">
+                    <FlCombobox id="combo-form-watchers" Options="Members" @bind-Value="Watchers" name="watcher_ids" Placeholder="Add a watcher" />
+                </FlField>
+                <FlField Label="Reviewer" Help="Set by the workflow.">
+                    <FlCombobox id="combo-form-reviewer" Options="Members" @bind-Value="Reviewer" name="locked_reviewer" ReadOnly />
+                </FlField>
+                <FlField Label="Owner">
+                    <FlCombobox id="combo-form-owner" Options="Members" @bind-Value="Owner" name="disabled_owner" Disabled />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="combo-save" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary">Save</FlButton>
+                    <FlButton id="combo-server-check" Type="FlButtonType.Submit" formnovalidate>Check on server</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <p>No choice posts an empty string for one choice, and nothing at all for several, as a select and unticked checkboxes do. Give the model an empty array or list as its default, so that a post without the name is read as no choice.</p>
+        <Example Code="@FormCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Value / ValueChanged / ValueExpression" Type="TValue">Use <code>@@bind-Value</code>. A <code>string</code> is one choice; <code>string[]</code>, <code>List&lt;string&gt;</code> or an interface of it, such as <code>IReadOnlyList&lt;string&gt;</code>, is several. The values are option values.</ParameterRow>
+            <ParameterRow Name="Options" Type="IReadOnlyList<FlComboboxOption>" Default="empty">The choices: a unique nonempty <code>Value</code>, a <code>Label</code>, and optional <code>Note</code>, <code>Group</code> and <code>Disabled</code>. Consecutive options of one group are listed under its name. They are also the choices of the static form.</ParameterRow>
+            <ParameterRow Name="Search" Type="Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>>?" Default="null">Returns the options for a typed text. Without it the text filters the labels of <code>Options</code>. Only the answer to the latest text is shown; the token is cancelled when a newer text replaces it.</ParameterRow>
+            <ParameterRow Name="Placeholder" Type="string?" Default="null">Shown in the empty input. In the static select it is the text of the empty choice.</ParameterRow>
+            <ParameterRow Name="EmptyText" Type="string?" Default="No option matches.">What the list says when it has no option.</ParameterRow>
+            <ParameterRow Name="LoadingText" Type="string?" Default="Searching…">What the list says while a search is running.</ParameterRow>
+            <ParameterRow Name="Clearable" Type="bool" Default="false">Adds the clear action of one choice, and keeps the empty choice in the static select.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
+            <ParameterRow Name="ReadOnly" Type="bool" Default="false">The value is shown and posted, and cannot be changed.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">The value is shown, and is not posted.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">An <code>id</code>, a <code>name</code>, and label and description references go to the input, the select or the group of checkboxes. A host <code>name</code> wins; your class goes on the box. Outside a field, give an <code>id</code> or an <code>aria-label</code>.</ParameterRow>
+        </ParameterTable>
+        <SpecTable>
+            <SpecRow Name="Element">A box around the tags and an <code>input</code> with <code>role="combobox"</code>, one or two buttons, and a manual popover that holds the <code>listbox</code>, its options and groups, and a status. One hidden input per chosen value carries the name.</SpecRow>
+            <SpecRow Name="ARIA and keys">The combobox pattern with a list box popup and list autocomplete: <code>aria-expanded</code>, <code>aria-controls</code>, <code>aria-autocomplete="list"</code> and <code>aria-activedescendant</code> on the input; <code>aria-selected</code> on each option; <code>aria-multiselectable</code> on the list of several choices; <code>aria-busy</code> while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag.</SpecRow>
+            <SpecRow Name="Level">Interactive. The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name.</SpecRow>
+            <SpecRow Name="Classes">fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, __values, __input, __tag, __tag-label, __remove, __action, __popover, __list, __group, __group-label, __option, __option-label, __option-note, __check and __status. The static forms use fl-select and fl-checkbox.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly FlComboboxOption[] Members =
+    [
+        new("ada", "Ada Lindqvist") { Note = "Owner" }, new("jonas", "Jonas Weber") { Note = "Member" }, new("priya", "Priya Nair") { Note = "Member" },
+        new("elena", "Elena Marsh") { Note = "Viewer" }, new("marta", "Marta Okafor") { Note = "Member" }, new("tomas", "Tomas Berg") { Note = "Member", Disabled = true },
+    ];
+    private static readonly FlComboboxOption[] Teams =
+    [
+        new("design", "Design") { Group = "Product" }, new("research", "Research") { Group = "Product" }, new("frontend", "Frontend") { Group = "Product" },
+        new("backend", "Backend") { Group = "Product" }, new("support", "Support") { Group = "Operations" },
+        new("billing", "Billing") { Group = "Operations", Disabled = true }, new("security", "Security") { Group = "Operations" },
+    ];
+    private static readonly FlComboboxOption[] Suggested = [new("ada", "Ada Lindqvist") { Note = "Owner" }, new("jonas", "Jonas Weber") { Note = "Member" }];
+    private static readonly FlComboboxOption[] Workspace =
+    [
+        .. Members, new("pavel", "Pavel Novak") { Note = "Guest" }, new("pia", "Pia Strand") { Note = "Guest" }, new("rosa", "Rosa Prieto") { Note = "Guest" },
+    ];
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Read-only", "Invalid", "Disabled"];
+    private static readonly string[] Rows = ["Single", "Multiple"];
+    private static readonly string[] SampleTeams = ["design", "research"];
+
+    [SupplyParameterFromForm(FormName = "combobox-assignment")] private Assignment? Draft { get; set; }
+    [SupplyParameterFromForm(FormName = "combobox-assignment", Name = "watcher_ids")] private string[]? Watchers { get; set; }
+    [SupplyParameterFromForm(FormName = "combobox-assignment", Name = "locked_reviewer")] private string? Reviewer { get; set; }
+    [SupplyParameterFromForm(FormName = "combobox-assignment", Name = "disabled_owner")] private string? Owner { get; set; }
+
+    private readonly List<string> _answers = [];
+    private EditContext _editContext = default!;
+    private IReadOnlyList<FlComboboxOption> _members = Members;
+    private string? _assignee = "jonas";
+    private string[] _teams = ["design", "research"];
+    private string? _reviewer;
+    private string? _sized = "ada";
+    private string[] _sizedTeams = ["design", "research"];
+    private string? _sample = "ada";
+    private string[] _sampleTeams = SampleTeams;
+    private bool _saved;
+
+    protected override void OnInitialized()
+    {
+        if (Draft is null)
+        {
+            Draft = new Assignment { Assignee = "jonas", Teams = ["design", "research"] };
+            Watchers = ["ada"];
+            Reviewer = "priya";
+            Owner = "ada";
+        }
+        Watchers ??= [];
+        _editContext = new EditContext(Draft) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void DropChosen() => _members = [.. Members.Where(member => member.Value != _assignee)];
+
+    // The first letter is answered late and does not observe the token: the component alone keeps its answer out.
+    private async ValueTask<IReadOnlyList<FlComboboxOption>> FindAsync(string text, CancellationToken cancellation)
+    {
+        if (text.Length == 1)
+        {
+            await Task.Delay(900, CancellationToken.None);
+        }
+        else
+        {
+            await Task.Delay(150, cancellation);
+        }
+        _answers.Add(text);
+        StateHasChanged();
+        return [.. Workspace.Where(member => member.Label.Contains(text, StringComparison.OrdinalIgnoreCase))];
+    }
+
+    private void Save() => _saved = true;
+    private void NotSaved() => _saved = false;
+
+    private static string List(string[]? values) => values is { Length: > 0 } ? string.Join(", ", values) : "(none)";
+    private static string? Force(string state) => state switch { "Hover" => "hover", "Focus" => "focus-visible", _ => null };
+
+    private sealed class Assignment
+    {
+        [Required(ErrorMessage = "Choose an assignee.")]
+        public string? Assignee { get; set; }
+
+        [AtLeastOne(ErrorMessage = "Choose at least one team.")]
+        public string[] Teams { get; set; } = [];
+    }
+
+    // MinLength reads a count by reflection, which trimming does not keep.
+    private sealed class AtLeastOneAttribute : ValidationAttribute
+    {
+        public override bool IsValid(object? value) => value is string[] { Length: > 0 };
+    }
+
+    private const string SingleCode = """
+        <FlField Label="Assignee">
+            <FlCombobox Options="Members" @bind-Value="_assignee" Placeholder="Choose a member" Clearable />
+        </FlField>
+
+        @code {
+            private string? _assignee = "jonas";
+            private static readonly FlComboboxOption[] Members =
+            [
+                new("ada", "Ada Lindqvist") { Note = "Owner" },
+                new("jonas", "Jonas Weber") { Note = "Member" },
+                new("tomas", "Tomas Berg") { Note = "Member", Disabled = true },
+            ];
+        }
+        """;
+
+    private const string MultipleCode = """
+        <FlField Label="Teams">
+            <FlCombobox Options="Teams" @bind-Value="_teams" Placeholder="Add a team" />
+        </FlField>
+
+        @code {
+            private string[] _teams = ["design"];
+            private static readonly FlComboboxOption[] Teams =
+            [
+                new("design", "Design") { Group = "Product" },
+                new("research", "Research") { Group = "Product" },
+                new("support", "Support") { Group = "Operations" },
+            ];
+        }
+        """;
+
+    private const string SearchCode = """
+        <FlCombobox Options="Suggested" Search="FindAsync" @bind-Value="_reviewer" aria-label="Reviewer" />
+
+        @code {
+            private string? _reviewer;
+
+            private async ValueTask<IReadOnlyList<FlComboboxOption>> FindAsync(string text, CancellationToken cancellation)
+            {
+                Member[] found = await Directory.FindAsync(text, cancellation);
+                return [.. found.Select(member => new FlComboboxOption(member.Id, member.Name))];
+            }
+        }
+        """;
+
+    private const string FormCode = """
+        <EditForm Model="Draft" FormName="assignment" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <FlField Label="Assignee" Required>
+                <FlCombobox Options="Members" @bind-Value="Draft!.Assignee" Clearable />
+            </FlField>
+            <FlField Label="Teams">
+                <FlCombobox Options="Teams" @bind-Value="Draft!.Teams" />
+            </FlField>
+            <FlButton Type="FlButtonType.Submit">Save</FlButton>
+        </EditForm>
+
+        @code {
+            [SupplyParameterFromForm(FormName = "assignment")]
+            private Assignment? Draft { get; set; }
+
+            protected override void OnInitialized() => Draft ??= new() { Assignee = "jonas", Teams = ["design"] };
+
+            private sealed class Assignment
+            {
+                [Required] public string? Assignee { get; set; }
+                public string[] Teams { get; set; } = [];
+            }
+        }
+        """;
+}

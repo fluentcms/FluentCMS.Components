@@ -190,6 +190,36 @@ FluentCMS.Components.FlColumn<TRow>.RowHeader.init -> void
 FluentCMS.Components.FlColumn<TRow>.Sortable.get -> bool
 FluentCMS.Components.FlColumn<TRow>.Sortable.init -> void
 FluentCMS.Components.FlColumn<TRow>.Title.get -> string!
+FluentCMS.Components.FlCombobox<TValue>
+FluentCMS.Components.FlCombobox<TValue>.Clearable.get -> bool
+FluentCMS.Components.FlCombobox<TValue>.Clearable.set -> void
+FluentCMS.Components.FlCombobox<TValue>.Disabled.get -> bool
+FluentCMS.Components.FlCombobox<TValue>.Disabled.set -> void
+FluentCMS.Components.FlCombobox<TValue>.EmptyText.get -> string?
+FluentCMS.Components.FlCombobox<TValue>.EmptyText.set -> void
+FluentCMS.Components.FlCombobox<TValue>.FlCombobox() -> void
+FluentCMS.Components.FlCombobox<TValue>.LoadingText.get -> string?
+FluentCMS.Components.FlCombobox<TValue>.LoadingText.set -> void
+FluentCMS.Components.FlCombobox<TValue>.Options.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlComboboxOption!>!
+FluentCMS.Components.FlCombobox<TValue>.Options.set -> void
+FluentCMS.Components.FlCombobox<TValue>.Placeholder.get -> string?
+FluentCMS.Components.FlCombobox<TValue>.Placeholder.set -> void
+FluentCMS.Components.FlCombobox<TValue>.ReadOnly.get -> bool
+FluentCMS.Components.FlCombobox<TValue>.ReadOnly.set -> void
+FluentCMS.Components.FlCombobox<TValue>.Search.get -> System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlComboboxOption!>!>>?
+FluentCMS.Components.FlCombobox<TValue>.Search.set -> void
+FluentCMS.Components.FlCombobox<TValue>.Size.get -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlCombobox<TValue>.Size.set -> void
+FluentCMS.Components.FlComboboxOption
+FluentCMS.Components.FlComboboxOption.Disabled.get -> bool
+FluentCMS.Components.FlComboboxOption.Disabled.init -> void
+FluentCMS.Components.FlComboboxOption.FlComboboxOption(string! value, string! label) -> void
+FluentCMS.Components.FlComboboxOption.Group.get -> string?
+FluentCMS.Components.FlComboboxOption.Group.init -> void
+FluentCMS.Components.FlComboboxOption.Label.get -> string!
+FluentCMS.Components.FlComboboxOption.Note.get -> string?
+FluentCMS.Components.FlComboboxOption.Note.init -> void
+FluentCMS.Components.FlComboboxOption.Value.get -> string!
 FluentCMS.Components.FlDateInput<TValue>
 FluentCMS.Components.FlDateInput<TValue>.Disabled.get -> bool
 FluentCMS.Components.FlDateInput<TValue>.Disabled.set -> void
@@ -587,6 +617,10 @@ FluentCMS.Components.FlText.Breadcrumb = 15 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CloseNavigation = 28 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ComboboxEmpty = 30 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ComboboxOptions = 31 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ComboboxSearching = 32 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ComboboxShowOptions = 33 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Increase = 5 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidDate = 6 -> FluentCMS.Components.FlText
