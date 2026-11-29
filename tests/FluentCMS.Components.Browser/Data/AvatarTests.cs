@@ -7,7 +7,7 @@ namespace FluentCMS.Components.Browser.Data;
 public sealed class AvatarTests(GalleryFixture gallery)
 {
     [Theory]
-    [ModeData]
+    [ModeData(Page = "avatar", Check = PageCheck.Axe)]
     public Task GalleryPassesAxe(RenderMode mode) =>
         Accessibility.AssertNoViolationsAsync(gallery, mode, "avatar");
 
@@ -75,7 +75,7 @@ public sealed class AvatarTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "avatar", Check = PageCheck.Look)]
     public async Task ForcedColoursKeepTheAvatarEdge(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "avatar");
@@ -87,7 +87,7 @@ public sealed class AvatarTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "avatar", Check = PageCheck.Look)]
     public async Task BothDensitiesKeepLinkTargetsAtLeast24By24AndRightToLeftReflowsAtThreeHundredTwentyPixels(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })

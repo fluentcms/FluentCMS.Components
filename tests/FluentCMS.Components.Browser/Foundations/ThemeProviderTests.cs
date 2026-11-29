@@ -103,11 +103,11 @@ public sealed class ThemeProviderTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Axe)]
     public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task BothDensitiesKeepTargetsAndReflowAt320(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })

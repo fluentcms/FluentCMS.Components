@@ -14,7 +14,10 @@ public sealed class GalleryFixture : IAsyncLifetime
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan InteractiveTimeout = TimeSpan.FromSeconds(30);
 
-    private readonly List<string> _log = [];
+    // Only the last lines are kept, for the message when the gallery fails to start.
+    private const int LogLines = 30;
+
+    private readonly Queue<string> _log = new(LogLines);
     private Process? _process;
     private IPlaywright? _playwright;
 
@@ -137,6 +140,8 @@ public sealed class GalleryFixture : IAsyncLifetime
         // build output through the manifest the build wrote.
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         start.Environment["DOTNET_ENVIRONMENT"] = "Development";
+        // Information logging costs every request a line on the pipe; the suite reads none of it.
+        start.Environment.TryAdd("Logging__LogLevel__Default", "Warning");
         // The lifetime logger announces the port Kestrel picked, even if the parent logs only warnings.
         start.Environment["Logging__LogLevel__Microsoft.Hosting.Lifetime"] = "Information";
         start.Environment["DOTNET_NOLOGO"] = "1";
@@ -172,7 +177,12 @@ public sealed class GalleryFixture : IAsyncLifetime
 
         lock (_log)
         {
-            _log.Add(line);
+            if (_log.Count == LogLines)
+            {
+                _log.Dequeue();
+            }
+
+            _log.Enqueue(line);
         }
 
         const string marker = "Now listening on: ";
@@ -187,7 +197,7 @@ public sealed class GalleryFixture : IAsyncLifetime
     {
         lock (_log)
         {
-            return string.Join(Environment.NewLine, _log.TakeLast(30));
+            return string.Join(Environment.NewLine, _log);
         }
     }
 

@@ -9,12 +9,12 @@ public sealed class FeedbackAccessibilityTests(GalleryFixture gallery)
     private const string Targets = "main .fl-alert a, main .fl-alert button, main .fl-empty-state a, main .fl-empty-state button";
 
     [Theory]
-    [ModeData(Pages = ["alert", "empty-state", "progress", "settings"])]
+    [ModeData(Pages = ["alert", "empty-state", "progress", "settings"], Check = PageCheck.Axe)]
     public Task PagesPassAxe(RenderMode mode, string path) =>
         Accessibility.AssertNoViolationsAsync(gallery, mode, path);
 
     [Theory]
-    [ModeData(Pages = ["alert", "empty-state"])]
+    [ModeData(Pages = ["alert", "empty-state"], Check = PageCheck.Look)]
     public async Task BothDensitiesKeepEveryActionableTargetAtLeast24By24(RenderMode mode, string path)
     {
         foreach (string density in new[] { "comfortable", "compact" })
@@ -34,7 +34,7 @@ public sealed class FeedbackAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(Pages = ["alert", "empty-state", "progress"])]
+    [ModeData(Pages = ["alert", "empty-state", "progress"], Check = PageCheck.Look)]
     public async Task AtThreeHundredTwentyPixelsInBothDirectionsNothingScrollsThePage(RenderMode mode, string path)
     {
         foreach (string direction in new[] { "ltr", "rtl" })
@@ -46,7 +46,7 @@ public sealed class FeedbackAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "alert", Check = PageCheck.Look)]
     public async Task ForcedColoursKeepTheAlertBorderTheCloseFocusAndTheBarTrack(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "alert");
@@ -68,16 +68,11 @@ public sealed class FeedbackAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task ReducedMotionHoldsWhileAnAlertIsClosed(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "alert", new GalleryOptions { ReducedMotion = true });
         IPage page = sample.Page;
-        if (!mode.IsInteractive())
-        {
-            return;
-        }
-
         await page.Locator("#alert-callback button.fl-alert__close").ScrollIntoViewIfNeededAsync();
         await Wcag.AssertNoMotionAsync(page, async () =>
         {
@@ -87,7 +82,7 @@ public sealed class FeedbackAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData]
+    [ModeData(Page = "alert", Check = PageCheck.Look)]
     public async Task OnlyTheStateMatrixForcesCloseStatesAndTheyLookDifferent(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "alert");
