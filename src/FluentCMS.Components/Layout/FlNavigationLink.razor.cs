@@ -31,6 +31,9 @@ public sealed partial class FlNavigationLink : IDisposable
     private bool _expandedSeen;
     private bool _lastExpanded;
     private bool _registered;
+    // The panel of a group that the user opened in the rail, which the page toggles by itself.
+    private bool _panelOpen;
+    private bool _wasCollapsed;
     private (string?, FlNavigationMatch, bool, bool) _eligibility;
 
     private bool IsGroup => ChildContent is not null;
@@ -116,6 +119,11 @@ public sealed partial class FlNavigationLink : IDisposable
             _lastExpanded = Expanded;
             _expandedSeen = true;
         }
+        if (Navigation.Collapsed != _wasCollapsed)
+        {
+            _panelOpen = false;
+            _wasCollapsed = Navigation.Collapsed;
+        }
         Evaluate(notify: _initialized);
         // What decides whether the link can be current may change while the instance stays; the others must hear of it.
         (string?, FlNavigationMatch, bool, bool) eligibility = (Href, Match, Disabled, IsGroup);
@@ -155,20 +163,25 @@ public sealed partial class FlNavigationLink : IDisposable
     }
 
     // The browser toggles the details when the click ends, which in WebAssembly is after this call returns.
-    // Waiting for it lets the render agree with the page instead of undoing the toggle. In a rail the group
-    // was drawn closed, so the toggle opened it: opening it asks the sidebar to expand, and it stays open.
+    // Waiting for it lets the render agree with the page instead of undoing the toggle. A rail draws the group
+    // closed whatever the sidebar remembers (_open), so what the click toggles there is the panel (_panelOpen).
+    // Opening the panel asks the sidebar to expand; closing it asks nothing, and reports the group as closed.
     private async Task OnSummaryClick(MouseEventArgs _)
     {
         await Task.Yield();
         if (Navigation!.Collapsed)
         {
-            bool opened = !_open;
-            _open = true;
-            if (opened)
+            _panelOpen = !_panelOpen;
+            bool changed = _open != _panelOpen;
+            _open = _panelOpen;
+            if (changed)
             {
-                await ExpandedChanged.InvokeAsync(true);
+                await ExpandedChanged.InvokeAsync(_open);
             }
-            await Navigation.RequestExpandAsync();
+            if (_panelOpen)
+            {
+                await Navigation.RequestExpandAsync();
+            }
             return;
         }
 

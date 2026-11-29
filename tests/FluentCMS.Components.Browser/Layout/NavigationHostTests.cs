@@ -214,4 +214,72 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
         await page.WaitForTimeoutAsync(200);
         Assert.Equal("0", await page.Locator("#nav-host-clicks").InnerTextAsync());
     }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task ClosingTheOpenPanelOfARefusedRailAsksNothingMoreAndTheNextOpeningAsksAgain(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        await page.Locator("#nav-reject-group summary").FocusAsync();
+
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#nav-reject-requests")).ToHaveTextAsync("1");
+        await Expect(page.Locator("#nav-reject-group")).ToHaveAttributeAsync("open", "");
+        await keys.TabAsync();
+        await keys.AssertFocusAsync("#nav-reject-general");
+        await keys.ShiftTabAsync();
+        await keys.PressAsync("Space");
+
+        await Expect(page.Locator("#nav-reject-group")).Not.ToHaveAttributeAsync("open", "");
+        await page.WaitForTimeoutAsync(400);
+        Assert.Equal("1", await page.Locator("#nav-reject-requests").InnerTextAsync());
+        await keys.AssertFocusAsync("#nav-reject-group summary");
+        await Expect(page.Locator("#nav-reject")).ToHaveClassAsync(Collapsed);
+
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#nav-reject-requests")).ToHaveTextAsync("2");
+        await Expect(page.Locator("#nav-reject-group")).ToHaveAttributeAsync("open", "");
+        await keys.AssertFocusAsync("#nav-reject-group summary");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task APreviouslyCurrentGroupOnARefusingHostReportsItsCloseOnceAndAsksAgainWhenOpenedAgain(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator group = page.Locator("#nav-refuse-group");
+        ILocator reports = page.Locator("#nav-refuse-group-reports");
+
+        await Expect(group).ToHaveAttributeAsync("open", "");
+        await page.Locator("#nav-refuse-collapse").ClickAsync();
+        await Expect(page.Locator("#nav-refuse")).ToHaveClassAsync(Collapsed);
+        await Expect(group).Not.ToHaveAttributeAsync("open", "");
+
+        await page.Locator("#nav-refuse-group summary").FocusAsync();
+        await page.EvaluateAsync("() => { document.activeElement.dataset.same = 'yes'; }");
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#nav-refuse-requests")).ToHaveTextAsync("1");
+        await Expect(group).ToHaveAttributeAsync("open", "");
+        await keys.AssertFocusAsync("#nav-refuse-group summary[data-same=yes]");
+        await keys.TabAsync();
+        await keys.AssertFocusAsync("#nav-refuse-general");
+        await keys.ShiftTabAsync();
+        await keys.PressAsync("Space");
+
+        await Expect(group).Not.ToHaveAttributeAsync("open", "");
+        await Expect(reports).ToHaveTextAsync("close");
+        await page.WaitForTimeoutAsync(400);
+        Assert.Equal("1", await page.Locator("#nav-refuse-requests").InnerTextAsync());
+        await keys.AssertFocusAsync("#nav-refuse-group summary[data-same=yes]");
+
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#nav-refuse-requests")).ToHaveTextAsync("2");
+        await Expect(reports).ToHaveTextAsync("close open");
+        await Expect(group).ToHaveAttributeAsync("open", "");
+        await keys.AssertFocusAsync("#nav-refuse-group summary[data-same=yes]");
+    }
 }

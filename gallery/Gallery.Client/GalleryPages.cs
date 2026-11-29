@@ -15,6 +15,7 @@ public static class GalleryPages
         new("avatar", "Avatar"),
         new("card", "Card"),
         new("navigation", "Navigation"),
+        new("table", "Table"),
         new("field", "Field"),
         new("text-input", "Text input"),
         new("text-area", "Text area"),

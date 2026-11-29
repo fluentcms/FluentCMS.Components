@@ -398,6 +398,37 @@ public sealed class FlNavigationTests : IDisposable
         Assert.Equal(1, clicks);
     }
     [Fact]
+    public async Task ClosingThePanelOfARailThatTheHostRefusedAsksNothingAndReportsTheClose()
+    {
+        var requests = new List<bool>();
+        var reports = new List<bool>();
+        var cut = Render(Section(null, Link("Settings", expandedChanged: EventCallback.Factory.Create<bool>(this, reports.Add),
+            children: Join(Link("General", "/settings/general")))), collapsed: true,
+            collapsedChanged: EventCallback.Factory.Create<bool>(this, requests.Add));
+
+        await cut.Find("summary").ClickAsync();
+        Assert.Equal([false], requests);
+        Assert.Equal([true], reports);
+
+        await cut.Find("summary").ClickAsync();
+        Assert.Equal([false], requests);
+        Assert.Equal([true, false], reports);
+
+        await cut.Find("summary").ClickAsync();
+        Assert.Equal([false, false], requests);
+        Assert.Contains("fl-navigation--collapsed", cut.Find("nav").ClassList);
+    }
+
+    [Fact]
+    public void ANavigationMarksItselfLiveOnlyAfterItHasRenderedWhereItsEventsRun()
+    {
+        // bUnit runs OnAfterRender, as an interactive render mode does; static and prerendered markup never gets it.
+        var cut = Render(Section(null, Link("Home", "/")), more: p => p.AddUnmatched("data-fl-live", "false"));
+
+        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("nav").GetAttribute("data-fl-live")));
+    }
+
+    [Fact]
     public async Task AnExpandedNavigationNeverAsksTheHostToExpand()
     {
         var requests = new List<bool>();

@@ -97,7 +97,8 @@
       }
     }
 
-    & > thead > tr > :is([aria-sort="ascending"], [aria-sort="descending"]) > .fl-table__sort {
+    & > thead > tr > :is([aria-sort="ascending"], [aria-sort="descending"]) > .fl-table__sort,
+    & > thead > tr > th > .fl-table__sort:has(> .fl-table__order) {
       color: var(--fl-color-text);
       font-weight: var(--fl-font-weight-semibold);
 
@@ -168,6 +169,13 @@
     & > tbody > tr > .fl-table__empty {
       padding: 0;
       white-space: normal;
+    }
+
+    & .fl-table__empty-text {
+      margin: 0;
+      padding: var(--fl-inset-m);
+      color: var(--fl-color-text-muted);
+      text-align: center;
     }
 
     /* States of a row, once and in this order: a later one wins over an earlier one. */

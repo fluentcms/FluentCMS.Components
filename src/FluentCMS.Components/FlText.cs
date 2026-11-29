@@ -12,4 +12,9 @@ public enum FlText
     InvalidDateTime,
     InvalidTime,
     Remove,
+    TableEmpty,
+    TableSelectPage,
+    TableSelectRow,
+    TableSortAscending,
+    TableSortDescending,
 }

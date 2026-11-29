@@ -18,7 +18,7 @@ public sealed partial class FlNavigation : IDisposable
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "aria-label", "aria-labelledby",
+        "class", "aria-label", "aria-labelledby", "data-fl-live",
     };
 
     private FlNavigationContext _context = default!;
@@ -26,6 +26,10 @@ public sealed partial class FlNavigation : IDisposable
     // The user opened a group in the rail and the host holds no state to hand the request to.
     private bool _expandedHere;
     private bool _lastCollapsed;
+    // True once the component has rendered where its events run. OnAfterRender never runs for static or prerendered markup,
+    // so this is false there, and the script of the package answers a group opened in the rail.
+    private bool _live;
+    private bool _marking;
 
     private bool IsCollapsed => Collapsed && !_expandedHere;
 
@@ -74,6 +78,22 @@ public sealed partial class FlNavigation : IDisposable
         _context.Collapsed = IsCollapsed;
     }
 
+    // The first interactive render writes the markup that was prerendered; the mark follows it a tick later, so that
+    // taking over a page changes nothing a reader or a test could see between the two.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_live || _marking)
+        {
+            return;
+        }
+        _marking = true;
+        await Task.Yield();
+        if (!_disposed)
+        {
+            _live = true;
+            StateHasChanged();
+        }
+    }
     // A host that handles CollapsedChanged holds the state and is asked. Without one the navigation expands itself:
     // nothing else would, and a rail the user opened should stay open through the renders of the host.
     private async Task ExpandAsync()

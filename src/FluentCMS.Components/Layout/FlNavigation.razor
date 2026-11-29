@@ -2,7 +2,7 @@
 @implements IDisposable
 
 <CascadingValue Value="_context">
-    <nav class="@CssClass" aria-label="@Label" @attributes="HostAttributes">
+    <nav class="@CssClass" aria-label="@Label" @attributes="HostAttributes" data-fl-live="@(_live ? "true" : null)">
         @if (Brand is not null)
         {
             if (BrandHref is not null)
