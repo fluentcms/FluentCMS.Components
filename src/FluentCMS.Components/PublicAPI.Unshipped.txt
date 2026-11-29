@@ -298,6 +298,34 @@ FluentCMS.Components.FlNumberInput<TValue>.Step.get -> decimal?
 FluentCMS.Components.FlNumberInput<TValue>.Step.set -> void
 FluentCMS.Components.FlNumberInput<TValue>.Suffix.get -> string?
 FluentCMS.Components.FlNumberInput<TValue>.Suffix.set -> void
+FluentCMS.Components.FlPagination
+FluentCMS.Components.FlPagination.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlPagination.AdditionalAttributes.set -> void
+FluentCMS.Components.FlPagination.FlPagination() -> void
+FluentCMS.Components.FlPagination.Href.get -> System.Func<int, string!>?
+FluentCMS.Components.FlPagination.Href.set -> void
+FluentCMS.Components.FlPagination.Label.get -> string?
+FluentCMS.Components.FlPagination.Label.set -> void
+FluentCMS.Components.FlPagination.Page.get -> int
+FluentCMS.Components.FlPagination.Page.set -> void
+FluentCMS.Components.FlPagination.PageChanged.get -> Microsoft.AspNetCore.Components.EventCallback<int>
+FluentCMS.Components.FlPagination.PageChanged.set -> void
+FluentCMS.Components.FlPagination.PageSize.get -> int
+FluentCMS.Components.FlPagination.PageSize.set -> void
+FluentCMS.Components.FlPagination.PageSizeChanged.get -> Microsoft.AspNetCore.Components.EventCallback<int>
+FluentCMS.Components.FlPagination.PageSizeChanged.set -> void
+FluentCMS.Components.FlPagination.PageSizeForm.get -> string?
+FluentCMS.Components.FlPagination.PageSizeForm.set -> void
+FluentCMS.Components.FlPagination.PageSizeName.get -> string!
+FluentCMS.Components.FlPagination.PageSizeName.set -> void
+FluentCMS.Components.FlPagination.PageSizes.get -> System.Collections.Generic.IReadOnlyList<int>!
+FluentCMS.Components.FlPagination.PageSizes.set -> void
+FluentCMS.Components.FlPagination.ShowPages.get -> bool
+FluentCMS.Components.FlPagination.ShowPages.set -> void
+FluentCMS.Components.FlPagination.ShowRange.get -> bool
+FluentCMS.Components.FlPagination.ShowRange.set -> void
+FluentCMS.Components.FlPagination.TotalItems.get -> int
+FluentCMS.Components.FlPagination.TotalItems.set -> void
 FluentCMS.Components.FlRadioGroup
 FluentCMS.Components.FlRadioGroup.Disabled.get -> bool
 FluentCMS.Components.FlRadioGroup.Disabled.set -> void
@@ -437,6 +465,13 @@ FluentCMS.Components.FlText.InvalidDate = 6 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidDateTime = 7 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidTime = 8 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Loading = 1 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.PaginationEmpty = 18 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.PaginationNavigation = 19 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.PaginationNext = 20 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.PaginationPage = 21 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.PaginationPageSize = 22 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.PaginationPrevious = 23 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.PaginationRange = 24 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Remove = 9 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowMoreLevels = 17 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowOneMoreLevel = 16 -> FluentCMS.Components.FlText

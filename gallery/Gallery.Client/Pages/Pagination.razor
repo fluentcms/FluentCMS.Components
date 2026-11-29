@@ -1,0 +1,178 @@
+@page "/pagination"
+@inject NavigationManager Navigation
+@using System.Globalization
+@using FluentCMS.Components
+
+<GalleryPage Title="Pagination" Level="ComponentLevel.Static">
+    <Lede>Move through a list. The caller chooses how to load each page; the pager never fetches or filters records.</Lede>
+    <Section Title="Reviews" Id="reviews">
+        <p id="pagination-filters">@Site · @Filter · @Sort</p>
+        <ul id="pagination-records">
+            @foreach (int number in VisibleRows)
+            {
+                <li>@($"{Site} review {number.ToString(CultureInfo.InvariantCulture)}")</li>
+            }
+        </ul>
+        <FlPagination id="review-pages" Label="Review pages" Page="_page" PageSize="_size" TotalItems="Total" PageSizes="Sizes"
+                      Href="@(Links ? PageUrl : null)" PageChanged="@PageRequest" PageSizeChanged="@SizeRequest"
+                      PageSizeForm="@(Links ? "review-page-size" : null)" />
+        @if (Links)
+        {
+            <form id="review-page-size" action="pagination" method="get" class="fl-cluster">
+                <input type="hidden" name="site" value="@Site" />
+                <input type="hidden" name="filter" value="@Filter" />
+                <input type="hidden" name="sort" value="@Sort" />
+                <input type="hidden" name="theme" value="@Context.Settings.Theme" />
+                <input type="hidden" name="density" value="@Context.Settings.Density" />
+                <input type="hidden" name="dir" value="@Context.Settings.Direction" />
+                @if (QueryLinks == "1")
+                {
+                    <input type="hidden" name="links" value="1" />
+                }
+                @if (LongExample)
+                {
+                    <input type="hidden" name="example" value="long" />
+                }
+                <FlButton Type="FlButtonType.Submit">Apply page size</FlButton>
+            </form>
+            <p>Page links and the size form preserve the site, filter, sort and appearance. Applying a new size starts at page one.</p>
+        }
+        else
+        {
+            <div class="fl-cluster">
+                <FlButton id="pagination-decline" Pressed="@_decline" OnClick="@(() => _decline = !_decline)">Decline requests</FlButton>
+                <FlButton id="pagination-rerender" OnClick="@(() => _renders++)">Rerender host</FlButton>
+            </div>
+            <p><a class="fl-link" href="@(PageUrl(_page) + "&links=1")">Use native page links</a></p>
+        }
+        <p>Page requests: <output id="pagination-page-requests">@_pageRequests</output>. Size requests: <output id="pagination-size-requests">@_sizeRequests</output>. Host rerenders: <output id="pagination-renders">@_renders</output>.</p>
+        <Example Code="@NativeExample" />
+        <p>Requires an interactive parent:</p>
+        <Example Code="@InteractiveExample" />
+    </Section>
+
+    <Section Title="First, middle and last" Id="pagination-windows">
+        <Demo Column>
+            <FlPagination Label="First page example" Page="1" TotalItems="128" Href="DemoUrl" />
+            <FlPagination Label="Middle page example" Page="7" TotalItems="128" Href="DemoUrl" />
+            <FlPagination Label="Last page example" Page="13" TotalItems="128" Href="DemoUrl" />
+        </Demo>
+    </Section>
+
+    <Section Title="Zero, one and steps only" Id="pagination-boundaries">
+        <Demo Column>
+            <FlPagination Label="Empty example" TotalItems="0" />
+            <FlPagination Label="Single page example" TotalItems="5" />
+            <FlPagination Label="Steps only example" Page="2" TotalItems="128" Href="DemoUrl" ShowPages="false" ShowRange="false" />
+        </Demo>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Page" Type="int" Default="1">One-based caller state. Stale input displays as the nearest available page without sending a change.</ParameterRow>
+            <ParameterRow Name="PageSize, TotalItems" Type="int, int" Default="10, 0">The positive size and nonnegative total. Zero items has no current page.</ParameterRow>
+            <ParameterRow Name="Href, PageChanged" Type="URL function, callback">Use one: links take the caller's destination unchanged, or buttons request an in-place page change.</ParameterRow>
+            <ParameterRow Name="PageSizes" Type="IReadOnlyList&lt;int&gt;" Default="Empty">Unique positive sizes. The caller's current size still appears if omitted from the choices.</ParameterRow>
+            <ParameterRow Name="PageSizeForm, PageSizeName" Type="string?, string" Default="null, size">Associate the select with a real caller form. Supply the submit button and preserve any query settings the list needs.</ParameterRow>
+            <ParameterRow Name="PageSizeChanged" Type="EventCallback&lt;int&gt;">Request a size in place instead of submitting a form. The caller decides which page to show with the new size.</ParameterRow>
+            <ParameterRow Name="ShowRange, ShowPages" Type="bool, bool" Default="true, true">Hide the range or show only previous and next. The total is still known.</ParameterRow>
+            <ParameterRow Name="Label, AdditionalAttributes" Type="string?, dictionary">Name the landmark when several pagers share a page. Other attributes, including an ID and extra classes, go on the nav.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A named <code>nav</code>. Pages have native links or buttons. An ellipsis is not actionable.</SpecRow>
+            <SpecRow Name="Keyboard">Tab and Enter on links; Tab, Enter or Space on buttons. Unavailable steps are not Tab stops. In place, the current button stays focusable but sends no further request.</SpecRow>
+            <SpecRow Name="Layout">At narrow widths only previous, current and next remain visible. At wider widths the number window takes at most seven places.</SpecRow>
+            <SpecRow Name="State">The caller keeps the page and size. The range is announced when it changes in place. The pager does not load records.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly int[] Sizes = [3, 5, 10];
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "site")] private string? QuerySite { get; set; }
+    [SupplyParameterFromQuery(Name = "filter")] private string? QueryFilter { get; set; }
+    [SupplyParameterFromQuery(Name = "sort")] private string? QuerySort { get; set; }
+    [SupplyParameterFromQuery(Name = "page")] private string? QueryPage { get; set; }
+    [SupplyParameterFromQuery(Name = "size")] private string? QuerySize { get; set; }
+    [SupplyParameterFromQuery(Name = "links")] private string? QueryLinks { get; set; }
+    [SupplyParameterFromQuery(Name = "example")] private string? QueryExample { get; set; }
+
+    private int _page;
+    private int _size;
+    private bool _decline;
+    private int _pageRequests;
+    private int _sizeRequests;
+    private int _renders;
+    private (string? Page, string? Size, bool Long)? _query;
+    private bool Links => QueryLinks == "1" || GalleryMode.FromBase(Navigation.BaseUri) == GalleryMode.Static;
+    private string Site => QuerySite == "south" ? "south" : "north";
+    private string Filter => QueryFilter == "draft" ? "draft" : "ready";
+    private string Sort => QuerySort == "desc" ? "desc" : "asc";
+    private bool LongExample => QueryExample == "long";
+    private int Total => LongExample ? 128 : 12;
+    private int LastPage => (Total - 1) / _size + 1;
+    private int Offset => (_page - 1) * _size;
+    private EventCallback<int> PageRequest => Links ? default : EventCallback.Factory.Create<int>(this, SetPage);
+    private EventCallback<int> SizeRequest => Links ? default : EventCallback.Factory.Create<int>(this, SetSize);
+    private IEnumerable<int> VisibleRows
+    {
+        get
+        {
+            IEnumerable<int> rows = Enumerable.Range(1, 2 * Total).Where(n => n % 2 == (Filter == "ready" ? 0 : 1));
+            return (Sort == "desc" ? rows.Reverse() : rows).Skip(Offset).Take(_size);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_query == (QueryPage, QuerySize, LongExample)) return;
+        _query = (QueryPage, QuerySize, LongExample);
+        int size = Parse(QuerySize, 3);
+        _size = Sizes.Contains(size) ? size : Sizes[0];
+        _page = Math.Clamp(Parse(QueryPage, 1), 1, LastPage);
+    }
+
+    private void SetPage(int page)
+    {
+        _pageRequests++;
+        if (!_decline) _page = page;
+    }
+
+    private void SetSize(int size)
+    {
+        _sizeRequests++;
+        if (!_decline) (_size, _page) = (size, 1);
+    }
+
+    private static int Parse(string? value, int fallback) => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) ? number : fallback;
+
+    private string PageUrl(int page) => Destination(page, _size, LongExample, QueryLinks == "1");
+    private string DemoUrl(int page) => Destination(page, 10, true, true) + "#reviews";
+
+    private string Destination(int page, int size, bool longExample, bool links) => "pagination"
+        + (Context.Settings.Query.Length == 0 ? "?" : Context.Settings.Query + "&")
+        + FormattableString.Invariant($"site={Site}&filter={Filter}&sort={Sort}&page={page}&size={size}")
+        + (longExample ? "&example=long" : "") + (links ? "&links=1" : "");
+
+    private const string NativeExample = """
+        <FlPagination Label="Review pages" Page="page" PageSize="size" TotalItems="total"
+                      Href="PageUrl" PageSizes="sizes" PageSizeForm="review-page-size" />
+        <form id="review-page-size" action="reviews" method="get">
+            <input type="hidden" name="filter" value="@filter" />
+            <FlButton Type="FlButtonType.Submit">Apply page size</FlButton>
+        </form>
+        """;
+
+    private const string InteractiveExample = """
+        <FlPagination Label="Review pages" TotalItems="total" @bind-Page="page"
+                      PageSize="size" PageSizeChanged="ChangeSize" PageSizes="sizes" />
+        @code {
+            private void ChangeSize(int value) => (size, page) = (value, 1);
+        }
+        """;
+}
