@@ -9,6 +9,12 @@ const blocks = {
     pattern: /^&:(hover|active|focus-visible)$/,
     twin: state => `&[data-force~="${state}"]:where(#button-matrix .gallery-matrix button)`,
   },
+  // The close button of an alert is the part the matrix forces; the attribute is on the button itself.
+  '.fl-alert': {
+    part: '& > .fl-alert__close',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#alert-states .gallery-matrix button)`,
+  },
   '.fl-card': {
     pattern: /^&\.fl-card--link:(hover|active|focus-visible)$/,
     twin: state => `&.fl-card--link[data-force~="${state}"]:where(#card-states .gallery-matrix a)`,

@@ -13,6 +13,7 @@ internal interface IFlFieldControl
     string? GroupRole { get; }
     string? GroupDescription => null;
     bool? GroupRequired => null;
+    void FieldChanged();
 }
 
 // The seam between FlField and the inputs inside it: the field renders the label, error, help
@@ -20,8 +21,12 @@ internal interface IFlFieldControl
 internal sealed class FlFieldContext(FlField owner)
 {
     private readonly List<IFlFieldControl> _controls = [];
+    private string? _state;
 
     internal IReadOnlyList<IFlFieldControl> Controls => _controls;
+
+    // Advances when anything the controls read from the field changes.
+    internal int Version { get; private set; }
 
     internal string? For => string.IsNullOrWhiteSpace(owner.For) ? null : owner.For;
 
@@ -99,6 +104,26 @@ internal sealed class FlFieldContext(FlField owner)
     }
 
     internal void Changed() => owner.Refresh();
+
+    internal void Track()
+    {
+        string state = $"{For}|{Label}|{Required}|{IsGroup}|{_controls.Count}|{BaseId}|{ErrorId}|{HasExplicitError}|{HelpId}|{MetaId}";
+        if (state != _state)
+        {
+            _state = state;
+            Version++;
+        }
+    }
+
+    // A control whose parameters the field's render does not set, such as one inside a component of the host's,
+    // renders again here. The others receive their parameters next in the same batch, so they render once.
+    internal void RefreshStale()
+    {
+        foreach (IFlFieldControl control in _controls.ToArray())
+        {
+            control.FieldChanged();
+        }
+    }
 
     // "__" never occurs in a generated control id, so a part cannot be spelled by another field's control.
     private string? Suffix(string part) => BaseId is { } id ? $"{id}__{part}" : null;

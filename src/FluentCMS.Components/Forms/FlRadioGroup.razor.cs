@@ -30,6 +30,7 @@ public sealed partial class FlRadioGroup : IFlFieldControl
     int? IFlFieldControl.MaxLength => null;
     int IFlFieldControl.Length => 0;
     string? IFlFieldControl.GroupRole => "radiogroup";
+    void IFlFieldControl.FieldChanged() => _binding.Refresh(StateHasChanged);
     string? IFlFieldControl.GroupDescription => GroupDescription;
     bool? IFlFieldControl.GroupRequired => Required;
 

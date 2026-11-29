@@ -1,0 +1,129 @@
+using System.Web;
+using FluentCMS.Components.Browser.Harness;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace FluentCMS.Components.Browser.Feedback;
+
+public sealed class EmptyStateTests(GalleryFixture gallery)
+{
+    [Theory]
+    [ModeData]
+    public async Task ThePageFormHasAHeadingOfTheLevelThePageAsksForAndNamedActions(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state");
+        IPage page = sample.Page;
+        ILocator empty = page.Locator("#empty-page");
+
+        await Expect(empty.GetByRole(AriaRole.Heading, new() { Name = "No projects yet", Level = 3 })).ToHaveCountAsync(1);
+        await Expect(empty.GetByRole(AriaRole.Link, new() { Name = "New project" })).ToHaveCountAsync(1);
+        await Expect(empty.GetByRole(AriaRole.Link, new() { Name = "Learn about projects" })).ToHaveCountAsync(1);
+        await Expect(empty).Not.ToHaveAttributeAsync("role", "status");
+        Assert.Equal(0, await empty.Locator("svg:not([aria-hidden=true])").CountAsync());
+        Assert.Equal(0, await page.Locator("#empty-members :is(h1, h2, h3, h4, h5, h6)").CountAsync());
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task InsideATableItFillsOneCellThatSpansTheColumnsAndAddsNoHeading(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state");
+        IPage page = sample.Page;
+        ILocator table = page.GetByRole(AriaRole.Table, new() { Name = "Project members", Exact = true });
+
+        await Expect(table).ToHaveCountAsync(1);
+        await Expect(table.GetByRole(AriaRole.Columnheader)).ToHaveCountAsync(1);
+        await Expect(table.GetByRole(AriaRole.Row)).ToHaveCountAsync(2);
+        ILocator cell = table.Locator("tbody td");
+        await Expect(cell).ToHaveCountAsync(1);
+        await Expect(cell).ToHaveAttributeAsync("colspan", "1");
+        await Expect(cell.Locator(".fl-empty-state--s")).ToHaveCountAsync(1);
+        await Expect(cell.Locator("p.fl-empty-state__title")).ToHaveTextAsync("No members");
+        Assert.Equal(0, await cell.Locator("h1, h2, h3, h4, h5, h6, table, [role=heading]").CountAsync());
+        Assert.Equal(1, await table.Locator("tbody tr").CountAsync());
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task ASearchThatMatchesNothingReplacesTheListAndClearingItBringsTheListBack(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state", new GalleryOptions { Theme = "dark", Direction = "rtl" });
+        IPage page = sample.Page;
+        await Expect(page.Locator("#empty-found li")).ToHaveCountAsync(4);
+        await Expect(page.Locator("#empty-results")).ToHaveCountAsync(0);
+
+        await page.Locator("#empty-search-term").FillAsync("zz");
+        await page.Keyboard.PressAsync("Enter");
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex(@"[?&]q=zz"));
+        var query = HttpUtility.ParseQueryString(new Uri(page.Url).Query);
+        Assert.Equal("dark", query["theme"]);
+        Assert.Equal("rtl", query["dir"]);
+
+        ILocator empty = page.Locator("#empty-results");
+        await Expect(empty).ToBeVisibleAsync();
+        await Expect(empty).ToContainTextAsync("zz");
+        await Expect(empty).ToHaveAttributeAsync("role", "status");
+        await Expect(page.Locator("#empty-found")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#empty-search-term")).ToHaveValueAsync("zz");
+
+        await empty.GetByRole(AriaRole.Link, new() { Name = "Clear search" }).ClickAsync();
+        await Expect(page.Locator("#empty-found li")).ToHaveCountAsync(4);
+        await Expect(page.Locator("#empty-results")).ToHaveCountAsync(0);
+
+        await page.Locator("#empty-search-term").FillAsync("ada");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.Locator("#empty-found li")).ToHaveCountAsync(1);
+        await Expect(page.Locator("#empty-results")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task TheHostMovesFromEmptyToPopulatedAndBackWhereTheModeIsInteractive(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state");
+        IPage page = sample.Page;
+        // The status region is in the page first; the empty state is content inside it and has no role of its own here.
+        await Expect(page.Locator("#empty-host-region")).ToHaveAttributeAsync("role", "status");
+        await Expect(page.Locator("#empty-host-region > #empty-host")).ToBeVisibleAsync();
+        await Expect(page.Locator("#empty-host")).Not.ToHaveAttributeAsync("role", "status");
+
+        if (!mode.IsInteractive())
+        {
+            await Expect(page.Locator("#empty-add")).ToBeDisabledAsync();
+            await Expect(page.Locator("#empty-clear")).ToBeDisabledAsync();
+            return;
+        }
+
+        await Expect(page.Locator("#empty-clear")).ToBeDisabledAsync();
+        await page.EvaluateAsync("() => { document.querySelector('#empty-host-region').flMark = 7; }");
+        await page.Locator("#empty-add").ClickAsync();
+        await Expect(page.Locator("#empty-host")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#empty-host-list li")).ToHaveCountAsync(1);
+        await page.Locator("#empty-add").ClickAsync();
+        await Expect(page.Locator("#empty-host-list li")).ToHaveCountAsync(2);
+
+        await page.Locator("#empty-clear").ClickAsync();
+        await Expect(page.Locator("#empty-host-list")).ToHaveCountAsync(0);
+        // The empty state comes back inside the same region element, which the page had all along.
+        await Expect(page.Locator("#empty-host-region > #empty-host")).ToBeVisibleAsync();
+        Assert.Equal(7, await page.EvaluateAsync<int>("() => document.querySelector('#empty-host-region').flMark"));
+        await Expect(page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Add the first member." })).ToHaveCountAsync(1);
+        Assert.Equal(0, await page.Locator("#empty-host-region [role], #empty-host-region [aria-live]").CountAsync());
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task ActionsOfAnEmptyStateAreReachedByTheKeyboardInOrder(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state");
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+
+        await keys.StartAtTopAsync();
+        await keys.TabToAsync("#empty-page a", maxPresses: 120);
+        await keys.AssertFocusNameAsync("New project");
+        await keys.TabAsync();
+        await keys.AssertFocusNameAsync("Learn about projects");
+        Assert.Equal(0, await page.Locator("#empty-page :is(h3, p, span, svg)[tabindex]").CountAsync());
+    }
+}
