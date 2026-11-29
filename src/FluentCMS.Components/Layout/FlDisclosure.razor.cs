@@ -19,7 +19,11 @@ public sealed partial class FlDisclosure
         "class", "open", "name", "data-fl-disclosure-open", "onfldisclosuretoggle",
     };
 
-    private int _revision;
+    private bool _renderedOpen;
+    private bool _wasControlled;
+    private long _receivedSequence;
+    private long _acknowledgedSequence;
+    private Task _notifications = Task.CompletedTask;
     private string? GroupName => string.IsNullOrWhiteSpace(Name) ? null : Name;
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => AdditionalAttributes?.Where(a => !Owned.Contains(a.Key));
 
@@ -42,8 +46,9 @@ public sealed partial class FlDisclosure
         }
     }
 
-    // A changed revision lets the initializer restore a rejected native change even when Open did not change.
-    private string? ControlledState => OpenChanged.HasDelegate ? FormattableString.Invariant($"{(Open ? 1 : 0)}:{_revision}") : null;
+    private string? ControlledState => OpenChanged.HasDelegate
+        ? FormattableString.Invariant($"{(Open ? 1 : 0)}:{_acknowledgedSequence}")
+        : null;
     private EventCallback<ChangeEventArgs> ToggleHandler => OpenChanged.HasDelegate
         ? EventCallback.Factory.Create<ChangeEventArgs>(this, OnNativeToggleAsync)
         : default;
@@ -54,26 +59,35 @@ public sealed partial class FlDisclosure
         {
             throw new InvalidOperationException("A disclosure needs a Summary with text.");
         }
+
+        // After the initial native markup, controlled changes go through the acknowledgement.
+        // Rendering Open straight to the attribute could overwrite a later browser change.
+        if (!_wasControlled || !OpenChanged.HasDelegate)
+        {
+            _renderedOpen = Open;
+        }
+        _wasControlled = OpenChanged.HasDelegate;
     }
 
-    private async Task OnNativeToggleAsync(ChangeEventArgs args)
+    private Task OnNativeToggleAsync(ChangeEventArgs args)
     {
-        bool? open = args.Value switch
+        if (!OpenChanged.HasDelegate || args.Value is not JsonElement { ValueKind: JsonValueKind.Object } request
+            || !request.TryGetProperty("sequence", out var number) || number.ValueKind != JsonValueKind.Number
+            || !number.TryGetInt64(out long sequence) || sequence <= _receivedSequence
+            || !request.TryGetProperty("open", out var open) || open.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
         {
-            bool value => value,
-            JsonElement { ValueKind: JsonValueKind.True } => true,
-            JsonElement { ValueKind: JsonValueKind.False } => false,
-            _ => null,
-        };
-        if (open is null || !OpenChanged.HasDelegate)
-        {
-            return;
+            return Task.CompletedTask;
         }
 
-        if (open.Value != Open)
-        {
-            await OpenChanged.InvokeAsync(open.Value);
-        }
-        _revision++;
+        _receivedSequence = sequence;
+        return _notifications = NotifyInOrderAsync(_notifications, sequence, open.GetBoolean());
+    }
+
+    private async Task NotifyInOrderAsync(Task previous, long sequence, bool open)
+    {
+        // Keep asynchronous callers in browser order; Open may still hold an older request's value.
+        await previous;
+        await OpenChanged.InvokeAsync(open);
+        _acknowledgedSequence = sequence;
     }
 }

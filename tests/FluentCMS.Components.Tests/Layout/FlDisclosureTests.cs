@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 
@@ -50,7 +51,7 @@ public sealed class FlDisclosureTests : IDisposable
     }
 
     [Fact]
-    public async Task BridgeNotifiesOnlyOnAChangeAndLeavesOpenToTheCaller()
+    public async Task BridgeNotifiesOncePerRequestAndLeavesOpenToTheCaller()
     {
         List<bool> notifications = [];
         var cut = _context.Render<FlDisclosure>(p => p.Add(c => c.Summary, "Access").Add(c => c.Open, true)
@@ -58,13 +59,19 @@ public sealed class FlDisclosureTests : IDisposable
         var details = cut.Find("details");
 
         Assert.Empty(notifications);
-        await details.TriggerEventAsync("onfldisclosuretoggle", new ChangeEventArgs { Value = true });
-        Assert.Empty(notifications);
-        await details.TriggerEventAsync("onfldisclosuretoggle", new ChangeEventArgs { Value = false });
-        Assert.Equal([false], notifications);
+        await details.TriggerEventAsync("onfldisclosuretoggle", Request(1, false));
+        await details.TriggerEventAsync("onfldisclosuretoggle", Request(1, false));
+        await details.TriggerEventAsync("onfldisclosuretoggle", Request(2, true));
+        Assert.Equal([false, true], notifications);
+        Assert.Equal("1:2", details.GetAttribute("data-fl-disclosure-open"));
         Assert.True(details.HasAttribute("open"));
         Assert.True(cut.Instance.Open);
     }
+
+    private static ChangeEventArgs Request(long sequence, bool open) => new()
+    {
+        Value = JsonSerializer.SerializeToElement(new { sequence, open }),
+    };
 
     [Fact]
     public void RequiresSummaryContent()

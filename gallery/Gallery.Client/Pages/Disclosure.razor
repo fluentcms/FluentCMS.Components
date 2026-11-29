@@ -1,5 +1,6 @@
 @page "/disclosure"
 @using FluentCMS.Components
+@implements IDisposable
 
 <GalleryPage Title="Disclosure" Level="ComponentLevel.Native">
     <Lede>Show or hide a section without leaving the page. The summary and named groups work even when JavaScript is off.</Lede>
@@ -83,7 +84,13 @@
         <Demo Column Narrow>
             <FlDisclosure id="disclosure-bound" Open="@_open" OpenChanged="@OnOpenChanged">
                 <Summary>Project access</Summary>
-                <ChildContent>Manage who can see this project.</ChildContent>
+                <ChildContent>
+                    <p>Manage who can see this project.</p>
+                    <FlDisclosure id="disclosure-nested" Open="@_moreOpen" OpenChanged="@OnMoreOpenChanged">
+                        <Summary>More about access</Summary>
+                        <ChildContent>Project owners can change access.</ChildContent>
+                    </FlDisclosure>
+                </ChildContent>
             </FlDisclosure>
             <div class="fl-cluster">
                 <FlButton id="disclosure-set-open" OnClick="@(() => _open = true)">Open from host</FlButton>
@@ -92,6 +99,13 @@
                 <FlButton id="disclosure-rerender" OnClick="@(() => _renders++)">Rerender host</FlButton>
             </div>
             <p id="disclosure-model" role="status">@Status</p>
+            <p id="disclosure-nested-model" role="status">@(_moreOpen ? "Open" : "Closed") · Changes: @_moreChanges</p>
+            <p>Pause decisions to try several changes before the caller replies. An earlier reply does not undo a later toggle. When the latest request is decided, its caller's state takes effect.</p>
+            <div class="fl-cluster">
+                <FlButton id="disclosure-pause" Pressed="@_pause" OnClick="@(() => _pause = !_pause)">Pause decisions</FlButton>
+                <FlButton id="disclosure-resolve" Disabled="@(_decision is null)" OnClick="@ResolveDecision">Finish decision</FlButton>
+            </div>
+            <p id="disclosure-pending" role="status">@(_decision is null ? "No pending change" : _requestedOpen ? "Asked to open" : "Asked to close")</p>
         </Demo>
         <Example Code="@BoundCode" />
     </Section>
@@ -150,7 +164,12 @@
     private int _generalChanges;
     private int _accessChanges;
     private bool _open = true;
+    private bool _moreOpen;
+    private int _moreChanges;
     private bool _accept = true;
+    private bool _pause;
+    private bool _requestedOpen;
+    private TaskCompletionSource? _decision;
     private int _changes;
     private int _renders;
 
@@ -170,14 +189,31 @@
 
     private void SelectGeneral() => (_general, _access) = (true, false);
 
-    private void OnOpenChanged(bool open)
+    private async Task OnOpenChanged(bool open)
     {
         _changes++;
+        if (_pause)
+        {
+            _requestedOpen = open;
+            _decision = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            await _decision.Task;
+            _decision = null;
+        }
         if (_accept)
         {
             _open = open;
         }
     }
+
+    private void ResolveDecision() => _decision?.TrySetResult();
+
+    private void OnMoreOpenChanged(bool open)
+    {
+        _moreOpen = open;
+        _moreChanges++;
+    }
+
+    public void Dispose() => _decision?.TrySetCanceled();
 
     private static string? Force(string state) => state switch
     {

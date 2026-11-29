@@ -13,11 +13,11 @@ const panel = ':is(.fl-popover, .fl-menu)[popover][id]';
 const invoker = 'button[popovertarget]:not([popovertargetaction="hide" i])';
 const clearButton = '.fl-input > button.fl-input__action[data-fl-clear]';
 const revealButton = '.fl-input > button.fl-input__action[data-fl-reveal]';
-const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}`;
 const disclosureState = 'data-fl-disclosure-open';
 const controlledDisclosure = `details.fl-disclosure[${disclosureState}]`;
 const disclosureEvent = 'fldisclosuretoggle';
-const reportedDisclosures = new WeakMap();
+const disclosureRequests = new WeakMap();
+const needsSetup = `${checkbox}[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${controlledDisclosure}`;
 
 function syncInvokers(id, open) {
   for (const button of document.querySelectorAll(`${invoker}[popovertarget="${CSS.escape(id)}"]`)) {
@@ -33,14 +33,41 @@ function modelIsOpen(state) {
   return state.startsWith('1:');
 }
 
+function disclosureRequest(target) {
+  let request = disclosureRequests.get(target);
+  if (!request) {
+    const model = target.getAttribute(disclosureState);
+    request = { sequence: Number(model.slice(2)), open: modelIsOpen(model) };
+    disclosureRequests.set(target, request);
+  }
+  return request;
+}
+
 function onDisclosureToggle({ target }) {
   if (!target.matches?.(controlledDisclosure)) return;
-  const state = target.getAttribute(disclosureState);
-  const previous = reportedDisclosures.get(target);
-  const before = previous?.state === state ? previous.open : modelIsOpen(state);
-  if (target.open === before) return;
-  reportedDisclosures.set(target, { state, open: target.open });
-  target.dispatchEvent(new CustomEvent(disclosureEvent, { bubbles: true, detail: target.open }));
+  const request = disclosureRequest(target);
+  if (target.open === request.open) return;
+  request.open = target.open;
+  const detail = { sequence: ++request.sequence, open: request.open };
+  target.dispatchEvent(new CustomEvent(disclosureEvent, { bubbles: true, detail }));
+}
+
+function reconcileDisclosures(targets) {
+  const writes = [];
+  for (const target of targets) {
+    if (!target.isConnected || !target.matches(controlledDisclosure)) continue;
+    const model = target.getAttribute(disclosureState);
+    const request = disclosureRequests.get(target) ?? { sequence: Number(model.slice(2)), open: target.open };
+    // Keep a newer request (or a native toggle whose event hasn't been delivered yet).
+    if (Number(model.slice(2)) < request.sequence || target.open !== request.open) continue;
+    request.open = modelIsOpen(model);
+    disclosureRequests.set(target, request);
+    writes.push([target, request.open]);
+  }
+  // One model render can change multiple group members. Record all decisions before native grouping runs.
+  for (const [target, open] of writes) {
+    if (target.open !== open) target.open = open;
+  }
 }
 
 function numericValue(input) {
@@ -121,6 +148,7 @@ function onReset(event) {
 }
 
 function apply(element, changedPanels) {
+  if (element.matches(controlledDisclosure)) disclosureRequest(element);
   if (supports.mixed && element.matches(checkbox)) element.indeterminate = element.hasAttribute(mixedAttribute);
   if (supports.steps && element.matches(numberBox)) syncSteps(element);
   if (supports.popover && element.matches(panel)) changedPanels?.add(element.id);
@@ -140,15 +168,12 @@ function visit(root, selector, action) {
 
 function onMutations(records) {
   const changedPanels = new Set();
+  let changedDisclosures;
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
       if (attributeName === mixedAttribute) apply(target);
-      else if (attributeName === disclosureState) {
-        if (target.matches(controlledDisclosure)) {
-          const open = modelIsOpen(target.getAttribute(disclosureState));
-          if (target.open !== open) target.open = open;
-        }
-      } else if (supports.steps) syncNumber(target);
+      else if (attributeName === disclosureState) (changedDisclosures ??= new Set()).add(target);
+      else if (supports.steps) syncNumber(target);
     } else {
       if (supports.steps && target.matches?.(numberBox)) syncSteps(target);
       for (const node of addedNodes) {
@@ -159,6 +184,7 @@ function onMutations(records) {
       }
     }
   }
+  if (changedDisclosures) reconcileDisclosures(changedDisclosures);
   for (const id of changedPanels) {
     syncInvokers(id, document.getElementById(id)?.matches(`${panel}:popover-open`) ?? false);
   }

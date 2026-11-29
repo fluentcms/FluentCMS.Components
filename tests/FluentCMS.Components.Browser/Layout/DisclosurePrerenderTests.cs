@@ -47,14 +47,12 @@ public sealed class DisclosurePrerenderTests(GalleryFixture gallery)
                   });
                   const original = trees();
                   const nodes = original.flatMap(el => [el, ...el.querySelectorAll('*')]);
-                  window.firstInteractiveDisclosures = new Promise(resolve => {
-                    const observer = new MutationObserver(() => {
-                      if (!document.querySelector('main[data-interactive="true"]')) return;
-                      observer.disconnect();
-                      resolve({replaced: nodes.every(el => !el.isConnected), markup: snapshot(trees())});
-                    });
-                    observer.observe(document.body, {subtree: true, childList: true, attributes: true});
+                  const observer = new MutationObserver(() => {
+                    if (!document.querySelector('main[data-interactive="true"]')) return;
+                    observer.disconnect();
+                    window.firstInteractiveDisclosures = {replaced: nodes.every(el => !el.isConnected), markup: snapshot(trees())};
                   });
+                  observer.observe(document.body, {subtree: true, childList: true, attributes: true});
                   return snapshot(original);
                 }
                 """);
@@ -65,8 +63,9 @@ public sealed class DisclosurePrerenderTests(GalleryFixture gallery)
         }
 
         await Expect(page.Locator($"main[data-render-mode='{mode.Segment()}']")).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
-        Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractiveDisclosures).replaced"));
-        string[] after = await page.EvaluateAsync<string[]>("async () => (await window.firstInteractiveDisclosures).markup");
+        await page.WaitForFunctionAsync("() => !!window.firstInteractiveDisclosures", null, new() { Timeout = 10_000 });
+        Assert.True(await page.EvaluateAsync<bool>("() => window.firstInteractiveDisclosures.replaced"));
+        string[] after = await page.EvaluateAsync<string[]>("() => window.firstInteractiveDisclosures.markup");
         Assert.Equal(before, after);
     }
 }
