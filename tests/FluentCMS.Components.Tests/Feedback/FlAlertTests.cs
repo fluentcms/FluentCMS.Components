@@ -200,6 +200,50 @@ public sealed class FlAlertTests : IDisposable
         }));
     }
 
+    [Fact]
+    public void AnUntitledAlertKeepsTheHostsAriaLabelledbyAndATitleOwnsTheRelationOtherwise()
+    {
+        var untitled = _context.Render<FlAlert>(p => p.AddUnmatched("aria-labelledby", "page-heading").AddChildContent("x"));
+        Assert.Equal("page-heading", untitled.Find(".fl-alert").GetAttribute("aria-labelledby"));
+
+        var titled = _context.Render<FlAlert>(p => p.AddUnmatched("id", "a").AddUnmatched("aria-labelledby", "other").Add(a => a.Title, "Name").AddChildContent("x"));
+        Assert.Equal("a-title", titled.Find(".fl-alert").GetAttribute("aria-labelledby"));
+
+        var titledWithoutId = _context.Render<FlAlert>(p => p.AddUnmatched("aria-labelledby", "other").Add(a => a.Title, "Name").AddChildContent("x"));
+        Assert.Equal("other", titledWithoutId.Find(".fl-alert").GetAttribute("aria-labelledby"));
+    }
+
+    [Fact]
+    public void TheCloseButtonKeepsItsLocalizedNameWhateverTheHostSendsAndKeepsTheOtherFormAttributes()
+    {
+        var attributes = new Dictionary<string, object>
+        {
+            ["aria-labelledby"] = "somewhere", ["ARIA-LABEL"] = "Dismiss", ["title"] = "Dismiss this", ["form"] = "notices", ["formaction"] = "/dismiss", ["name"] = "n", ["value"] = "v",
+        };
+        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Dismissible, true).Add(a => a.DismissSubmit, true).Add(a => a.DismissAttributes, attributes).AddChildContent("x"));
+
+        var button = cut.Find("button.fl-alert__close");
+        Assert.Equal("Close", button.GetAttribute("aria-label"));
+        Assert.False(button.HasAttribute("aria-labelledby"));
+        Assert.Equal("notices", button.GetAttribute("form"));
+        Assert.Equal("/dismiss", button.GetAttribute("formaction"));
+        Assert.Equal("n", button.GetAttribute("name"));
+        Assert.Equal("v", button.GetAttribute("value"));
+    }
+
+    [Fact]
+    public void AnAlertThatDoesNotAnnounceIsPlainContentForAHostsLiveRegionAndHasNoRoleOfItsOwn()
+    {
+        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Announce, false).Add(a => a.Tone, FlBadgeTone.Success).Add(a => a.Title, "Saved").AddChildContent("x"));
+
+        Assert.False(cut.Find(".fl-alert").HasAttribute("role"));
+        Assert.Empty(cut.FindAll("[role], [aria-live]"));
+        Assert.Contains("fl-alert--success", cut.Find(".fl-alert").ClassName);
+    }
+
+    [Fact]
+    public void AnUrgentAlertCannotAlsoBeSilent() =>
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlAlert>(p => p.Add(a => a.Announce, false).Add(a => a.Assertive, true).AddChildContent("x")));
     public void Dispose() => _context.Dispose();
 
     private sealed class FrenchClose : IFlTextProvider

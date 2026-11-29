@@ -21,6 +21,12 @@ public sealed partial class FlProgress
         "class", "value", "max", "aria-label", "aria-valuetext", "aria-valuenow", "aria-valuemin", "aria-valuemax",
     };
 
+    private string? HostLabel => AdditionalAttributes?
+        .FirstOrDefault(a => a.Key.Equals("aria-label", StringComparison.OrdinalIgnoreCase)).Value?.ToString() is { } label && !string.IsNullOrWhiteSpace(label) ? label : null;
+
+    // The name is the Label, or the host's own aria-label when there is no Label; the two together are rejected.
+    private string? Name => Label ?? HostLabel;
+
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
         AdditionalAttributes?.Where(a => !OwnedAttributes.Contains(a.Key));
 
@@ -62,9 +68,13 @@ public sealed partial class FlProgress
         {
             throw new InvalidOperationException("A progress bar is Medium or Small.");
         }
-        if (string.IsNullOrWhiteSpace(Label) && !AdditionalAttributes.HasName())
+        if (Label is not null && HostLabel is not null)
         {
-            throw new InvalidOperationException("A progress bar needs a Label, or aria-labelledby or an id that a <label for> points at, to have a name.");
+            throw new InvalidOperationException("Give the bar a Label or an aria-label, not both.");
+        }
+        if (Name is null && !AdditionalAttributes.HasName())
+        {
+            throw new InvalidOperationException("A progress bar needs a Label, an aria-label, aria-labelledby or an id that a <label for> points at, to have a name.");
         }
         if (Label is not null && string.IsNullOrWhiteSpace(Label))
         {

@@ -12,6 +12,7 @@ public sealed partial class FlAlert
     [Parameter] public FlIconDefinition? Icon { get; set; }
     [Parameter] public bool NoIcon { get; set; }
     [Parameter] public bool Assertive { get; set; }
+    [Parameter] public bool Announce { get; set; } = true;
     [Parameter] public bool Dismissible { get; set; }
     [Parameter] public EventCallback OnDismiss { get; set; }
     [Parameter] public bool DismissSubmit { get; set; }
@@ -22,12 +23,12 @@ public sealed partial class FlAlert
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "role", "aria-labelledby",
+        "class", "role",
     };
 
     private static readonly HashSet<string> OwnedDismissAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "type", "aria-label", "onclick",
+        "class", "type", "aria-label", "aria-labelledby", "onclick",
     };
 
     private string? HostId => AdditionalAttributes?
@@ -36,7 +37,13 @@ public sealed partial class FlAlert
     // The title id comes from the host's id, so it is the same on the first render and when the page becomes interactive.
     private string? TitleId => Title is not null && HostId is { } id ? id + "-title" : null;
 
-    private string? LabelledBy => TitleId;
+    // Only an alert with a role is a named region; a plain alert inside a host's region keeps its title id for the host to point at.
+    private bool TitleNames => TitleId is not null && Announce;
+
+    private string? LabelledBy => TitleNames ? TitleId : null;
+
+    // An alert that does not announce is plain content, for a live region the host has already put in the page.
+    private string? Role => !Announce ? null : Assertive ? "alert" : "status";
 
     // A button that calls back into .NET does nothing on a page that is not interactive, so it is not drawn there.
     // A button that submits its form works without script and is always drawn.
@@ -48,8 +55,10 @@ public sealed partial class FlAlert
         ? default
         : EventCallback.Factory.Create<MouseEventArgs>(this, () => OnDismiss.InvokeAsync());
 
+    // The title owns the naming relation only when it has an id to point at; otherwise the host's name stays.
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
-        AdditionalAttributes?.Where(a => !OwnedAttributes.Contains(a.Key) && !(TitleId is not null && a.Key.Equals("aria-label", StringComparison.OrdinalIgnoreCase)));
+        AdditionalAttributes?.Where(a => !OwnedAttributes.Contains(a.Key)
+            && !(TitleNames && (a.Key.Equals("aria-label", StringComparison.OrdinalIgnoreCase) || a.Key.Equals("aria-labelledby", StringComparison.OrdinalIgnoreCase))));
 
     private IEnumerable<KeyValuePair<string, object>>? DismissHostAttributes =>
         DismissAttributes?.Where(a => !OwnedDismissAttributes.Contains(a.Key));
@@ -86,6 +95,10 @@ public sealed partial class FlAlert
         if (Title is null && ChildContent is null)
         {
             throw new InvalidOperationException("An alert needs a Title or ChildContent: the words say what the tone means.");
+        }
+        if (Assertive && !Announce)
+        {
+            throw new InvalidOperationException("An urgent alert has to announce itself; Assertive and Announce=false cannot go together.");
         }
         if (Icon is not null && NoIcon)
         {

@@ -116,13 +116,14 @@ public sealed class FlProgressTests : IDisposable
     [Fact]
     public void SmallAddsItsModifierAndHostClassesAndAttributesAreKept()
     {
-        var host = new Dictionary<string, object> { ["CLASS"] = "extra", ["id"] = "p1", ["value"] = "5", ["aria-label"] = "ignored" };
+        var host = new Dictionary<string, object> { ["CLASS"] = "extra", ["id"] = "p1", ["value"] = "5", ["data-x"] = "1" };
         var cut = _context.Render<FlProgress>(p => p.Add(b => b.Size, FlSize.Small).Add(b => b.Value, 10).Add(b => b.Label, "Mine").Add(b => b.AdditionalAttributes, host));
 
         var bar = cut.Find("#p1");
         Assert.Equal("fl-progress fl-progress--s extra", bar.ClassName);
         Assert.Equal("10", bar.GetAttribute("value"));
         Assert.Equal("Mine", bar.GetAttribute("aria-label"));
+        Assert.Equal("1", bar.GetAttribute("data-x"));
     }
 
     [Fact]
@@ -174,6 +175,36 @@ public sealed class FlProgressTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlProgress>(p => p.Add(b => b.Label, "x").Add(b => b.Size, FlSize.Large)));
     }
 
+    [Fact]
+    public void AHostAriaLabelNamesTheBarWhenThereIsNoLabelEvenWithAnId()
+    {
+        var host = new Dictionary<string, object> { ["id"] = "p", ["aria-label"] = "Upload" };
+        var cut = _context.Render<FlProgress>(p => p.Add(b => b.Value, 0).Add(b => b.AdditionalAttributes, host));
+
+        var bar = cut.Find("progress#p");
+        Assert.Equal("Upload", bar.GetAttribute("aria-label"));
+        Assert.Equal("0", bar.GetAttribute("value"));
+
+        var indeterminate = _context.Render<FlProgress>(p => p.AddUnmatched("aria-label", "Preparing"));
+        Assert.Equal("Preparing", indeterminate.Find("progress").GetAttribute("aria-label"));
+        Assert.False(indeterminate.Find("progress").HasAttribute("value"));
+    }
+
+    [Fact]
+    public void AHostAriaLabelledbyAlsoNamesTheBar()
+    {
+        var cut = _context.Render<FlProgress>(p => p.Add(b => b.Value, 5).AddUnmatched("aria-labelledby", "heading"));
+
+        Assert.Equal("heading", cut.Find("progress").GetAttribute("aria-labelledby"));
+    }
+
+    [Fact]
+    public void ALabelAndAHostAriaLabelTogetherAreAmbiguousAndRejected() =>
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlProgress>(p => p.Add(b => b.Value, 5).Add(b => b.Label, "Mine").AddUnmatched("aria-label", "Theirs")));
+
+    [Fact]
+    public void ABlankHostAriaLabelDoesNotNameTheBar() =>
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlProgress>(p => p.Add(b => b.Value, 5).AddUnmatched("aria-label", " ")));
     public void Dispose() => _context.Dispose();
 
     private sealed class FrenchLoading : IFlTextProvider

@@ -677,3 +677,9 @@ body.gallery {
 .gallery-nav-cell {
   inline-size: 12rem;
 }
+
+/* A live region has to be in the page before its message. While it holds none it takes no room, so it adds no gap to the stack around it. */
+.gallery-settings-feedback:not(:has(.fl-alert)),
+.gallery-live:not(:has(.fl-alert)) {
+  position: absolute;
+}

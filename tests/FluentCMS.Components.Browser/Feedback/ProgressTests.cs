@@ -60,7 +60,10 @@ public sealed class ProgressTests(GalleryFixture gallery)
         await Expect(page.Locator(".fl-cluster:has(> #progress-upload) > span")).ToHaveTextAsync("Done");
         await Expect(page.Locator(".fl-cluster:has(> #progress-row-working) > span")).ToHaveTextAsync("Loading");
         string tree = await page.Locator("#row").AriaSnapshotAsync();
-        // The figure is the value of the bar once; the visible copy beside it is not a second node of the tree.\n        Assert.Equal(1, tree.Split("40%").Length - 1);
+        // The figure is the value of the bar once; the visible copy beside it is not a second node of the tree.
+        Assert.Equal(1, tree.Split("40%").Length - 1);
+        Assert.DoesNotContain("text: 40%", tree);
+        Assert.Contains("progressbar \"Budget spent\"", tree);
         Assert.Equal(0, await page.Locator("main progress:not([aria-label]):not([id])").CountAsync());
     }
 

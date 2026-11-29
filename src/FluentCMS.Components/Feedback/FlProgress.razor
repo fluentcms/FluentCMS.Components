@@ -22,7 +22,7 @@ else
             builder.AddAttribute(2, "value", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
         builder.AddAttribute(3, "max", Max.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        builder.AddAttribute(4, "aria-label", Label);
+        builder.AddAttribute(4, "aria-label", Name);
         builder.AddAttribute(5, "aria-valuetext", ValueText);
         builder.AddMultipleAttributes(6, HostAttributes);
         builder.AddContent(7, Figure);

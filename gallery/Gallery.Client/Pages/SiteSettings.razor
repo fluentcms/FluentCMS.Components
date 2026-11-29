@@ -44,25 +44,34 @@
         }
     </nav>
 
-    @if (CorrectionId is { } correction)
-    {
-        <FlAlert id="settings-error" Tone="FlBadgeTone.Danger" Assertive Title="The settings were not saved">
-            <ChildContent>Correct the highlighted field. Your other changes are still in the form.</ChildContent>
-            <Actions><FlButton id="settings-go-to-error" Href="@FragmentHref(correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))" tabindex="0">Go to the field</FlButton></Actions>
-        </FlAlert>
-    }
-    @if (_saved is not null)
-    {
-        <FlAlert id="settings-saved" Tone="FlBadgeTone.Success" aria-label="Save status">
-            <p><strong>Settings saved</strong></p>
-            <p><span id="settings-saved-name">@_saved.SiteName</span>: <span id="settings-saved-size">@_saved.ItemsPerPage</span> items per page.</p>
-            <p>Default locale: <span id="settings-saved-locale">@_saved.Locale</span>. Publication time: <span id="settings-saved-time">@TimeValue(_saved.PublishTime)</span>.</p>
-        </FlAlert>
-    }
-    @if (_discarded)
-    {
-        <FlAlert id="settings-discarded" aria-label="Reset status">Changes discarded.</FlAlert>
-    }
+    @* The live regions are in the page before any message, and the alerts inside them have no role of their own, so each message is reported once. *@
+    <div class="gallery-settings-feedback fl-stack">
+        <div id="settings-error-region" role="alert" aria-labelledby="@(CorrectionId is not null ? "settings-error-title" : null)">
+            @if (CorrectionId is { } correction)
+            {
+                <FlAlert id="settings-error" Announce="false" Tone="FlBadgeTone.Danger" Title="The settings were not saved">
+                    <ChildContent>Correct the highlighted field. Your other changes are still in the form.</ChildContent>
+                    <Actions><FlButton id="settings-go-to-error" Href="@FragmentHref(correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))" tabindex="0">Go to the field</FlButton></Actions>
+                </FlAlert>
+            }
+        </div>
+        <div id="settings-save-status" role="status" aria-label="Save status">
+            @if (_saved is not null)
+            {
+                <FlAlert id="settings-saved" Announce="false" Tone="FlBadgeTone.Success">
+                    <p><strong>Settings saved</strong></p>
+                    <p><span id="settings-saved-name">@_saved.SiteName</span>: <span id="settings-saved-size">@_saved.ItemsPerPage</span> items per page.</p>
+                    <p>Default locale: <span id="settings-saved-locale">@_saved.Locale</span>. Publication time: <span id="settings-saved-time">@TimeValue(_saved.PublishTime)</span>.</p>
+                </FlAlert>
+            }
+        </div>
+        <div id="settings-reset-status" role="status" aria-label="Reset status">
+            @if (_discarded)
+            {
+                <FlAlert id="settings-discarded" Announce="false">Changes discarded.</FlAlert>
+            }
+        </div>
+    </div>
 
     <EditForm id="settings-form" EditContext="_editContext" FormName="settings-sample" OnValidSubmit="Save" OnInvalidSubmit="NotSaved"
               novalidate class="fl-stack">

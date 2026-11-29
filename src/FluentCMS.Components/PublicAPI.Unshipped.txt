@@ -5,6 +5,8 @@ FluentCMS.Components.FlAlert.Actions.get -> Microsoft.AspNetCore.Components.Rend
 FluentCMS.Components.FlAlert.Actions.set -> void
 FluentCMS.Components.FlAlert.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlAlert.AdditionalAttributes.set -> void
+FluentCMS.Components.FlAlert.Announce.get -> bool
+FluentCMS.Components.FlAlert.Announce.set -> void
 FluentCMS.Components.FlAlert.Assertive.get -> bool
 FluentCMS.Components.FlAlert.Assertive.set -> void
 FluentCMS.Components.FlAlert.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?

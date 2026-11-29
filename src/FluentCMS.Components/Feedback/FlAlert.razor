@@ -1,7 +1,7 @@
 @namespace FluentCMS.Components
 @using Microsoft.AspNetCore.Components.Web
 
-<div class="@CssClass" role="@(Assertive ? "alert" : "status")" aria-labelledby="@LabelledBy" @attributes="HostAttributes">
+<div class="@CssClass" role="@Role" aria-labelledby="@LabelledBy" @attributes="HostAttributes">
     @if (!NoIcon)
     {
         <FlIcon Icon="ToneIcon" />

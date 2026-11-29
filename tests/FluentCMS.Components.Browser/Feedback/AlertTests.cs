@@ -20,23 +20,35 @@ public sealed class AlertTests(GalleryFixture gallery)
         await Expect(page.Locator("#alert-urgent")).ToHaveAttributeAsync("role", "alert");
         await Expect(page.GetByRole(AriaRole.Alert, new() { Name = "The changes were not saved", Exact = true })).ToHaveCountAsync(1);
         await Expect(page.Locator("#alert-routine")).ToHaveAccessibleNameAsync("Saved");
-        // The only live regions of the library are the alerts and empty states themselves, and none sits inside another.
+        // Content that is in the page from the start is not an update: none of it sits inside a live region of the host's.
+        Assert.Equal(0, await page.Locator("#alert-routine, #alert-urgent").EvaluateAllAsync<int>(
+            "els => els.filter(el => el.parentElement.closest('[role=status], [role=alert], [aria-live]')).length"));
+        // The only live roles of the page are alerts, empty states and the two regions that exist for updates, and none nests.
         Assert.Empty(await page.Locator("main").EvaluateAsync<string[]>("""
             main => [...main.querySelectorAll('[role=status], [role=alert], [aria-live]')]
-              .filter(el => !el.classList.contains('fl-alert') && !el.classList.contains('fl-empty-state'))
+              .filter(el => !el.classList.contains('fl-alert') && !el.classList.contains('fl-empty-state') && !el.id.startsWith('alert-live'))
               .map(el => el.outerHTML.slice(0, 80))
             """));
-        Assert.Equal(0, await page.Locator(".fl-alert .fl-alert, .fl-alert [role=status], .fl-alert [role=alert], .fl-alert [aria-live]").CountAsync());
+        Assert.Equal(0, await page.Locator("[role=status] [role=status], [role=status] [role=alert], [role=alert] [role=status], [role=alert] [role=alert], [aria-live] [role], [role] [aria-live]").CountAsync());
         Assert.Equal(0, await page.Locator(".fl-alert > svg:not([aria-hidden=true])").CountAsync());
     }
 
     [Theory]
     [ModeData]
-    public async Task AnAlertAddedToAnOpenPageIsAnnouncedWhereTheModeIsInteractive(RenderMode mode)
+    public async Task UpdatesGoIntoLiveRegionsThatExistBeforeTheMessagesAndNeverAddAnotherRegion(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "alert");
         IPage page = sample.Page;
-        await Expect(page.Locator("#alert-dynamic > *")).ToHaveCountAsync(0);
+        ILocator routine = page.Locator("#alert-live");
+        ILocator urgent = page.Locator("#alert-live-urgent");
+
+        // At load: one polite and one assertive region, in the page and empty, with nothing visual to look at.
+        await Expect(routine).ToHaveAttributeAsync("role", "status");
+        await Expect(urgent).ToHaveAttributeAsync("role", "alert");
+        Assert.Equal(0, await routine.Locator("> *").CountAsync());
+        Assert.Equal(0, await urgent.Locator("> *").CountAsync());
+        Assert.Equal("", (await routine.InnerTextAsync()).Trim());
+        Assert.True(await routine.EvaluateAsync<bool>("el => el.getBoundingClientRect().height === 0"));
 
         if (!mode.IsInteractive())
         {
@@ -45,46 +57,67 @@ public sealed class AlertTests(GalleryFixture gallery)
             return;
         }
 
+        await page.EvaluateAsync("() => { document.querySelector('#alert-live').flMark = 1; document.querySelector('#alert-live-urgent').flMark = 2; }");
         await page.Locator("#alert-add-routine").ClickAsync();
         await page.Locator("#alert-add-urgent").ClickAsync();
-        // Added after the page was open: the assistive tree gains a status and an alert, each a live region on its own.
-        await Expect(page.GetByRole(AriaRole.Status, new() { Name = "Saved", Exact = true })).ToHaveCountAsync(2);
-        await Expect(page.GetByRole(AriaRole.Alert, new() { Name = "The changes were not saved", Exact = true })).ToHaveCountAsync(2);
-        string snapshot = await page.Locator("#alert-dynamic").AriaSnapshotAsync();
-        Assert.Contains("status", snapshot);
-        Assert.Contains("alert", snapshot);
-        Assert.Equal(0, await page.Locator("#alert-dynamic [aria-live], #alert-dynamic .fl-alert .fl-alert").CountAsync());
-        Assert.Equal(["status", "alert"], await page.Locator("#alert-dynamic > .fl-alert").EvaluateAllAsync<string[]>("els => els.map(el => el.getAttribute('role'))"));
+
+        // The same elements received the content: a screen reader sees a change in a region it already knows.
+        int[] marks = await page.EvaluateAsync<int[]>("() => [document.querySelector('#alert-live').flMark, document.querySelector('#alert-live-urgent').flMark]");
+        Assert.Equal([1, 2], marks);
+        await Expect(routine.Locator("> .fl-alert")).ToHaveCountAsync(1);
+        await Expect(urgent.Locator("> .fl-alert")).ToHaveCountAsync(1);
+        await Expect(routine).ToContainTextAsync("The changes were saved.");
+        await Expect(urgent).ToContainTextAsync("The connection was lost while saving.");
+        // The messages are plain content: no role of their own, so nothing is announced twice.
+        Assert.Equal(0, await page.Locator("#alert-live [role], #alert-live [aria-live], #alert-live-urgent [role], #alert-live-urgent [aria-live]").CountAsync());
+        Assert.Equal(2, await page.Locator("main [id^=alert-live][role]").CountAsync());
+        string tree = await routine.AriaSnapshotAsync();
+        Assert.Contains("status", tree);
+        Assert.Contains("The changes were saved.", tree);
+        Assert.Contains("alert", await urgent.AriaSnapshotAsync());
+        // Several updates add content to the same regions.
+        await page.Locator("#alert-add-routine").ClickAsync();
+        await Expect(routine.Locator("> .fl-alert")).ToHaveCountAsync(2);
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => document.querySelector('#alert-live').flMark"));
+        Assert.Equal(2, await page.Locator("main [id^=alert-live][role]").CountAsync());
     }
 
     [Theory]
     [ModeData]
-    public async Task ACallbackCloseButtonIsDrawnOnlyWhereTheCallbackCanRun(RenderMode mode)
+    public async Task ACallbackCloseButtonIsDrawnOnlyWhereTheCallbackCanRunAndFocusMovesToRestore(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "alert");
         IPage page = sample.Page;
-        ILocator alert = page.Locator("#alert-callback");
-        ILocator close = alert.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true });
 
-        if (!mode.IsInteractive())
+        foreach ((string id, string restore, string role) in new[] { ("alert-callback", "alert-callback-restore", "status"), ("alert-urgent-callback", "alert-urgent-restore", "alert") })
         {
-            await Expect(alert).ToBeVisibleAsync();
-            await Expect(close).ToHaveCountAsync(0);
-            Assert.Equal(0, await alert.Locator("button").CountAsync());
-            return;
-        }
+            ILocator alert = page.Locator("#" + id);
+            await Expect(alert).ToHaveAttributeAsync("role", role);
+            ILocator close = alert.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true });
 
-        await Expect(close).ToHaveCountAsync(1);
-        KeyboardDriver keys = page.Keys();
-        await close.FocusAsync();
-        await keys.PressAsync("Enter");
-        await Expect(page.Locator("#alert-callback")).ToHaveCountAsync(0);
-        await Expect(page.Locator("#alert-callback-result")).ToContainTextAsync("Closed by the host");
-        await page.Locator("#alert-callback-restore").ClickAsync();
-        await Expect(page.Locator("#alert-callback button.fl-alert__close")).ToHaveCountAsync(1);
-        await page.Locator("#alert-callback button.fl-alert__close").FocusAsync();
-        await keys.PressAsync("Space");
-        await Expect(page.Locator("#alert-callback")).ToHaveCountAsync(0);
+            if (!mode.IsInteractive())
+            {
+                await Expect(close).ToHaveCountAsync(0);
+                Assert.Equal(0, await alert.Locator("button").CountAsync());
+                continue;
+            }
+
+            await Expect(close).ToHaveCountAsync(1);
+            KeyboardDriver keys = page.Keys();
+            await close.FocusAsync();
+            await keys.PressAsync("Enter");
+            await Expect(page.Locator("#" + id)).ToHaveCountAsync(0);
+            // The host hands focus to the next usable control, not to the page.
+            await Expect(page.Locator("#" + restore)).ToBeFocusedAsync();
+            await keys.PressAsync("Enter");
+            await Expect(page.Locator($"#{id} button.fl-alert__close")).ToHaveCountAsync(1);
+            await page.Locator($"#{id} button.fl-alert__close").FocusAsync();
+            await keys.PressAsync("Space");
+            await Expect(page.Locator("#" + id)).ToHaveCountAsync(0);
+            await Expect(page.Locator("#" + restore)).ToBeFocusedAsync();
+            await keys.PressAsync("Space");
+            await Expect(page.Locator("#" + id)).ToHaveCountAsync(1);
+        }
     }
 
     [Theory]
@@ -129,5 +162,24 @@ public sealed class AlertTests(GalleryFixture gallery)
         Assert.All(names, name => Assert.Equal("Close", name));
         Assert.Equal(0, await page.Locator("main .fl-alert__close svg:not([aria-hidden=true])").CountAsync());
         Assert.Equal(0, await page.Locator("main .fl-alert__close:not([type])").CountAsync());
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task NoSubmitButtonOfThePageIsAKeyboardStopWithoutAFormToSubmit(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "alert");
+        IPage page = sample.Page;
+
+        // The states matrix draws real alerts, so its simulated buttons must not be dead controls.
+        string[] orphans = await page.Locator("main").EvaluateAsync<string[]>("""
+            main => [...main.querySelectorAll('button[type=submit]')]
+              .filter(button => !button.form && !button.closest('[inert]') && !button.disabled && button.tabIndex >= 0)
+              .map(button => button.outerHTML.slice(0, 100))
+            """);
+        Assert.Empty(orphans);
+        // The one form of the page keeps its real working button.
+        Assert.Equal(1, await page.Locator("#alert-form #alert-plan button[type=submit]").CountAsync());
+        Assert.Equal(8, await page.Locator("#alert-states [inert] .fl-alert__close").CountAsync());
     }
 }
