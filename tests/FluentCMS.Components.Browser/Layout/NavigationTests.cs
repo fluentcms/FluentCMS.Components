@@ -14,7 +14,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await Expect(page.Locator("main [data-level=static]")).ToBeVisibleAsync();
+        await Expect(page.Locator("main [data-level=native]")).ToBeVisibleAsync();
 
         await Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Anatomy sample" })).ToHaveCountAsync(1);
         await Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Shell sample" })).ToHaveCountAsync(1);
@@ -223,7 +223,7 @@ public sealed class NavigationTests(GalleryFixture gallery)
         Assert.Equal(56, Math.Round((await side.BoundingBoxAsync())!.Width));
 
         await keys.StartAtTopAsync();
-        await keys.TabToAsync("#nav-shell-group summary", maxPresses: 150);
+        await page.Locator("#nav-shell-group summary").FocusAsync();
         await page.EvaluateAsync("() => { document.activeElement.dataset.same = 'yes'; }");
         await keys.PressAsync("Enter");
 

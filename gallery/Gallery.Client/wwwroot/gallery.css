@@ -666,7 +666,7 @@ body.gallery {
 }
 
 .gallery-nav-side--tall {
-  block-size: 40rem;
+  block-size: 42rem;
 }
 
 .gallery-nav-side:has(> .fl-navigation--collapsed) {

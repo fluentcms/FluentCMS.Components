@@ -290,7 +290,8 @@ public sealed class FlNavigationTests : IDisposable
         await summary.ClickAsync();
 
         Assert.Equal([false], requests);
-        Assert.True(cut.Find("details").HasAttribute("open"));
+        // The rail draws the group closed; the sidebar draws what the user opened.
+        Assert.False(cut.Find("details").HasAttribute("open"));
 
         cut.Render(p => p.Add(n => n.Collapsed, false));
         Assert.DoesNotContain("fl-navigation--collapsed", cut.Find("nav").ClassList);
@@ -313,15 +314,89 @@ public sealed class FlNavigationTests : IDisposable
     }
 
     [Fact]
-    public void ANavigationMarksItselfBoundOnlyWhenTheHostHandlesCollapsedChanged()
+    public async Task ARailWithNoHostCallbackExpandsItselfAndCollapsesAgainWhenTheHostChangesTheState()
     {
-        Assert.False(Render(Section(null, Link("Home", "/")), collapsed: true).Find("nav").HasAttribute("data-fl-bound"));
+        var cut = Render(Section(null, Link("Settings", children: Join(Link("General", "/settings/general")))), collapsed: true);
 
-        var bound = Render(Section(null, Link("Home", "/")), collapsed: true,
-            collapsedChanged: EventCallback.Factory.Create<bool>(this, _ => { }), more: p => p.AddUnmatched("data-fl-bound", "false"));
-        Assert.Equal("true", bound.Find("nav").GetAttribute("data-fl-bound"));
+        await cut.Find("summary").ClickAsync();
+        Assert.DoesNotContain("fl-navigation--collapsed", cut.Find("nav").ClassList);
+        Assert.True(cut.Find("details").HasAttribute("open"));
+
+        // A render with another class keeps what the user did.
+        cut.Render(p => p.AddUnmatched("class", "wide"));
+        Assert.DoesNotContain("fl-navigation--collapsed", cut.Find("nav").ClassList);
+
+        cut.Render(p => p.Add(n => n.Collapsed, false));
+        cut.Render(p => p.Add(n => n.Collapsed, true));
+        Assert.Contains("fl-navigation--collapsed", cut.Find("nav").ClassList);
     }
 
+    [Fact]
+    public async Task ARailWithAHostCallbackLeavesItsStateToTheHost()
+    {
+        var requests = new List<bool>();
+        var cut = Render(Section(null, Link("Settings", children: Join(Link("General", "/settings/general")))), collapsed: true,
+            collapsedChanged: EventCallback.Factory.Create<bool>(this, requests.Add));
+
+        await cut.Find("summary").ClickAsync();
+
+        Assert.Equal([false], requests);
+        Assert.Contains("fl-navigation--collapsed", cut.Find("nav").ClassList);
+        Assert.Empty(cut.FindAll("[data-fl-bound]"));
+    }
+
+    [Fact]
+    public async Task AGroupThatWasOpenBeforeTheRailIsDrawnClosedThereOpensWithOneActivationAndKeepsItsStateForTheSidebar()
+    {
+        var requests = new List<bool>();
+        var cut = Render(Section(null, Link("Settings", expanded: true, children: Join(Link("General", "/settings/general")))),
+            collapsedChanged: EventCallback.Factory.Create<bool>(this, requests.Add));
+        Assert.True(cut.Find("details").HasAttribute("open"));
+
+        cut.Render(p => p.Add(n => n.Collapsed, true));
+        Assert.False(cut.Find("details").HasAttribute("open"));
+        cut.Render(p => p.Add(n => n.Collapsed, false));
+        Assert.True(cut.Find("details").HasAttribute("open"));
+
+        cut.Render(p => p.Add(n => n.Collapsed, true));
+        await cut.Find("summary").ClickAsync();
+        Assert.Equal([false], requests);
+        cut.Render(p => p.Add(n => n.Collapsed, false));
+        Assert.True(cut.Find("details").HasAttribute("open"));
+    }
+
+    [Fact]
+    public async Task ADisabledLinkDropsTheTabindexAndActionsOfTheHostButKeepsItsOtherAttributes()
+    {
+        int clicks = 0;
+        RenderFragment Host(bool disabled) => builder =>
+        {
+            builder.OpenComponent<FlNavigationLink>(0);
+            builder.AddComponentParameter(1, nameof(FlNavigationLink.Text), "Reports");
+            builder.AddComponentParameter(2, nameof(FlNavigationLink.Href), "/reports");
+            builder.AddComponentParameter(3, nameof(FlNavigationLink.Disabled), disabled);
+            builder.AddAttribute(4, "tabindex", "0");
+            builder.AddAttribute(5, "onclick", EventCallback.Factory.Create<Microsoft.AspNetCore.Components.Web.MouseEventArgs>(this, () => clicks++));
+            builder.AddAttribute(6, "data-x", "1");
+            builder.AddAttribute(7, "contenteditable", "true");
+            builder.CloseComponent();
+        };
+        var cut = Render(Section(null, Host(false)));
+        await cut.Find("a").ClickAsync();
+        Assert.Equal(1, clicks);
+        Assert.Equal("0", cut.Find("a").GetAttribute("tabindex"));
+
+        cut.Render(p => p.Add(n => n.ChildContent, Section(null, Host(true))));
+
+        var link = cut.Find("a");
+        Assert.False(link.HasAttribute("tabindex"));
+        Assert.False(link.HasAttribute("href"));
+        Assert.False(link.HasAttribute("contenteditable"));
+        Assert.Equal("1", link.GetAttribute("data-x"));
+        Assert.Equal("true", link.GetAttribute("aria-disabled"));
+        await Assert.ThrowsAsync<Bunit.MissingEventHandlerException>(() => link.ClickAsync());
+        Assert.Equal(1, clicks);
+    }
     [Fact]
     public async Task AnExpandedNavigationNeverAsksTheHostToExpand()
     {

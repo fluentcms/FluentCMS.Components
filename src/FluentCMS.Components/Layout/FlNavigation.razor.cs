@@ -18,11 +18,16 @@ public sealed partial class FlNavigation : IDisposable
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "aria-label", "aria-labelledby", "data-fl-bound",
+        "class", "aria-label", "aria-labelledby",
     };
 
     private FlNavigationContext _context = default!;
     private bool _disposed;
+    // The user opened a group in the rail and the host holds no state to hand the request to.
+    private bool _expandedHere;
+    private bool _lastCollapsed;
+
+    private bool IsCollapsed => Collapsed && !_expandedHere;
 
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
         AdditionalAttributes?.Where(attribute => !OwnedAttributes.Contains(attribute.Key));
@@ -31,7 +36,7 @@ public sealed partial class FlNavigation : IDisposable
     {
         get
         {
-            string classes = Collapsed ? "fl-navigation fl-navigation--collapsed" : "fl-navigation";
+            string classes = IsCollapsed ? "fl-navigation fl-navigation--collapsed" : "fl-navigation";
             if (AdditionalAttributes is not null)
             {
                 foreach (var attribute in AdditionalAttributes)
@@ -48,7 +53,8 @@ public sealed partial class FlNavigation : IDisposable
 
     protected override void OnInitialized()
     {
-        _context = new FlNavigationContext(Navigation);
+        _context = new FlNavigationContext(Navigation) { Expand = ExpandAsync };
+        _lastCollapsed = Collapsed;
         _context.LinksChanged += Refresh;
         Navigation.LocationChanged += OnLocationChanged;
     }
@@ -59,8 +65,27 @@ public sealed partial class FlNavigation : IDisposable
         {
             throw new InvalidOperationException("Label must contain text: a navigation landmark needs a name.");
         }
-        _context.Collapsed = Collapsed;
-        _context.CollapsedChanged = CollapsedChanged;
+        // A change of Collapsed from the host starts over: what the user did in the rail no longer applies.
+        if (Collapsed != _lastCollapsed)
+        {
+            _expandedHere = false;
+            _lastCollapsed = Collapsed;
+        }
+        _context.Collapsed = IsCollapsed;
+    }
+
+    // A host that handles CollapsedChanged holds the state and is asked. Without one the navigation expands itself:
+    // nothing else would, and a rail the user opened should stay open through the renders of the host.
+    private async Task ExpandAsync()
+    {
+        if (CollapsedChanged.HasDelegate)
+        {
+            await CollapsedChanged.InvokeAsync(false);
+            return;
+        }
+        _expandedHere = true;
+        _context.Collapsed = false;
+        Refresh();
     }
 
     private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)

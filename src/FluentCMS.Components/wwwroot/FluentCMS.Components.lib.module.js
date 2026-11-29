@@ -94,13 +94,18 @@ function onInputAction({ target }) {
 }
 
 // A group opened in a rail has no room for its links, so the navigation becomes the full sidebar on the same markup.
-// A navigation whose host binds CollapsedChanged (data-fl-bound) leaves that to the host, which holds the state. The
-// summary keeps focus: nothing is replaced, and the details opens by itself, since this runs before its default action.
-function onRailGroup({ target }) {
-  const summary = target.closest?.(railGroup);
-  const nav = summary?.closest('.fl-navigation');
-  if (!nav?.matches('.fl-navigation--collapsed:not([data-fl-bound])') || summary.parentElement.open) return;
+// This is for a page that is not interactive. Where Blazor is live on the group (its summary has an event handler), the
+// component answers: it asks a host that handles CollapsedChanged, or expands itself, and it owns the markup afterwards.
+// Nothing is replaced and the details is never prevented from opening, so the summary keeps focus. A group that is
+// already open stays open: the click would close it.
+const live = element => Object.keys(element).some(key => key.startsWith('_blazorEvents_'));
 
+function onRailGroup(event) {
+  const summary = event.target.closest?.(railGroup);
+  const nav = summary?.closest('.fl-navigation');
+  if (!nav?.matches('.fl-navigation--collapsed') || live(summary)) return;
+
+  if (summary.parentElement.open) event.preventDefault();
   nav.classList.remove('fl-navigation--collapsed');
   for (const link of nav.querySelectorAll('.fl-navigation__link[title]')) {
     if (link.title === link.querySelector('.fl-navigation__label')?.textContent) link.removeAttribute('title');
@@ -108,7 +113,6 @@ function onRailGroup({ target }) {
   // A shell around the navigation can follow it.
   nav.dispatchEvent(new CustomEvent('fl-navigation-expand', { bubbles: true }));
 }
-
 function onReset(event) {
   if (!(event.target instanceof HTMLFormElement)) return;
   // The cancelable reset event precedes the browser's restoration of the form values.

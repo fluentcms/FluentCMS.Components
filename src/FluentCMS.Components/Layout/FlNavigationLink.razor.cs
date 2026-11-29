@@ -34,12 +34,25 @@ public sealed partial class FlNavigationLink : IDisposable
     private (string?, FlNavigationMatch, bool, bool) _eligibility;
 
     private bool IsGroup => ChildContent is not null;
+    // A rail has no room for the links of a group: it is drawn closed there, and what the user had open is kept for the sidebar.
+    private bool IsOpen => _open && Navigation?.Collapsed != true;
     internal bool CanBeCurrent => !IsGroup && !Disabled && !string.IsNullOrWhiteSpace(Href);
     private bool IsCurrent => CanBeCurrent && ReferenceEquals(Navigation?.Current, this);
     private string? Tooltip => Navigation?.Collapsed == true ? Text : null;
 
-    private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
-        AdditionalAttributes?.Where(attribute => !OwnedAttributes.Contains(attribute.Key));
+    // A disabled link is not operable whatever the host puts on it, as on a disabled link button.
+    private static readonly HashSet<string> UnavailableAttributes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "tabindex", "contenteditable", "autofocus", "onclick",
+        "form", "formaction", "formenctype", "formmethod", "formnovalidate", "formtarget",
+        "command", "commandfor", "popovertarget", "popovertargetaction", "interestfor",
+        "target", "download", "ping", "rel", "hreflang", "referrerpolicy",
+        "onauxclick", "ondblclick", "onkeydown", "onkeypress", "onkeyup",
+        "onmousedown", "onmouseup", "onpointerdown", "onpointerup", "ontouchstart", "ontouchend",
+    };
+
+    private IEnumerable<KeyValuePair<string, object>>? HostAttributes => AdditionalAttributes?.Where(attribute =>
+        !OwnedAttributes.Contains(attribute.Key) && !(Disabled && !IsGroup && UnavailableAttributes.Contains(attribute.Key)));
 
     private string LinkClass => WithHostClass("fl-navigation__link");
     private string GroupClass => WithHostClass("fl-navigation__group");
@@ -142,17 +155,25 @@ public sealed partial class FlNavigationLink : IDisposable
     }
 
     // The browser toggles the details when the click ends, which in WebAssembly is after this call returns.
-    // Waiting for it lets the render agree with the page instead of undoing the toggle. In the rail the group
-    // is shown beside its icon while it is open, and opening it asks the host to expand the sidebar.
+    // Waiting for it lets the render agree with the page instead of undoing the toggle. In a rail the group
+    // was drawn closed, so the toggle opened it: opening it asks the sidebar to expand, and it stays open.
     private async Task OnSummaryClick(MouseEventArgs _)
     {
         await Task.Yield();
+        if (Navigation!.Collapsed)
+        {
+            bool opened = !_open;
+            _open = true;
+            if (opened)
+            {
+                await ExpandedChanged.InvokeAsync(true);
+            }
+            await Navigation.RequestExpandAsync();
+            return;
+        }
+
         _open = !_open;
         await ExpandedChanged.InvokeAsync(_open);
-        if (_open)
-        {
-            await Navigation!.RequestExpandAsync();
-        }
     }
     void IDisposable.Dispose()
     {

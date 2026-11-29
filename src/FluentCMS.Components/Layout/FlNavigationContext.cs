@@ -10,7 +10,7 @@ internal sealed class FlNavigationContext(NavigationManager navigation)
     private bool _resolved;
 
     internal bool Collapsed { get; set; }
-    internal EventCallback<bool> CollapsedChanged { get; set; }
+    internal Func<Task>? Expand { get; set; }
 
     internal event Action? LinksChanged;
 
@@ -56,7 +56,7 @@ internal sealed class FlNavigationContext(NavigationManager navigation)
         }
     }
 
-    internal Task RequestExpandAsync() => Collapsed ? CollapsedChanged.InvokeAsync(false) : Task.CompletedTask;
+    internal Task RequestExpandAsync() => Collapsed && Expand is { } expand ? expand() : Task.CompletedTask;
 
     // Of the links that match the address, the one with the longest path is the current one, so that a link
     // to /content and a link to /content/new are never both current. The first of two equal links wins.
