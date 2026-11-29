@@ -1,0 +1,17 @@
+@namespace FluentCMS.Components
+@using FluentCMS.Components.DisclosureEvents
+@using Microsoft.AspNetCore.Components.Web
+
+<details @attributes="HostAttributes" class="@CssClass" name="@GroupName" open="@_renderedOpen"
+         data-fl-disclosure-open="@ControlledState" @onfldisclosuretoggle="ToggleHandler"
+         @onfldisclosuretoggle:stopPropagation="@IsControlledInteractive">
+    <summary class="fl-disclosure__summary">
+        <FlIcon Icon="FlIcons.ChevronRight" Directional class="fl-disclosure__chevron" />
+        <span class="fl-disclosure__label">@Summary</span>
+    </summary>
+    @if (Actions is not null)
+    {
+        <div class="fl-disclosure__actions">@Actions</div>
+    }
+    <div class="fl-disclosure__content">@ChildContent</div>
+</details>
