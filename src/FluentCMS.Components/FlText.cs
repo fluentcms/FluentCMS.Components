@@ -20,4 +20,11 @@ public enum FlText
     Breadcrumb,
     ShowOneMoreLevel,
     ShowMoreLevels,
+    PaginationEmpty,
+    PaginationNavigation,
+    PaginationNext,
+    PaginationPage,
+    PaginationPageSize,
+    PaginationPrevious,
+    PaginationRange,
 }

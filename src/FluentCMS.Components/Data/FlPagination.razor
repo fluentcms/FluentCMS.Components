@@ -1,0 +1,82 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+
+<nav @attributes="HostAttributes" class="@CssClass" aria-label="@NavigationLabel">
+    @if (ShowRange)
+    {
+        <p class="fl-pagination__range" aria-live="polite" aria-atomic="true">@Range</p>
+    }
+    @if (_sizes.Count > 0)
+    {
+        <label class="fl-pagination__size">
+            @Services.GetText(FlText.PaginationPageSize)
+            <span class="fl-select fl-select--s">
+                @if (PageSizeChanged.HasDelegate)
+                {
+                    <select class="fl-select__control" @bind:get="SizeValue" @bind:set="RequestSizeAsync">@Options</select>
+                }
+                else
+                {
+                    <select class="fl-select__control" name="@PageSizeName" form="@PageSizeForm">@Options</select>
+                }
+                <FlIcon Icon="FlIcons.ChevronDown" class="fl-select__chevron" />
+            </span>
+        </label>
+    }
+    <ul class="fl-pagination__pages" role="list">
+        <li>@Control(PreviousPage, "fl-pagination__step", Services.GetText(FlText.PaginationPrevious), "prev", null, PreviousIcon)</li>
+        @if (ShowPages)
+        {
+            @foreach (int? page in _window)
+            {
+                if (page is int number)
+                {
+                    <li @key="number">@Control(number, "fl-pagination__page", Services.GetText(FlText.PaginationPage, number), null,
+                        number == CurrentPage ? "page" : null, PageNumber(number))</li>
+                }
+                else
+                {
+                    <li class="fl-pagination__gap" aria-hidden="true">…</li>
+                }
+            }
+        }
+        <li>@Control(NextPage, "fl-pagination__step", Services.GetText(FlText.PaginationNext), "next", null, NextIcon)</li>
+    </ul>
+</nav>
+
+@code {
+    private static readonly RenderFragment PreviousIcon = @<FlIcon Icon="FlIcons.ChevronLeft" Directional />;
+    private static readonly RenderFragment NextIcon = @<FlIcon Icon="FlIcons.ChevronRight" Directional />;
+
+    private static RenderFragment PageNumber(int number) => builder => builder.AddContent(0, Display(number));
+
+    private RenderFragment Options => @<text>
+        @foreach (int size in _sizes)
+        {
+            <option value="@Value(size)" selected="@(size == PageSize && (!PageSizeChanged.HasDelegate || RendererInfo.IsInteractive))">@Display(size)</option>
+        }
+    </text>;
+
+    private RenderFragment Control(int? destination, string css, string name, string? relation, string? current, RenderFragment content) => @<text>
+        @if (Href is not null)
+        {
+            if (destination is int page)
+            {
+                <a class="@css" href="@Destination(page)" rel="@relation" aria-label="@name" aria-current="@current">@content</a>
+            }
+            else
+            {
+                <span class="@css" role="link" aria-disabled="true" aria-label="@name">@content</span>
+            }
+        }
+        else if (current is not null && !PageChanged.HasDelegate)
+        {
+            <span class="@css" aria-current="page"><span class="fl-visually-hidden">@name</span><span aria-hidden="true">@content</span></span>
+        }
+        else
+        {
+            <button type="button" class="@css" disabled="@(destination is null)" aria-label="@name" aria-current="@current"
+                    aria-disabled="@(current is null ? null : "true")" @onclick="@PageHandler(destination)">@content</button>
+        }
+    </text>;
+}

@@ -18,6 +18,7 @@ public static class GalleryPages
         new("breadcrumb", "Breadcrumb"),
         new("disclosure", "Disclosure"),
         new("table", "Table"),
+        new("pagination", "Pagination"),
         new("tabs", "Tabs"),
         new("field", "Field"),
         new("text-input", "Text input"),
