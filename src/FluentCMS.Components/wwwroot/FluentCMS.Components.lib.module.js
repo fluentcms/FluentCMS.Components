@@ -49,7 +49,7 @@ function onTableChange({ target }) {
   syncTableSelection(table);
 }
 
-function syncTableRows(table) {
+function syncTableRows(table, recoverFocus = false) {
   const rows = visibleRows(table);
   const position = tablePositions.get(table) ?? { index: 0 };
   const match = rows.findIndex(row => row.getAttribute('data-fl-table-row') === position.id);
@@ -58,7 +58,7 @@ function syncTableRows(table) {
   if (match >= 0) position.index = match;
   for (const row of rows) row.tabIndex = row === next ? 0 : -1;
 
-  if (focusedTable === table && document.activeElement === document.body) {
+  if (recoverFocus && focusedTable === table && document.activeElement === document.body) {
     const previous = position.element;
     // Keyed moves may blur a node without removing it. Prefer that control, then its row, then the scroll region.
     if (next && match >= 0 && next.contains(previous)) previous.focus();
@@ -78,6 +78,20 @@ function onTableFocus({ target }) {
   }
   tablePositions.set(table, { id: row.getAttribute('data-fl-table-row'), index, element: target });
   syncTableRows(table);
+}
+
+function onTableBlur({ target, relatedTarget }) {
+  const table = focusedTable;
+  if (!table || relatedTarget) return;
+  const position = tablePositions.get(table);
+  if (position?.element !== target) return;
+  // A move can blur the old node before the observer sees its removal. Resolve that batch before forgetting it.
+  queueMicrotask(() => {
+    if (focusedTable !== table || tablePositions.get(table) !== position) return;
+    const records = observer.takeRecords();
+    if (records.length) onMutations(records);
+    if (focusedTable === table && tablePositions.get(table) === position && document.activeElement !== target) focusedTable = null;
+  });
 }
 
 function onTableKeys(event) {
@@ -191,7 +205,13 @@ function onReset(event) {
   // The cancelable reset event precedes the browser's restoration of the form values.
   setTimeout(() => {
     if (!event.defaultPrevented) {
-      for (const control of event.target.elements) syncNumber(control);
+      let tables;
+      for (const control of event.target.elements) {
+        if (supports.steps) syncNumber(control);
+        const table = control.matches?.(tableCheck) && control.closest(tableSelector);
+        if (table) (tables ??= new Set()).add(table);
+      }
+      for (const table of tables ?? []) syncTableSelection(table);
     }
   }, 0);
 }
@@ -222,6 +242,7 @@ function onMutations(records) {
   const changedPanels = new Set();
   let changedTables;
   let changedTableModels;
+  let recoverTable;
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
       if (attributeName === mixedAttribute) apply(target);
@@ -231,7 +252,13 @@ function onMutations(records) {
       } else if (supports.steps) syncNumber(target);
     } else {
       const table = target.closest?.(tableSelector);
-      if (table) (changedTables ??= new Set()).add(table);
+      if (table) {
+        (changedTables ??= new Set()).add(table);
+        if (table === focusedTable) {
+          const previous = tablePositions.get(table)?.element;
+          if (previous && [...removedNodes].some(node => node.contains(previous))) recoverTable = table;
+        }
+      }
       if (supports.steps && target.matches?.(numberBox)) syncSteps(target);
       for (const node of addedNodes) {
         visit(node, needsSetup, el => apply(el, changedPanels));
@@ -244,7 +271,7 @@ function onMutations(records) {
   if (focusedTable && !focusedTable.isConnected) focusedTable = null;
   for (const table of changedTables ?? []) {
     if (table.isConnected) {
-      syncTableRows(table);
+      syncTableRows(table, table === recoverTable);
       syncTableSelection(table);
     }
   }
@@ -256,29 +283,40 @@ function onMutations(records) {
   }
 }
 
+const observer = new MutationObserver(onMutations);
 let started = false;
 function start() {
   if (started) return;
   started = true;
   if (supports.popover) document.addEventListener('toggle', onToggle, true);
   document.addEventListener('focusin', onTableFocus);
+  document.addEventListener('focusout', onTableBlur);
   document.addEventListener('keydown', onTableKeys);
   // Apply the native page action before Blazor's document listener can reconcile a rejected proposal.
   window.addEventListener('change', onTableChange, true);
   document.addEventListener('click', onInputAction);
+  document.addEventListener('reset', onReset, true);
   if (supports.steps) {
     document.addEventListener('click', onStep);
-    document.addEventListener('reset', onReset, true);
     for (const type of ['input', 'change']) {
       document.addEventListener(type, ({ target }) => syncNumber(target));
     }
   }
   visit(document.documentElement, needsSetup, apply);
-  new MutationObserver(onMutations).observe(document.documentElement, {
+  observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
     attributeFilter: [mixedAttribute, tableSelection, tableChecked, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled'],
   });
 }
 
-export { start as afterWebStarted, start as afterStarted };
+let enhancedLoadRegistered = false;
+function afterWebStarted(blazor) {
+  start();
+  if (enhancedLoadRegistered) return;
+  enhancedLoadRegistered = true;
+  // Enhanced navigation can keep the table nodes and change only their SSR attributes.
+  blazor.addEventListener('enhancedload', () => visit(document.documentElement, tableSelector, apply));
+}
+
+export { afterWebStarted, start as afterStarted };
 start();

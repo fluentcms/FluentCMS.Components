@@ -153,10 +153,16 @@
 
     private void ReceiveSelection()
     {
+        string[] visibleIds = VisibleRows.Select(row => row.Id).ToArray();
         _submitted = RendererInfo.IsInteractive
-            ? VisibleRows.Select(row => row.Id).Where(_selection.Contains).ToArray()
+            ? visibleIds.Where(_selection.Contains).ToArray()
             : PostedSelection ?? [];
-        if (!RendererInfo.IsInteractive) _selection = _submitted;
+        if (!RendererInfo.IsInteractive)
+        {
+            var visible = visibleIds.ToHashSet(StringComparer.Ordinal);
+            _selection = _selection.Where(id => !visible.Contains(id)).Concat(_submitted.Where(visible.Contains))
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        }
     }
 
     private RenderFragment TitleCell(Review row) => @<text>

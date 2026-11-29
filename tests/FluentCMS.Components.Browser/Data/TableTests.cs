@@ -62,7 +62,76 @@ public sealed class TableTests(GalleryFixture gallery)
         Assert.Contains("selected=rv-17", posted.Request.PostData, StringComparison.Ordinal);
         Assert.Contains("selected=rv-63", posted.Request.PostData, StringComparison.Ordinal);
         Assert.DoesNotContain("selected=rv-42", posted.Request.PostData, StringComparison.Ordinal);
+        Assert.DoesNotContain("rv-off-page", posted.Request.PostData, StringComparison.Ordinal);
         await Expect(page.Locator("#table-submitted")).ToHaveTextAsync("rv-17, rv-63");
+        await Expect(page.Locator("#table-selection")).ToHaveTextAsync("rv-17, rv-63, rv-off-page");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task EnhancedDensityMergeKeepsMixedHeaderAndRovingRowsOnTheRetainedTable(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator table = page.Locator("#table-reviews");
+        ILocator header = table.Locator("thead input[type=checkbox]");
+        await Expect(header).ToBeVisibleAsync();
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", true);
+        await page.WaitForFunctionAsync("() => window.Blazor?.addEventListener");
+        await table.EvaluateAsync("""
+            table => {
+              window.retainedTable = table;
+              Blazor.addEventListener('enhancedload', () => { window.tableEnhanced = true; });
+            }
+            """);
+
+        await page.GetByRole(AriaRole.Group, new() { Name = "Density" }).GetByRole(AriaRole.Link, new() { Name = "Compact" }).ClickAsync();
+        await page.WaitForFunctionAsync("() => window.tableEnhanced === true", null, new() { Timeout = 10_000 });
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", "compact");
+        Assert.True(await table.EvaluateAsync<bool>("table => table === window.retainedTable"));
+        await Expect(header).ToBeVisibleAsync();
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", true);
+        ILocator stop = table.Locator("tr[data-fl-table-row][tabindex='0']");
+        await Expect(stop).ToHaveCountAsync(1);
+        await stop.FocusAsync();
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Expect(table.Locator("[data-fl-table-row='rv-17']")).ToBeFocusedAsync();
+        await Expect(stop).ToHaveCountAsync(1);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task OnlyUncancelledNativeResetRestoresMixedHeaderWithoutChangeEvents(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator table = page.Locator("#table-reviews");
+        ILocator header = table.Locator("thead input[type=checkbox]");
+        ILocator rows = table.Locator("input[data-fl-table-check]:checked");
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", true);
+        await header.CheckAsync();
+        await Expect(rows).ToHaveCountAsync(3);
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", false);
+
+        ILocator form = page.Locator("#reviews form");
+        await form.EvaluateAsync("""
+            form => {
+              window.tableResetChanges = 0;
+              form.addEventListener('change', () => window.tableResetChanges++);
+              form.addEventListener('reset', event => event.preventDefault(), { once: true });
+              form.reset();
+            }
+            """);
+        await Expect(rows).ToHaveCountAsync(3);
+        await Expect(header).ToBeCheckedAsync();
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", false);
+
+        await form.EvaluateAsync("form => form.reset()");
+        await Expect(rows).ToHaveCountAsync(1);
+        await Expect(rows).ToHaveAttributeAsync("value", "rv-42");
+        await Expect(header).Not.ToBeCheckedAsync();
+        await Expect(header).ToHaveJSPropertyAsync("indeterminate", true);
+        Assert.Equal(0, await page.EvaluateAsync<int>("window.tableResetChanges"));
     }
 
     [Theory]
@@ -72,30 +141,33 @@ public sealed class TableTests(GalleryFixture gallery)
         await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
         IPage page = sample.Page;
         ILocator table = page.Locator("#table-reviews");
-        ILocator title = table.Locator("thead a").First;
+        ILocator primary = table.Locator("thead a").Nth(1);
         ILocator score = table.Locator("thead th.fl-table__num a");
         ILocator status = page.Locator("#table-sort");
+        ILocator rows = table.Locator("tbody tr[data-fl-table-row]");
         string address = page.Url;
 
-        await title.PressAsync("Enter");
-        await Expect(status).ToHaveTextAsync("title:asc");
+        await primary.PressAsync("Enter");
+        await Expect(status).ToHaveTextAsync("status:asc");
         await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-17");
-        await Expect(title).ToBeFocusedAsync();
+        await Expect(primary).ToBeFocusedAsync();
         Assert.Equal(address, page.Url);
 
         await score.ClickAsync(new() { Modifiers = [KeyboardModifier.Shift] });
-        await Expect(status).ToHaveTextAsync("title:asc,score:asc");
+        await Expect(status).ToHaveTextAsync("status:asc,score:asc");
+        Assert.Equal(["rv-17", "rv-63", "rv-42"], await RowIdsAsync(rows));
         await score.ClickAsync(new() { Modifiers = [KeyboardModifier.Shift] });
-        await Expect(status).ToHaveTextAsync("title:asc,score:desc");
+        await Expect(status).ToHaveTextAsync("status:asc,score:desc");
+        Assert.Equal(["rv-17", "rv-42", "rv-63"], await RowIdsAsync(rows));
         await Expect(table.Locator("[aria-sort]")).ToHaveCountAsync(1);
         await Expect(table.Locator("[aria-sort]")).ToHaveAttributeAsync("aria-sort", "ascending");
         await Expect(score).ToHaveAccessibleNameAsync(new System.Text.RegularExpressions.Regex("Sort key 2, descending"));
 
         await page.Locator("#table-reject").ClickAsync();
-        await title.PressAsync("Enter");
+        await primary.PressAsync("Enter");
         await Expect(page.Locator("#table-sort-requests")).ToHaveTextAsync("4");
-        await Expect(status).ToHaveTextAsync("title:asc,score:desc");
-        await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-17");
+        await Expect(status).ToHaveTextAsync("status:asc,score:desc");
+        Assert.Equal(["rv-17", "rv-42", "rv-63"], await RowIdsAsync(rows));
 
         ILocator header = table.Locator("thead input[type=checkbox]");
         ILocator archive = table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Archive retention review" });
@@ -128,11 +200,13 @@ public sealed class TableTests(GalleryFixture gallery)
         ILocator table = page.Locator("#table-reviews");
         ILocator archive = table.Locator("[data-fl-table-row='rv-17']");
         KeyboardDriver keys = page.Keys();
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync("#table-reviews tr[data-fl-table-row][tabindex='0']");
+        ILocator rowStop = table.Locator("tr[data-fl-table-row][tabindex='0']");
+        await Expect(rowStop).ToHaveCountAsync(1);
+        await table.Locator("thead a").Last.FocusAsync();
+        await keys.TabAsync();
+        await Expect(rowStop).ToBeFocusedAsync();
         await keys.PressAsync("ArrowDown");
         await Expect(archive).ToBeFocusedAsync();
-        await archive.EvaluateAsync("el => { window.retainedTableRow = el; }");
 
         ILocator link = archive.GetByRole(AriaRole.Link);
         await link.FocusAsync();
@@ -147,15 +221,41 @@ public sealed class TableTests(GalleryFixture gallery)
         await Expect(action).ToBeFocusedAsync();
         await Expect(page.Locator("#table-requests")).ToHaveTextAsync("0");
 
-        await archive.FocusAsync();
+        ILocator harbor = table.Locator("[data-fl-table-row='rv-42']");
+        ILocator rows = table.Locator("tbody tr[data-fl-table-row]");
+        await Expect(rows.First).ToHaveAttributeAsync("data-fl-table-row", "rv-42");
+        await harbor.FocusAsync();
+        await harbor.EvaluateAsync("el => { window.retainedTableRow = el; }");
         // A host-triggered update should not steal focus by clicking its trigger in this check.
         await page.Locator("#table-reverse").DispatchEventAsync("click");
-        await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-63");
+        await Expect(rows.Last).ToHaveAttributeAsync("data-fl-table-row", "rv-42");
+        await Expect(harbor).ToBeFocusedAsync();
+        Assert.True(await rows.Last.EvaluateAsync<bool>("el => el === window.retainedTableRow"));
+
+        await keys.PressAsync("ArrowUp");
         await Expect(archive).ToBeFocusedAsync();
-        Assert.True(await archive.EvaluateAsync<bool>("el => el === window.retainedTableRow"));
         await page.Locator("#table-remove").DispatchEventAsync("click");
         await Expect(archive).ToHaveCountAsync(0);
         await Expect(table.Locator("[data-fl-table-row='rv-42']")).ToBeFocusedAsync();
         await Expect(table.Locator("[data-fl-table-row][tabindex='0']")).ToHaveCountAsync(1);
     }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task LeavingFocusOnTheBackgroundIsNotUndoneByALaterHostUpdate(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator rows = page.Locator("#table-reviews tbody tr[data-fl-table-row]");
+        await rows.First.FocusAsync();
+        await Expect(rows.First).ToBeFocusedAsync();
+        await page.GetByText("The checkboxes select the visible page only.", new() { Exact = false }).ClickAsync();
+        await Expect(page.Locator("body")).ToBeFocusedAsync();
+
+        await page.Locator("#table-reverse").DispatchEventAsync("click");
+        await Expect(rows.Last).ToHaveAttributeAsync("data-fl-table-row", "rv-42");
+        await Expect(page.Locator("body")).ToBeFocusedAsync();
+    }
+
+    private static Task<string[]> RowIdsAsync(ILocator rows) => rows.EvaluateAllAsync<string[]>("els => els.map(el => el.dataset.flTableRow)");
 }
