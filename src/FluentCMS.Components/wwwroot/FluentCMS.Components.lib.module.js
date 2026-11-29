@@ -251,15 +251,14 @@ function onInputAction({ target }) {
 
 // A group opened in a rail has no room for its links, so the navigation becomes the full sidebar on the same markup.
 // This is for markup that no component runs: static pages, enhanced navigation, and a prerendered page before it becomes
-// interactive. A navigation that is live (data-fl-live, written by the component after its first interactive render)
-// answers itself: it asks a host that handles CollapsedChanged, or expands itself. Nothing is replaced and the details
-// is never prevented from opening, so the summary keeps focus. A group that is already open stays open: the click
-// would close it.
+// interactive. A live rail holds the click back through Blazor (preventDefault) and answers itself, so this runs at the
+// window, after Blazor's listener on the document, and leaves a click that is already claimed. Nothing is replaced and
+// the details is never prevented from opening here, so the summary keeps focus. A group that is already open stays
+// open: the click would close it.
 function onRailGroup(event) {
   const summary = event.target.closest?.(railGroup);
   const nav = summary?.closest('.fl-navigation');
-  if (!nav?.matches('.fl-navigation--collapsed:not([data-fl-live])')) return;
-
+  if (event.defaultPrevented || !nav?.matches('.fl-navigation--collapsed')) return;
   if (summary.parentElement.open) event.preventDefault();
   nav.classList.remove('fl-navigation--collapsed');
   for (const link of nav.querySelectorAll('.fl-navigation__link[title]')) {
@@ -369,7 +368,7 @@ function start() {
   // Apply the native page action before Blazor's document listener can reconcile a rejected proposal.
   window.addEventListener('change', onTableChange, true);
   document.addEventListener('click', onInputAction);
-  document.addEventListener('click', onRailGroup);
+  window.addEventListener('click', onRailGroup);
   document.addEventListener('reset', onReset, true);
   if (supports.steps) {
     document.addEventListener('click', onStep);

@@ -8,6 +8,8 @@ namespace FluentCMS.Components.Tests.Layout;
 public sealed class FlNavigationTests : IDisposable
 {
     private readonly BunitContext _context = new();
+
+    public FlNavigationTests() => _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
     private NavigationManager Navigation => _context.Services.GetRequiredService<NavigationManager>();
 
     private static RenderFragment Link(string text, string? href = null, FlNavigationMatch match = FlNavigationMatch.All,
@@ -290,8 +292,8 @@ public sealed class FlNavigationTests : IDisposable
         await summary.ClickAsync();
 
         Assert.Equal([false], requests);
-        // The rail draws the group closed; the sidebar draws what the user opened.
-        Assert.False(cut.Find("details").HasAttribute("open"));
+        // A live rail draws the panel the click opened, and the sidebar draws what the user has open.
+        Assert.True(cut.Find("details").HasAttribute("open"));
 
         cut.Render(p => p.Add(n => n.Collapsed, false));
         Assert.DoesNotContain("fl-navigation--collapsed", cut.Find("nav").ClassList);
@@ -420,14 +422,19 @@ public sealed class FlNavigationTests : IDisposable
     }
 
     [Fact]
-    public void ANavigationMarksItselfLiveOnlyAfterItHasRenderedWhereItsEventsRun()
+    public void OnlyALiveRailHoldsTheClickBackFromTheBrowser()
     {
-        // bUnit runs OnAfterRender, as an interactive render mode does; static and prerendered markup never gets it.
-        var cut = Render(Section(null, Link("Home", "/")), more: p => p.AddUnmatched("data-fl-live", "false"));
+        Navigation.NavigateTo("/x");
+        RenderFragment Content() => Section(null, Link("Settings", children: Join(Link("General", "/settings/general"))));
 
-        cut.WaitForAssertion(() => Assert.Equal("true", cut.Find("nav").GetAttribute("data-fl-live")));
+        // Prerendered or static markup is the markup of the first interactive render, and the browser keeps the toggle.
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        Assert.DoesNotContain("preventdefault", Render(Content(), collapsed: true).Markup, StringComparison.OrdinalIgnoreCase);
+
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        Assert.Contains("preventdefault", Render(Content(), collapsed: true).Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("preventdefault", Render(Content()).Markup, StringComparison.OrdinalIgnoreCase);
     }
-
     [Fact]
     public async Task AnExpandedNavigationNeverAsksTheHostToExpand()
     {

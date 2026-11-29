@@ -29,7 +29,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         await ScriptLoadedAsync(page);
         await page.EvaluateAsync(CountExpansions);
@@ -58,7 +57,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         await ScriptLoadedAsync(page);
         await page.EvaluateAsync(CountExpansions);
 
@@ -76,7 +74,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         await page.EvaluateAsync(CountExpansions);
 
@@ -103,7 +100,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         await page.EvaluateAsync(CountExpansions);
 
@@ -128,7 +124,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         ILocator group = page.Locator("#nav-shell-group");
 
@@ -157,7 +152,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
 
         await keys.StartAtTopAsync();
@@ -179,7 +173,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         ILocator archive = page.Locator("#nav-host-disabled");
 
@@ -205,7 +198,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         ILocator reports = page.Locator("#nav-host-toggle");
 
         await Expect(reports).ToHaveAttributeAsync("href", "button");
@@ -229,7 +221,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         await page.Locator("#nav-reject-group summary").FocusAsync();
 
@@ -259,7 +250,6 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
         IPage page = sample.Page;
-        await page.WaitForLiveAsync();
         KeyboardDriver keys = page.Keys();
         ILocator group = page.Locator("#nav-refuse-group");
         ILocator reports = page.Locator("#nav-refuse-group-reports");
@@ -291,5 +281,106 @@ public sealed class NavigationHostTests(GalleryFixture gallery)
         await Expect(reports).ToHaveTextAsync("close open");
         await Expect(group).ToHaveAttributeAsync("open", "");
         await keys.AssertFocusAsync("#nav-refuse-group summary[data-same=yes]");
+    }
+
+    private const string ActOnInsertion = """
+        action => {
+          window.__expansions = 0;
+          window.__inserted = false;
+          document.addEventListener('fl-navigation-expand', () => window.__expansions++);
+          new MutationObserver((records, observer) => {
+            const summary = document.querySelector('#nav-reject-group summary');
+            if (!summary) return;
+            observer.disconnect();
+            window.__inserted = true;
+            // The first thing that happens to the rail is this, in the same task as its insertion.
+            if (action === 'click') summary.click(); else summary.focus();
+          }).observe(document.body, { childList: true, subtree: true });
+        }
+        """;
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task AClickAsTheRailIsInsertedByAClientNavigationReachesTheHostOnceAndTheScriptNever(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "button");
+        IPage page = sample.Page;
+        await page.EvaluateAsync(ActOnInsertion, "click");
+
+        await page.Locator("header.gallery-header nav a[href='navigation']").ClickAsync();
+        await page.WaitForFunctionAsync("() => window.__inserted === true");
+
+        await Expect(page.Locator("#nav-reject-requests")).ToHaveTextAsync("1");
+        await page.WaitForTimeoutAsync(400);
+        await Expect(page.Locator("#nav-reject")).ToHaveClassAsync(Collapsed);
+        Assert.Equal(56, await SideWidthAsync(page, "#nav-reject"));
+        await Expect(page.Locator("#nav-reject-group")).ToHaveAttributeAsync("open", "");
+        Assert.Equal("1", await page.Locator("#nav-reject-requests").InnerTextAsync());
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.__expansions"));
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task EnterAsTheRailIsInsertedByAClientNavigationReachesTheHostOnceKeepsFocusAndTheRailStaysARail(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "button");
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        await page.EvaluateAsync(ActOnInsertion, "focus");
+
+        await page.Locator("header.gallery-header nav a[href='navigation']").ClickAsync();
+        await page.WaitForFunctionAsync("() => window.__inserted === true");
+        // The gallery moves focus to the title after a navigation; the key goes to the summary as soon as the page has done so.
+        await page.Locator("#nav-reject-group summary").FocusAsync();
+        await keys.PressAsync("Enter");
+
+        await Expect(page.Locator("#nav-reject-requests")).ToHaveTextAsync("1");
+        await page.WaitForTimeoutAsync(400);
+        await Expect(page.Locator("#nav-reject")).ToHaveClassAsync(Collapsed);
+        await Expect(page.Locator("#nav-reject-group")).ToHaveAttributeAsync("open", "");
+        await keys.AssertFocusAsync("#nav-reject-group summary");
+        Assert.Equal("1", await page.Locator("#nav-reject-requests").InnerTextAsync());
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.__expansions"));
+        await keys.TabAsync();
+        await keys.AssertFocusAsync("#nav-reject-general");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task BeforeTheTakeoverAGroupOpensAsTheNativePanelAndTheHostIsNotAsked(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenBlankAsync("");
+        IPage page = sample.Page;
+        var intercepted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/_framework/blazor.web*.js", async route =>
+        {
+            intercepted.TrySetResult();
+            await resume.Task;
+            await route.ContinueAsync();
+        });
+
+        try
+        {
+            Assert.True((await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/navigation").AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit }))?.Ok);
+            await intercepted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+            await Expect(page.Locator($"main[data-render-mode='{mode.Segment()}']")).ToHaveAttributeAsync("data-interactive", "false");
+            await page.Locator("#nav-reject-group summary").FocusAsync();
+            await page.Keyboard.PressAsync("Enter");
+
+            // Neither the script nor a component has started: the browser opens the group, and the rail shows it as a panel.
+            await Expect(page.Locator("#nav-reject-group")).ToHaveAttributeAsync("open", "");
+            await Expect(page.Locator("#nav-reject-group .fl-navigation__children")).ToBeVisibleAsync();
+            await Expect(page.Locator("#nav-reject")).ToHaveClassAsync(Collapsed);
+            await page.Keyboard.PressAsync("Tab");
+        }
+        finally
+        {
+            resume.TrySetResult();
+        }
+
+        await Expect(page.Locator($"main[data-render-mode='{mode.Segment()}']")).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
+        Assert.Equal("0", await page.Locator("#nav-reject-requests").InnerTextAsync());
+        await Expect(page.Locator("#nav-reject")).ToHaveClassAsync(Collapsed);
     }
 }

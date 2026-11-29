@@ -38,7 +38,11 @@ public sealed partial class FlNavigationLink : IDisposable
 
     private bool IsGroup => ChildContent is not null;
     // A rail has no room for the links of a group: it is drawn closed there, and what the user had open is kept for the sidebar.
-    private bool IsOpen => _open && Navigation?.Collapsed != true;
+    private bool IsOpen => Navigation?.Collapsed == true ? _panelOpen : _open;
+    // A live rail takes the click from the browser: it draws the panel itself. Static markup, which no component runs, is left
+    // to the browser and to the script of the package. RendererInfo.IsInteractive is false while prerendering, so the
+    // prerendered markup is the markup of the first interactive render.
+    private bool HoldsToggle => RendererInfo.IsInteractive && Navigation?.Collapsed == true;
     internal bool CanBeCurrent => !IsGroup && !Disabled && !string.IsNullOrWhiteSpace(Href);
     private bool IsCurrent => CanBeCurrent && ReferenceEquals(Navigation?.Current, this);
     private string? Tooltip => Navigation?.Collapsed == true ? Text : null;
@@ -162,18 +166,20 @@ public sealed partial class FlNavigationLink : IDisposable
         }
     }
 
-    // The browser toggles the details when the click ends, which in WebAssembly is after this call returns.
-    // Waiting for it lets the render agree with the page instead of undoing the toggle. A rail draws the group
-    // closed whatever the sidebar remembers (_open), so what the click toggles there is the panel (_panelOpen).
-    // Opening the panel asks the sidebar to expand; closing it asks nothing, and reports the group as closed.
+    // In a live rail the click is held back (HoldsToggle), so what it toggles is the panel, drawn from _panelOpen,
+    // while _open keeps what the sidebar had. Opening the panel asks the sidebar to expand; closing it asks nothing
+    // and reports the group as closed. In the sidebar the browser toggles the details when the click ends, which in
+    // WebAssembly is after this call returns: waiting for it lets the render agree with the page instead of undoing it.
     private async Task OnSummaryClick(MouseEventArgs _)
     {
-        await Task.Yield();
         if (Navigation!.Collapsed)
         {
             _panelOpen = !_panelOpen;
             bool changed = _open != _panelOpen;
             _open = _panelOpen;
+            // Blazor reads HoldsToggle once this call has first returned, and in WebAssembly the callbacks below render at once.
+            // Expanding the sidebar there would withdraw the hold, and the browser would toggle the details it has just been shown open.
+            await Task.Yield();
             if (changed)
             {
                 await ExpandedChanged.InvokeAsync(_open);
@@ -185,6 +191,7 @@ public sealed partial class FlNavigationLink : IDisposable
             return;
         }
 
+        await Task.Yield();
         _open = !_open;
         await ExpandedChanged.InvokeAsync(_open);
     }

@@ -5,7 +5,7 @@
     @if (IsGroup)
     {
         <details class="@GroupClass" @attributes="HostAttributes" open="@IsOpen">
-            <summary class="fl-navigation__link" title="@Tooltip" @onclick="OnSummaryClick">
+            <summary class="fl-navigation__link" title="@Tooltip" @onclick="OnSummaryClick" @onclick:preventDefault="@HoldsToggle">
                 @Contents
                 <FlIcon Icon="FlIcons.ChevronRight" Size="FlSize.Small" Directional="true" class="fl-navigation__chevron" />
             </summary>
