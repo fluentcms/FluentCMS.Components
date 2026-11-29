@@ -9,7 +9,6 @@ public sealed class FlAlertTests : IDisposable
 {
     private readonly BunitContext _context = new();
 
-    private void Interactive() => _context.SetRendererInfo(new RendererInfo("Server", isInteractive: true));
 
     [Fact]
     public void ARoutineAlertIsAStatusWithADecorativeToneIconAndOneTextBlock()
@@ -114,24 +113,12 @@ public sealed class FlAlertTests : IDisposable
     }
 
     [Fact]
-    public void ANotInteractivePageDrawsNoCloseButtonThatWouldDoNothing()
-    {
-        _context.SetRendererInfo(new RendererInfo("Static", isInteractive: false));
-        int dismissed = 0;
-        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Dismissible, true).Add(a => a.OnDismiss, () => dismissed++).AddChildContent("x"));
-
-        Assert.Empty(cut.FindAll("button"));
-        Assert.Equal(0, dismissed);
-    }
-
-    [Fact]
     public async Task AnInteractivePageDrawsTheCloseButtonAndItCallsTheHostOnce()
     {
-        Interactive();
         int dismissed = 0;
         var cut = _context.Render<FlAlert>(p => p.Add(a => a.Dismissible, true).Add(a => a.OnDismiss, () => dismissed++).AddChildContent("x"));
 
-        var button = cut.Find(".fl-alert > button.fl-alert__close");
+        var button = cut.WaitForElement(".fl-alert > button.fl-alert__close");
         Assert.Equal("button", button.GetAttribute("type"));
         Assert.Equal("Close", button.GetAttribute("aria-label"));
         Assert.Equal("true", button.QuerySelector("svg")!.GetAttribute("aria-hidden"));
@@ -165,11 +152,10 @@ public sealed class FlAlertTests : IDisposable
     [Fact]
     public void TheAlertCanLeaveAndComeBackWithTheHostsState()
     {
-        Interactive();
         bool open = true;
         var cut = _context.Render<FlAlert>(p => p.Add(a => a.Dismissible, true).Add(a => a.OnDismiss, () => open = false).AddChildContent("x"));
         Assert.True(open);
-        cut.Find("button").Click();
+        cut.WaitForElement("button").Click();
         Assert.False(open);
     }
 
@@ -244,6 +230,38 @@ public sealed class FlAlertTests : IDisposable
     [Fact]
     public void AnUrgentAlertCannotAlsoBeSilent() =>
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlAlert>(p => p.Add(a => a.Announce, false).Add(a => a.Assertive, true).AddChildContent("x")));
+    [Fact]
+    public void ALiveSemanticFromTheHostCannotMakeASecondOwnerOfAnnouncements()
+    {
+        var host = new Dictionary<string, object> { ["aria-live"] = "assertive", ["ARIA-ATOMIC"] = "true", ["aria-relevant"] = "all", ["role"] = "alert", ["aria-label"] = "Name", ["data-x"] = "1" };
+
+        var silent = _context.Render<FlAlert>(p => p.Add(a => a.Announce, false).Add(a => a.AdditionalAttributes, host).AddChildContent("x"));
+        var plain = silent.Find(".fl-alert");
+        Assert.False(plain.HasAttribute("role"));
+        Assert.False(plain.HasAttribute("aria-live"));
+        Assert.False(plain.HasAttribute("aria-atomic"));
+        Assert.False(plain.HasAttribute("aria-relevant"));
+        Assert.Empty(silent.FindAll("[role], [aria-live], [aria-atomic], [aria-relevant]"));
+        Assert.Equal("1", plain.GetAttribute("data-x"));
+
+        var announcing = _context.Render<FlAlert>(p => p.Add(a => a.AdditionalAttributes, host).AddChildContent("x"));
+        var alert = announcing.Find(".fl-alert");
+        Assert.Equal("status", alert.GetAttribute("role"));
+        Assert.False(alert.HasAttribute("aria-live"));
+        Assert.False(alert.HasAttribute("aria-atomic"));
+        Assert.False(alert.HasAttribute("aria-relevant"));
+        Assert.Equal("Name", alert.GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void ASilentAlertNamesNoGenericDivButKeepsTheTitleIdForTheHostsRegion()
+    {
+        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Announce, false).Add(a => a.Title, "Not saved").AddUnmatched("id", "err").AddUnmatched("aria-labelledby", "elsewhere").AddChildContent("x"));
+
+        Assert.Equal("err-title", cut.Find(".fl-alert__title").Id);
+        Assert.Equal("elsewhere", cut.Find(".fl-alert").GetAttribute("aria-labelledby"));
+        Assert.False(cut.Find(".fl-alert").HasAttribute("role"));
+    }
     public void Dispose() => _context.Dispose();
 
     private sealed class FrenchClose : IFlTextProvider

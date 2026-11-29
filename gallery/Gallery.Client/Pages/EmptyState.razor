@@ -87,17 +87,19 @@
     </Section>
 
     <Section Title="Empty and populated by the host" Id="host">
-        <p>The host decides what to show, and the empty state is simply not rendered once there is something. When it appears in an open page, <code>Announce</code> gives it <code>role="status"</code>, so a screen reader says it; present from the start it is read in its place. These buttons need an interactive mode and are disabled in static mode.</p>
+        <p>The host decides what to show, and the empty state is simply not rendered once there is something. The empty state sits in a status region that was in the page first, so an update is a change inside a region the page already had; the state itself has no role here. Whether and how it is spoken depends on the screen reader. These buttons need an interactive mode and are disabled in static mode.</p>
         <Demo Column Narrow>
             <div class="fl-cluster">
                 <FlButton id="empty-add" Disabled="@(!RendererInfo.IsInteractive)" OnClick="Add">Add a member</FlButton>
                 <FlButton id="empty-clear" Disabled="@(!RendererInfo.IsInteractive || _members.Count == 0)" OnClick="@(() => _members.Clear())">Remove all</FlButton>
             </div>
+            <div id="empty-host-region" role="status" class="gallery-live">
             @if (_members.Count == 0)
             {
-                <FlEmptyState id="empty-host" Size="FlSize.Small" Icon="FlIcons.Users" Title="No members" Text="Add the first member." Announce />
+                <FlEmptyState id="empty-host" Size="FlSize.Small" Icon="FlIcons.Users" Title="No members" Text="Add the first member." />
             }
-            else
+            </div>
+            @if (_members.Count != 0)
             {
                 <ul id="empty-host-list" class="gallery-rows">
                     @foreach (string member in _members)
@@ -118,7 +120,7 @@
             <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Buttons or links, one main at most.</ParameterRow>
             <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A decorative drawing above the title.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Medium for a page, Small inside a table, a card or a panel. Large is rejected.</ParameterRow>
-            <ParameterRow Name="Announce" Type="bool" Default="false">Add <code>role="status"</code>, for an empty state that replaces content after a search or a change. Do not put it inside another live region.</ParameterRow>
+            <ParameterRow Name="Announce" Type="bool" Default="false">Add <code>role="status"</code>: the intent of a polite message when the empty state is the content of its own live region. How it is spoken depends on the reader, and a status region that was in the page first is the more dependable owner, as in the host example. Do not use it inside another live region.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the root; your classes are added.</ParameterRow>
         </ParameterTable>
     </Section>
@@ -169,11 +171,14 @@
         """;
 
     private const string HostCode = """
-        @if (members.Count == 0)
-        {
-            <FlEmptyState Size="FlSize.Small" Title="No members" Announce />
-        }
-        else
+        @* The status region is in the page from the start; the empty state comes and goes inside it. *@
+        <div role="status">
+            @if (members.Count == 0)
+            {
+                <FlEmptyState Size="FlSize.Small" Title="No members" />
+            }
+        </div>
+        @if (members.Count > 0)
         {
             <ul>@foreach (var member in members) { <li>@member</li> }</ul>
         }

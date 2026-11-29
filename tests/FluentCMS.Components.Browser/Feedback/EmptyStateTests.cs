@@ -82,8 +82,10 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state");
         IPage page = sample.Page;
-        await Expect(page.Locator("#empty-host")).ToBeVisibleAsync();
-        await Expect(page.Locator("#empty-host")).ToHaveAttributeAsync("role", "status");
+        // The status region is in the page first; the empty state is content inside it and has no role of its own here.
+        await Expect(page.Locator("#empty-host-region")).ToHaveAttributeAsync("role", "status");
+        await Expect(page.Locator("#empty-host-region > #empty-host")).ToBeVisibleAsync();
+        await Expect(page.Locator("#empty-host")).Not.ToHaveAttributeAsync("role", "status");
 
         if (!mode.IsInteractive())
         {
@@ -93,6 +95,7 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
         }
 
         await Expect(page.Locator("#empty-clear")).ToBeDisabledAsync();
+        await page.EvaluateAsync("() => { document.querySelector('#empty-host-region').flMark = 7; }");
         await page.Locator("#empty-add").ClickAsync();
         await Expect(page.Locator("#empty-host")).ToHaveCountAsync(0);
         await Expect(page.Locator("#empty-host-list li")).ToHaveCountAsync(1);
@@ -101,9 +104,11 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
 
         await page.Locator("#empty-clear").ClickAsync();
         await Expect(page.Locator("#empty-host-list")).ToHaveCountAsync(0);
-        // The empty state is added to an open page, as a status: the assistive tree gains it.
+        // The empty state comes back inside the same region element, which the page had all along.
+        await Expect(page.Locator("#empty-host-region > #empty-host")).ToBeVisibleAsync();
+        Assert.Equal(7, await page.EvaluateAsync<int>("() => document.querySelector('#empty-host-region').flMark"));
         await Expect(page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Add the first member." })).ToHaveCountAsync(1);
-        Assert.Equal(0, await page.Locator("#empty-host [role], #empty-host [aria-live]").CountAsync());
+        Assert.Equal(0, await page.Locator("#empty-host-region [role], #empty-host-region [aria-live]").CountAsync());
     }
 
     [Theory]

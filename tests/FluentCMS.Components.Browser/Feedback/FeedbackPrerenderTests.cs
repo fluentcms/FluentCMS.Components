@@ -6,12 +6,13 @@ namespace FluentCMS.Components.Browser.Feedback;
 
 public sealed class FeedbackPrerenderTests(GalleryFixture gallery)
 {
-    // The first interactive markup of each page's components must be the prerendered markup it replaced, ids included.
-    // The one declared difference is the close button of an alert that calls back into .NET, which only an interactive page can draw:
-    // the markup after takeover must equal the prerender plus exactly that button, and the button must then work (AlertTests).
+    // ADR 0001: the markup of the first interactive render is the markup that was prerendered, ids included. There is no
+    // accepted difference. The snapshot is taken in the first mutation callback after the prerendered nodes were replaced,
+    // before anything else the page does. An alert that calls back into .NET then gains its close button in a later render,
+    // on the very node that the first render made, and that button must work (AlertTests).
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm, Pages = ["alert", "empty-state", "progress"])]
-    public async Task FirstInteractiveMarkupMatchesThePrerenderItReplaced(RenderMode mode, string path)
+    public async Task FirstInteractiveMarkupIsExactlyThePrerenderItReplaced(RenderMode mode, string path)
     {
         await using GalleryPage sample = await gallery.OpenBlankAsync("");
         IPage page = sample.Page;
@@ -42,13 +43,9 @@ public sealed class FeedbackPrerenderTests(GalleryFixture gallery)
             before = await page.EvaluateAsync<string[]>("""
                 selector => {
                   const parts = () => [...document.querySelectorAll(selector)];
-                  // The close buttons that exist only once the page is interactive; each is returned whole, never dropped unseen.
-                  const callbackClose = ["alert-callback", "alert-urgent-callback"];
-                  const snapshot = (els, withoutCallbackClose) => els.map(el => {
+                  const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
-                    if (withoutCallbackClose && callbackClose.includes(el.id)) {
-                      for (const button of copy.querySelectorAll(":scope > .fl-alert__close")) button.remove();
-                    }
+                    // Strip only Blazor's <!--!--> comment nodes, never text or attribute values.
                     for (const parent of [copy, ...copy.querySelectorAll('*')]) {
                       for (const child of [...parent.childNodes]) {
                         if (child.nodeType === Node.COMMENT_NODE && child.data === '!') child.remove();
@@ -60,14 +57,12 @@ public sealed class FeedbackPrerenderTests(GalleryFixture gallery)
                   const oldElements = original.flatMap(el => [el, ...el.querySelectorAll('*')]);
                   window.firstInteractiveParts = new Promise(resolve => {
                     const observer = new MutationObserver(() => {
-                      if (!document.querySelector('main[data-interactive="true"]')) return;
+                      // The first callback in which every prerendered node has been replaced is the first interactive render.
+                      if (!oldElements.every(el => !el.isConnected)) return;
                       observer.disconnect();
-                      resolve({
-                        replaced: oldElements.every(el => !el.isConnected),
-                        markup: snapshot(parts(), true),
-                        full: snapshot(parts(), false),
-                        closes: callbackClose.map(id => document.getElementById(id)?.querySelector(":scope > .fl-alert__close")?.outerHTML.replaceAll("<!--!-->", "") ?? null),
-                      });
+                      const nodes = parts();
+                      window.firstInteractiveNodes = nodes;
+                      resolve({markup: snapshot(nodes), count: nodes.length});
                     });
                     observer.observe(document.body, {subtree: true, childList: true, attributes: true});
                   });
@@ -82,24 +77,25 @@ public sealed class FeedbackPrerenderTests(GalleryFixture gallery)
         }
 
         await Expect(page.Locator($"main[data-render-mode='{mode.Segment()}']")).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
-        Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractiveParts).replaced"));
         string[] after = await page.EvaluateAsync<string[]>("async () => (await window.firstInteractiveParts).markup");
         Assert.Equal(before, after);
+
+        // The components of the first interactive render are the components that stay: nothing was replaced again.
+        Assert.True(await page.EvaluateAsync<bool>("() => window.firstInteractiveNodes.every(el => el.isConnected)"));
+        Assert.Equal(0, await page.Locator("main nav.fl-breadcrumb [id]").CountAsync());
         if (path == "alert")
         {
-            string[] full = await page.EvaluateAsync<string[]>("async () => (await window.firstInteractiveParts).full");
-            string?[] closes = await page.EvaluateAsync<string?[]>("async () => (await window.firstInteractiveParts).closes");
-            // Whole difference: one button on each callback alert, named Close, with a hidden icon, and nothing else.
-            Assert.Equal(before.Length, full.Length);
-            Assert.Equal(2, full.Where((markup, index) => markup != before[index]).Count());
-            Assert.All(closes, close =>
-            {
-                Assert.NotNull(close);
-                Assert.StartsWith("<button class=\"fl-alert__close\" type=\"button\" aria-label=\"Close\"><svg ", close);
-                Assert.Contains("aria-hidden=\"true\"", close);
-                Assert.EndsWith("</svg></button>", close);
-            });
-            await Expect(page.Locator("#alert-callback button.fl-alert__close, #alert-urgent-callback button.fl-alert__close")).ToHaveCountAsync(2);
+            // The action that only a live page can offer arrives later, on the same nodes, and is then named and usable.
+            await Expect(page.Locator("#alert-callback > button.fl-alert__close, #alert-urgent-callback > button.fl-alert__close")).ToHaveCountAsync(2);
+            Assert.True(await page.EvaluateAsync<bool>("""
+                () => ['alert-callback', 'alert-urgent-callback'].every(id => {
+                  const alert = document.getElementById(id);
+                  const button = alert.querySelector(':scope > .fl-alert__close');
+                  return window.firstInteractiveNodes.includes(alert) && button.getAttribute('aria-label') === 'Close'
+                    && button.type === 'button' && button.querySelector('svg')?.getAttribute('aria-hidden') === 'true';
+                })
+                """));
+            await Expect(page.Locator("#alert-callback > button.fl-alert__close")).ToHaveAccessibleNameAsync("Close");
         }
     }
 }

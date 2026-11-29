@@ -11,7 +11,7 @@
                 <FlAlert Tone="tone.Tone">@tone.Text</FlAlert>
             }
         </Demo>
-        <p>Neutral, info, success, warning, danger and pending: the soft fill of the tone, its border, and its text colour for the icon and the words. These alerts are part of the page when it loads, so a reader meets them in their place; none is announced again.</p>
+        <p>Neutral, info, success, warning, danger and pending: the soft fill of the tone, its border, and its text colour for the icon and the words. These alerts are part of the page when it loads, so they are content of the page, not updates.</p>
         <Example Code="@TonesCode" />
     </Section>
 
@@ -40,7 +40,7 @@
             <FlAlert id="alert-routine" Tone="FlBadgeTone.Success" Title="Saved">The changes were saved.</FlAlert>
             <FlAlert id="alert-urgent" Tone="FlBadgeTone.Danger" Assertive Title="The changes were not saved">The connection was lost while saving. What you typed is still in the form.</FlAlert>
         </Demo>
-        <p>A message that arrives later is an update, and a live region reports changes to what it holds, so the region has to be in the page before the message. The host puts the region in, empty and with no box of its own, and puts alerts into it with <code>Announce="false"</code>, which leaves the alert without a role: the region is the only live element, and nothing is reported twice. The buttons need an interactive mode and are disabled in static mode.</p>
+        <p>A message that arrives later is an update, and a live region reports changes to what it holds, so the region has to be in the page before the message. The host puts the region in, empty and with no box of its own, and puts alerts into it with <code>Announce="false"</code>, which leaves the alert without a role: the region is the only live element in this markup. A region holds the current message, and the host replaces it with the next one instead of adding to a list, so a reader is not handed earlier messages again. Whether and how any of it is spoken depends on the screen reader and the browser, and is not checked here. The buttons need an interactive mode and are disabled in static mode.</p>
         <Demo Column>
             <div class="fl-cluster">
                 <FlButton id="alert-add-routine" Disabled="@(!RendererInfo.IsInteractive)" OnClick="AddRoutine">Add a saved message</FlButton>
@@ -147,7 +147,7 @@
     <Section Title="Spec">
         <SpecTable>
             <SpecRow Name="Element">A <code>div</code> with <code>role="status"</code>, or <code>role="alert"</code>, or no role with <code>Announce="false"</code>. The icon is an <code>fl-icon</code> hidden from assistive technology, the title is a <code>p</code>, the text a <code>div</code>, and the close button a <code>button</code>.</SpecRow>
-            <SpecRow Name="Announcing">The alert is the live region, unless <code>Announce="false"</code> puts it inside one of the host's. Content that is in the page from the start is not an update. A message that comes later is reported by a region that was already in the page, and how it is spoken depends on the screen reader. The component never wraps or nests a live region, and takes no part in the host's.</SpecRow>
+            <SpecRow Name="Announcing">The alert is the live region, unless <code>Announce="false"</code> puts it inside one of the host's. Content that is in the page from the start is not an update. A message that comes later is reported by a region that was already in the page, and how it is spoken depends on the screen reader. The component never wraps or nests a live region, takes no part in the host's, and ignores <code>aria-live</code>, <code>aria-atomic</code> and <code>aria-relevant</code> on the alert, so the host's region stays the one owner. A region should hold one current message.</SpecRow>
             <SpecRow Name="Keys">The close button is named Close (<code>FlText.Close</code>), and takes Enter and Space. Focus after it closes is the host's. Actions are buttons or links with their own names.</SpecRow>
             <SpecRow Name="Level">Static. The close button posts a form, or calls the host in an interactive mode; with neither it is not drawn.</SpecRow>
             <SpecRow Name="Classes"><code>fl-alert</code> with <code>--info</code>, <code>--success</code>, <code>--warning</code>, <code>--danger</code>, <code>--pending</code>; parts <code>fl-alert__content</code>, <code>__title</code>, <code>__text</code>, <code>__actions</code>, <code>__close</code>.</SpecRow>
@@ -186,9 +186,16 @@
     private ElementReference _restore;
     private ElementReference _restoreUrgent;
 
-    private void AddRoutine() => _routine.Add(new(_next++, FlBadgeTone.Success, false, "Saved", "The changes were saved."));
+    private void AddRoutine() => Replace(_routine, new(_next, FlBadgeTone.Success, false, "Saved", $"The changes were saved (update {_next++})."));
 
-    private void AddUrgent() => _urgent.Add(new(_next++, FlBadgeTone.Danger, true, "The changes were not saved", "The connection was lost while saving."));
+    private void AddUrgent() => Replace(_urgent, new(_next, FlBadgeTone.Danger, true, "The changes were not saved", $"The connection was lost while saving (attempt {_next++})."));
+
+    // One current message in each region: the next replaces the last.
+    private static void Replace(List<Message> region, Message message)
+    {
+        region.Clear();
+        region.Add(message);
+    }
 
     private void Close()
     {
@@ -240,7 +247,7 @@
         @* In the page from the start: content, found where it stands. *@
         <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="The changes were not saved">The connection was lost.</FlAlert>
 
-        @* Updates: the region is in the page before any message, and the alerts inside it have no role of their own. *@
+        @* Updates: the region is in the page before any message and holds the current one; the alert inside has no role of its own. *@
         <div role="status">
             @foreach (var message in saved)
             {

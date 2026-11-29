@@ -66,18 +66,20 @@ public sealed class AlertTests(GalleryFixture gallery)
         Assert.Equal([1, 2], marks);
         await Expect(routine.Locator("> .fl-alert")).ToHaveCountAsync(1);
         await Expect(urgent.Locator("> .fl-alert")).ToHaveCountAsync(1);
-        await Expect(routine).ToContainTextAsync("The changes were saved.");
-        await Expect(urgent).ToContainTextAsync("The connection was lost while saving.");
+        await Expect(routine).ToContainTextAsync("The changes were saved (update 1).");
+        await Expect(urgent).ToContainTextAsync("The connection was lost while saving (attempt 2).");
         // The messages are plain content: no role of their own, so nothing is announced twice.
         Assert.Equal(0, await page.Locator("#alert-live [role], #alert-live [aria-live], #alert-live-urgent [role], #alert-live-urgent [aria-live]").CountAsync());
         Assert.Equal(2, await page.Locator("main [id^=alert-live][role]").CountAsync());
         string tree = await routine.AriaSnapshotAsync();
         Assert.Contains("status", tree);
-        Assert.Contains("The changes were saved.", tree);
+        Assert.Contains("The changes were saved (update 1).", tree);
         Assert.Contains("alert", await urgent.AriaSnapshotAsync());
-        // Several updates add content to the same regions.
+        // A later update replaces the current message: a region holds one, so no earlier message is left to be read again.
         await page.Locator("#alert-add-routine").ClickAsync();
-        await Expect(routine.Locator("> .fl-alert")).ToHaveCountAsync(2);
+        await Expect(routine).ToContainTextAsync("The changes were saved (update 3).");
+        await Expect(routine.Locator("> .fl-alert")).ToHaveCountAsync(1);
+        Assert.DoesNotContain("update 1", await routine.InnerTextAsync());
         Assert.Equal(1, await page.EvaluateAsync<int>("() => document.querySelector('#alert-live').flMark"));
         Assert.Equal(2, await page.Locator("main [id^=alert-live][role]").CountAsync());
     }

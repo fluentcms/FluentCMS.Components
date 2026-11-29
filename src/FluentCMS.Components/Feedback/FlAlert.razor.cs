@@ -23,7 +23,7 @@ public sealed partial class FlAlert
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "role",
+        "class", "role", "aria-live", "aria-atomic", "aria-relevant",
     };
 
     private static readonly HashSet<string> OwnedDismissAttributes = new(StringComparer.OrdinalIgnoreCase)
@@ -45,9 +45,29 @@ public sealed partial class FlAlert
     // An alert that does not announce is plain content, for a live region the host has already put in the page.
     private string? Role => !Announce ? null : Assertive ? "alert" : "status";
 
-    // A button that calls back into .NET does nothing on a page that is not interactive, so it is not drawn there.
-    // A button that submits its form works without script and is always drawn.
-    private bool ShowClose => Dismissible && (DismissSubmit || (OnDismiss.HasDelegate && RendererInfo.IsInteractive));
+    // A button that calls back into .NET does nothing until the page is interactive. The first render, prerendered or interactive,
+    // is the same markup without it. OnAfterRender runs only on a live page; the button is added by a later render, after the
+    // first one has reached the browser, on the very same alert. A button that submits its form works without script and is
+    // always drawn.
+    private bool _live;
+
+    private bool ShowClose => Dismissible && (DismissSubmit || (OnDismiss.HasDelegate && _live));
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_live)
+        {
+            return;
+        }
+
+        _live = true;
+        if (Dismissible && OnDismiss.HasDelegate)
+        {
+            // Let the browser take the first render before the second is asked for.
+            await Task.Yield();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
 
     private string CloseName => Services.GetText(FlText.Close);
 
