@@ -386,4 +386,26 @@ public sealed class AppShellTests(GalleryFixture gallery)
             Assert.True(box.Width >= 24 && box.Height >= 24, $"{selector} is {box.Width} x {box.Height}.");
         }
     }
+
+    [Theory]
+    [ModeData]
+    public async Task TheAccessibilityTreeHoldsTheNavigationOnceInTheSidebarAndOnceInTheOpenDrawer(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "app-shell");
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+
+        // Wide: complementary > dialog (the one element that is the drawer when narrow) > navigation. One of each.
+        await Expect(page.GetByRole(AriaRole.Complementary)).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Gallery pages" })).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Card", Exact = true })).ToHaveCountAsync(1);
+
+        await SetWidthAsync(page, 320, 700);
+        await page.Locator(".fl-app-shell__menu").FocusAsync();
+        await keys.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Navigation" })).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Gallery pages" })).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Card", Exact = true })).ToHaveCountAsync(1);
+    }
 }

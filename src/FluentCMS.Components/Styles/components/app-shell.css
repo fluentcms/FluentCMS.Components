@@ -53,10 +53,16 @@
       }
     }
 
-    /* Below the breakpoint the sidebar has no box: only the drawer in it can
-       show, and only while it is open. */
+    /* Below the breakpoint the sidebar is not drawn. A sidebar that holds the drawer has no box of its own: only the
+       drawer in it can show, and only while it is open. (The drawer may also be a sibling, as in the first drawing of the
+       shell, which clones the navigation; it then has its own place and the sidebar stays out.) */
     & > .fl-app-shell__sidebar {
-      display: contents;
+      display: none;
+
+      /* :where keeps the specificity of the rule above, so the wide layout below still wins. */
+      &:where(:has(> .fl-app-shell__drawer)) {
+        display: contents;
+      }
     }
 
     & > .fl-app-shell__header {
@@ -123,7 +129,7 @@
     }
 
     /* The drawer: opened as a modal. */
-    & > .fl-app-shell__sidebar > .fl-app-shell__drawer {
+    & .fl-app-shell__drawer {
       position: fixed;
       inset-block: 0;
       inset-inline: 0 auto;
