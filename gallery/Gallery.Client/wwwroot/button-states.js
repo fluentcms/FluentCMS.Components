@@ -39,6 +39,13 @@ const blocks = {
     pattern: /^&:(hover|active|focus-visible)$/,
     twin: state => `&[data-force~="${state}"]:where(#tabs-matrix .gallery-matrix a)`,
   },
+  // A link carries the attribute itself. A group carries it on its <details>, which is what the host's other
+  // attributes reach, and the state shows on its summary.
+  '.fl-navigation': {
+    part: '& .fl-navigation__link',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#navigation-states .gallery-matrix a), &:where(#navigation-states .gallery-matrix [data-force~="${state}"] > summary)`,
+  },
 };
 
 function addTwins(parent) {
