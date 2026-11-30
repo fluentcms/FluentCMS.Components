@@ -35,7 +35,7 @@ Leave `App.razor` without a mode and name one at the top of a page. Pages that n
 
 ### One component on a static page
 
-A static page can hold an interactive component. The rest of the page stays plain HTML:
+A static page can hold an interactive component. The rest of the page stays plain HTML. Here `ProjectFilter` stands for a component of the host's own:
 
 ```razor
 @page "/projects"
@@ -49,7 +49,7 @@ A static page can hold an interactive component. The rest of the page stays plai
 Three things follow from mixing modes on one page:
 
 - A component that runs in WebAssembly lives in the `.Client` project, and the services it uses are registered in both programs. That includes `AddFluentCmsComponents()`.
-- `FlToastRegion` draws toasts only where it is interactive itself. In an application with one mode it goes in the layout. On a page that is static around an interactive component it goes inside that component: in the static layout it would render nothing.
+- `FlToastRegion` draws toasts only where it is interactive itself, and an `FlCommandPalette` lists its items only there. With one mode for the whole application the layout is interactive, and both go in it. With a mode on a page or on a component the layout is static: a toast region in it renders nothing and raises no error, and a palette in it is only its search form. Put them inside the interactive page or component instead.
 - A field gives its control an `id` computed from what it is bound to. Two identical controls, one in the static part and one in an interactive component, cannot be told apart and need an `id` each. The Field page of the gallery (`field`, [source](../../gallery/Gallery.Client/Pages/Field.razor)) has the rule in full.
 
 ## What works with no interactive mode
@@ -76,7 +76,7 @@ The rule behind the levels is short. **A link, a form and a native element work 
 | `FlCommandPalette` | Opens on its shortcut, filters its items or asks the host's search, and runs the chosen result. | With `SearchAction`, the same dialog with a search form that goes to the host's page of results. Without it, nothing. | `command-palette`, [source](../../gallery/Gallery.Client/Pages/CommandPalette.razor) |
 | `FlToastRegion` | Draws the toasts raised through `IFlToastService`. | Renders nothing. Say the result in the page that comes back, with an `FlAlert`. | `toast`, [source](../../gallery/Gallery.Client/Pages/Toast.razor) |
 
-The fallback is chosen by the component from where it renders. A host sets nothing for it, but some of them work only with something the host supplies: an address for each order of a table, a form around a file input or a sortable list, and a page of results for the palette. [Build forms](forms.md#files) has the two forms.
+The fallback is chosen by the component from where it renders. A host sets nothing for it, but some of them work only with something the host supplies: an address for each order of a table, a form around a file input or a sortable list, and a page of results for the palette. [Build forms](forms.md) has the two forms, under [Files](forms.md#files) and [An order that posts](forms.md#an-order-that-posts).
 
 ### Choosing in your own code
 
@@ -115,15 +115,17 @@ Where your code must tell the two cases apart, the framework says which one hold
 
 `RendererInfo.IsInteractive` is also false while an interactive page is prerendered. A toast raised then is dropped with the request.
 
-The four reference screens of the gallery wire every action this way: one form for the screen, a named submit button for each action, an alert on a static page and a toast on an interactive one. The entry editor (`content-list/entry`, [source](../../gallery/Gallery.Client/Pages/EntryEditor.razor)) is the fullest example, and [Reference screens](reference-screens.md) describes all four.
+The reference screens of the gallery wire their actions this way: a named submit button for each action in a form, an alert on a static page and a toast on an interactive one. The entry editor (`content-list/entry`, [source](../../gallery/Gallery.Client/Pages/EntryEditor.razor)) is the fullest example, with one form for every action of the screen, and [Reference screens](reference-screens.md) describes all four screens.
 
 ### With no script at all
 
-Static SSR still runs the library's script. A browser with scripting turned off, or a page whose script failed to load, runs nothing, and the components still hold:
+Static SSR still runs the library's script. A browser with scripting turned off runs nothing, and the components still hold:
 
-- A dialog, a drawer, a menu, a popover and the command palette open from their button, close with Escape and with a press outside, and give focus back. A disclosure opens and closes. This is the browser's own work.
+- A dialog, a drawer, a menu, a popover and the command palette open from their button, close with Escape and with a press outside, and give focus back. A disclosure opens and closes. This is the browser's own work. One gap is known: after an overlay was opened with a pointer, a WebKit build leaves focus on the page when it closes, and the script is what covers that.
 - Every form posts, and every link goes somewhere.
 - What is lost is what HTML does not have: the arrow keys of a menu, in which every item is then a Tab stop; the tabs as tabs, which are then links to panels that are all in the page; the step buttons of a number input and the clear button of a text input, which are left out; the shortened trail of a long breadcrumb, which shows in full; the shortcut of the command palette, whose button still opens it; and, in Firefox and Safari, the tooltip, whose text still describes its control to assistive technology.
+
+A page whose script failed to load, in a browser that has scripting on, is a different case and a worse one. The stylesheet leaves out the buttons that need the script, and shows every panel of the tabs, only where the browser reports that scripting is off. With scripting on and no script, those buttons are drawn and do nothing, and the tabs show the selected panel and the one a link points to.
 
 ## When a prerendered page becomes interactive
 

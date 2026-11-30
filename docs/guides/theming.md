@@ -1,6 +1,6 @@
 # Theme a host application
 
-The library has one look. A host adjusts it in six places and nowhere else: the theme, the density, the reading direction, the accent colour, the radius and the typeface. This guide shows each, for the whole application and for one region of a page. It assumes the stylesheet is loaded as [Set up a host application](setting-up-a-host.md) describes.
+The library has one look. A host adjusts it in six places: the theme, the density, the reading direction, the accent colour, the radius and the typeface. This guide shows each, for the whole application and for one region of a page. It assumes the stylesheet is loaded as [Set up a host application](setting-up-a-host.md) describes.
 
 Everything here is CSS and HTML attributes. It works in every render mode and where no script runs, and none of it needs a service.
 
@@ -101,7 +101,7 @@ The value of the attribute is a name for your own use, not a colour: the stylesh
 
 ## Radius and typeface
 
-Two more tokens are a host's to set. Both belong on `:root`: the tokens that follow from them are worked out there, so a value set further down does not reach every component.
+Two more tokens are a host's to set, on `:root`. The radius has to be set there: the tokens that follow from it are worked out on the root, so a value set further down does not reach every component. The typeface is set there so that the whole application has one.
 
 ```css
 :root {
@@ -112,6 +112,7 @@ Two more tokens are a host's to set. Both belong on `:root`: the tokens that fol
 
 - `--fl-radius-m` is the radius of a control. The small, large and extra-large steps are computed from it.
 - `--fl-font-family` is the typeface of text, and `--fl-font-family-mono` that of code and of values set in a fixed width. The library loads no font file: a host that names a web font loads it.
+- The medium weight of the library is 600, because the system typefaces of Windows have no true medium. A host that serves a typeface with one, such as Inter, also sets `--fl-font-weight-medium: 500`.
 
 ## Your own rules and the cascade layers
 

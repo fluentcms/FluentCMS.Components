@@ -7,7 +7,7 @@ The guide for someone who adds a component to the library itself is [Implementin
 ## What you need
 
 - The [.NET 10 SDK](https://dotnet.microsoft.com/download). The library targets `net10.0`, and its only package dependency is `Microsoft.AspNetCore.Components.Web` 10.0.0 or later.
-- An application that renders Razor components. The steps below use the Blazor Web App template, with or without a `.Client` project.
+- An application that renders Razor components. The steps below start from the empty Blazor Web App template, with or without a `.Client` project: `dotnet new blazor --empty`, and `--interactivity Auto` for the `.Client` project. [What the template brings](#what-the-template-brings) says why the empty one.
 - A browser from the supported set: **the last two releases of Chrome, Edge, Firefox and Safari**. The library leans on recent features of HTML and CSS and carries no polyfill for them. An older browser loses the commands that open and close a dialog (`command` and `commandfor`), the dismissal of a dialog by a press outside it (`closedby`) and the placement of every menu, popover and tooltip (anchor positioning), all at once, and the script does not step in. [Decision record 0003](../decisions/0003-script-policy.md) holds the list of features and what was seen in each engine.
 
 ## Get the package
@@ -43,7 +43,7 @@ NuGet keeps the first package it saw under a version. When you pack again after 
 
 ### A reference to the project
 
-A host that sits beside a checkout can reference the library's project instead, and then builds it with every build of its own:
+A host that sits beside a checkout can reference the library's project instead, and then builds it with every build of its own. The path is relative to the project file that holds the reference, so it changes with where the host and that project are:
 
 ```xml
 <ItemGroup>
@@ -75,11 +75,14 @@ The package ships one stylesheet as a static web asset. Link it in the `<head>` 
 
 - The path is `_content/FluentCMS.Components/fluentcms-components.css`. `@Assets[…]` adds the fingerprint that the framework gives the file; the plain path works too.
 - `fl-root` takes the margin of the page away and gives it the canvas colour, the text colour, the typeface and the line height of the design system. It may also stand on the root element of one region of a page.
-- No rule of the stylesheet touches an element that has no `fl-` class, so it sits beside the styles a host already has. Its rules are in cascade layers, so a rule of your own wins without a fight over specificity; [theming](theming.md#your-own-rules-and-the-cascade-layers) says what to do when your stylesheet has layers too.
+- The stylesheet styles no element that has no `fl-` class, so it sits beside the styles a host already has. The one thing it sets outside its own elements is on the root of the document: the tokens, and `color-scheme: light dark`, so that the browser's own colours, form controls and scroll bars follow the system setting for light and dark as the library does. A host whose own pages are light only puts `data-fl-theme="light"` on `<html>`.
+- Its rules are in cascade layers, so a rule of your own wins without a fight over specificity. That holds for every rule of yours that reaches an element of the library, whether you meant it to or not: a rule for `a` or `button` in your stylesheet changes the links and buttons of the library as well. [Theming](theming.md#your-own-rules-and-the-cascade-layers) says what to do when your stylesheet has layers too.
 
-### One thing to remove from the template
+### What the template brings
 
-The `app.css` of the Blazor template styles the classes `valid`, `modified` and `invalid`, which the framework puts on every input that derives from `InputBase`. The inputs of the library derive from it, so these rules draw a second, green or red outline around them:
+**Without `--empty`, the Blazor template brings Bootstrap and sample rules that override the library.** Its `App.razor` links `bootstrap.min.css`, and its `app.css` sets a typeface on `html, body` and a colour on every `a`. None of these is in a layer, so they win: in a host made from that template the page keeps Bootstrap's white background and the template's typeface in both themes, and a primary `FlButton` that is a link has blue, underlined text. Start from `--empty`, or take the Bootstrap link and those rules out.
+
+The empty template has one thing to remove as well. Its `app.css` styles the classes `valid`, `modified` and `invalid`, which the framework puts on an input inside an `EditForm`. The inputs of the library are such inputs, so these rules draw a second, green or red outline around them:
 
 ```css
 .valid.modified:not([type=checkbox]) {
@@ -124,7 +127,7 @@ It registers two things, each only when the host has not registered its own:
 | `IFlTextProvider` | Singleton | The library's own words, in English. |
 | `IFlToastService` | Scoped | Raising toasts from code. |
 
-**The call is optional for everything but toasts.** A component that finds no text provider uses the built-in English, so a host that never raises a toast may leave the call out. `FlToastRegion` and a page that injects `IFlToastService` need it, and say so in their exception when it is missing.
+**The call is optional for everything but toasts.** A component that finds no text provider uses the built-in English, so a host that never raises a toast may leave the call out. `FlToastRegion` and a page that injects `IFlToastService` need it. Without it an interactive region throws an exception that names the call, and the injection fails with the framework's message that no such service is registered.
 
 ### The library's own words
 
@@ -154,7 +157,12 @@ Some texts hold a number, such as the range of a pagination, and format it with 
 
 ### Toasts
 
-A toast is raised from code and drawn by one `FlToastRegion` for the application. Put the region in the layout, inside the part of the page that is interactive, and inject the service where something happens:
+A toast is raised from code and drawn by one `FlToastRegion` for the application. The region must be in a part of the page that is interactive, and where that is depends on how the host sets its render modes:
+
+- **One mode for the whole application**, set on `Routes`: the layout is interactive, and the region goes there.
+- **A mode on each page or component**: the layout is static, and a region in it draws nothing and reports nothing. Put the region in the interactive page or component itself.
+
+[Render modes](render-modes.md#the-three-modes) shows both ways of setting a mode. Then inject the service where something happens:
 
 ```razor
 @inject IFlToastService Toasts
@@ -174,7 +182,7 @@ A toast needs code that runs in the browser or over a circuit. Where a page is n
 
 ## A command palette for the application
 
-`FlCommandPalette` is the other component that an application has once, in its layout. It needs no service. It needs an `id`, and throws without one, because the button that opens it names it:
+`FlCommandPalette` is the other component that an application has once. It needs no service. It needs an `id`, and throws without one, because the button that opens it names it:
 
 ```razor
 @inject NavigationManager Navigation
@@ -204,6 +212,7 @@ A toast needs code that runs in the browser or over a circuit. Where a page is n
 - **The shortcut is Ctrl+K**, and Cmd+K on a Mac. `Shortcut` takes another one, written as `aria-keyshortcuts` writes it, and `null` leaves the palette without one. The library's script listens for it; nothing is registered by the host.
 - **Where the palette is interactive** it lists `Items`, filters them by what is typed, and runs the chosen one. Give it `Search` to ask your own code for results instead.
 - **On a static page it is a search form.** With `SearchAction` the same dialog holds a field that sends the typed text, as `q`, to that address: a page of results that the host writes. Without `SearchAction` the palette renders nothing on a static page, so leave its button out there.
+- **Where it goes follows the same rule as the toast region.** In the layout of an application with one mode it is interactive on every page. In a static layout it is the search form on every page, and never lists `Items` or calls `OnRun`.
 - The palette shows what the host hands it. Which results a reader may see is the host's rule.
 
 The Command palette page of the gallery (`command-palette`, [source](../../gallery/Gallery.Client/Pages/CommandPalette.razor)) has a search of its own and the parameters, and [decision record 0010](../decisions/0010-command-palette-and-sortable-list.md) has the rules.

@@ -2,7 +2,7 @@
 
 The inputs of the library are Blazor inputs. Each derives from the framework's `InputBase<TValue>`, so it binds with `@bind-Value`, works inside an `EditForm` and without one, and posts as an ordinary form field where no .NET code runs in the browser. This guide shows the three ways to build a form and the rules they share: names, messages and the one constraint on binding. It assumes the host is set up as [Set up a host application](setting-up-a-host.md) describes. [Decision record 0004](../decisions/0004-forms-model.md) holds the reasons.
 
-**The library validates nothing.** The rules are the host's: data annotations, a validator of your choice, or code in a handler. The library shows the result.
+**The library validates no value.** The rules are the host's: data annotations, a validator of your choice, or code in a handler. The library shows the result.
 
 ## The inputs and the field
 
@@ -126,7 +126,7 @@ What each part is for:
 
 The browser checks first. `Required` renders the `required` attribute, and `Min` and `Max` the limits of a number, so a browser refuses to send an empty name or 500 seats before the server hears of it. The host's rule still decides: here the input allows up to 100 and the model allows 12, and a post of 18 comes back with "Choose from 1 to 12 seats." on the Seats field. To let the server answer every case, give a submit button the native `formnovalidate` attribute; `FlButton` passes it through.
 
-`DataAnnotationsValidator` does not walk into nested objects: a rule on `Project.Address.City` is not checked at submit. That is the framework's behaviour and not the inputs'. The Form submission page of the gallery shows one way to add the check.
+By default `DataAnnotationsValidator` does not walk into nested objects: a rule on `Project.Address.City` is not checked at submit. That is the framework's behaviour and not the inputs'. The Form submission page of the gallery shows one way to add the check.
 
 ## A form that posts with no interactive mode
 
@@ -204,7 +204,7 @@ The inputs follow HTML, and the model has to expect it:
 | A disabled control | Nothing. A disabled field is not a security boundary: check access on the server. |
 | A read-only control | Its value. |
 
-[Submit and validate a native Blazor form](static-edit-form.md) walks through the gallery's form with every one of these, with scripting turned off.
+[Submit and validate a native Blazor form](static-edit-form.md) walks through the gallery's `form-post` page with scripting turned off. That form holds the text, number, date, time, select, checkbox, switch, radio and segmented controls and a disabled one. The posted combobox is on the `combobox` and `settings` pages, the posted file on `file-drop-zone` and `settings`, and a read-only control on `field`.
 
 ## Files
 
@@ -347,10 +347,10 @@ The `id` of a control does not depend on its name. Inside an `FlField` it is you
 
 - Inside an `EditForm`, an `FlField` shows the messages that the `EditContext` holds for its control. They appear when the form is submitted and, on an interactive page, change as the field is corrected.
 - `Error` shows a message of your own, with or without an `EditForm`. When it is set, it is what the field shows.
-- A value that cannot be read at all, such as text where a number belongs, gets a message from the library that names the field by its label: "Enter a number for Seats." These are among the texts a host can translate; see [the library's own words](setting-up-a-host.md#the-librarys-own-words).
+- On an interactive page, a value that cannot be read at all, such as text where a number belongs, gets a message from the library that names the field by its label: "Enter a number for Seats." These are among the texts a host can translate; see [the library's own words](setting-up-a-host.md#the-librarys-own-words).
 - In every case the control gets `aria-invalid="true"`, and the message is the first entry of its `aria-describedby`, before the help.
 
-The framework also puts the classes `valid`, `modified` and `invalid` on each control. The library gives them no style. The Blazor template's `app.css` does, and the setup guide says [what to remove](setting-up-a-host.md#one-thing-to-remove-from-the-template).
+The framework also puts the classes `valid`, `modified` and `invalid` on each control. The library gives them no style. The Blazor template's `app.css` does, and the setup guide says [what to remove](setting-up-a-host.md#what-the-template-brings).
 
 ## The `ValueExpression` constraint
 
@@ -391,7 +391,7 @@ The gallery has the working forms. Run it from a checkout with `dotnet run --pro
 | Route | What it shows | Source |
 | --- | --- | --- |
 | `field` | Binding, a form with validation, a `name` of your own, and the default names in each mode. | [Field.razor](../../gallery/Gallery.Client/Pages/Field.razor) |
-| `form-post` | Every input in one posted form, with nested and indexed names. | [FormPost.razor](../../gallery/Gallery.Client/Pages/FormPost.razor) |
+| `form-post` | Most of the inputs in one posted form, with nested and indexed names. | [FormPost.razor](../../gallery/Gallery.Client/Pages/FormPost.razor) |
 | `file-drop-zone` | Files that a stand-in host reads, with progress, a failure and Try again; and a static form that posts its files. | [FileDropZone.razor](../../gallery/Gallery.Client/Pages/FileDropZone.razor) |
 | `settings` | A whole settings screen with save, error and discard, comboboxes, a logo in a file drop zone and a typed confirmation in a dialog. | [SiteSettings.razor](../../gallery/Gallery.Client/Pages/SiteSettings.razor), and [Settings reference](settings-reference.md) |
 | `content-list/entry` | The entry editor: one form in which every action is a named submit button, answered by an alert on a static page and by a toast on an interactive one. | [EntryEditor.razor](../../gallery/Gallery.Client/Pages/EntryEditor.razor), and [Reference screens](reference-screens.md) |
