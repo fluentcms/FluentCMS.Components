@@ -63,7 +63,7 @@
     </Section>
 
     <Section Title="Static result" Id="static">
-        <p>Where nothing runs in the browser there is no toast. The page that comes back after the form was sent carries the same words in an <PageLink Page="alert">alert</PageLink>. In an interactive mode this same form raises a toast. A host tells the two apart with <code>RendererInfo.IsInteractive</code>.</p>
+        <p>Where nothing runs in the browser there is no toast. The page that comes back after the form was sent carries the same words in an <PageLink Page="alert">alert</PageLink>. In an interactive mode this same form raises a toast. A host tells the two apart with <code>RendererInfo.IsInteractive</code>. A toast that is raised while a page is prerendered is dropped with its request, so a page says in its own markup what it learned while loading.</p>
         <Demo Column>
             @if (_saved)
             {
@@ -91,7 +91,7 @@
             <ParameterRow Name="Tone" Type="FlBadgeTone" Default="Neutral"><code>Neutral</code>, <code>Info</code>, <code>Success</code>, <code>Warning</code> or <code>Danger</code>. <code>Danger</code> is an error: it is read at once and stays until it is dismissed.</ParameterRow>
             <ParameterRow Name="ActionLabel" Type="string?" Default="null">The words of the one action, such as Undo. It goes with <code>OnAction</code>.</ParameterRow>
             <ParameterRow Name="OnAction" Type="EventCallback" Default="None">What the action runs. It is called once at most, and the toast leaves when it is pressed. Make it with <code>EventCallback.Factory.Create(this, Undo)</code>, so that your component renders again afterwards.</ParameterRow>
-            <ParameterRow Name="Duration" Type="TimeSpan?" Default="null">How long the toast stays: five seconds by default, and <code>Timeout.InfiniteTimeSpan</code> for one that stays until it is closed. An error takes none.</ParameterRow>
+            <ParameterRow Name="Duration" Type="TimeSpan?" Default="null">How long the toast stays: five seconds by default, and <code>Timeout.InfiniteTimeSpan</code> for one that stays until it is closed. An error takes none, and a timer counts 49 days at most.</ParameterRow>
             <ParameterRow Name="Dismissible" Type="bool" Default="true">Whether the toast has a close button. A toast that stays always has one.</ParameterRow>
         </ParameterTable>
         <p><code>IFlToastService</code> has two methods. <code>long Show(FlToastMessage)</code> raises the toast and returns its number; a message that contradicts itself throws an <code>ArgumentException</code>, and after the scope has ended it does nothing and returns 0. <code>bool Dismiss(long)</code> takes a toast away before its time without running its action, and returns false when the toast has left already.</p>

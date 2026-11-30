@@ -65,23 +65,24 @@ public sealed class ToastTests(GalleryFixture gallery)
         await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(0);
 
         await page.Locator("#toast-fail").ClickAsync();
-        await page.Locator("#toast-save").ClickAsync();
+        await page.Locator("#toast-stay").ClickAsync();
         await page.Locator("#toast-short").ClickAsync();
         ILocator failed = Toast(page, "The changes were not saved");
-        ILocator saved = Toast(page, "Project saved");
+        ILocator export = Toast(page, "The export is ready");
         ILocator draft = Toast(page, "Draft saved");
         await Expect(draft).ToBeVisibleAsync();
         Assert.Equal(["The changes were not saved"], await TitlesAsync(page, "assertive"));
-        Assert.Equal(["Project saved", "Draft saved"], await TitlesAsync(page, "polite"));
+        Assert.Equal(["The export is ready", "Draft saved"], await TitlesAsync(page, "polite"));
 
-        // Two seconds end before five: the short one goes while the other is still there.
+        // The one with a time goes; the error, and the one that was told to stay, do not.
         await Expect(draft).ToBeHiddenAsync(new() { Timeout = 8000 });
-        await Expect(saved).ToBeVisibleAsync();
-        await Expect(saved).ToBeHiddenAsync(new() { Timeout = 12000 });
         await page.WaitForTimeoutAsync(1500);
         await Expect(failed).ToBeVisibleAsync();
-        Assert.Empty(await TitlesAsync(page, "polite"));
+        await Expect(export).ToBeVisibleAsync();
+        Assert.Equal(["The export is ready"], await TitlesAsync(page, "polite"));
 
+        await export.Locator(".fl-toast__close").ClickAsync();
+        await Expect(export).ToBeHiddenAsync();
         await failed.Locator(".fl-toast__close").ClickAsync();
         await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(0);
         Assert.Equal("Undo ran 0 times · Reload ran 0 times · Try again ran 0 times", await page.Locator("#toast-model").InnerTextAsync());
@@ -201,6 +202,33 @@ public sealed class ToastTests(GalleryFixture gallery)
         await Overlay.SettledAsync(page);
         Assert.Equal(before, await page.EvaluateAsync<string>(focus));
         await Expect(page.Locator("#toast-model")).ToContainTextAsync("Undo ran 2 times");
+    }
+
+    // A toast that leaves must not make the toasts after it again: a new element in a live list is read a second time,
+    // and focus inside it would be lost.
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task AToastThatLeavesKeepsTheElementsAndTheFocusOfTheToastsAfterIt(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "toast");
+        IPage page = await ReadyAsync(sample, mode);
+        await page.Locator("#toast-fail").ClickAsync();
+        await page.Locator("#toast-all").ClickAsync();
+        await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(7);
+        await page.EvaluateAsync("() => document.querySelectorAll('.fl-toast').forEach((toast, index) => { toast.flMark = index; })");
+        ILocator undo = Toast(page, "Project deleted").Locator(".fl-toast__action");
+        await undo.FocusAsync();
+
+        // The first of each list leaves, by script so that the press does not move focus.
+        await page.EvaluateAsync("() => document.querySelectorAll('.fl-toast-region__list > .fl-toast:first-child > .fl-toast__close').forEach(close => close.click())");
+        await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(5);
+        await Overlay.SettledAsync(page);
+
+        int[] marks = await page.EvaluateAsync<int[]>("() => [...document.querySelectorAll('.fl-toast')].map(toast => toast.flMark ?? -1)");
+        Assert.Equal([1, 3, 4, 5, 6], marks);
+        await Expect(undo).ToBeFocusedAsync();
+        Assert.Equal(["The changes were not saved"], await TitlesAsync(page, "assertive"));
+        Assert.Equal(["Project saved", "Project deleted", "A new version is ready", "Saved without the image"], await TitlesAsync(page, "polite"));
     }
 
     [Theory]
@@ -332,10 +360,10 @@ public sealed class ToastTests(GalleryFixture gallery)
         await page.Locator("#toast-dialog-remove").ClickAsync();
         await Expect(removed).ToBeVisibleAsync();
         await page.Locator("#toast-dialog-done").ClickAsync();
+        await Expect(Toast(page, "Team saved")).ToBeVisibleAsync();
         await Expect(dialog).ToBeHiddenAsync();
         await AssertRegionInAsync(page, Home);
         await Expect(removed).ToBeVisibleAsync();
-        await Expect(Toast(page, "Team saved")).ToBeVisibleAsync();
         Assert.False(await Overlay.IsInertAsync(removed.Locator(".fl-toast__action")));
         await removed.Locator(".fl-toast__action").ClickAsync();
         await Expect(removed).ToBeHiddenAsync();
@@ -396,9 +424,11 @@ public sealed class ToastTests(GalleryFixture gallery)
         await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(1);
     }
 
+    // Two circuits of one server process. In WebAssembly two pages are two runtimes whatever the lifetime of the service,
+    // so that mode would prove nothing here.
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
-    public async Task TwoPagesHaveToastsOfTheirOwn(RenderMode mode)
+    [ModeData(RenderMode.Server)]
+    public async Task TwoCircuitsHaveToastsOfTheirOwn(RenderMode mode)
     {
         await using GalleryPage first = await gallery.OpenAsync(mode, "toast");
         await using GalleryPage second = await gallery.OpenAsync(mode, "toast");
@@ -518,6 +548,38 @@ public sealed class ToastTests(GalleryFixture gallery)
         await Expect(page.Locator("#toast-static-alert")).ToHaveRoleAsync(AriaRole.Status);
     }
 
+    // A trimmed WebAssembly publish with no server behind it: the service, the timer of a toast and the place of the
+    // region under a dialog. It needs the published site (CONTRIBUTING.md).
+    [Fact(Explicit = true)]
+    public async Task PublishedStandaloneRaisesAToastEndsItsTimeAndRunsUndoUnderADialog()
+    {
+        string address = Environment.GetEnvironmentVariable("FLUENTCMS_PUBLISHED_URL")
+            ?? throw new InvalidOperationException("Set FLUENTCMS_PUBLISHED_URL to the served standalone wwwroot.");
+        await using GalleryPage sample = await gallery.OpenBlankAsync("");
+        IPage page = sample.Page;
+        await page.GotoAsync(address);
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Pages" }).GetByRole(AriaRole.Link, new() { Name = "Toast", Exact = true }).ClickAsync();
+        await AssertRegionInAsync(page, Home);
+
+        await page.Locator("#toast-fail").ClickAsync();
+        await page.Locator("#toast-short").ClickAsync();
+        await Expect(Toast(page, "Draft saved")).ToBeVisibleAsync();
+        await Expect(Toast(page, "Draft saved")).ToBeHiddenAsync(new() { Timeout = 8000 });
+        await Expect(Toast(page, "The changes were not saved")).ToBeVisibleAsync();
+
+        await page.Locator(DialogOpen).ClickAsync();
+        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+        await HeardAsync(page, 1);
+        await AssertRegionInAsync(page, Dialog);
+        await page.Locator("#toast-dialog-remove").ClickAsync();
+        ILocator removed = Toast(page, "Member removed");
+        await Expect(removed).ToBeVisibleAsync();
+        await removed.Locator(".fl-toast__action").ClickAsync();
+        await Expect(removed).ToBeHiddenAsync();
+        await Expect(page.Locator("#toast-team-model")).ToHaveTextAsync("The team has 4 members · Undo ran 1 times");
+        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+    }
+
     // The rules of the script on a page with no Blazor: which dialog holds the region, and what happens when the dialog
     // or the place of the region leaves the page.
     [Fact]
@@ -532,6 +594,8 @@ public sealed class ToastTests(GalleryFixture gallery)
               <dialog id="first" class="fl-dialog"><button id="open-second" command="show-modal" commandfor="second">Second</button></dialog>
               <dialog id="second"><button id="in-second">Inside</button></dialog>
               <dialog id="quiet"><button>Not modal</button></dialog>
+              <button id="before">Before</button>
+              <dialog id="model" class="fl-dialog" data-fl-overlay-open="0:0"><button id="in-model">Inside</button></dialog>
               <div class="fl-toast-region-home" id="home"><div class="fl-toast-region" id="region" role="region" aria-label="Notifications" popover="manual"><div class="fl-toast"><button id="undo" type="button">Undo</button></div></div></div>
             </main>
             """;
@@ -576,6 +640,18 @@ public sealed class ToastTests(GalleryFixture gallery)
         await InAsync("home");
         Assert.False(await Overlay.IsInertAsync(undo));
         await undo.ClickAsync();
+
+        // The action of a toast opens a dialog in the render that takes the toast away. Focus goes back to the control
+        // that had it before the toast, and that control is then the opener: it has focus again when the dialog closes.
+        await page.Locator("#before").FocusAsync();
+        await undo.FocusAsync();
+        await page.EvaluateAsync("() => { document.querySelector('.fl-toast').remove(); document.getElementById('model').setAttribute('data-fl-overlay-open', '1:0'); }");
+        await Expect(page.Locator("#model")).ToBeVisibleAsync();
+        await InAsync("model");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(page.Locator("#model")).ToBeHiddenAsync();
+        await page.Keys().AssertFocusAsync("#before");
+        await InAsync("home");
 
         // The place of the region leaves the page while the region is away in a dialog: the region leaves too.
         await page.EvaluateAsync("() => document.getElementById('second').showModal()");

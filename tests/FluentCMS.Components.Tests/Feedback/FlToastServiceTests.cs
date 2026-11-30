@@ -193,7 +193,8 @@ public sealed class FlToastServiceTests
             left = service.Snapshot().Length;
         }));
 
-        await Task.WhenAll(service.ActAsync(id), service.ActAsync(id));
+        // From several threads at once, and once more afterwards.
+        await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(() => service.ActAsync(id), TestContext.Current.CancellationToken)));
         await service.ActAsync(id);
 
         Assert.Equal(1, runs);
@@ -291,6 +292,8 @@ public sealed class FlToastServiceTests
             { new() { Title = "Deleted", ActionLabel = " ", OnAction = action }, "go together" },
             { new() { Title = "Saved", Duration = TimeSpan.Zero }, "more than zero" },
             { new() { Title = "Saved", Duration = TimeSpan.FromSeconds(-2) }, "more than zero" },
+            { new() { Title = "Saved", Duration = TimeSpan.MaxValue }, "longer than a timer can count" },
+            { new() { Title = "Saved", Duration = TimeSpan.FromDays(50), Dismissible = false }, "longer than a timer can count" },
             { new() { Title = "Not saved", Tone = FlBadgeTone.Danger, Duration = TimeSpan.FromSeconds(5) }, "takes no Duration" },
             { new() { Title = "Not saved", Tone = FlBadgeTone.Danger, Dismissible = false }, "needs its close button" },
             { new() { Title = "Ready", Duration = Timeout.InfiniteTimeSpan, Dismissible = false }, "needs its close button" },

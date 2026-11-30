@@ -28,6 +28,7 @@ internal sealed class FlToastEntry(long id, FlToastMessage message, TimeSpan? du
 internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisposable
 {
     internal static readonly TimeSpan DefaultDuration = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan MaxDuration = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
 
     private readonly Lock _gate = new();
     private readonly List<FlToastEntry> _toasts = [];
@@ -263,6 +264,10 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
         if (message.Duration is { } duration && !endless && duration <= TimeSpan.Zero)
         {
             throw new ArgumentException("Duration must be more than zero, or Timeout.InfiniteTimeSpan for a toast that stays.", nameof(message));
+        }
+        if (message.Duration > MaxDuration)
+        {
+            throw new ArgumentException("Duration is longer than a timer can count; use Timeout.InfiniteTimeSpan for a toast that stays.", nameof(message));
         }
         if (message.Tone == FlBadgeTone.Danger && message.Duration is not null && !endless)
         {

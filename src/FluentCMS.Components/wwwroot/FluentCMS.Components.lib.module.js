@@ -1095,7 +1095,7 @@ function topModalDialog() {
   return top;
 }
 
-function placeToastRegion(region) {
+function placeToastRegion(region, top = topModalDialog()) {
   let home = toastHomes.get(region);
   if (!home) {
     home = region.parentElement;
@@ -1108,19 +1108,24 @@ function placeToastRegion(region) {
     region.remove();
     return;
   }
-  const place = topModalDialog() ?? home;
+  const place = top ?? home;
   // A move takes the region out of the top layer, so it is shown again, over what opened before it.
   if (region.parentElement !== place) place.append(region);
   if (!region.matches(':popover-open')) region.showPopover();
 }
 
+// Also with no region on the page, so that a dialog that left the page while open is forgotten.
 function syncToasts() {
-  for (const region of [...toastHomes.keys()]) placeToastRegion(region);
-  if (toastFocus && !toastFocus.isConnected) {
-    toastFocus = null;
-    const active = document.activeElement;
-    if ((!active || active === document.body) && beforeToast) takesFocus(beforeToast);
-  }
+  const top = topModalDialog();
+  for (const region of [...toastHomes.keys()]) placeToastRegion(region, top);
+}
+
+// The toast that held focus has left the page, and focus fell to the page with it.
+function returnToastFocus() {
+  if (!toastFocus || toastFocus.isConnected) return;
+  toastFocus = null;
+  const active = document.activeElement;
+  if ((!active || active === document.body) && beforeToast) takesFocus(beforeToast);
 }
 
 function onDialogToggle({ target }) {
@@ -1318,7 +1323,7 @@ function onMutations(records) {
         visit(node, needsSetup, el => apply(el, changedPanels));
         visit(node, tabset, root => changedTabsets.add(root));
         visit(node, controlledOverlay, target => (changedOpen ??= new Set()).add(target));
-        if (supports.popover) visit(node, toastRegion, placeToastRegion);
+        if (supports.popover) visit(node, toastRegion, region => placeToastRegion(region));
       }
       if (openOverlays.size) noteRemovedOpeners(target, removedNodes);
       // A tab or a panel came or went.
@@ -1329,6 +1334,9 @@ function onMutations(records) {
       }
     }
   }
+  // Before a model opens an overlay: an action of a toast may open a dialog in the render that takes the toast away,
+  // and the control that focus goes back to is then the opener of that dialog.
+  returnToastFocus();
   if (changedOpen) reconcileOpen(changedOpen);
   for (const target of [...openOverlays.keys()]) {
     if (!target.isConnected) returnFocus(target);
@@ -1354,7 +1362,7 @@ function onMutations(records) {
     if (root?.isConnected) syncCombo(root);
   }
   flushTrees();
-  if (toastHomes.size) syncToasts();
+  if (toastHomes.size || modalDialogs.size) syncToasts();
 }
 
 const observer = new MutationObserver(onMutations);
@@ -1423,7 +1431,7 @@ function start() {
   visit(document.documentElement, treeSelector, syncTree);
   if (supports.popover) {
     for (const dialog of document.querySelectorAll('dialog:modal')) modalDialogs.add(dialog);
-    visit(document.documentElement, toastRegion, placeToastRegion);
+    visit(document.documentElement, toastRegion, region => placeToastRegion(region));
   }
   reconcileOpen(document.querySelectorAll(controlledOverlay));
   observer.observe(document.documentElement, {

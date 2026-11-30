@@ -22,7 +22,13 @@ public sealed partial class FlToastRegion
         "class", "role", "popover", "aria-label", "aria-labelledby", "aria-live", "aria-atomic", "aria-relevant",
     };
 
+    // The errors first: they lie beyond the other toasts.
+    private static readonly bool[] Lists = [true, false];
+
     private FlToastService? _service;
+
+    // The prerender of an interactive page draws the region, so the first interactive render changes nothing.
+    private bool Drawn => RendererInfo.IsInteractive || AssignedRenderMode is not null;
 
     private string Name => string.IsNullOrWhiteSpace(Label) ? Services.GetText(FlText.Notifications) : Label;
 
@@ -40,14 +46,19 @@ public sealed partial class FlToastRegion
 
     protected override void OnInitialized()
     {
-        // The prerender of an interactive page draws the empty region, so the first interactive render changes nothing.
-        if (!RendererInfo.IsInteractive && AssignedRenderMode is null)
+        // Only a live region holds toasts. A toast raised while prerendering belongs to a scope that ends with the
+        // request: drawn, its buttons would do nothing, and the interactive render would take it away again.
+        if (!RendererInfo.IsInteractive)
         {
             return;
         }
 
-        _service = Services.GetService<IFlToastService>() as FlToastService
-            ?? throw new InvalidOperationException("FlToastRegion draws the toasts of the service that AddFluentCmsComponents() registers. Call it where the services of the application are set up.");
+        _service = Services.GetService<IFlToastService>() switch
+        {
+            FlToastService service => service,
+            null => throw new InvalidOperationException("FlToastRegion draws the toasts of the service that AddFluentCmsComponents() registers. Call it where the services of the application are set up."),
+            _ => throw new InvalidOperationException("FlToastRegion draws the toasts of the library's own IFlToastService. Another implementation is registered, so it has nothing to draw: render your own region for that service, or register none."),
+        };
         _service.Attach(this);
         _service.Changed += OnChanged;
     }

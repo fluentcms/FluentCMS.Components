@@ -36,16 +36,28 @@ public sealed class FlToastRegionTests : IDisposable
     }
 
     [Fact]
-    public void ThePrerenderOfAnInteractivePageDrawsTheEmptyRegionOfItsFirstInteractiveRender()
+    public void ThePrerenderOfAnInteractivePageDrawsTheEmptyRegionAlsoWhenAToastWasRaisedInIt()
     {
         _context.Services.AddFluentCmsComponents();
         _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        // A page that raises a toast while it is prerendered: its scope ends with the request.
+        _context.Services.GetRequiredService<IFlToastService>().Show(new() { Title = "Not loaded", Tone = FlBadgeTone.Danger });
 
         var cut = _context.Render<FlToastRegion>(p => p.SetAssignedRenderMode(RenderMode.InteractiveServer));
 
         IElement region = cut.Find(".fl-toast-region-home > .fl-toast-region");
-        Assert.Equal(2, region.ChildElementCount);
+        Assert.Equal(["assertive", "polite"], region.Children.Select(list => list.GetAttribute("aria-live")));
         Assert.Empty(cut.FindAll(".fl-toast"));
+    }
+
+    [Fact]
+    public void ThePrerenderNeedsNoService()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+
+        var cut = _context.Render<FlToastRegion>(p => p.SetAssignedRenderMode(RenderMode.InteractiveServer));
+
+        Assert.Equal("Notifications", cut.Find(".fl-toast-region").GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -118,6 +130,18 @@ public sealed class FlToastRegionTests : IDisposable
         var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlToastRegion>());
 
         Assert.Contains("AddFluentCmsComponents()", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithAServiceOfTheHostTheRegionSaysThatItDrawsOnlyTheLibrarysOwn()
+    {
+        _context.Services.AddSingleton<IFlToastService>(new HostService());
+        _context.Services.AddFluentCmsComponents();
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlToastRegion>());
+
+        Assert.Contains("the library's own IFlToastService", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -304,6 +328,13 @@ public sealed class FlToastRegionTests : IDisposable
     }
 
     public void Dispose() => _context.Dispose();
+
+    private sealed class HostService : IFlToastService
+    {
+        public long Show(FlToastMessage message) => 0;
+
+        public bool Dismiss(long id) => false;
+    }
 
     private sealed class French : IFlTextProvider
     {
