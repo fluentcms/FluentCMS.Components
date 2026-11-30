@@ -10,10 +10,10 @@ A baseline judges pixels and nothing else. It does not say that a control works,
 
 | Framing | Routes | What one capture holds |
 | --- | --- | --- |
-| Demos | Every component page: `icon`, `button`, `split-button`, `menu`, `badge`, `tag`, `avatar`, `card`, `alert`, `dialog`, `toast`, `empty-state`, `progress`, `navigation`, `breadcrumb`, `disclosure`, `table`, `pagination`, `tree`, `tabs`, `field`, `text-input`, `text-area`, `number-input`, `select`, `combobox`, `file-drop-zone`, `choices`, `segmented`, `date-time`, `form-post`, `theme-provider`, `patterns`, `render-modes`, `overlays`, `drawer`, `popover`, `tooltip`, `script` | One demo of the page, or one state table. The header of the gallery, the prose, the source of an example and the parameter tables are in no baseline, so a new page in the header or an edited sentence changes none. |
+| Demos | Every component page: `icon`, `button`, `split-button`, `menu`, `badge`, `tag`, `avatar`, `card`, `alert`, `dialog`, `command-palette`, `toast`, `empty-state`, `progress`, `navigation`, `breadcrumb`, `disclosure`, `table`, `pagination`, `tree`, `sortable-list`, `tabs`, `field`, `text-input`, `text-area`, `number-input`, `select`, `combobox`, `file-drop-zone`, `choices`, `segmented`, `date-time`, `form-post`, `theme-provider`, `patterns`, `render-modes`, `overlays`, `drawer`, `popover`, `tooltip`, `script` | One demo of the page, or one state table. The header of the gallery, the prose, the source of an example and the parameter tables are in no baseline, so a new page in the header or an edited sentence changes none. |
 | Main | `tokens` | The whole main region, since the swatches and scales of the tokens are not in demos. |
 | Window | `app-shell` | The window as it opens, since the page is a shell of its own. |
-| Screen | `dashboard` | Two captures: `window`, the window as it opens, with the frame; and `content`, the page of the screen in full, without the frame and without the notes of the gallery at its end. A change of the frame is then a change of the `window` captures alone. |
+| Screen | `dashboard`, `content-list`, `content-list/entry`, `settings`, `search` | Two captures: `window`, the window as it opens, with the frame; and `content`, the page of the screen in full, without the frame and without the notes of the gallery at its end. A change of the frame is then a change of the `window` captures alone. |
 
 A demo is named by the id of its section and its place in it, for example `button/variants-1`. A new demo therefore renames only the demos after it in the same section.
 
@@ -23,7 +23,6 @@ Left out, with the reason:
 | --- | --- |
 | Start page | Prose and links, with no specimen. |
 | `texts` | A table of words, with no specimen. |
-| `content-list`, `content-list/entry`, `settings` | Their final baselines wait for the command palette and the sortable list of [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96), which change these screens. |
 
 ### States
 
@@ -41,12 +40,13 @@ What a page shows only after it is used is opened by `StateBaselineTests`, on th
 | `tooltip/state-shown` | Tab to the button | static |
 | `combobox/state-open` | A press on the input | server |
 | `toast/state-shown` | The button that raises every variant | server |
+| `command-palette/state-open` | A press on its button | server |
 
-A menu, a popover, a tooltip and the list of a combobox are captured together with their control, so the capture also holds where the overlay opens. After the press the pointer is moved to the corner of the window, so no capture depends on what lies under it. A dialog and a drawer are captured alone: a modal overlay has the whole page behind it.
+A menu, a popover, a tooltip and the list of a combobox are captured together with their control, so the capture also holds where the overlay opens. After the press the pointer is moved to the corner of the window, so no capture depends on what lies under it. A dialog, a drawer and the command palette are captured alone: a modal overlay has the whole page behind it. The toasts lie over the page with gaps between them, so the backdrop of their layer is painted for the capture and the page does not show through. Before a state is opened the capture waits until the script of the library listens, which the `aria-expanded` of the button says.
 
 ### Render modes
 
-A component page is captured in static rendering. For a page in `StaticPages` its prerender test proves that the first interactive render is the same markup. The five components declared Interactive (`combobox`, `file-drop-zone`, `table`, `toast`, `tree`) draw other markup where the page is interactive, so their pages are also captured in interactive server mode, in light. A reference screen is captured in interactive server mode, which is how it is used, and in static rendering in light, which is its fallback. WebAssembly is not captured: it runs the same components as the server mode and would only add the time of its start.
+A component page is captured in static rendering. For a page in `StaticPages` its prerender test proves that the first interactive render is the same markup. The seven components declared Interactive (`combobox`, `command-palette`, `file-drop-zone`, `sortable-list`, `table`, `toast`, `tree`) draw other markup where the page is interactive, so their pages are also captured in interactive server mode, in light. A reference screen is captured in interactive server mode, which is how it is used, and in static rendering in light, which is its fallback. WebAssembly is not captured: it runs the same components as the server mode and would only add the time of its start.
 
 ### Appearances
 
@@ -64,6 +64,7 @@ Every capture is taken in three appearances:
 - **Forced colours are those Chromium emulates**, with its default palette. A contrast theme of Windows was not captured.
 - **Chromium on Linux only.** The baselines say nothing about Firefox, WebKit or Safari. The behaviour tests run in Firefox and WebKit every night; the real Safari gate is [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142).
 - **The fonts are those of the CI runner**, since the library ships no font: DejaVu Sans for text and Liberation Mono for code. A page drawn with Segoe UI or San Francisco has other widths. The reflow tests, not the baselines, cover that.
+- **The screens are captured as they open.** A filtered list, an entry in another locale, a dirty form and the answer to an action have no baseline; the behaviour tests of the screens cover them.
 - **Native pickers are not captured**: the list of a `select` and the calendar of a date field are drawn by the browser outside the page.
 - **A demo that scrolls shows its first part only**, and a component page is captured in a window as tall as the page, so that the sticky header of the gallery is never over a demo. The `window` captures of the shells are taken in the real window.
 - **Motion is not captured.** Animations are taken to their end, and the page is opened with reduced motion.
@@ -75,6 +76,7 @@ Every capture is taken in three appearances:
 - **The environment is recorded.** `Baselines/environment.json` holds the system, the build of the browser and the fonts the browser found for the two font stacks. `InventoryTests.BaselinesWereTakenInThisEnvironment` fails with both records when a run is in another environment, so a changed runner is told apart from a changed component.
 - **The window** is fixed, at a device pixel ratio of 1, with the locale `en-US`.
 - **The sample data** is fixed: `SampleContent.Now` is a constant, and no page reads the clock.
+- **A capture starts on a whole pixel.** Text above a demo wraps by fractions of a pixel, and the browser draws an edge that starts at a fraction differently. Before a demo or the control of a state is captured, the main region is moved by the fraction that is left, so a line added above a demo does not change its capture.
 - **Focus** is nowhere: where the page is interactive the capture waits for the router to give focus to the heading, and takes it away. The caret is hidden. In forced colours the browser gives the caret its colour back, so an overlay that opens on a field is captured with a caret that does not blink.
 - **Readiness** is checked before anything is compared: the response, the render mode and, where the page is interactive, that it has become so; the heading of the route; the theme, density, direction, forced colours and width asked for; the fonts and the images loaded. Then the window is captured until two captures in a row are the same.
 - **A capture of one flat colour is refused** when a baseline is made, so an empty frame cannot become a baseline.
