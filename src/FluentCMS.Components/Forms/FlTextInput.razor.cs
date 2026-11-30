@@ -89,6 +89,9 @@ public sealed partial class FlTextInput : IFlFieldControl
         ? EventCallback.Factory.Create<ChangeEventArgs>(this, OnInput)
         : default;
 
+    private ElementReference _element;
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
+
     protected override void OnParametersSet()
     {
         AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);

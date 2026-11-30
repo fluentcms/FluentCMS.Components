@@ -36,6 +36,8 @@ public sealed class AppShellPrerenderTests(GalleryFixture gallery)
                   const parts = () => [...document.querySelectorAll('#shell > *')];
                   const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
+                    // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
                     // The page in the main region has its own rules (the gallery focuses its title); the region is the shell's.
                     if (copy.localName === 'main') copy.replaceChildren();
                     // Strip only Blazor's <!--!--> comment nodes, never text or attribute values.

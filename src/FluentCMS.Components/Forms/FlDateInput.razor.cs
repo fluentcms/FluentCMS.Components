@@ -29,6 +29,9 @@ public sealed partial class FlDateInput<TValue> : IFlFieldControl
 
     private string? Name => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
 
+    private ElementReference _element;
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
+
     protected override void OnParametersSet()
     {
         Type expected = WithTime ? typeof(DateTime) : typeof(DateOnly);

@@ -100,6 +100,11 @@ public sealed partial class FlButton
         }
     }
 
+    private ElementReference _element;
+
+    // A busy button and a busy link stay in the tab order; a disabled one leaves it.
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
+
     protected override void OnParametersSet()
     {
         if (IconOnly)

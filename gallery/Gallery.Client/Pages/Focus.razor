@@ -1,0 +1,268 @@
+@page "/focus"
+@using FluentCMS.Components
+
+<GalleryPage Title="Focus" Level="ComponentLevel.Interactive">
+    <Lede>Every input and the button have <code>FocusAsync</code>, which focuses their native control. The host decides when to call it, which control is wrong and where focus goes when its first choice has gone; the library only moves it there.</Lede>
+
+    <Section Title="A field on another tab" Id="reveal">
+        <p>Save with an empty meta title. The page shows the SEO tab, renders, and then focuses the input of the field in <code>OnAfterRenderAsync</code>: the input itself, not its label, its box or its clear action. Focus is asked for once, after the render that shows the field, and never by a render alone.</p>
+        @if (_revealStatus is not null)
+        {
+            <p class="gallery-note" role="status" id="focus-reveal-status">@_revealStatus</p>
+        }
+        <Demo Column>
+            <FlTabs id="focus-tabs" Label="Entry" @bind-Value="_tab">
+                <FlTab Value="content" Text="Content">
+                    <FlField Label="Title">
+                        <FlTextInput id="focus-title" @bind-Value="_title" name="title" />
+                    </FlField>
+                </FlTab>
+                <FlTab Value="seo" Text="SEO" Status="@(_metaError is null ? null : FlTabStatus.Danger)" StatusText="@(_metaError is null ? null : "Has an error")">
+                    <FlField Label="Meta title" Error="@_metaError">
+                        <FlTextInput @ref="_metaTitle" id="focus-meta-title" @bind-Value="_metaTitleValue" name="meta" Clearable />
+                    </FlField>
+                </FlTab>
+            </FlTabs>
+            <div class="fl-cluster">
+                <FlButton id="focus-reveal-save" Variant="FlButtonVariant.Primary" Disabled="@(!RendererInfo.IsInteractive)" OnClick="SaveEntry">Save</FlButton>
+            </div>
+        </Demo>
+        <Example Code="@RevealCode" />
+    </Section>
+
+    <Section Title="Each control" Id="controls">
+        <p>Each button asks one control for focus and shows its answer. A composite control focuses the element a person types into or presses: the input of a combobox, not its list or its tags; the input of a number, not its step buttons. A button that is a link focuses the link. A disabled control answers false and focus stays where it was.</p>
+        <Demo Column Narrow>
+            <FlField Label="Name"><FlTextInput @ref="_text" id="focus-text" @bind-Value="_name" name="name" Clearable /></FlField>
+            <FlField Label="Notes"><FlTextArea @ref="_area" id="focus-area" @bind-Value="_notes" name="notes" Rows="2" /></FlField>
+            <FlField Label="Role"><FlSelect @ref="_select" id="focus-select" Options="Roles" @bind-Value="_role" name="role" /></FlField>
+            <FlCheckbox @ref="_checkbox" id="focus-checkbox" @bind-Value="_subscribe" name="subscribe" Label="Send a weekly summary" />
+            <FlField Label="Publish on"><FlDateInput @ref="_date" id="focus-date" @bind-Value="_publishOn" name="publish_on" /></FlField>
+            <FlField Label="At"><FlTimeInput @ref="_time" id="focus-time" @bind-Value="_at" name="at" /></FlField>
+            <FlField Label="Seats"><FlNumberInput @ref="_number" id="focus-number" @bind-Value="_seats" Min="1" Max="99" name="seats" /></FlField>
+            <FlField Label="Reviewer"><FlCombobox @ref="_combo" id="focus-combo" Options="Members" @bind-Value="_reviewer" name="reviewer" Placeholder="Choose a member" Clearable /></FlField>
+            <FlField Label="Archived title"><FlTextInput @ref="_disabled" id="focus-disabled" @bind-Value="_archived" name="archived" Disabled /></FlField>
+            <div class="fl-cluster">
+                <FlButton @ref="_link" id="focus-link" Href="@Context.Href("focus", "controls")">Open the help</FlButton>
+            </div>
+        </Demo>
+        <div class="fl-cluster" role="group" aria-label="Focus a control">
+            @foreach ((string key, string label) in Targets)
+            {
+                <FlButton id="@($"focus-ask-{key}")" Size="FlSize.Small" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => AskAsync(key))">@label</FlButton>
+            }
+        </div>
+        <p>Answer: <span id="focus-answer">@_answer</span></p>
+    </Section>
+
+    <Section Title="When an action leaves" Id="survivor">
+        <p>Archive a row: its button leaves the page, so the host focuses the Archive button of the row that took its place, or Add a row when none is left. Publish disables its own button, which drops focus, so the host focuses Unpublish. A handle to a control that has gone answers false, and the host falls back.</p>
+        @if (_survivorStatus is not null)
+        {
+            <p class="gallery-note" role="status" id="focus-survivor-status">@_survivorStatus</p>
+        }
+        <Demo Column Narrow>
+            <ul class="fl-stack" id="focus-rows">
+                @foreach (string row in _rows)
+                {
+                    <li @key="row" class="fl-cluster">
+                        <span>@row</span>
+                        <FlButton @ref="_archive[row]" id="@($"focus-archive-{row.ToLowerInvariant()}")" Size="FlSize.Small"
+                                  Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => ArchiveAsync(row))">Archive @row</FlButton>
+                    </li>
+                }
+            </ul>
+            <div class="fl-cluster">
+                <FlButton @ref="_add" id="focus-add" Disabled="@(!RendererInfo.IsInteractive)" OnClick="AddRow">Add a row</FlButton>
+                <FlButton id="focus-publish" Variant="FlButtonVariant.Primary" Disabled="@(_published || !RendererInfo.IsInteractive)" OnClick="PublishAsync">Publish</FlButton>
+                <FlButton @ref="_unpublish" id="focus-unpublish" Disabled="@(!_published || !RendererInfo.IsInteractive)" OnClick="Unpublish">Unpublish</FlButton>
+            </div>
+        </Demo>
+        <Example Code="@SurvivorCode" />
+    </Section>
+
+    <Section Title="Lifecycle" Id="lifecycle">
+        <SpecTable>
+            <SpecRow Name="Signature"><code>ValueTask&lt;bool&gt; FocusAsync(bool preventScroll = false)</code> on <code>FlTextInput</code>, <code>FlTextArea</code>, <code>FlSelect</code>, <code>FlCheckbox</code>, <code>FlDateInput</code>, <code>FlTimeInput</code>, <code>FlNumberInput</code>, <code>FlCombobox</code> and <code>FlButton</code>. Hold the component with <code>@@ref</code>.</SpecRow>
+            <SpecRow Name="When">After the render that shows the control, in an interactive mode: from <code>OnAfterRenderAsync</code>, or after an <code>await</code> that let the render happen. A field on a hidden tab must be shown first.</SpecRow>
+            <SpecRow Name="True">Focus was asked of the native element: the input, textarea or select; the checkbox; the input of a date, a time, a number or a combobox; the button, or the link of a button with <code>Href</code>. A busy button keeps focus.</SpecRow>
+            <SpecRow Name="False">Nothing was asked: the page is static or still prerendered, the control has not rendered, it is disabled, or it has left the page. The host then picks another target.</SpecRow>
+            <SpecRow Name="Never">The library never calls it by itself, so a render does not take focus. In static mode it has nothing to do and the markup is unchanged.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    private static readonly FlSelectOption[] Roles = [new("editor", "Editor"), new("author", "Author"), new("viewer", "Viewer")];
+    private static readonly FlComboboxOption[] Members = [new("ada", "Ada Lindqvist"), new("jonas", "Jonas Weber"), new("priya", "Priya Nair")];
+    private static readonly (string Key, string Label)[] Targets =
+    [
+        ("text", "Name"), ("area", "Notes"), ("select", "Role"), ("checkbox", "Summary"), ("date", "Publish on"), ("time", "At"),
+        ("number", "Seats"), ("combo", "Reviewer"), ("link", "Help link"), ("disabled", "Archived title"),
+    ];
+
+    private string? _tab = "content";
+    private string? _title = "Spring release";
+    private string? _metaTitleValue;
+    private string? _metaError;
+    private string? _revealStatus;
+    private FlTextInput? _metaTitle;
+    private bool _focusMetaTitle;
+
+    private FlTextInput? _text;
+    private FlTextArea? _area;
+    private FlSelect? _select;
+    private FlCheckbox? _checkbox;
+    private FlDateInput<DateOnly?>? _date;
+    private FlTimeInput<TimeOnly?>? _time;
+    private FlNumberInput<int>? _number;
+    private FlCombobox<string>? _combo;
+    private FlTextInput? _disabled;
+    private FlButton? _link;
+    private string? _name = "Ada";
+    private string? _notes;
+    private string? _role = "author";
+    private bool _subscribe;
+    private DateOnly? _publishOn = new DateOnly(2026, 12, 1);
+    private TimeOnly? _at = new TimeOnly(9, 30);
+    private int _seats = 4;
+    private string _reviewer = "";
+    private string? _archived = "Winter release";
+    private string _answer = "none yet";
+
+    private readonly List<string> _rows = ["Alpha", "Beta", "Gamma"];
+    private readonly Dictionary<string, FlButton> _archive = [];
+    private FlButton? _add;
+    private FlButton? _unpublish;
+    private bool _published;
+    private string? _survivorStatus;
+    private int _added;
+
+    private void SaveEntry()
+    {
+        if (string.IsNullOrWhiteSpace(_metaTitleValue))
+        {
+            _metaError = "Enter a meta title.";
+            _tab = "seo";
+            _focusMetaTitle = true;
+            _revealStatus = "Not saved: the meta title is missing.";
+            return;
+        }
+        _metaError = null;
+        _revealStatus = $"Saved “{_title}” with the meta title “{_metaTitleValue}”.";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusMetaTitle && _metaTitle is not null)
+        {
+            _focusMetaTitle = false;
+            await _metaTitle.FocusAsync();
+        }
+    }
+
+    private async Task AskAsync(string key)
+    {
+        bool moved = key switch
+        {
+            "text" => await _text!.FocusAsync(),
+            "area" => await _area!.FocusAsync(),
+            "select" => await _select!.FocusAsync(),
+            "checkbox" => await _checkbox!.FocusAsync(),
+            "date" => await _date!.FocusAsync(),
+            "time" => await _time!.FocusAsync(),
+            "number" => await _number!.FocusAsync(),
+            "combo" => await _combo!.FocusAsync(),
+            "link" => await _link!.FocusAsync(),
+            _ => await _disabled!.FocusAsync(),
+        };
+        _answer = $"{key}: {(moved ? "true" : "false")}";
+    }
+
+    private async Task ArchiveAsync(string row)
+    {
+        int at = _rows.IndexOf(row);
+        FlButton gone = _archive[row];
+        _rows.Remove(row);
+        _archive.Remove(row);
+        // The render removes the button; after it, the stale handle answers false and the next survivor is asked.
+        StateHasChanged();
+        await Task.Yield();
+        bool stale = await gone.FocusAsync();
+        string? next = _rows.Count == 0 ? null : _rows[Math.Min(at, _rows.Count - 1)];
+        bool moved = next is not null ? await _archive[next].FocusAsync() : await _add!.FocusAsync();
+        _survivorStatus = $"Archived {row}. The old button answered {(stale ? "true" : "false")}; focus moved to {(next is null ? "Add a row" : $"Archive {next}")}: {(moved ? "true" : "false")}.";
+    }
+
+    private void AddRow() => _rows.Add($"Row {++_added}");
+
+    private async Task PublishAsync()
+    {
+        _published = true;
+        StateHasChanged();
+        await Task.Yield();
+        bool moved = await _unpublish!.FocusAsync();
+        _survivorStatus = $"Published. Focus moved to Unpublish: {(moved ? "true" : "false")}.";
+    }
+
+    private void Unpublish()
+    {
+        _published = false;
+        _survivorStatus = "Unpublished.";
+    }
+
+    private const string RevealCode = """
+        <FlTabs Label="Entry" @bind-Value="tab">
+            <FlTab Value="seo" Text="SEO">
+                <FlField Label="Meta title" Error="@metaError">
+                    <FlTextInput @ref="metaTitle" @bind-Value="entry.MetaTitle" />
+                </FlField>
+            </FlTab>
+        </FlTabs>
+
+        @code {
+            private FlTextInput? metaTitle;
+            private bool focusMetaTitle;
+
+            private void ShowError()
+            {
+                tab = "seo";
+                focusMetaTitle = true;
+            }
+
+            protected override async Task OnAfterRenderAsync(bool firstRender)
+            {
+                if (focusMetaTitle && metaTitle is not null)
+                {
+                    focusMetaTitle = false;
+                    await metaTitle.FocusAsync();
+                }
+            }
+        }
+        """;
+
+    private const string SurvivorCode = """
+        @foreach (var row in rows)
+        {
+            <FlButton @key="row" @ref="archive[row]" OnClick="() => ArchiveAsync(row)">Archive @row</FlButton>
+        }
+        <FlButton @ref="add" OnClick="AddRow">Add a row</FlButton>
+
+        @code {
+            private async Task ArchiveAsync(string row)
+            {
+                int at = rows.IndexOf(row);
+                rows.Remove(row);
+                archive.Remove(row);
+                StateHasChanged();
+                await Task.Yield();
+                if (rows.Count == 0 || !await archive[rows[Math.Min(at, rows.Count - 1)]].FocusAsync())
+                {
+                    await add!.FocusAsync();
+                }
+            }
+        }
+        """;
+}
