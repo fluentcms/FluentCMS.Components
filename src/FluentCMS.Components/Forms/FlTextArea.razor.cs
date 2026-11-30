@@ -13,6 +13,8 @@ public sealed partial class FlTextArea : IFlFieldControl
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public int? MaxLength { get; set; }
+    [Parameter] public int? AdvisoryMaxLength { get; set; }
+    [Parameter] public bool UpdateOnInput { get; set; }
 
     [CascadingParameter] private FlFieldContext? Field { get; set; }
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -21,7 +23,7 @@ public sealed partial class FlTextArea : IFlFieldControl
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
         "class", "id", "name", "rows", "value", "readonly", "disabled", "required", "maxlength", "aria-invalid", "aria-describedby",
-        "onchange", "oninput",
+        "onchange", "oninput", "data-fl-live",
     };
 
     private readonly FlFieldBinding _binding;
@@ -32,6 +34,7 @@ public sealed partial class FlTextArea : IFlFieldControl
 
     string? IFlFieldControl.Id => _binding.Id;
     FieldIdentifier IFlFieldControl.FieldIdentifier => FieldIdentifier;
+    int? IFlFieldControl.MaxLength => AdvisoryMaxLength ?? MaxLength;
     int IFlFieldControl.Length => _typed ?? CurrentValueAsString?.Length ?? 0;
     string? IFlFieldControl.GroupRole => null;
     void IFlFieldControl.FieldChanged() => _binding.Refresh(StateHasChanged);
@@ -64,9 +67,12 @@ public sealed partial class FlTextArea : IFlFieldControl
     private string? DescribedBy => _binding.DescribedBy(AdditionalAttributes);
 
     // Typing updates the counter of an interactive field before the value is committed on change.
-    private EventCallback<ChangeEventArgs> InputHandler => _binding.InSingleField && MaxLength is not null
+    private EventCallback<ChangeEventArgs> InputHandler => _binding.InSingleField && (AdvisoryMaxLength ?? MaxLength) is not null
         ? EventCallback.Factory.Create<ChangeEventArgs>(this, OnInput)
         : default;
+
+    private ElementReference _element;
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
 
     protected override void OnParametersSet()
     {
@@ -76,12 +82,24 @@ public sealed partial class FlTextArea : IFlFieldControl
             throw new InvalidOperationException("FlTextArea needs Rows of 1 or more.");
         }
 
+        if (AdvisoryMaxLength < 0 || (AdvisoryMaxLength is { } advisory && MaxLength is { } hard && advisory > hard))
+        {
+            throw new InvalidOperationException("FlTextArea needs an AdvisoryMaxLength of 0 or more, and no larger than MaxLength.");
+        }
+
         if (!string.Equals(_lastValue, CurrentValueAsString, StringComparison.Ordinal))
         {
             _lastValue = CurrentValueAsString;
             _typed = null;
         }
         _binding.Update(Field, FieldIdentifier, AdditionalAttributes, Services);
+    }
+
+    // The value is already current, so only the field's counter needs to hear about it.
+    private void AfterInput()
+    {
+        _typed = null;
+        _binding.Changed();
     }
 
     private void OnInput(ChangeEventArgs args)

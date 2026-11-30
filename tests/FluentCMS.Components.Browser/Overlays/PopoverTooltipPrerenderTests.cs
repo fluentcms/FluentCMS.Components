@@ -35,6 +35,8 @@ public sealed class PopoverTooltipPrerenderTests(GalleryFixture gallery)
                   const parts = () => [...document.querySelectorAll('main :is(.fl-popover, .fl-tooltip, [popovertarget], [interestfor], [aria-describedby])')];
                   const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
+                    // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
                     // Blazor sets the values of the host's inputs as properties after takeover.
                     const inputs = el.querySelectorAll('input');
                     copy.querySelectorAll('input').forEach((input, i) => {

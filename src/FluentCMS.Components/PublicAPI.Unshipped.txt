@@ -121,6 +121,7 @@ FluentCMS.Components.FlButton.Danger.set -> void
 FluentCMS.Components.FlButton.Disabled.get -> bool
 FluentCMS.Components.FlButton.Disabled.set -> void
 FluentCMS.Components.FlButton.FlButton() -> void
+FluentCMS.Components.FlButton.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlButton.Href.get -> string?
 FluentCMS.Components.FlButton.Href.set -> void
 FluentCMS.Components.FlButton.Icon.get -> FluentCMS.Components.FlIconDefinition?
@@ -173,6 +174,7 @@ FluentCMS.Components.FlCheckbox.Description.set -> void
 FluentCMS.Components.FlCheckbox.Disabled.get -> bool
 FluentCMS.Components.FlCheckbox.Disabled.set -> void
 FluentCMS.Components.FlCheckbox.FlCheckbox() -> void
+FluentCMS.Components.FlCheckbox.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlCheckbox.Indeterminate.get -> bool
 FluentCMS.Components.FlCheckbox.Indeterminate.set -> void
 FluentCMS.Components.FlCheckbox.Label.get -> string?
@@ -198,6 +200,7 @@ FluentCMS.Components.FlCombobox<TValue>.Disabled.set -> void
 FluentCMS.Components.FlCombobox<TValue>.EmptyText.get -> string?
 FluentCMS.Components.FlCombobox<TValue>.EmptyText.set -> void
 FluentCMS.Components.FlCombobox<TValue>.FlCombobox() -> void
+FluentCMS.Components.FlCombobox<TValue>.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlCombobox<TValue>.LoadingText.get -> string?
 FluentCMS.Components.FlCombobox<TValue>.LoadingText.set -> void
 FluentCMS.Components.FlCombobox<TValue>.Options.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlComboboxOption!>!
@@ -273,6 +276,7 @@ FluentCMS.Components.FlDateInput<TValue>
 FluentCMS.Components.FlDateInput<TValue>.Disabled.get -> bool
 FluentCMS.Components.FlDateInput<TValue>.Disabled.set -> void
 FluentCMS.Components.FlDateInput<TValue>.FlDateInput() -> void
+FluentCMS.Components.FlDateInput<TValue>.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlDateInput<TValue>.Max.get -> string?
 FluentCMS.Components.FlDateInput<TValue>.Max.set -> void
 FluentCMS.Components.FlDateInput<TValue>.Min.get -> string?
@@ -582,6 +586,7 @@ FluentCMS.Components.FlNumberInput<TValue>.AlignEnd.set -> void
 FluentCMS.Components.FlNumberInput<TValue>.Disabled.get -> bool
 FluentCMS.Components.FlNumberInput<TValue>.Disabled.set -> void
 FluentCMS.Components.FlNumberInput<TValue>.FlNumberInput() -> void
+FluentCMS.Components.FlNumberInput<TValue>.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlNumberInput<TValue>.Max.get -> decimal?
 FluentCMS.Components.FlNumberInput<TValue>.Max.set -> void
 FluentCMS.Components.FlNumberInput<TValue>.Min.get -> decimal?
@@ -709,6 +714,7 @@ FluentCMS.Components.FlSelect
 FluentCMS.Components.FlSelect.Disabled.get -> bool
 FluentCMS.Components.FlSelect.Disabled.set -> void
 FluentCMS.Components.FlSelect.FlSelect() -> void
+FluentCMS.Components.FlSelect.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlSelect.Options.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlSelectOption!>!
 FluentCMS.Components.FlSelect.Options.set -> void
 FluentCMS.Components.FlSelect.Placeholder.get -> string?
@@ -917,6 +923,7 @@ FluentCMS.Components.FlText.CommandPaletteSearch = 57 -> FluentCMS.Components.Fl
 FluentCMS.Components.FlText.CommandPaletteSearching = 60 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CommandPaletteSubmit = 64 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FieldCountOver = 73 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileBrowse = 40 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileCancel = 41 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileDrop = 42 -> FluentCMS.Components.FlText
@@ -973,11 +980,14 @@ FluentCMS.Components.FlText.TreeLoadFailed = 38 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TreeOneItem = 35 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TreeRetry = 37 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlTextArea
+FluentCMS.Components.FlTextArea.AdvisoryMaxLength.get -> int?
+FluentCMS.Components.FlTextArea.AdvisoryMaxLength.set -> void
 FluentCMS.Components.FlTextArea.AutoGrow.get -> bool
 FluentCMS.Components.FlTextArea.AutoGrow.set -> void
 FluentCMS.Components.FlTextArea.Disabled.get -> bool
 FluentCMS.Components.FlTextArea.Disabled.set -> void
 FluentCMS.Components.FlTextArea.FlTextArea() -> void
+FluentCMS.Components.FlTextArea.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlTextArea.MaxLength.get -> int?
 FluentCMS.Components.FlTextArea.MaxLength.set -> void
 FluentCMS.Components.FlTextArea.Mono.get -> bool
@@ -988,12 +998,17 @@ FluentCMS.Components.FlTextArea.Rows.get -> int
 FluentCMS.Components.FlTextArea.Rows.set -> void
 FluentCMS.Components.FlTextArea.Size.get -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlTextArea.Size.set -> void
+FluentCMS.Components.FlTextArea.UpdateOnInput.get -> bool
+FluentCMS.Components.FlTextArea.UpdateOnInput.set -> void
 FluentCMS.Components.FlTextInput
+FluentCMS.Components.FlTextInput.AdvisoryMaxLength.get -> int?
+FluentCMS.Components.FlTextInput.AdvisoryMaxLength.set -> void
 FluentCMS.Components.FlTextInput.Clearable.get -> bool
 FluentCMS.Components.FlTextInput.Clearable.set -> void
 FluentCMS.Components.FlTextInput.Disabled.get -> bool
 FluentCMS.Components.FlTextInput.Disabled.set -> void
 FluentCMS.Components.FlTextInput.FlTextInput() -> void
+FluentCMS.Components.FlTextInput.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlTextInput.Icon.get -> FluentCMS.Components.FlIconDefinition?
 FluentCMS.Components.FlTextInput.Icon.set -> void
 FluentCMS.Components.FlTextInput.MaxLength.get -> int?
@@ -1010,6 +1025,8 @@ FluentCMS.Components.FlTextInput.Suffix.get -> string?
 FluentCMS.Components.FlTextInput.Suffix.set -> void
 FluentCMS.Components.FlTextInput.Type.get -> FluentCMS.Components.FlTextInputType
 FluentCMS.Components.FlTextInput.Type.set -> void
+FluentCMS.Components.FlTextInput.UpdateOnInput.get -> bool
+FluentCMS.Components.FlTextInput.UpdateOnInput.set -> void
 FluentCMS.Components.FlTextInputType
 FluentCMS.Components.FlTextInputType.Email = 1 -> FluentCMS.Components.FlTextInputType
 FluentCMS.Components.FlTextInputType.Password = 4 -> FluentCMS.Components.FlTextInputType
@@ -1036,6 +1053,7 @@ FluentCMS.Components.FlTimeInput<TValue>
 FluentCMS.Components.FlTimeInput<TValue>.Disabled.get -> bool
 FluentCMS.Components.FlTimeInput<TValue>.Disabled.set -> void
 FluentCMS.Components.FlTimeInput<TValue>.FlTimeInput() -> void
+FluentCMS.Components.FlTimeInput<TValue>.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlTimeInput<TValue>.Max.get -> string?
 FluentCMS.Components.FlTimeInput<TValue>.Max.set -> void
 FluentCMS.Components.FlTimeInput<TValue>.Min.get -> string?

@@ -38,6 +38,8 @@ public sealed class SortableListPrerenderTests(GalleryFixture gallery)
                   const trees = () => [...document.querySelectorAll('main ol.fl-sortable-list, main ol.fl-sortable-list ~ p.fl-visually-hidden')];
                   const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
+                    // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
                     // Blazor sets the value of an input as a property after takeover.
                     const inputs = el.querySelectorAll('input:not([type=hidden])');
                     copy.querySelectorAll('input:not([type=hidden])').forEach((input, i) => input.setAttribute('value', inputs[i].value));

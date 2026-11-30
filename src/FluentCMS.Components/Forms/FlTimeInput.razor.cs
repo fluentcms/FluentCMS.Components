@@ -34,6 +34,9 @@ public sealed partial class FlTimeInput<TValue> : IFlFieldControl
     private string? Name => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
     private string? StepValue => Step?.ToString(CultureInfo.InvariantCulture);
 
+    private ElementReference _element;
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
+
     protected override void OnParametersSet()
     {
         if (FlTemporalValue.TypeOf<TValue>() != typeof(TimeOnly))

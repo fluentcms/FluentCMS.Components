@@ -137,6 +137,9 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private string GroupId(OptionRun run) => $"{_binding.Id}__group-{Hex(run.Group!)}{(run.Repeat == 0 ? "" : $"-{run.Repeat}")}";
     private static string Hex(string text) => Convert.ToHexStringLower(Encoding.UTF8.GetBytes(text));
 
+    private ElementReference _element;
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
+
     protected override void OnParametersSet()
     {
         AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);

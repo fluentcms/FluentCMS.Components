@@ -4,7 +4,7 @@
 @inherits Microsoft.AspNetCore.Components.Forms.InputBase<TValue>
 
 <span class="@FlFieldBinding.WithHostClass(FlTemporalValue.BoxClass("fl-date-input", Size), AdditionalAttributes)">
-    <input @attributes="FlFieldBinding.Except(AdditionalAttributes, FlTemporalValue.OwnedAttributes)"
+    <input @ref="_element" @attributes="FlFieldBinding.Except(AdditionalAttributes, FlTemporalValue.OwnedAttributes)"
            class="@FlFieldBinding.WithValidationClass("fl-input__control fl-date-input__control", EditContext, FieldIdentifier)"
            type="@(WithTime ? "datetime-local" : "date")" id="@_field.Id" name="@Name" @bind="CurrentValueAsString"
            min="@Min" max="@Max" readonly="@ReadOnly" disabled="@Disabled" required="@_field.IsRequired(AdditionalAttributes)"

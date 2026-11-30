@@ -81,6 +81,8 @@ internal sealed class FlFieldContext(FlField owner)
 
     internal bool MetaOver => Counted is { } counted && counted.Length > counted.MaxLength;
 
+    internal int? MetaExcess => MetaOver ? Counted!.Length - Counted.MaxLength : null;
+
     internal string? MetaId => MetaText is null ? null : Suffix("meta");
 
     // The error first, then the help and the meta, as the design orders them.

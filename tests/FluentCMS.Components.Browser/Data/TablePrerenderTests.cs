@@ -36,6 +36,8 @@ public sealed class TablePrerenderTests(GalleryFixture gallery)
                   const tables = () => [...document.querySelectorAll('main table[data-fl-table]')];
                   const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
+                    // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
                     // The initializer owns the enhanced row tab stops and script-only header control.
                     for (const row of copy.querySelectorAll('tr[data-fl-table-row]')) row.removeAttribute('tabindex');
                     for (const box of copy.querySelectorAll('input[data-fl-table-page]')) box.parentElement.removeAttribute('hidden');
