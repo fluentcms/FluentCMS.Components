@@ -13,23 +13,25 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
 {
     // With an anchor the capture is the control and its overlay together, so that it also holds where
     // the overlay opens. Without one it is the overlay alone, since a modal one has the whole page behind it.
-    private sealed record State(string Route, string Name, RenderMode Mode, Func<IPage, Task> Open, string Overlay, string? Anchor = null);
+    // Expands names a button whose aria-expanded the script of the library keeps: "false" once the script
+    // listens, which nothing else says where no code runs, and "true" once it has heard the overlay open.
+    private sealed record State(string Route, string Name, RenderMode Mode, Func<IPage, Task> Open, string Overlay, string? Anchor = null, string? Expands = null, string? Listens = null);
 
     private static readonly State[] States =
     [
         new("dialog", "open", RenderMode.Static, Press("#dialog-invite-open"), "#dialog-invite"),
         new("dialog", "open-alert", RenderMode.Static, Press("#dialog-delete-open"), "#dialog-delete"),
         new("drawer", "open", RenderMode.Static, Press("#drawer-edit-open"), "#drawer-edit"),
-        new("menu", "open", RenderMode.Static, Press("#menu-actions-open"), "#menu-actions", "#menu-actions-open"),
-        new("menu", "open-checked", RenderMode.Static, Press("#menu-view-open"), "#menu-view", "#menu-view-open"),
-        new("split-button", "open", RenderMode.Static, Press("#split-save__toggle"), "#split-save__menu", "#split-save"),
-        new("popover", "open", RenderMode.Static, Press("#popover-filter-open"), "#popover-filter", "#popover-filter-open"),
+        new("menu", "open", RenderMode.Static, Press("#menu-actions-open"), "#menu-actions", "#menu-actions-open", Expands: "#menu-actions-open"),
+        new("menu", "open-checked", RenderMode.Static, Press("#menu-view-open"), "#menu-view", "#menu-view-open", Expands: "#menu-view-open"),
+        new("split-button", "open", RenderMode.Static, Press("#split-save__toggle"), "#split-save__menu", "#split-save", Expands: "#split-save__toggle"),
+        new("popover", "open", RenderMode.Static, Press("#popover-filter-open"), "#popover-filter", "#popover-filter-open", Expands: "#popover-filter-open"),
         // A tooltip shows for focus that a key moved, so Tab goes to its button from the one before it.
         new("tooltip", "shown", RenderMode.Static, async page =>
         {
             await page.Locator("#tooltip-edit").FocusAsync();
             await page.Keyboard.PressAsync("Tab");
-        }, ".fl-tooltip:popover-open", "#tooltip-bold"),
+        }, ".fl-tooltip:popover-open", "#tooltip-bold", Listens: "#tooltip-filter-open"),
         // The list and the toasts need code: without it the combobox is a native select and no toast is raised.
         new("combobox", "open", RenderMode.Server, Press("#combo-assignee"), ".fl-combobox:has(#combo-assignee) .fl-combobox__popover", ".fl-combobox:has(#combo-assignee)"),
         new("toast", "shown", RenderMode.Server, Press("#toast-all"), "#toast-region"),
@@ -51,10 +53,19 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
         await using GalleryPage sample = await VisualPage.OpenAsync(gallery, route, state.Mode, appearance);
         IPage page = sample.Page;
         await FormsPage.ScriptReadyAsync(page);
+        if ((state.Expands ?? state.Listens) is { } button)
+        {
+            await Expect(page.Locator(button)).ToHaveAttributeAsync("aria-expanded", "false");
+        }
 
         await state.Open(page);
         ILocator overlay = page.Locator(state.Overlay);
         await Expect(overlay).ToBeVisibleAsync(new() { Timeout = 15_000 });
+        if (state.Expands is not null)
+        {
+            await Expect(page.Locator(state.Expands)).ToHaveAttributeAsync("aria-expanded", "true");
+        }
+
         // The pointer rests on the control that was pressed, and an overlay may open under it. When the
         // browser then moves the hover is a matter of timing, so the pointer goes to the corner of the window.
         await page.Mouse.MoveAsync(0, 0);
