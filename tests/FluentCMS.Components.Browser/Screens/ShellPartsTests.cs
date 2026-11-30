@@ -22,7 +22,7 @@ public sealed class ShellPartsTests(GalleryFixture gallery)
         return new Box(box[0], box[1], box[2], box[3]);
     }
 
-    // The content box of the main region, without its scrollbar.
+    // The padding box of the main region, without its scrollbar.
     private static async Task<Box> RegionAsync(IPage page)
     {
         double[] box = await page.EvaluateAsync<double[]>("""
@@ -96,14 +96,21 @@ public sealed class ShellPartsTests(GalleryFixture gallery)
         }
     }
 
+    // An action marked as repeated leaves the band only where a bar repeats it. Static alone: the mark and the bar are put
+    // in by script, which an interactive render would not know of.
     [Theory]
-    [ModeData(Check = PageCheck.Look, Page = "settings")]
-    public async Task WithNoBarNothingLeavesTheBand(RenderMode mode)
+    [ModeData(RenderMode.Static, Check = PageCheck.Look, Page = "settings")]
+    public async Task WithNoBarARepeatedActionStaysInTheBand(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "settings", new() { Width = 320, Height = 600 });
         IPage page = sample.Page;
         await Expect(page.Locator(".fl-app-shell__bar")).ToHaveCountAsync(0);
+        await page.Locator("#settings-save").EvaluateAsync("el => el.classList.add('fl-app-shell__repeated')");
         await Expect(page.Locator("#settings-save")).ToBeVisibleAsync();
+
+        await page.EvaluateAsync(
+            "() => { const bar = document.createElement('div'); bar.className = 'fl-app-shell__bar'; document.querySelector('.fl-app-shell__main').append(bar); }");
+        await Expect(page.Locator("#settings-save")).ToBeHiddenAsync();
         await Expect(page.Locator("#settings-discard")).ToBeVisibleAsync();
     }
 

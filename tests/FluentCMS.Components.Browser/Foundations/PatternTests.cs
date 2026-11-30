@@ -65,6 +65,10 @@ public sealed class PatternTests(GalleryFixture gallery)
             await Expect(page.Locator("#stack .gallery-demo > .fl-stack")).ToHaveCSSAsync("gap", density == "compact" ? "12px" : "16px");
             await Expect(page.Locator("#cluster ul.fl-cluster")).ToHaveRoleAsync(AriaRole.List);
             await Expect(page.Locator("#cluster ul.fl-cluster")).ToHaveCSSAsync("flex-wrap", "wrap");
+            // At 320 pixels the side column goes under the main column, at the same width.
+            await Expect(page.Locator("#columns .fl-columns")).ToHaveCSSAsync("flex-wrap", "wrap");
+            Assert.True(await page.Locator("#columns .fl-columns").EvaluateAsync<bool>(
+                "el => { const [a, b] = [...el.children].map(c => c.getBoundingClientRect()); return b.top >= a.bottom && Math.abs(a.width - b.width) < 0.5; }"));
             ILocator title = page.GetByRole(AriaRole.Heading, new() { Level = 3, NameRegex = new("publishing in multiple languages") });
             await Expect(title).ToHaveCSSAsync("text-overflow", "ellipsis");
             Assert.True(await title.EvaluateAsync<bool>("el => el.scrollWidth > el.clientWidth"));
@@ -231,7 +235,7 @@ public sealed class PatternTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(11, before.Length);
+        Assert.Equal(12, before.Length);
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractivePatterns).replaced"));
         Assert.Equal(before, await page.EvaluateAsync<string[]>("async () => (await window.firstInteractivePatterns).markup"));

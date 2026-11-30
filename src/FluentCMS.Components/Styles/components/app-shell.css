@@ -7,8 +7,8 @@
    drawer of drawer.css at the inline start, which brings the header, the
    slide and the backdrop; the rules here give it its place in the shell.
 
-   The parts of a page are classes that the host puts in the main region: the
-   page, kept to a measure; bands that span the region, one of which can stay
+   The parts of a page are classes that the host puts on direct children of
+   the main region: the page, kept to a measure; bands that span the region, one of which can stay
    at the top from 48rem; and a bar at the foot of a narrow shell. The header
    folds at 80rem: details of its controls leave, and a search button can take
    the place of the search. */
@@ -21,6 +21,7 @@
     --fl-app-shell-drawer-size: var(--fl-size-xs);
     --fl-app-shell-header-size: var(--fl-space-14);
     --fl-app-shell-inset: var(--fl-inset-m);
+    --fl-app-shell-inset-wide: var(--fl-inset-l);
     --fl-app-shell-measure: var(--fl-size-3xl);
     --fl-app-shell-measure-form: var(--fl-size-xl);
 
@@ -176,7 +177,7 @@
       }
 
       /* The bar: what must stay in reach, such as Save, at the foot of a narrow shell, where a band scrolls away. It is
-         the last thing in the region. From 48rem a sticky band holds the same actions and the bar is not drawn. */
+         put at the end of the region. From 48rem a sticky band holds the same actions and the bar is not drawn. */
       & > .fl-app-shell__bar {
         position: sticky;
         inset-block-end: calc(-1 * var(--fl-app-shell-inset));
@@ -309,7 +310,7 @@
       }
 
       & > .fl-app-shell__main {
-        --fl-app-shell-inset: var(--fl-inset-l);
+        --fl-app-shell-inset: var(--fl-app-shell-inset-wide);
 
         /* The inset of a sticky box is measured from the padding of the region. */
         & > .fl-app-shell__band--sticky {
@@ -362,7 +363,7 @@
       }
     }
 
-    @container fl-app-shell (min-inline-size: 80rem) {
+    @container fl-app-shell (inline-size >= 80rem) {
       & > .fl-app-shell__header .fl-app-shell__search {
         display: none;
       }

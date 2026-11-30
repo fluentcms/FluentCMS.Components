@@ -715,12 +715,10 @@ body.docs {
   outline-offset: var(--fl-focus-ring-offset);
 }
 
-/* The main region of a reference screen keeps room at its end, so that the
-   bar covers nothing at the end of the page. */
-body:has(> .docs-bar) .fl-app-shell__main::after {
-  content: "";
-  display: block;
-  block-size: var(--fl-space-24);
+/* The page of a reference screen keeps room at its end, so that the bar
+   covers nothing at the end of the page. */
+body:has(> .docs-bar) .fl-app-shell__page {
+  padding-block-end: var(--fl-space-24);
 }
 
 /* In a narrow view the bar is one row that scrolls, so it covers little. */
