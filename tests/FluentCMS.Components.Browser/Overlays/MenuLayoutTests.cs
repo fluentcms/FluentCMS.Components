@@ -120,7 +120,9 @@ public sealed class MenuLayoutTests(GalleryFixture gallery)
         await using GalleryPage sample = await gallery.OpenAsync(mode, "menu", new GalleryOptions { ReducedMotion = true });
         IPage page = sample.Page;
         (Box button, Box menu) = await OpenAsync(page, "#menu-actions-open", "#menu-actions");
-        await page.EvaluateAsync("() => scrollBy(0, 60)");
+        // The browser moves an anchored element for a scroll when it next renders, not when layout is read, so
+        // the boxes are read after two frames.
+        await page.EvaluateAsync("() => { scrollBy(0, 60); return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); }");
         Box moved = await BoxAsync(page.Locator("#menu-actions-open"));
         Box followed = await BoxAsync(page.Locator("#menu-actions"));
         AssertNear(button.Top - 60, moved.Top, "The button did not move with the page");
