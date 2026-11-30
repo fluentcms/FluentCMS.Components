@@ -37,7 +37,9 @@ public sealed class AppShellDrawerTests(GalleryFixture gallery)
         }
     }
 
-    // One lap of Tab from the top of the page: what took focus, in order.
+    // One lap of Tab from the top of the page: what took focus, in order. In Firefox and in the WebKit build a dialog that
+    // is drawn while it is closed is a stop itself, so the sidebar is one there, on this markup and on the plain dialog
+    // the shell had before.
     private static async Task<List<string>> TabOrderAsync(IPage page)
     {
         KeyboardDriver keys = page.Keys();
@@ -54,7 +56,9 @@ public sealed class AppShellDrawerTests(GalleryFixture gallery)
                   return (el.checkVisibility() ? '' : 'hidden ') + name;
                 }
                 """);
-            if (press > 0 && (stop == stops[0] || stop == "page"))
+            // Past the last stop Tab goes to the browser's own interface: the page has no focus, or, in Firefox, the last
+            // element stays the active one.
+            if (press > 0 && (stop == stops[0] || stop == "page" || stop == stops[^1]))
             {
                 break;
             }
@@ -222,8 +226,12 @@ public sealed class AppShellDrawerTests(GalleryFixture gallery)
         // One lap of Tab: every stop can be seen, none comes twice, and each link of the navigation is in it once.
         List<string> stops = await TabOrderAsync(page);
         Assert.DoesNotContain(stops, stop => stop.StartsWith("hidden ", StringComparison.Ordinal));
-        Assert.Equal(stops.Count, stops.Distinct().Count());
-        Assert.Single(stops, stop => stop.EndsWith(" Card", StringComparison.Ordinal));
+        Assert.True(stops.Count == stops.Distinct().Count(), "A stop comes twice in one lap of Tab: " + string.Join(" | ", stops));
+        // The WebKit build for Windows leaves links out of the Tab order.
+        if (RunSettings.Browser != "webkit")
+        {
+            Assert.Single(stops, stop => stop.EndsWith(" Card", StringComparison.Ordinal));
+        }
         Assert.DoesNotContain(stops, stop => stop.Contains("fl-drawer__close", StringComparison.Ordinal) || stop.Contains("fl-app-shell__menu", StringComparison.Ordinal));
         Assert.Equal(1, await page.Locator("nav[aria-label='Gallery pages']").CountAsync());
         Assert.Equal(1, await page.Locator("#shell-nav [aria-current=page]").CountAsync());
@@ -243,6 +251,38 @@ public sealed class AppShellDrawerTests(GalleryFixture gallery)
         await keys.AssertFocusAsync(Menu);
     }
 
+    // An overlay that closed gives focus to the nearest thing around its opener that takes it. A shell inside such a
+    // region must not lose focus to it when its drawer becomes the sidebar. The attribute is set by script, so static only.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task WideningDoesNotGiveFocusToARegionAroundTheShellThatTakesFocus(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "app-shell", Narrow);
+        IPage page = sample.Page;
+        await ScriptLoadedAsync(page);
+        KeyboardDriver keys = page.Keys();
+        await page.Locator("#shell").EvaluateAsync("shell => { shell.tabIndex = -1; }");
+
+        await PressOnAsync(page, Menu);
+        await Expect(page.Locator(Drawer)).ToBeVisibleAsync();
+        await page.Locator("#shell-nav a:has(.fl-navigation__label:text-is('Table'))").FocusAsync();
+        await page.SetViewportSizeAsync(1280, 800);
+
+        await page.WaitForFunctionAsync("() => !document.querySelector('#shell-drawer').open");
+        await Overlay.SettledAsync(page);
+        await keys.AssertFocusNameAsync("Table");
+
+        // The same region does take focus for a drawer that closed while narrow and whose menu button is gone.
+        await page.SetViewportSizeAsync(320, 700);
+        await PressOnAsync(page, Menu);
+        await Expect(page.Locator(Drawer)).ToBeVisibleAsync();
+        await page.Locator(Menu).EvaluateAsync("menu => { menu.disabled = true; }");
+        await keys.PressAsync("Escape");
+        await Expect(page.Locator(Drawer)).ToBeHiddenAsync();
+        await Overlay.SettledAsync(page);
+        await keys.AssertFocusAsync("#shell");
+    }
+
     // The markup is the same in every mode (AppShellPrerenderTests), and the slide is the stylesheet's.
     [Theory]
     [ModeData(RenderMode.Static)]
@@ -251,12 +291,16 @@ public sealed class AppShellDrawerTests(GalleryFixture gallery)
         const string slide = """
             async () => {
               const drawer = document.querySelector('#shell-drawer');
+              // The event says that a slide started, however long a frame takes on a busy machine.
+              let moving = 0;
+              const count = event => { if (event.target === drawer && event.propertyName === 'translate') moving++; };
+              drawer.addEventListener('transitionrun', count);
               drawer.showModal();
-              await new Promise(done => requestAnimationFrame(done));
-              const moving = drawer.getAnimations().filter(animation => animation.transitionProperty === 'translate').length;
               const first = drawer.getBoundingClientRect().x;
+              await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
               await Promise.all(drawer.getAnimations().map(animation => animation.finished));
               const last = drawer.getBoundingClientRect().x;
+              drawer.removeEventListener('transitionrun', count);
               drawer.close();
               await new Promise(done => requestAnimationFrame(done));
               return [moving, first, last, drawer.getAnimations().length, drawer.checkVisibility() ? 1 : 0];

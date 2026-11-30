@@ -144,7 +144,7 @@
             </ChildContent>
             <Footer>
                 <FlButton command="close" commandfor="edit-member">Cancel</FlButton>
-                <FlButton Variant="FlButtonVariant.Primary" OnClick="SaveAsync">Save</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" command="close" commandfor="edit-member">Save</FlButton>
             </Footer>
         </FlDrawer>
         """;
@@ -153,7 +153,10 @@
         <FlButton command="show-modal" commandfor="publish">Publish settings</FlButton>
         <FlDrawer id="publish" Title="Publish settings" Side="FlDrawerSide.Start" Size="FlSize.Small"
                   @bind-Open="_open" OnClose="Reset">
-            …
+            <ChildContent>…</ChildContent>
+            <Footer>
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="SaveAsync">Save</FlButton>
+            </Footer>
         </FlDrawer>
 
         @code {

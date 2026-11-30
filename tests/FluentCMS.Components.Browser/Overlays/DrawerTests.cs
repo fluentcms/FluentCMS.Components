@@ -28,14 +28,18 @@ public sealed class DrawerTests(GalleryFixture gallery)
     private const string Slide = """
         async selector => {
           const drawer = document.querySelector(selector);
+          // The event says that a slide started, however long a frame takes on a busy machine.
+          let moving = 0;
+          const count = event => { if (event.target === drawer && event.propertyName === 'translate') moving++; };
+          drawer.addEventListener('transitionrun', count);
           drawer.showModal();
-          await new Promise(done => requestAnimationFrame(done));
-          const moving = drawer.getAnimations().filter(animation => animation.transitionProperty === 'translate');
           const first = drawer.getBoundingClientRect().x;
+          await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
           await Promise.all(drawer.getAnimations().map(animation => animation.finished));
           const last = drawer.getBoundingClientRect().x;
+          drawer.removeEventListener('transitionrun', count);
           drawer.close();
-          return [moving.length, first, last];
+          return [moving, first, last];
         }
         """;
 
@@ -124,8 +128,12 @@ public sealed class DrawerTests(GalleryFixture gallery)
         await keys.AssertFocusAsync($"{Places} .fl-drawer__close");
         await keys.AssertFocusNameAsync("Close");
         await Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Places" })).ToHaveCountAsync(1);
-        await keys.TabAsync();
-        await keys.AssertFocusNameAsync("Drawer");
+        // The WebKit build for Windows leaves links out of the Tab order.
+        if (RunSettings.Browser != "webkit")
+        {
+            await keys.TabAsync();
+            await keys.AssertFocusNameAsync("Drawer");
+        }
 
         await keys.PressAsync("Escape");
         await Expect(drawer).ToBeHiddenAsync();
