@@ -95,6 +95,10 @@
                             <p><strong>Settings saved</strong></p>
                             <p><span id="settings-saved-name">@_saved.SiteName</span>: <span id="settings-saved-size">@_saved.ItemsPerPage</span> items per page.</p>
                             <p>Default locale: <span id="settings-saved-locale">@_saved.Locale</span>. Locales: <span id="settings-saved-locales">@string.Join(", ", _saved.Locales)</span>. Time zone: <span id="settings-saved-zone">@_saved.TimeZone</span>. Publication time: <span id="settings-saved-time">@TimeValue(_saved.PublishTime)</span>.</p>
+                            @if (_logoAnswer is not null)
+                            {
+                                <p id="settings-saved-logo">@_logoAnswer</p>
+                            }
                         </FlAlert>
                     }
                     @if (_deleteRefused)
@@ -104,8 +108,9 @@
                 </div>
             </div>
 
+            @* Posted as parts, so that a native submission carries the file of the logo. *@
             <EditForm id="settings-form" EditContext="_editContext" FormName="settings-sample" OnValidSubmit="Save" OnInvalidSubmit="NotSaved"
-                      novalidate class="fl-stack">
+                      enctype="multipart/form-data" novalidate class="fl-stack">
                 <DataAnnotationsValidator />
                 <FlCard id="settings-identity" Title="Identity">
                     <div class="fl-stack">
@@ -117,8 +122,9 @@
                             <FlTextArea id="set-description" @bind-Value="Settings!.Description" Rows="3" MaxLength="160" class="gallery-settings-tall" />
                         </FlField>
                         <hr class="fl-divider" />
-                        <FlField Label="Logo" For="set-logo" Horizontal Help="Preview the native chooser. Files are not submitted or saved in this demonstration.">
-                            <input id="set-logo" type="file" accept="image/png,image/svg+xml" aria-describedby="set-logo__help" class="gallery-settings-file" />
+                        <FlField Label="Logo" Horizontal Help="Shown in the header of the site and in emails. At least 256 px wide.">
+                            <FlFileDropZone id="set-logo" name="logo" @bind-Value="_logo" Accept=".svg,.png" MaxSize="LogoLimit" Hint="SVG or PNG, up to 1 MB"
+                                            class="gallery-settings-tall" />
                         </FlField>
                     </div>
                 </FlCard>
@@ -222,12 +228,12 @@
         }
     </ChildContent>
     <About>
-        <p>Composed from <code>FlAppShell</code>, <code>FlNavigation</code>, <code>FlBreadcrumb</code>, <code>FlTabs</code> as pages, <code>FlAlert</code>, <code>FlCard</code>, <code>FlField</code>, the form controls, <code>FlCombobox</code>, <code>FlDialog</code> and the toasts of the shell. Domains, Email, Search engines and Backups are not part of this sample.</p>
+        <p>Composed from <code>FlAppShell</code>, <code>FlNavigation</code>, <code>FlBreadcrumb</code>, <code>FlTabs</code> as pages, <code>FlAlert</code>, <code>FlCard</code>, <code>FlField</code>, the form controls, <code>FlCombobox</code>, <code>FlFileDropZone</code>, <code>FlDialog</code> and the toasts of the shell. Domains, Email, Search engines and Backups are not part of this sample.</p>
         <ul>
             <li>A save and a discard answer with a toast where the page is interactive. Where the form is posted, the answer is an alert in the page that comes back. A field that needs a correction is named by an alert in both.</li>
             <li>The locales and the time zone are searchable choices; where nothing runs in the browser they are checkboxes and a select with the same names and values.</li>
             <li>Deleting the site asks for its name in a dialog. The sample then shows the site as deleted until the sample is put back; nothing is stored.</li>
-            <li>The native logo chooser does not upload files. Upload is planned in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/95">#95</a>.</li>
+            <li>The logo is an <code>FlFileDropZone</code>. Where the page is interactive, Save reads a new logo from the browser; where the form is posted, the plain file input sends it with the form and the host checks it again. Either way the sample counts the bytes and stores nothing.</li>
             <li>The search of the header is a native form that opens the Articles list. Search across content, media and settings and the command palette are planned in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>.</li>
         </ul>
     </About>
@@ -235,6 +241,8 @@
 
 @code {
     private static readonly string[] OtherTabs = ["Domains", "Email", "Search engines", "Backups"];
+    private const long LogoLimit = 1048576;
+    private static readonly string[] LogoTypes = [".svg", ".png"];
     private static readonly FlSelectOption[] Locales = [new("en", "English (EN)"), new("fr", "Français (FR)"), new("de", "Deutsch (DE)")];
     private static readonly FlComboboxOption[] LocaleChoices =
     [
@@ -264,6 +272,9 @@
     private SampleSettings? Settings { get; set; }
     [SupplyParameterFromForm(FormName = "settings-delete")]
     private DeleteConfirmation? Confirm { get; set; }
+    // The file that the plain input of a page with no script sent with the form.
+    [SupplyParameterFromForm(FormName = "settings-sample", Name = "logo")]
+    private IBrowserFile? PostedLogo { get; set; }
     private EditContext _editContext = default!;
     private EditContext _confirmContext = default!;
     private SampleSettings _accepted = new()
@@ -274,6 +285,9 @@
         Signup = "invited", MailSignup = true, MailFailure = true,
     };
     private SampleSettings? _saved;
+    private FlFile? _acceptedLogo = new("current", "northwind-journal.svg", 4096) { Status = FlFileStatus.Done };
+    private IReadOnlyList<FlFile> _logo = [];
+    private string? _logoAnswer;
     private bool _submitted;
     private bool _deleteOpen;
     private bool _deleted;
@@ -284,7 +298,11 @@
     private string _tabHref = "";
 
     private bool VersionHistory => true;
-    private bool HasUnsavedChanges => Settings != _accepted;
+    private bool HasUnsavedChanges => Settings != _accepted || LogoChanged;
+
+    // A logo that waits to be sent, or the logo in use taken away. A refused file changes nothing.
+    private bool LogoChanged => _logo.Any(file => file.Status == FlFileStatus.Added)
+        || !ReferenceEquals(_logo.FirstOrDefault(file => file.Status == FlFileStatus.Done), _acceptedLogo);
 
     // The pattern attribute takes a regular expression, so a name is its own pattern only while it holds nothing that a
     // regular expression reads as more than a character. Any other name is left to the handler alone.
@@ -307,6 +325,7 @@
     protected override void OnInitialized()
     {
         Settings ??= _accepted with { };
+        _logo = [_acceptedLogo!];
         _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
         Confirm ??= new DeleteConfirmation();
         // The field keeps the name it posts under when the page becomes interactive.
@@ -338,23 +357,90 @@
         await module.InvokeVoidAsync("focusCorrection", id);
     }
 
-    private void Save()
+    private async Task Save()
     {
         _accepted = Settings! with { };
         _submitted = false;
         _deleteRefused = false;
         if (!RendererInfo.IsInteractive)
         {
+            ReceiveLogo();
             _saved = _accepted;
             return;
         }
+        string? logo = await SendLogoAsync();
         Toasts.Show(new FlToastMessage
         {
             Title = "Settings saved",
             Text = $"{_accepted.SiteName}: {_accepted.ItemsPerPage} items per page. Default locale {_accepted.Locale}; locales {string.Join(", ", _accepted.Locales)}; "
-                + $"time zone {_accepted.TimeZone}; publication time {TimeValue(_accepted.PublishTime)}.",
+                + $"time zone {_accepted.TimeZone}; publication time {TimeValue(_accepted.PublishTime)}." + (logo is null ? "" : " " + logo),
             Tone = FlBadgeTone.Success,
         });
+    }
+
+    // The posted logo. What the page allowed is no proof of what was sent, so the host checks the name and the length again.
+    // It keeps neither the file nor its bytes: the answer is all that is left of it.
+    private void ReceiveLogo()
+    {
+        if (PostedLogo is not { } posted)
+        {
+            return;
+        }
+        bool accepted = posted.Size is > 0 and <= LogoLimit && LogoTypes.Any(type => posted.Name.EndsWith(type, StringComparison.OrdinalIgnoreCase));
+        var file = new FlFile("posted", posted.Name, posted.Size)
+        {
+            Status = accepted ? FlFileStatus.Done : FlFileStatus.Failed,
+            Error = accepted ? null : "Not accepted: an SVG or PNG file up to 1 MB is needed.",
+        };
+        if (accepted)
+        {
+            _acceptedLogo = file;
+            _logo = [file];
+            _logoAnswer = $"Logo received: {posted.Name}, {posted.Size} bytes. Nothing is stored.";
+        }
+        else
+        {
+            _logo = [.. _logo, file];
+            _logoAnswer = $"The logo {posted.Name} was not accepted: an SVG or PNG file up to 1 MB is needed.";
+        }
+    }
+
+    // Stands in for the transport of a host: the bytes of a new logo are read from the browser, counted and dropped.
+    private async Task<string?> SendLogoAsync()
+    {
+        FlFile? logo = _logo.FirstOrDefault(file => file.Status != FlFileStatus.Rejected);
+        _logo = logo is null ? [] : [logo];
+        if (logo is not { Status: FlFileStatus.Added or FlFileStatus.Failed, BrowserFile: { } inBrowser })
+        {
+            bool removed = !ReferenceEquals(logo, _acceptedLogo);
+            _acceptedLogo = logo;
+            return removed ? "The logo was removed." : null;
+        }
+        try
+        {
+            long read = 0;
+            await using (Stream stream = inBrowser.OpenReadStream(LogoLimit))
+            {
+                byte[] buffer = new byte[16384];
+                int count;
+                while ((count = await stream.ReadAsync(buffer)) > 0)
+                {
+                    read += count;
+                }
+            }
+            logo.Status = FlFileStatus.Done;
+            logo.Error = null;
+            _acceptedLogo = logo;
+            return $"Logo {logo.Name}: {read} bytes read, nothing stored.";
+        }
+        catch (Exception error) when (error is IOException or JSException or InvalidOperationException)
+        {
+            // The browser could not give the file: it was changed or taken away since it was chosen. The logo in use stays,
+            // and the file waits in the zone for another Save.
+            logo.Status = FlFileStatus.Failed;
+            logo.Error = "The logo could not be read. Choose it again.";
+            return "The logo could not be read and was not changed.";
+        }
     }
 
     private void NotSaved()
@@ -371,6 +457,7 @@
             return;
         }
         Settings = _accepted with { };
+        _logo = _acceptedLogo is null ? [] : [_acceptedLogo];
         _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
         _saved = null;
         _submitted = false;

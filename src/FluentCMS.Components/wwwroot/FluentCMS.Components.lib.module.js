@@ -1143,6 +1143,63 @@ function onToastFocus({ target }) {
   }
 }
 
+// File drop zone. The file input lies over the area, so a click, a key and a drop reach it and the browser takes the
+// files: nothing here reads, sends or refuses a file. The area carries data-fl-dragover while files are held over it,
+// since no selector tells a drag. The component retires its input for a new one after each choice, and takes a file out
+// of the list when it is removed. Where that takes away the element that had focus, focus goes to the file that is now
+// in its place in the list, or to the input.
+const dropZone = '.fl-file-drop-zone';
+const dropArea = `${dropZone} > .fl-file-drop-zone__area`;
+const dropInput = ':scope > .fl-file-drop-zone__area > input.fl-file-drop-zone__input';
+const dropFiles = ':scope > .fl-file-drop-zone__list > .fl-file-drop-zone__file';
+let dropFocus = null;
+
+function onFileDrag({ type, target, relatedTarget, dataTransfer }) {
+  const area = (target.closest ? target : target.parentElement)?.closest(dropArea);
+  if (!area) return;
+  if (type === 'dragenter' || type === 'dragover') {
+    const takes = dataTransfer?.types.includes('Files') && area.parentElement.querySelector(`${dropInput}:not(:disabled)`);
+    area.toggleAttribute('data-fl-dragover', Boolean(takes));
+  } else if (type === 'drop' || !relatedTarget || !area.contains(relatedTarget)) area.removeAttribute('data-fl-dragover');
+}
+
+const fileIndex = (zone, row) => (row ? [...zone.querySelectorAll(dropFiles)].indexOf(row) : -1);
+
+function onFileFocusIn({ target }) {
+  const zone = target.closest?.(dropZone);
+  const row = zone && target.closest('.fl-file-drop-zone__file');
+  dropFocus = zone ? { zone, target, row, index: fileIndex(zone, row) } : null;
+}
+
+function onFileFocusOut({ target, relatedTarget }) {
+  const focus = dropFocus;
+  if (!focus || relatedTarget || focus.target !== target) return;
+  // As for the tree: a render that removes the button may blur it before the observer hears of it. Let that render be
+  // answered first; what is left is a user who put focus on the page itself, which a later render must not take back.
+  queueMicrotask(() => {
+    if (dropFocus !== focus) return;
+    const records = observer.takeRecords();
+    if (records.length) onMutations(records);
+    if (dropFocus === focus && document.activeElement !== target) dropFocus = null;
+  });
+}
+
+function recoverFileFocus() {
+  const { zone, target, row } = dropFocus;
+  if (zone.isConnected && target.isConnected && !target.matches(':disabled, [hidden]')) {
+    // A file above may have come or gone while focus stayed where it is.
+    dropFocus.index = fileIndex(zone, row);
+    return;
+  }
+  const { index } = dropFocus;
+  dropFocus = null;
+  // A browser may still name the retired input as the active element until it next draws the page.
+  const active = document.activeElement;
+  if (!zone.isConnected || (active && active !== document.body && active !== target)) return;
+  const next = index < 0 ? null : zone.querySelectorAll(dropFiles)[index]?.querySelector('button:not(:disabled)');
+  (next ?? zone.querySelector(`${dropInput}:not(:disabled)`))?.focus();
+}
+
 // The server renders every ancestor as a link. A trail with a button starts shortened, and the button shows the levels
 // in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
 // is shortened again by the attribute observer.
@@ -1363,6 +1420,7 @@ function onMutations(records) {
   }
   flushTrees();
   if (toastHomes.size || modalDialogs.size) syncToasts();
+  if (dropFocus) recoverFileFocus();
 }
 
 const observer = new MutationObserver(onMutations);
@@ -1406,6 +1464,9 @@ function start() {
     document.addEventListener('toggle', onDialogToggle, true);
     document.addEventListener('focusin', onToastFocus);
   }
+  for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) document.addEventListener(type, onFileDrag);
+  document.addEventListener('focusin', onFileFocusIn);
+  document.addEventListener('focusout', onFileFocusOut);
   document.addEventListener('click', onShellClick);
   document.addEventListener('click', onSkipLink);
   document.addEventListener('close', onShellClose, true);
