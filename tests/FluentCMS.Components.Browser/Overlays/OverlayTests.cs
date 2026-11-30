@@ -159,6 +159,15 @@ public sealed class OverlayTests(GalleryFixture gallery)
         await Overlay.SettledAsync(page);
         await keys.AssertFocusAsync(Notes);
 
+        // The same for a control that a press may give no focus, as WebKit does with a checkbox or a button.
+        await PressOnAsync(page, Rename);
+        await keys.AssertFocusAsync("#overlay-popover-name");
+        await page.Locator("#overlay-notify").ClickAsync();
+        await Expect(popover).ToBeHiddenAsync();
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
+        await Overlay.SettledAsync(page);
+        await keys.AssertFocusAsync("#overlay-notify");
+
         // A press on no control leaves focus on the page, and the opener takes it.
         await button.ClickAsync();
         await keys.AssertFocusAsync("#overlay-popover-name");
@@ -170,6 +179,32 @@ public sealed class OverlayTests(GalleryFixture gallery)
         await PressOnAsync(page, "#overlay-popover-cancel");
         await Expect(popover).ToBeHiddenAsync();
         await keys.AssertFocusAsync(Rename);
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task APopoverThatAPressOnAnotherButtonReplacesDoesNotTakeFocusBackToItsOwnButton(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "overlays");
+        IPage page = await OpenAsync(sample);
+        KeyboardDriver keys = page.Keys();
+        ILocator popover = page.Locator(Popover);
+        ILocator actions = page.Locator("#overlay-actions");
+        ILocator actionsButton = page.Locator("#overlay-actions-open");
+
+        await page.Locator(Rename).ClickAsync();
+        await keys.AssertFocusAsync("#overlay-popover-name");
+        await actionsButton.ClickAsync();
+        await Expect(popover).ToBeHiddenAsync();
+        await Expect(actions).ToBeVisibleAsync();
+        await Expect(page.Locator(Rename)).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(actionsButton).ToHaveAttributeAsync("aria-expanded", "true");
+        await Overlay.SettledAsync(page);
+        await keys.AssertFocusAsync("#overlay-actions-open");
+
+        await keys.PressAsync("Escape");
+        await Expect(actions).ToBeHiddenAsync();
+        await keys.AssertFocusAsync("#overlay-actions-open");
     }
 
     // The dialog closes the popover that holds its opener, so that opener is hidden when the dialog closes.
@@ -277,6 +312,8 @@ public sealed class OverlayTests(GalleryFixture gallery)
         if (mode.IsInteractive())
         {
             await page.Locator("#overlay-notice-restore").ClickAsync();
+            // The button opens nothing until .NET has put the dialog back.
+            await Expect(dialog).ToHaveCountAsync(1);
             await PressOnAsync(page, "#overlay-notice-open");
             await Expect(dialog).ToBeVisibleAsync();
             await keys.PressAsync("Escape");
@@ -395,6 +432,8 @@ public sealed class OverlayTests(GalleryFixture gallery)
         await page.Locator("#overlay-controlled-save").ClickAsync();
         await Expect(dialog).ToBeHiddenAsync();
         Assert.False(await Overlay.IsModalAsync(dialog));
+        // A close that the model made is not reported back; a report would come a task after the close.
+        await Overlay.SettledAsync(page);
         await Expect(model).ToContainTextAsync("Dialog closed · Toggles heard: 2");
         await keys.AssertFocusAsync("#overlay-controlled-native");
 
@@ -402,6 +441,7 @@ public sealed class OverlayTests(GalleryFixture gallery)
         await Expect(dialog).ToBeVisibleAsync();
         await PressOnAsync(page, "#overlay-controlled-save");
         await Expect(dialog).ToBeHiddenAsync();
+        await Overlay.SettledAsync(page);
         await Expect(model).ToContainTextAsync("Dialog closed · Toggles heard: 2");
         await keys.AssertFocusAsync("#overlay-controlled-open");
     }
@@ -621,6 +661,7 @@ public sealed class OverlayTests(GalleryFixture gallery)
             <!doctype html><meta charset="utf-8"><title>Plain</title>
             <script type="module" src="_content/FluentCMS.Components/FluentCMS.Components.lib.module.js"></script>
             <main>
+              <dialog id="first" class="fl-command-palette" data-fl-overlay-open="1:0"><button>Inside</button></dialog>
               <div id="place" tabindex="-1"><button id="opener" command="show-modal" commandfor="plain">Open</button></div>
               <button id="other">Other</button>
               <dialog id="plain" class="fl-drawer" data-fl-overlay-open="0:0"><button id="inside">Inside</button></dialog>
@@ -648,46 +689,108 @@ public sealed class OverlayTests(GalleryFixture gallery)
             }
             """);
         KeyboardDriver keys = page.Keys();
+        ILocator first = page.Locator("#first");
         ILocator dialog = page.Locator("#plain");
         ILocator tip = page.Locator("#tip");
+        Task ModelAsync(ILocator overlay, string state) => overlay.EvaluateAsync("(el, state) => el.setAttribute('data-fl-overlay-open', state)", state);
+        Task ReportedAsync(int count) => page.WaitForFunctionAsync("count => window.toggles.length === count", count, new() { Timeout = 5000 });
+
+        // A state in the markup is carried out when the page loads.
+        await Expect(first).ToBeVisibleAsync();
+        Assert.True(await Overlay.IsModalAsync(first));
+        await keys.PressAsync("Escape");
+        await Expect(first).ToBeHiddenAsync();
+        await ReportedAsync(1);
 
         await page.Locator("#other").FocusAsync();
-        await dialog.EvaluateAsync("el => el.setAttribute('data-fl-overlay-open', '1:0')");
+        await ModelAsync(dialog, "1:0");
         await Expect(dialog).ToBeVisibleAsync();
         Assert.True(await Overlay.IsModalAsync(dialog));
         await keys.AssertFocusAsync("#inside");
         await keys.PressAsync("Escape");
         await Expect(dialog).ToBeHiddenAsync();
         await keys.AssertFocusAsync("#other");
-        await page.WaitForFunctionAsync("() => window.toggles.length === 1");
+        await ReportedAsync(2);
 
-        // The model answers the first toggle and still says open.
-        await dialog.EvaluateAsync("el => el.setAttribute('data-fl-overlay-open', '1:1')");
+        // The model answers that toggle and still says open, so the dialog shows again.
+        await ModelAsync(dialog, "1:1");
         await Expect(dialog).ToBeVisibleAsync();
-        await dialog.EvaluateAsync("el => el.setAttribute('data-fl-overlay-open', '0:1')");
+        await ModelAsync(dialog, "0:1");
         await Expect(dialog).ToBeHiddenAsync();
         await keys.AssertFocusAsync("#other");
 
-        // An answer to an older toggle does not undo a newer one of the page.
+        // Open and closed again before the browser reports it: the dialog is in the state that the model knows.
+        await dialog.EvaluateAsync("el => { el.showModal(); el.close(); }");
+        await Overlay.SettledAsync(page);
+        await Expect(dialog).ToBeHiddenAsync();
+        Assert.Equal(2, await page.EvaluateAsync<int>("window.toggles.length"));
+
+        // An answer to an older toggle does not undo a newer one of the page; an answer to this one that says closed does.
         await PressOnAsync(page, "#opener");
         await Expect(dialog).ToBeVisibleAsync();
-        await page.WaitForFunctionAsync("() => window.toggles.length === 2");
-        await dialog.EvaluateAsync("el => el.setAttribute('data-fl-overlay-open', '0:1')");
+        await ReportedAsync(3);
+        await ModelAsync(dialog, "0:1");
         await Overlay.SettledAsync(page);
         await Expect(dialog).ToBeVisibleAsync();
-        await page.Locator("#opener").EvaluateAsync("el => el.remove()");
-        await dialog.EvaluateAsync("el => el.setAttribute('data-fl-overlay-open', '0:2')");
+        await ModelAsync(dialog, "0:2");
+        await Expect(dialog).ToBeHiddenAsync();
+        await keys.AssertFocusAsync("#opener");
+
+        // An opener that no longer takes focus: the nearest place around it that does.
+        await PressOnAsync(page, "#opener");
+        await Expect(dialog).ToBeVisibleAsync();
+        await ReportedAsync(4);
+        await page.Locator("#opener").EvaluateAsync("el => { el.disabled = true; }");
+        await ModelAsync(dialog, "0:3");
         await Expect(dialog).ToBeHiddenAsync();
         await keys.AssertFocusAsync("#place");
 
-        await tip.EvaluateAsync("el => el.setAttribute('data-fl-overlay-open', '1:0')");
+        // An opener that left the page: the same.
+        await page.Locator("#opener").EvaluateAsync("el => { el.disabled = false; }");
+        await page.Locator("#other").FocusAsync();
+        await PressOnAsync(page, "#opener");
+        await Expect(dialog).ToBeVisibleAsync();
+        await ReportedAsync(5);
+        await page.Locator("#opener").EvaluateAsync("el => el.remove()");
+        await ModelAsync(dialog, "0:4");
+        await Expect(dialog).ToBeHiddenAsync();
+        await keys.AssertFocusAsync("#place");
+
+        await ModelAsync(tip, "1:0");
         await Expect(tip).ToBeVisibleAsync();
         Assert.False(await Overlay.IsModalAsync(tip));
         await Expect(page.Locator("#tip-button")).ToHaveAttributeAsync("aria-expanded", "true");
-        await tip.EvaluateAsync("el => el.setAttribute('data-fl-overlay-open', '0:0')");
+        await ModelAsync(tip, "0:0");
         await Expect(tip).ToBeHiddenAsync();
         await Expect(page.Locator("#tip-button")).ToHaveAttributeAsync("aria-expanded", "false");
-        Assert.Equal(["plain 1 false", "plain 2 true"], await page.EvaluateAsync<string[]>("window.toggles"));
+        await Overlay.SettledAsync(page);
+        Assert.Equal(
+            ["first 1 false", "plain 1 false", "plain 2 true", "plain 3 true", "plain 4 true"],
+            await page.EvaluateAsync<string[]>("window.toggles"));
+    }
+
+    // A trimmed WebAssembly publish keeps the event and its arguments. It needs the published site (CONTRIBUTING.md).
+    [Fact(Explicit = true)]
+    public async Task PublishedStandaloneHearsTheTogglesOfAnOverlay()
+    {
+        string address = Environment.GetEnvironmentVariable("FLUENTCMS_PUBLISHED_URL")
+            ?? throw new InvalidOperationException("Set FLUENTCMS_PUBLISHED_URL to the served standalone wwwroot.");
+        await using GalleryPage sample = await gallery.OpenBlankAsync("");
+        IPage page = sample.Page;
+        await page.GotoAsync(address);
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Pages" }).GetByRole(AriaRole.Link, new() { Name = "Overlays" }).ClickAsync();
+        await ReadyAsync(page);
+        ILocator dialog = page.Locator("#overlay-controlled");
+        ILocator model = page.Locator(Model);
+
+        await page.Locator("#overlay-controlled-native").ClickAsync();
+        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(model).ToContainTextAsync("Dialog open · Toggles heard: 1");
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(model).ToContainTextAsync("Dialog closed · Toggles heard: 2");
+        await page.Locator("#overlay-controlled-open").ClickAsync();
+        await Expect(dialog).ToBeVisibleAsync();
+        Assert.True(await Overlay.IsModalAsync(dialog));
     }
 
     // The listener is added after the one of the package, so it runs after the package has seen the navigation.

@@ -31,6 +31,7 @@ const openOverlays = new Map();
 let overlaySerial = 0;
 let openingFromModel = false;
 let lastPressed = null;
+let pressedAt = 0;
 const tableSelector = 'table.fl-table[data-fl-table]';
 const tableRow = 'tr[data-fl-table-row]';
 const tableCheck = 'input[data-fl-table-check]';
@@ -236,10 +237,18 @@ function reconcileOpen(targets) {
 // added is the opener where that falls short: a press that gave the button no focus (WebKit), an opener that is hidden
 // or gone by the time the overlay closes, and an overlay that is taken out of the page while it is open.
 
-// The control that was pressed last, or none after a press on no control. Where a press gives a button focus, this is
-// the control that has focus; where it does not (WebKit), it stands in for it when .NET opens an overlay.
+// The control that was pressed last, or none after a press on no control or after a key. Where a press gives a control
+// focus, this is the control that has focus; where it does not (WebKit), it stands in for it. A press inside an overlay
+// is not a press on what lies around the overlay.
 function onPress({ target }) {
-  lastPressed = target.closest?.('button, a[href], input, select, textarea, summary, [tabindex]') ?? null;
+  const control = target.closest?.('button, a[href], input, select, textarea, summary, [tabindex]') ?? null;
+  const within = control && target.closest(overlay);
+  lastPressed = within && within !== control && control.contains(within) ? null : control;
+  pressedAt = ++overlaySerial;
+}
+
+function onKeyAfterPress() {
+  lastPressed = null;
 }
 
 // Before an overlay shows, focus is still where it was. The opener is the invoker that the browser names. An overlay
@@ -278,13 +287,14 @@ function returnFocus(target) {
   // A press gives a button no focus in WebKit: focus goes to what is around the button, and comes back to it.
   const aroundOpener = active === state.before && active !== opener && !!opener?.isConnected && active.contains(opener);
   if (!lost && !aroundOpener) return;
-  // An overlay that opened since then has the reader, and gives focus back when it closes.
-  for (const [other, { serial }] of openOverlays) {
-    if (serial > state.serial && !target.contains(other) && isOpen(other)) return;
-  }
+  // A control outside the overlay that was pressed while it was open is where the reader went. Where a press gives
+  // focus, focus is on it and this is not reached.
+  const pressed = pressedAt > state.serial && lastPressed?.isConnected && !target.contains(lastPressed) ? lastPressed : null;
+  if (pressed && takesFocus(pressed)) return;
   if (state.openers.some(takesFocus)) return;
-  // The opener is gone: the nearest thing around its place that takes focus, such as a region or the main region.
-  for (let place = state.place; place?.isConnected && place !== document.body && place !== document.documentElement; place = place.parentElement) {
+  // No opener takes focus: the nearest thing around its place that does, such as a region or the main region.
+  let place = state.place ?? (opener?.isConnected ? opener.parentElement : null);
+  for (; place?.isConnected && place !== document.body && place !== document.documentElement; place = place.parentElement) {
     if (takesFocus(place)) return;
   }
 }
@@ -302,20 +312,24 @@ function onOverlayToggle({ target }) {
 }
 
 // The place of an opener that leaves the page while its overlay is open is where focus goes when the overlay closes.
+// A place that leaves in its turn hands on to what held it.
 function noteRemovedOpeners(parent, removedNodes) {
   for (const state of openOverlays.values()) {
-    const [opener] = state.openers;
-    if (opener && [...removedNodes].some(node => node.contains(opener))) state.place = parent;
+    const gone = state.place ?? state.openers[0];
+    if (gone && [...removedNodes].some(node => node.contains(gone))) state.place = parent;
   }
 }
 
 // An enhanced navigation writes the server's attributes over a dialog it keeps, and so takes away the open attribute
 // that the browser set. That leaves the dialog out of sight and the page behind it inert, in every engine. An overlay
-// with a state of .NET follows the server's markup; any other dialog is closed, as a new document would have it.
+// with a state of .NET is brought to the state in the markup, and keeps the number of its last report, so that a live
+// component still tells its next toggle from an old one. Any other dialog is closed, as a new document would have it.
 function syncOverlaysAfterEnhancedLoad() {
-  const targets = [...document.querySelectorAll(controlledOverlay)];
-  for (const target of targets) openRequests.delete(target);
-  reconcileOpen(targets);
+  for (const target of document.querySelectorAll(controlledOverlay)) {
+    const request = openRequest(target);
+    request.open = modelIsOpen(target.getAttribute(overlayState));
+    if (isOpen(target) !== request.open) setOpen(target, request.open);
+  }
   for (const dialog of document.querySelectorAll(`:is(${overlayDialog}):modal:not([open])`)) {
     dialog.setAttribute('open', '');
     dialog.close();
@@ -1083,7 +1097,8 @@ function start() {
   started = true;
   if (supports.popover) document.addEventListener('toggle', onToggle, true);
   document.addEventListener('toggle', onControlledToggle, true);
-  document.addEventListener('click', onPress, true);
+  for (const type of ['pointerdown', 'click']) document.addEventListener(type, onPress, true);
+  document.addEventListener('keydown', onKeyAfterPress, true);
   document.addEventListener('beforetoggle', onOverlayOpening, true);
   document.addEventListener('toggle', onOverlayToggle, true);
   document.addEventListener('focusin', onTableFocus);
@@ -1126,15 +1141,15 @@ function start() {
   });
 }
 
-let disclosureRegistered = false;
+let eventsRegistered = false;
 function afterStarted(blazor) {
   start();
   registerTreeEvent(blazor);
-  if (disclosureRegistered) return;
+  if (eventsRegistered) return;
   for (const name of [disclosureEvent, overlayEvent]) {
     blazor.registerCustomEventType(name, { createEventArgs: event => ({ value: event.detail }) });
   }
-  disclosureRegistered = true;
+  eventsRegistered = true;
 }
 
 let enhancedLoadRegistered = false;

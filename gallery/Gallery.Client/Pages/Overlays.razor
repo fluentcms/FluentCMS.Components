@@ -47,7 +47,7 @@
     </Section>
 
     <Section Title="Popover" Id="popover">
-        <p>A popover does not block the page. Escape or a press outside closes it, and the field beside it can be used while it is open: a press on that field closes the popover and keeps focus in the field. The second popover holds a button that opens a dialog. The dialog closes the popover, so when the dialog closes, focus goes to the button of the popover.</p>
+        <p>A popover does not block the page. Escape or a press outside closes it, and the controls beside it can be used while it is open: a press on the field or on the checkbox closes the popover and keeps focus on the pressed control. The second popover holds a button that opens a dialog. The dialog closes the popover, so when the dialog closes, focus goes to the button of the popover.</p>
         <Demo>
             <FlButton id="overlay-rename" Icon="FlIcons.Pencil" popovertarget="overlay-popover" aria-haspopup="dialog">Rename</FlButton>
             <div class="fl-popover" id="overlay-popover" popover role="dialog" aria-label="Rename">
@@ -85,16 +85,17 @@
             <FlField Label="Notes" class="gallery-medium">
                 <FlTextInput id="overlay-notes" name="notes" @bind-Value="_notes" />
             </FlField>
+            <FlCheckbox id="overlay-notify" name="notify" Label="Notify members" @bind-Value="_notify" />
         </Demo>
     </Section>
 
     <Section Title="State that .NET owns" Id="controlled">
-        <p>In an interactive mode a component may own the open state. It renders <code>data-fl-overlay-open</code> with its state and the number of the last toggle it has answered, and hears each toggle of the page as <code>floverlaytoggle</code>. The first button changes the model alone; the second is an invoker, and .NET hears what the browser did. With the checkbox set, the model refuses to close and the dialog shows again. In static mode only the invoker works.</p>
+        <p>In an interactive mode a component may own the open state. It renders <code>data-fl-overlay-open</code> with its state and the number of the last toggle it has answered, and hears each toggle of the page as <code>floverlaytoggle</code>, which it stops there so that an overlay around it does not take the toggle for its own. The first button changes the model alone; the second is an invoker, and .NET hears what the browser did. With the checkbox set, the model refuses to close and the dialog shows again. In static mode only the invoker works.</p>
         <Demo>
             <FlButton id="overlay-controlled-open" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _controlled = true)">Open from .NET</FlButton>
             <FlButton id="overlay-controlled-native" command="show-modal" commandfor="overlay-controlled">Open with the browser</FlButton>
             <dialog class="fl-dialog fl-dialog--s" id="overlay-controlled" closedby="any" aria-labelledby="overlay-controlled-title"
-                    data-fl-overlay-open="@State(_controlled, _controlledAnswered)" @onfloverlaytoggle="OnControlledToggle">
+                    data-fl-overlay-open="@State(_controlled, _controlledAnswered)" @onfloverlaytoggle="OnControlledToggle" @onfloverlaytoggle:stopPropagation="true">
                 <header class="fl-dialog__header">
                     <h2 class="fl-dialog__title" id="overlay-controlled-title">Publish settings</h2>
                     <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
@@ -112,7 +113,7 @@
             <FlButton id="overlay-tip-invoker" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.CircleQuestionMark" Label="About publishing"
                       popovertarget="overlay-tip" aria-haspopup="dialog" />
             <div class="fl-popover" id="overlay-tip" popover role="dialog" aria-label="About publishing"
-                 data-fl-overlay-open="@State(_tip, _tipAnswered)" @onfloverlaytoggle="OnTipToggle">
+                 data-fl-overlay-open="@State(_tip, _tipAnswered)" @onfloverlaytoggle="OnTipToggle" @onfloverlaytoggle:stopPropagation="true">
                 <div class="fl-popover__body">
                     <p>A published page is public at once.</p>
                 </div>
@@ -138,7 +139,7 @@
                 }
             </div>
             <dialog class="fl-dialog fl-dialog--s" id="overlay-discard" role="alertdialog" aria-labelledby="overlay-discard-title" aria-describedby="overlay-discard-text"
-                    data-fl-overlay-open="@State(_discard, _discardAnswered)" @onfloverlaytoggle="OnDiscardToggle">
+                    data-fl-overlay-open="@State(_discard, _discardAnswered)" @onfloverlaytoggle="OnDiscardToggle" @onfloverlaytoggle:stopPropagation="true">
                 <header class="fl-dialog__header">
                     <h2 class="fl-dialog__title" id="overlay-discard-title">Discard this draft?</h2>
                     <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
@@ -192,6 +193,7 @@
     private string? _email;
     private string? _name = "Quarterly report";
     private string? _notes;
+    private bool _notify;
     private bool _controlled;
     private long _controlledAnswered;
     private int _controlledHeard;
@@ -275,7 +277,8 @@
         """;
 
     private const string ControlledCode = """
-        <dialog class="fl-dialog" id="publish" data-fl-overlay-open="@($"{(_open ? 1 : 0)}:{_answered}")" @onfloverlaytoggle="OnToggle">…</dialog>
+        <dialog class="fl-dialog" id="publish" data-fl-overlay-open="@($"{(_open ? 1 : 0)}:{_answered}")"
+                @onfloverlaytoggle="OnToggle" @onfloverlaytoggle:stopPropagation="true">…</dialog>
 
         @code {
             private bool _open;

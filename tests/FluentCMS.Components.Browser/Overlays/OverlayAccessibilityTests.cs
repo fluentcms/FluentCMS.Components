@@ -6,15 +6,18 @@ namespace FluentCMS.Components.Browser.Overlays;
 
 public sealed class OverlayAccessibilityTests(GalleryFixture gallery)
 {
-    private static readonly (string Opener, string Overlay)[] Overlays =
+    // The presses that open each overlay, in order: two of them open from inside another.
+    private static readonly (string[] Openers, string Overlay)[] Overlays =
     [
-        ("#overlay-invite", "#overlay-dialog"),
-        ("#overlay-rename", "#overlay-popover"),
-        ("#overlay-actions-open", "#overlay-actions"),
-        ("#overlay-controlled-native", "#overlay-controlled"),
-        ("#overlay-tip-invoker", "#overlay-tip"),
-        ("#overlay-discard-open", "#overlay-discard"),
-        ("#overlay-notice-open", "#overlay-notice"),
+        (["#overlay-invite"], "#overlay-dialog"),
+        (["#overlay-invite", "#overlay-roles-open"], "#overlay-roles"),
+        (["#overlay-rename"], "#overlay-popover"),
+        (["#overlay-actions-open"], "#overlay-actions"),
+        (["#overlay-actions-open", "#overlay-archive-open"], "#overlay-archive"),
+        (["#overlay-controlled-native"], "#overlay-controlled"),
+        (["#overlay-tip-invoker"], "#overlay-tip"),
+        (["#overlay-discard-open"], "#overlay-discard"),
+        (["#overlay-notice-open"], "#overlay-notice"),
     ];
 
     [Theory]
@@ -27,13 +30,17 @@ public sealed class OverlayAccessibilityTests(GalleryFixture gallery)
     [ModeData(RenderMode.Static)]
     public async Task EachOpenOverlayPassesAxeAndKeepsItsTargetsLargeEnough(RenderMode mode)
     {
-        foreach ((string opener, string overlay) in Overlays)
+        foreach ((string[] openers, string overlay) in Overlays)
         {
             foreach (GalleryOptions options in new[] { new GalleryOptions { ReducedMotion = true }, new GalleryOptions { ReducedMotion = true, Theme = "dark", Density = "compact", Direction = "rtl" } })
             {
                 await using GalleryPage sample = await gallery.OpenAsync(mode, "overlays", options);
                 IPage page = sample.Page;
-                await page.Locator(opener).ClickAsync();
+                foreach (string opener in openers)
+                {
+                    await page.Locator(opener).ClickAsync();
+                }
+
                 await Expect(page.Locator(overlay)).ToBeVisibleAsync();
                 await Accessibility.AssertNoViolationsAsync(page);
                 await Wcag.AssertTargetSizesAsync(page);
