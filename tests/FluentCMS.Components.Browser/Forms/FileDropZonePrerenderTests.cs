@@ -72,7 +72,7 @@ public sealed class FileDropZonePrerenderTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(10, before.Length);
+        Assert.Equal(12, before.Length);
         Assert.Contains(before, html => html.Contains("id=\\\"fdz-attachments\\\"", StringComparison.Ordinal) && html.Contains("name=\\\"attachments\\\"", StringComparison.Ordinal));
         Assert.Contains(before, html => html.Contains("id=\\\"fdz-contract\\\"", StringComparison.Ordinal) && html.Contains("aria-invalid=\\\"true\\\"", StringComparison.Ordinal));
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });

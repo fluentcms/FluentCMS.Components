@@ -1061,3 +1061,35 @@ body.gallery {
     font-size: var(--fl-font-size-s);
   }
 }
+
+/* A surface of the file drop zone page that takes files from outside a zone. */
+.gallery-file-surface {
+  display: grid;
+  gap: var(--fl-space-3);
+  min-inline-size: 0;
+  padding: var(--fl-space-3);
+  border: var(--fl-border-width) dashed var(--fl-color-border);
+  border-radius: var(--fl-radius-m);
+
+  &[data-fl-dragover] {
+    border-style: solid;
+    border-color: var(--fl-color-accent);
+  }
+
+  &:focus-visible {
+    outline: var(--fl-focus-ring);
+    outline-offset: var(--fl-focus-ring-offset);
+  }
+}
+
+.gallery-file-note {
+  min-block-size: var(--fl-space-8);
+  padding: var(--fl-space-2);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-s);
+
+  &:focus-visible {
+    outline: var(--fl-focus-ring);
+    outline-offset: var(--fl-focus-ring-offset);
+  }
+}

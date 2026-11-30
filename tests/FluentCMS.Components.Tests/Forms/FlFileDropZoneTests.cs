@@ -171,6 +171,27 @@ public sealed class FlFileDropZoneTests : IDisposable
         Assert.NotSame(first, cut.FindComponent<InputFile>().Instance);
     }
 
+    // An element marked with data-fl-file-drop or data-fl-file-paste names the zone by this id, and the script gives the
+    // files to the element that has it. So after any number of choices one input has it, and that input takes files.
+    [Fact]
+    public void AfterEveryChoiceOnlyTheActiveInputCarriesTheIdThatASurfaceNames()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Multiple, true).AddUnmatched("id", "media"));
+
+        foreach (string name in new[] { "a.txt", "b.txt", "c.png" })
+        {
+            Choose(cut, File(name, 1));
+            cut.Render(p => p.Add(z => z.Value, _model.Files));
+
+            IReadOnlyList<IElement> inputs = cut.FindAll("input[type=file]");
+            IElement named = Assert.Single(cut.FindAll("#media"));
+            Assert.Same(inputs[^1], named);
+            Assert.False(named.HasAttribute("disabled") || named.HasAttribute("hidden"));
+            Assert.All(inputs.SkipLast(1), retired => Assert.True(retired.HasAttribute("disabled") && retired.HasAttribute("hidden")));
+        }
+        Assert.Equal(4, cut.FindAll("input[type=file]").Count);
+    }
+
     [Fact]
     public void AFileThatIsTooLargeOfAnotherTypeOrOneTooManyIsListedAsRefusedAndNotHandedOver()
     {

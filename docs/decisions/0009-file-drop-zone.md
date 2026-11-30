@@ -67,3 +67,20 @@ Record 0003 keeps its line, and gains one.
 - **Not run.** A person dragging files from the desktop with a mouse, a touch drag, and any screen reader. In browser tests the drag events carry a real file, and in Chromium the protocol of the browser performs a real drop of a file from disk; neither is a hand on a pointer. Real Safari was not at hand, as for every record since 0003.
 
 A requirement that would change this record: a form that must carry the files of an interactive zone in a native post. The zone would then keep one input and give up reading an earlier choice again.
+
+## Update: files from outside the zone
+
+Issue 155 asked for files that are dropped on a wider surface of a page, or pasted there, such as a screenshot, to reach a zone by the same path as a drop on its area. A host that looked for "the file input of the zone" could find an input that a choice had retired.
+
+- **The host marks the surface.** `data-fl-file-drop="<id>"` takes drops, and `data-fl-file-paste="<id>"` takes pastes, on that element and in it. The value is the `id` of the zone, which is the `id` of its input. Only the active input has that id: a retired one has none, and the zone renders no other. So the hook depends on no class, no order of inputs and no element kept from before. A surface is turned off by rendering it without the attribute.
+- **The files go in as a choice.** The script puts them in the active input and raises `input` and `change`, as the browser does when the user chooses. The framework reads them, and the zone checks `Accept`, `MaxSize` and `MaxFiles` and lists them as for any choice, then retires that input. Without `Multiple` the input gets the first file, as the dialog gives one. A file of an earlier choice is still read from the input it came in, so Try again works after a drop or a paste.
+- **One zone for one event.** The innermost marked element whose zone has an active input takes the files. A disabled zone, a zone whose input has just taken a choice and has not been replaced yet, and a zone that is not on the page take nothing, and the next marked element around takes them if its zone can. A drop on the area of a zone or on any file input is left to the browser, so it is not taken twice.
+- **A dropped file never opens in the page on a marked element**, also when no zone takes it: the drop is cancelled and nothing is added. An empty `data-fl-file-drop` therefore only keeps the page where it is, for the layout of a page that takes files somewhere.
+- **Paste.** In an `input` that takes text, a `textarea` and an editable element, a paste is the control's, also when the clipboard holds files: a field keeps its words and an editor may put in a picture. On any other element in a marked surface, files go before text, and a clipboard with words alone is left alone. The surface needs focus to hear a paste, so it is focusable or holds controls.
+- **No listener for a zone.** The script has one listener on the document for each of the drag events and one for `paste`, made once. It finds the zone by its id when a file comes, so a zone that leaves, or a page that is navigated away, leaves nothing listening.
+- `data-fl-dragover` is set on a marked surface while files that a zone would take are held over it, for the stylesheet of the host.
+- In static rendering the active input is the plain one, and the files a drop or a paste puts in it go with its form. With no script the surface does nothing and the input works as before.
+
+The checks are still a courtesy, and the bar of a file is still indeterminate unless the host gives a fraction.
+
+What was tested, and how: the browser tests run in Chromium in the three render modes. A drop is a real drop of files from disk through Chromium's protocol, and a paste with Control+V reads the browser's real clipboard, written with the async clipboard; the other cases dispatch drag and paste events that carry real files, which shows what the script took or left but runs no default action of the browser. A hand dragging from the desktop, a paste from another program, a touch drag, Firefox, WebKit and real Safari were not tried.
