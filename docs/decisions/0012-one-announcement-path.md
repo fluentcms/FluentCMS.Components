@@ -1,4 +1,4 @@
-# 0011. One announcement path for toasts and for results that need no toast
+# 0012. One announcement path for toasts and for results that need no toast
 
 Status: accepted, 30 November 2026. It adds to [record 0008](0008-toasts.md) and changes nothing in it.
 
