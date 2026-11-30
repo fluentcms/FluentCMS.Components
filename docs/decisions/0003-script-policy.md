@@ -224,6 +224,7 @@ The script holds no code for Escape on either path. It is the browser's in every
 
 - **A layer that closes closes the tooltips inside it**, on both paths. A dialog that closes takes a tooltip inside it out of sight at once, but a tooltip that Chromium showed itself stayed open there and showed again, unasked, when the dialog next opened. This was seen with the tooltip on the close button of a dialog.
 - **An enhanced navigation closes every tooltip**, on both paths, since it keeps the nodes and a tooltip would stay over a page that changed.
+- **The same controls on both paths.** The fallback serves a `<button>`, an `<a>` and an `<area>` that carry `interestfor`, which are the elements an interest invoker may be. Any other element with the attribute shows no tooltip on either path.
 - **The delay.** The fallback waits 500 ms before it shows a tooltip for the pointer and before it hides one, which is what Chromium does with no `interest-delay` set. Keyboard focus shows it at once.
 
 ### Still owed in real Safari
