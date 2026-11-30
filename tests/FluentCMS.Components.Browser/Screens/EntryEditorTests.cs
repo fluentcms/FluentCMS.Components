@@ -498,8 +498,11 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
             if (density == "compact")
             {
                 await Accessibility.AssertNoViolationsAsync(page);
+                // The note of the bar changes when the field is left, which is when the press on Save arrives: the bar keeps its height.
+                double height = (await page.Locator(".gallery-screen-bar").BoundingBoxAsync())!.Height;
                 await page.Locator("#entry-hero-heading").FillAsync("Saved from the bar");
                 await page.Locator("#entry-save-bar").ClickAsync();
+                Assert.Equal(height, (await page.Locator(".gallery-screen-bar").BoundingBoxAsync())!.Height);
                 await Expect(Result(page, mode, "Draft saved")).ToContainTextAsync("Version 15 of the English article.");
                 await Expect(page.Locator("#entry-hero-heading")).ToHaveValueAsync("Saved from the bar");
             }

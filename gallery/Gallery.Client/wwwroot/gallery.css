@@ -290,9 +290,8 @@ body.gallery {
     inset-block-end: calc(-1 * var(--fl-inset-m));
     z-index: var(--fl-z-sticky);
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--fl-space-1) var(--fl-gap-s);
+    gap: var(--fl-gap-s);
     margin-block: var(--fl-gap-m) calc(-1 * var(--fl-inset-m));
     margin-inline: calc(-1 * var(--fl-inset-m));
     padding: var(--fl-space-2) var(--fl-inset-m);
@@ -300,6 +299,15 @@ body.gallery {
     background-color: var(--fl-color-surface);
     color: var(--fl-color-text-muted);
     font-size: var(--fl-font-size-s);
+
+    /* The note beside the action is one line, cut where the bar ends. A note that wrapped would change the height of
+       the bar when its words change, and move the action away from a press that is on its way. */
+    & > :not(.fl-button) {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
   .fl-app-shell__main:has(> .gallery-screen-bar) {
