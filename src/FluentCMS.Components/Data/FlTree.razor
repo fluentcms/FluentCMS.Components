@@ -1,0 +1,122 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+@using FluentCMS.Components.TreeEvents
+@using Microsoft.AspNetCore.Components.Web
+
+@if (IsTree)
+{
+    Survey();
+    <ul @attributes="HostAttributes" class="@CssClass" role="tree" aria-label="@Label" data-fl-tree="" @onfltreerequest="OnRequestAsync">
+        @Level(Items, 1)
+    </ul>
+    @if (LoadChildren is not null)
+    {
+        <p class="fl-visually-hidden" role="status">@Status</p>
+    }
+}
+else
+{
+    <ul @attributes="HostAttributes" class="@CssClass" aria-label="@Label">
+        @Links(Items)
+    </ul>
+}
+
+@code {
+    private RenderFragment Level(IReadOnlyList<FlTreeItem> items, int level) => @<text>
+        @foreach (FlTreeItem item in items)
+        {
+            Shown state = StateOf(item);
+            bool open = state is not (Shown.Leaf or Shown.Closed);
+            <li @key="item.Id" class="fl-tree__item" role="treeitem" aria-level="@level" data-fl-tree-item="@item.Id"
+                aria-expanded="@(state == Shown.Leaf ? null : open ? "true" : "false")"
+                aria-selected="@(HasAddress(item) ? null : _selected == item.Id ? "true" : "false")"
+                aria-current="@CurrentOf(item)" aria-disabled="@(item.Disabled ? "true" : null)" aria-busy="@(state == Shown.Busy ? "true" : null)">
+                @if (HasAddress(item) && !item.Disabled)
+                {
+                    <a class="fl-tree__row" href="@item.Href">@Row(item, state != Shown.Leaf, state == Shown.Busy, open)</a>
+                }
+                else
+                {
+                    <span class="fl-tree__row">@Row(item, state != Shown.Leaf, state == Shown.Busy, open)</span>
+                }
+                @if (state == Shown.Failed)
+                {
+                    <ul class="fl-tree__group" role="group">
+                        <li class="fl-tree__item" role="treeitem" aria-level="@(level + 1)" data-fl-tree-retry="@item.Id">
+                            <span class="fl-tree__row"><FlIcon Icon="FlIcons.RefreshCw" /><span class="fl-tree__label">@Services.GetText(FlText.TreeRetry)</span></span>
+                        </li>
+                    </ul>
+                }
+                else if (state == Shown.Open)
+                {
+                    IReadOnlyList<FlTreeItem> children = ChildrenOf(item)!;
+                    <ul class="fl-tree__group" role="group">
+                        @if (children.Count == 0)
+                        {
+                            <li class="fl-tree__item" role="treeitem" aria-level="@(level + 1)" aria-disabled="true">
+                                <span class="fl-tree__row"><span class="fl-tree__label">@Services.GetText(FlText.TreeEmpty)</span></span>
+                            </li>
+                        }
+                        else
+                        {
+                            @Level(children, level + 1)
+                        }
+                    </ul>
+                }
+            </li>
+        }
+    </text>;
+
+    private RenderFragment Links(IReadOnlyList<FlTreeItem> items) => @<text>
+        @foreach (FlTreeItem item in items)
+        {
+            bool open = item.Children is { Count: > 0 };
+            <li @key="item.Id" class="fl-tree__item">
+                @if (!HasAddress(item))
+                {
+                    <span class="fl-tree__row" aria-current="@CurrentOf(item)">@Row(item, false, false, open)</span>
+                }
+                else if (item.Disabled)
+                {
+                    @* As FlButton does: a link that cannot be followed keeps the role of a link and is no Tab stop. *@
+                    <a class="fl-tree__row" role="link" aria-disabled="true">@Row(item, false, false, open)</a>
+                }
+                else
+                {
+                    <a class="fl-tree__row" href="@item.Href" aria-current="@CurrentOf(item)">@Row(item, false, false, open)</a>
+                }
+                @if (open)
+                {
+                    <ul class="fl-tree__group">@Links(item.Children!)</ul>
+                }
+            </li>
+        }
+    </text>;
+
+    private RenderFragment Row(FlTreeItem item, bool toggle, bool busy, bool open) => @<text>
+        @if (toggle)
+        {
+            <span class="fl-tree__toggle" aria-hidden="true">
+                @if (busy)
+                {
+                    <FlIcon Icon="FlIcons.LoaderCircle" Spin />
+                }
+                else
+                {
+                    <FlIcon Icon="FlIcons.ChevronRight" Directional />
+                }
+            </span>
+        }
+        @if (((open ? item.IconOpen : null) ?? item.Icon) is { } icon)
+        {
+            <FlIcon Icon="icon" />
+        }
+        <span class="fl-tree__label">@item.Text</span>
+        @if (item.Count is { } count)
+        {
+            @* A space keeps the words of the name apart; between flex items it takes no room. *@
+            @(" ")
+            <span class="fl-tree__count"><span aria-hidden="true">@Number(count)</span><span class="fl-visually-hidden">@CountText(count)</span></span>
+        }
+    </text>;
+}

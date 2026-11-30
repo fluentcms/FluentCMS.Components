@@ -647,6 +647,11 @@ FluentCMS.Components.FlText.TableSelectPage = 11 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSelectRow = 12 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSortAscending = 13 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSortDescending = 14 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TreeEmpty = 36 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TreeItems = 34 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TreeLoadFailed = 38 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TreeOneItem = 35 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TreeRetry = 37 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlTextArea
 FluentCMS.Components.FlTextArea.AutoGrow.get -> bool
 FluentCMS.Components.FlTextArea.AutoGrow.set -> void
@@ -721,8 +726,48 @@ FluentCMS.Components.FlTimeInput<TValue>.Size.get -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlTimeInput<TValue>.Size.set -> void
 FluentCMS.Components.FlTimeInput<TValue>.Step.get -> int?
 FluentCMS.Components.FlTimeInput<TValue>.Step.set -> void
+FluentCMS.Components.FlTree
+FluentCMS.Components.FlTree.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlTree.AdditionalAttributes.set -> void
+FluentCMS.Components.FlTree.Current.get -> string?
+FluentCMS.Components.FlTree.Current.set -> void
+FluentCMS.Components.FlTree.Dispose() -> void
+FluentCMS.Components.FlTree.Expanded.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Components.FlTree.Expanded.set -> void
+FluentCMS.Components.FlTree.ExpandedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<string!>!>
+FluentCMS.Components.FlTree.ExpandedChanged.set -> void
+FluentCMS.Components.FlTree.FlTree() -> void
+FluentCMS.Components.FlTree.Items.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlTreeItem!>!
+FluentCMS.Components.FlTree.Items.set -> void
+FluentCMS.Components.FlTree.Label.get -> string!
+FluentCMS.Components.FlTree.Label.set -> void
+FluentCMS.Components.FlTree.LoadChildren.get -> System.Func<FluentCMS.Components.FlTreeItem!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlTreeItem!>!>!>?
+FluentCMS.Components.FlTree.LoadChildren.set -> void
+FluentCMS.Components.FlTree.Selected.get -> string?
+FluentCMS.Components.FlTree.Selected.set -> void
+FluentCMS.Components.FlTree.SelectedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<string?>
+FluentCMS.Components.FlTree.SelectedChanged.set -> void
+FluentCMS.Components.FlTreeItem
+FluentCMS.Components.FlTreeItem.Branch.get -> bool
+FluentCMS.Components.FlTreeItem.Branch.init -> void
+FluentCMS.Components.FlTreeItem.Children.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlTreeItem!>?
+FluentCMS.Components.FlTreeItem.Children.init -> void
+FluentCMS.Components.FlTreeItem.Count.get -> int?
+FluentCMS.Components.FlTreeItem.Count.init -> void
+FluentCMS.Components.FlTreeItem.Disabled.get -> bool
+FluentCMS.Components.FlTreeItem.Disabled.init -> void
+FluentCMS.Components.FlTreeItem.FlTreeItem(string! id, string! text) -> void
+FluentCMS.Components.FlTreeItem.Href.get -> string?
+FluentCMS.Components.FlTreeItem.Href.init -> void
+FluentCMS.Components.FlTreeItem.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlTreeItem.Icon.init -> void
+FluentCMS.Components.FlTreeItem.IconOpen.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlTreeItem.IconOpen.init -> void
+FluentCMS.Components.FlTreeItem.Id.get -> string!
+FluentCMS.Components.FlTreeItem.Text.get -> string!
 FluentCMS.Components.IFlTextProvider
 FluentCMS.Components.IFlTextProvider.GetText(FluentCMS.Components.FlText text) -> string?
+FluentCMS.Components.TreeEvents.EventHandlers
 Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions
 static FluentCMS.Components.FlIcons.Activity.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.ArrowDown.get -> FluentCMS.Components.FlIconDefinition

@@ -106,6 +106,16 @@
       background-color: var(--fl-color-pressed);
     }
 
+    /* In a list of links, a row with no address is text: nothing answers a press on it. */
+    &:where(:not([role])) .fl-tree__row:where(:not([href])) {
+      cursor: auto;
+
+      &:hover,
+      &:active {
+        background-color: transparent;
+      }
+    }
+
     /* Focus is on the item, and the ring is drawn on its row, inside it. */
     & .fl-tree__item:focus-visible {
       outline: 0;
@@ -118,6 +128,7 @@
     }
 
     & .fl-tree__item[aria-selected="true"] > .fl-tree__row,
+    & .fl-tree__item[aria-current] > .fl-tree__row,
     & .fl-tree__row[aria-current] {
       background-color: var(--fl-color-accent-soft);
       color: var(--fl-color-accent-text);
@@ -134,7 +145,8 @@
       }
     }
 
-    & .fl-tree__item[aria-disabled="true"] > .fl-tree__row {
+    & .fl-tree__item[aria-disabled="true"] > .fl-tree__row,
+    & .fl-tree__row[aria-disabled="true"] {
       background-color: transparent;
       color: var(--fl-color-disabled-text);
       cursor: not-allowed;
@@ -153,13 +165,22 @@
 
     @media (forced-colors: active) {
       & .fl-tree__item[aria-selected="true"] > .fl-tree__row,
+      & .fl-tree__item[aria-current] > .fl-tree__row,
       & .fl-tree__row[aria-current] {
         outline: var(--fl-border-width) solid Highlight;
         outline-offset: calc(-1 * var(--fl-border-width));
         color: Highlight;
       }
 
-      & .fl-tree__item[aria-disabled="true"] > .fl-tree__row {
+      /* The outline of a selected row does not stand in for the focus ring. */
+      & .fl-tree__item:focus-visible > .fl-tree__row,
+      & .fl-tree__row:focus-visible {
+        outline: var(--fl-focus-ring);
+        outline-offset: calc(-1 * var(--fl-focus-ring-width));
+      }
+
+      & .fl-tree__item[aria-disabled="true"] > .fl-tree__row,
+      & .fl-tree__row[aria-disabled="true"] {
         color: GrayText;
       }
     }

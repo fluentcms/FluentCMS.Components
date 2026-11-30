@@ -1,0 +1,442 @@
+@page "/tree"
+@using FluentCMS.Components
+
+<GalleryPage Title="Tree" Level="ComponentLevel.Interactive">
+    <Lede>Things that hold other things: folders and files, categories, the parts of an organisation. A branch opens and closes, one item is selected, and an item with an address goes there. Where no code runs it is a nested list of links.</Lede>
+
+    <Section Title="A tree of files" Id="files">
+        @if (Live)
+        {
+            <p>Press a toggle or a row, or use the keys. Tab enters on one item, the selected one; Up and Down move through the items in view, Right opens a branch and then goes into it, Left closes it and then goes to its parent, and Home and End go to the ends. Enter or Space selects. A letter goes to the next item that starts with it, and <kbd class="fl-kbd">*</kbd> opens the branches of the level. Archive loads when it opens. Restricted is disabled: it takes focus, so it can be read, and cannot be selected.</p>
+        }
+        else
+        {
+            <p>This is the static form: nothing runs here, so every level the host listed is open, each row is a link, and the page in view is marked. A press on a file loads this page with that file as the current one. Archive lists nothing until it is asked for: its row is the link to the page that lists it, and it has no toggle.</p>
+        }
+        <Demo Column Narrow>
+            <FlTree id="tree-files" Label="Files" Items="_files" Selected="@_selected" SelectedChanged="SetSelected"
+                    Expanded="_expanded" ExpandedChanged="SetExpanded" Current="@(Live ? null : FileQuery)" LoadChildren="LoadArchiveAsync" />
+        </Demo>
+        <p>Selected in .NET: <output id="tree-selected">@_selected</output>. Open in .NET: <output id="tree-expanded">@string.Join(", ", _expanded)</output>. Requests: <output id="tree-requests">@_requests</output>. Loads of Archive: <output id="tree-archive-loads">@_archiveLoads</output>. Refreshes: <output id="tree-refreshes">@_refreshes</output>.</p>
+        <div class="fl-cluster">
+            <FlButton id="tree-refuse" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_refuse" OnClick="@(() => _refuse = !_refuse)">Refuse changes</FlButton>
+            <FlButton id="tree-close" Disabled="@(!RendererInfo.IsInteractive)" OnClick="CloseWebsite">Close Website redesign from the host</FlButton>
+            <FlButton id="tree-remove" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_withoutWebsite" OnClick="ToggleWebsite">Leave out Website redesign</FlButton>
+            <FlButton id="tree-move" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_briefMoved" OnClick="MoveBrief">Keep Brief.pdf in Billing migration</FlButton>
+            <FlButton id="tree-refresh" Disabled="@(!RendererInfo.IsInteractive)" OnClick="Refresh">Refresh the items</FlButton>
+        </div>
+        <Example Code="@FilesCode" />
+    </Section>
+
+    <Section Title="Branches that load" Id="loading">
+        <p>A branch with <code>Branch</code> set and no <code>Children</code> asks <code>LoadChildren</code> for them when it opens, and shows a spinner in the place of its toggle until they arrive. One load runs for a branch at a time, however often it is asked for. A branch that is closed gives its load up, and an answer that comes late is dropped. A branch with nothing in it says so. A load that fails leaves a row that tries again; focus goes back to the branch while it does.</p>
+        <Demo Column Narrow>
+            <FlTree id="tree-shares" Label="Shares" Items="Shares" Expanded="SharesOpen" LoadChildren="LoadShareAsync" />
+        </Demo>
+        <p>Loads started: <output id="tree-loads-started">@_shareLoads</output>. Answered: <output id="tree-loads-answered">@_shareAnswers</output>. Held: <output id="tree-loads-held">@_held.Count</output>.</p>
+        <div class="fl-cluster">
+            <FlButton id="tree-hold" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_hold" OnClick="@(() => _hold = !_hold)">Hold each load</FlButton>
+            <FlButton id="tree-release" Disabled="@(!RendererInfo.IsInteractive)" OnClick="Release">Answer the oldest held load</FlButton>
+            <FlButton id="tree-fail" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_fail" OnClick="@(() => _fail = !_fail)">Fail each load</FlButton>
+        </div>
+        <p>A held load ignores that it was given up, so its answer comes late; it waits for at most 30 seconds.</p>
+        <Example Code="@LoadingCode" />
+    </Section>
+
+    <Section Title="States" Id="tree-states">
+        @if (Live)
+        {
+            <p>Each cell is a tree of one item. Pointed at, focus and pressed are forced by the gallery; the others are real.</p>
+        }
+        else
+        {
+            <p>Each cell is a list of one link, the static form. Pointed at, focus and pressed are forced by the gallery; the others are real. The current page stands where the tree has its selected item, and nothing loads.</p>
+        }
+        <StateMatrix States="States">
+            @foreach (string row in Rows)
+            {
+                <StateRow Label="@row">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            @if (row != "Leaf" || state != "Loading")
+                            {
+                                <FlTree class="gallery-narrow" Label="@($"Sample: {row}, {state}")" Items="_cells[(row, state)]" data-force="@Force(state)"
+                                        Selected="@(state.StartsWith("Selected", StringComparison.Ordinal) ? "sample" : null)"
+                                        Current="@(state.StartsWith("Current", StringComparison.Ordinal) ? "sample" : null)"
+                                        Expanded="@(state == "Loading" ? SampleOpen : [])" LoadChildren="@(state == "Loading" ? NeverAsync : null)" />
+                            }
+                        </td>
+                    }
+                </StateRow>
+            }
+        </StateMatrix>
+    </Section>
+
+    <Section Title="A tree of pages" Id="pages">
+        <p>An item with an <code>Href</code> is a destination: its row is a link, a press or Enter follows it, and it is never selected. <code>Current</code> names the page in view. These are pages of this gallery, and since every item has an address the tree only navigates: no item has <code>aria-selected</code>. Layout is a branch with an address and children that load: where code runs it opens in place, and where none runs it is the link to its page, with no toggle. Forms is disabled.</p>
+        <Demo Column Narrow>
+            <FlTree id="tree-pages" Label="Gallery pages" Items="_pages" Current="tree" Expanded="PagesOpen" LoadChildren="LoadLayoutAsync" />
+        </Demo>
+        <Example Code="@PagesCode" />
+    </Section>
+
+    <Section Title="Without code" Id="static">
+        <p>In static server-side rendering no callback can run, so the tree renders what works there: nested lists, every level whose children the host listed open, each item with an <code>Href</code> a link, and <code>aria-current="page"</code> on the item that <code>Current</code> names. There are no roles, no toggles and no roving focus; Tab moves through the links.</p>
+        <ul>
+            <li><strong>Children.</strong> List them in <code>Children</code>. Only those are rendered: <code>LoadChildren</code> is never called.</li>
+            <li><strong>A branch that loads.</strong> Give it an <code>Href</code> to a page that lists its children, as Archive does above. Without one it is a row of text. Either way it has no toggle.</li>
+            <li><strong>An item with no address</strong> is text. Give every item an <code>Href</code> if the tree has to work with no code.</li>
+        </ul>
+        <p>Open the static mode of this page to see it, with scripts on or off. A page that is prerendered for an interactive mode renders the tree, so nothing changes when it becomes interactive.</p>
+    </Section>
+
+    <Section Title="Parameters">
+        <h3>FlTree</h3>
+        <ParameterTable>
+            <ParameterRow Name="Label" Type="string" Default="required">The name of the tree.</ParameterRow>
+            <ParameterRow Name="Items" Type="IReadOnlyList<FlTreeItem>" Default="required">The items of the first level. Pass the same instance until the data changes: another instance is a refresh, which drops what the tree loaded and loads the open branches again.</ParameterRow>
+            <ParameterRow Name="Selected" Type="string?" Default="null">The id of the selected item. Bind with <code>@@bind-Selected</code>.</ParameterRow>
+            <ParameterRow Name="SelectedChanged" Type="EventCallback<string?>" Default="none">The id of an item that was chosen, when it is not the selected one. With it the host owns the value and may keep the old one. Without it the tree keeps the choice itself.</ParameterRow>
+            <ParameterRow Name="Expanded" Type="IReadOnlyList<string>" Default="[]">The ids of the open branches. Bind with <code>@@bind-Expanded</code>. An id that the tree does not hold yet is kept.</ParameterRow>
+            <ParameterRow Name="ExpandedChanged" Type="EventCallback<IReadOnlyList<string>>" Default="none">The list as it would be with one branch opened or closed. With it the host owns the list and may keep the old one. Without it the tree keeps what the user opened.</ParameterRow>
+            <ParameterRow Name="Current" Type="string?" Default="null">The id of the item for the page in view. It gets <code>aria-current="page"</code>.</ParameterRow>
+            <ParameterRow Name="LoadChildren" Type="Func<FlTreeItem, CancellationToken, Task<IReadOnlyList<FlTreeItem>>>?" Default="null">Returns the children of a branch that loads, when it opens. The token is cancelled when the load is given up. What it throws is a failed load. Without it such a branch has no toggle.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the list.</ParameterRow>
+        </ParameterTable>
+        <h3>FlTreeItem</h3>
+        <ParameterTable>
+            <ParameterRow Name="Id" Type="string" Default="required">The identity of the item: unique in the whole tree, loaded children included, and the same for as long as the item means the same thing.</ParameterRow>
+            <ParameterRow Name="Text" Type="string" Default="required">The name of the item.</ParameterRow>
+            <ParameterRow Name="Icon, IconOpen" Type="FlIconDefinition?" Default="null">An icon before the text, and the one of a branch that is open.</ParameterRow>
+            <ParameterRow Name="Count" Type="int?" Default="null">A count after the text, read with what it counts: "3 items".</ParameterRow>
+            <ParameterRow Name="Href" Type="string?" Default="null">The address of the item. With one it is a link and is not selected.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">The item takes focus and can be read, and cannot be selected or followed. A disabled branch still opens.</ParameterRow>
+            <ParameterRow Name="Children" Type="IReadOnlyList<FlTreeItem>?" Default="null">The items inside it.</ParameterRow>
+            <ParameterRow Name="Branch" Type="bool" Default="false">A branch whose children are not listed: with no <code>Children</code> they load when it opens, and with an empty list it holds nothing.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>ul class="fl-tree" role="tree"</code>. An item is a <code>li class="fl-tree__item" role="treeitem"</code> around its row, a <code>span class="fl-tree__row"</code> or, with an address, an <code>a</code>, and the <code>ul class="fl-tree__group" role="group"</code> of its children. The toggle is a <code>span</code> in the row: a target for the pointer, hidden from a screen reader. Static: the same lists with no roles and no toggles.</SpecRow>
+            <SpecRow Name="ARIA and keys"><ul><li>The tree view pattern, with one selection. The tree has a name; every item has <code>aria-level</code>; a branch has <code>aria-expanded</code>; an item that can be selected has <code>aria-selected</code>, and a link has none; the page in view has <code>aria-current="page"</code>.</li><li>Roving focus: one item is in the tab order, the one that last had focus, or else the selected one, the current one or the first. A row that is a link is not a Tab stop of its own.</li><li>Down and Up move through the items in view. Right opens a closed branch, then goes to its first child; Left closes an open branch, then goes to its parent; in right to left the two swap. Home and End go to the first and the last item in view.</li><li>Enter or Space selects the item in focus, or follows its link. A letter goes to the next item that starts with it; <code>*</code> opens the branches of the level.</li><li>A branch that loads has <code>aria-busy="true"</code> until its items arrive, and a status region says that it loads and when it failed. A disabled item has <code>aria-disabled="true"</code> and still takes focus.</li><li>A count is followed by a text that says what it counts.</li></ul></SpecRow>
+            <SpecRow Name="Ownership">.NET renders every role and state, and holds the branches, what is open, what is selected and what is loading. The script owns <code>tabindex</code> and focus: it moves focus with the keys at once, and asks .NET for each change of state with one event that names what is wanted, so a key pressed twice before the answer never toggles back. A row that is a link is followed by the browser.</SpecRow>
+            <SpecRow Name="Focus">When a render takes away the item that has focus, because its branch closed or the items were refreshed, focus goes to the nearest item above it that is still there, and to the same item when a refresh made it again. Focus that the user put elsewhere is left alone.</SpecRow>
+            <SpecRow Name="Level">Interactive. Static fallback: nested lists of links with every listed level open, and <code>aria-current="page"</code> on the row of the page in view.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-tree</code>; parts <code>fl-tree__item</code>, <code>__row</code>, <code>__toggle</code>, <code>__label</code>, <code>__count</code>, <code>__group</code>.</SpecRow>
+            <SpecRow Name="Tokens">The item height and the smallest target; the text, muted and subtle text, border, hover, pressed, accent soft and its hover, accent text and disabled text; the focus ring inside the row. Own: <code>--fl-tree-row-padding</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly IReadOnlyList<string> SharesOpen = ["reports"];
+    private static readonly IReadOnlyList<string> PagesOpen = ["gallery"];
+    private static readonly IReadOnlyList<string> SampleOpen = ["sample"];
+    private static readonly string[] Rows = ["Branch", "Leaf"];
+
+    private static readonly IReadOnlyList<FlTreeItem> Shares =
+    [
+        new("reports", "Reports") { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true },
+        new("archive", "Archive") { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true },
+        new("drafts", "Drafts") { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true },
+        new("notes", "Notes.txt") { Icon = FlIcons.FileText },
+    ];
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "file")] private string? FileQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "open")] private string? OpenQuery { get; set; }
+
+    private readonly Dictionary<(string, string), IReadOnlyList<FlTreeItem>> _cells = [];
+    private readonly Queue<TaskCompletionSource> _held = new();
+    private IReadOnlyList<FlTreeItem> _files = [];
+    private IReadOnlyList<FlTreeItem> _pages = [];
+    private IReadOnlyList<string> _expanded = ["projects", "website"];
+    private (bool, bool, bool, string?, string) _built;
+    private string? _selected = "brief";
+    private bool _refuse;
+    private bool _withoutWebsite;
+    private bool _briefMoved;
+    private int _refreshes;
+    private int _shareAnswers;
+    private bool _hold;
+    private bool _fail;
+    private int _requests;
+    private int _archiveLoads;
+    private int _shareLoads;
+
+    // As the tree decides: the tree pattern where code runs or will run, the list of links where none does.
+    private bool Live => RendererInfo.IsInteractive || AssignedRenderMode is not null;
+
+    private string[] States => Live
+        ? ["Rest", "Hover", "Focus", "Pressed", "Selected", "Selected, hover", "Disabled", "Loading"]
+        : ["Rest", "Hover", "Focus", "Pressed", "Current", "Current, hover", "Disabled"];
+
+    protected override void OnParametersSet()
+    {
+        // The items are data: the same instances until what they are built from changes.
+        var key = (Live, _withoutWebsite, _briefMoved, Live ? null : OpenQuery, Context.Settings.Query);
+        if (_built == key && _files.Count > 0)
+        {
+            return;
+        }
+
+        _built = key;
+        _files = Files();
+        _pages = Pages();
+        _cells.Clear();
+        foreach (string row in Rows)
+        {
+            foreach (string state in States)
+            {
+                _cells[(row, state)] = [Sample(row, state)];
+            }
+        }
+    }
+
+    private IReadOnlyList<FlTreeItem> Files()
+    {
+        // The same item under another branch: the same id, in another place.
+        FlTreeItem brief = Leaf("brief", "Brief.pdf", FlIcons.FileText);
+        FlTreeItem wireframes = Folder("wireframes", "Wireframes", 12, [Leaf("home", "Home.png", FlIcons.Image), Leaf("checkout", "Checkout.png", FlIcons.Image)]);
+        FlTreeItem budget = Leaf("budget", "Budget.xlsx", FlIcons.File);
+        FlTreeItem plan = Leaf("plan", "Plan.pdf", FlIcons.FileText);
+        FlTreeItem website = Folder("website", "Website redesign", 14, _briefMoved ? [wireframes, budget] : [brief, wireframes, budget]);
+        FlTreeItem billing = Folder("billing", "Billing migration", 6, _briefMoved ? [plan, brief] : [plan]);
+        // Where no code runs, the page that the row of Archive links to lists its children.
+        var archive = new FlTreeItem("archive", "Archive")
+        {
+            Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true,
+            Href = Live ? null : Address("open", "archive"),
+            Children = !Live && OpenQuery == "archive" ? Archived() : null,
+        };
+        return
+        [
+            Folder("projects", "Projects", _withoutWebsite ? 2 : 3, _withoutWebsite ? [billing, archive] : [website, billing, archive]),
+            Folder("invoices", "Invoices", 128,
+            [
+                Folder("y2026", "2026", 96, [Leaf("inv-2041", "INV-2041.pdf", FlIcons.FileText)]),
+                Folder("y2025", "2025", 32, [Leaf("inv-1877", "INV-1877.pdf", FlIcons.FileText)]),
+            ]),
+            new("members", "Members") { Icon = FlIcons.Users, Count = 7, Href = Live ? null : Address("file", "members") },
+            new("restricted", "Restricted") { Icon = FlIcons.Lock, Disabled = true, Href = Live ? null : Address("file", "restricted") },
+        ];
+    }
+
+    private FlTreeItem Folder(string id, string text, int count, IReadOnlyList<FlTreeItem> children) =>
+        new(id, text) { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Count = count, Children = children, Href = Live ? null : Address("file", id) };
+
+    private FlTreeItem Leaf(string id, string text, FlIconDefinition icon) =>
+        new(id, text) { Icon = icon, Href = Live ? null : Address("file", id) };
+
+    private IReadOnlyList<FlTreeItem> Archived() =>
+        [Leaf("old-brief", "Brief 2024.pdf", FlIcons.FileText), Leaf("old-logo", "Logo 2024.png", FlIcons.Image)];
+
+    private string Address(string name, string value) =>
+        "tree" + Context.Settings.Query + (Context.Settings.Query.Length == 0 ? "?" : "&") + name + "=" + Uri.EscapeDataString(value) + "#files";
+
+    private IReadOnlyList<FlTreeItem> Pages() =>
+    [
+        new("gallery", "Gallery")
+        {
+            Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Count = 3, Href = Context.Href(""),
+            Children =
+            [
+                new("table", "Table") { Icon = FlIcons.FileText, Href = Context.Href("table") },
+                new("pagination", "Pagination") { Icon = FlIcons.FileText, Href = Context.Href("pagination") },
+                new("tree", "Tree") { Icon = FlIcons.FileText, Href = Context.Href("tree") },
+            ],
+        },
+        new("layout", "Layout") { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true, Href = Context.Href("tabs") },
+        new("forms", "Forms") { Icon = FlIcons.Lock, Href = Context.Href("field"), Disabled = true },
+    ];
+
+    private FlTreeItem Sample(string row, string state) => row == "Branch"
+        ? new("sample", "Files")
+        {
+            Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Count = state == "Loading" ? null : 12, Disabled = state == "Disabled",
+            Branch = true, Children = state == "Loading" ? null : [], Href = Live ? null : Context.Href("tree", "tree-states"),
+        }
+        : new("sample", "Brief.pdf") { Icon = FlIcons.FileText, Disabled = state == "Disabled", Href = Live ? null : Context.Href("tree", "tree-states") };
+
+    private static string? Force(string state) => state switch
+    {
+        "Hover" or "Selected, hover" or "Current, hover" => "hover", "Focus" => "focus-visible", "Pressed" => "hover active", _ => null,
+    };
+
+    private void SetSelected(string? id)
+    {
+        _requests++;
+        if (!_refuse)
+        {
+            _selected = id;
+        }
+    }
+
+    private void SetExpanded(IReadOnlyList<string> ids)
+    {
+        _requests++;
+        if (!_refuse)
+        {
+            _expanded = ids;
+        }
+    }
+
+    private void CloseWebsite() => _expanded = [.. _expanded.Where(id => id != "website")];
+
+    private void ToggleWebsite()
+    {
+        _withoutWebsite = !_withoutWebsite;
+        OnParametersSet();
+    }
+
+    private void MoveBrief()
+    {
+        _briefMoved = !_briefMoved;
+        OnParametersSet();
+    }
+
+    // The same items in another instance: the tree takes it for other data.
+    private void Refresh()
+    {
+        _refreshes++;
+        _built = default;
+        OnParametersSet();
+    }
+
+    private async Task<IReadOnlyList<FlTreeItem>> LoadArchiveAsync(FlTreeItem branch, CancellationToken cancellation)
+    {
+        _archiveLoads++;
+        StateHasChanged();
+        await Task.Delay(300, cancellation);
+        return Archived();
+    }
+
+    private async Task<IReadOnlyList<FlTreeItem>> LoadShareAsync(FlTreeItem branch, CancellationToken cancellation)
+    {
+        int load = ++_shareLoads;
+        if (_hold)
+        {
+            var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _held.Enqueue(answer);
+            StateHasChanged();
+            try
+            {
+                // Not cancelled with the token, so that an answer to a load that was given up comes late.
+                await answer.Task.WaitAsync(TimeSpan.FromSeconds(30), CancellationToken.None);
+            }
+            catch (TimeoutException)
+            {
+                // An answer that never comes is the same as one that does.
+            }
+        }
+        else
+        {
+            StateHasChanged();
+            await Task.Delay(300, cancellation);
+        }
+
+        _shareAnswers++;
+        StateHasChanged();
+        if (_fail)
+        {
+            throw new InvalidOperationException("The share did not answer.");
+        }
+        return branch.Id == "drafts"
+            ? []
+            :
+            [
+                new($"{branch.Id}-summary", "Summary.pdf") { Icon = FlIcons.FileText },
+                new($"{branch.Id}-answer", $"Answer {load}.txt") { Icon = FlIcons.File },
+            ];
+    }
+
+    private void Release()
+    {
+        if (_held.TryDequeue(out TaskCompletionSource? answer))
+        {
+            answer.TrySetResult();
+        }
+    }
+
+    private async Task<IReadOnlyList<FlTreeItem>> LoadLayoutAsync(FlTreeItem branch, CancellationToken cancellation)
+    {
+        await Task.Delay(300, cancellation);
+        return
+        [
+            new("tabs", "Tabs") { Icon = FlIcons.FileText, Href = Context.Href("tabs") },
+            new("card", "Card") { Icon = FlIcons.FileText, Href = Context.Href("card") },
+        ];
+    }
+
+    private static async Task<IReadOnlyList<FlTreeItem>> NeverAsync(FlTreeItem branch, CancellationToken cancellation)
+    {
+        await Task.Delay(Timeout.Infinite, cancellation);
+        return [];
+    }
+
+    private const string FilesCode = """
+        <FlTree Label="Files" Items="items" @bind-Selected="selected" @bind-Expanded="open" />
+
+        @code {
+            private readonly IReadOnlyList<FlTreeItem> items =
+            [
+                new("projects", "Projects")
+                {
+                    Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Count = 2,
+                    Children =
+                    [
+                        new("brief", "Brief.pdf") { Icon = FlIcons.FileText },
+                        new("budget", "Budget.xlsx") { Icon = FlIcons.File },
+                    ],
+                },
+                new("restricted", "Restricted") { Icon = FlIcons.Lock, Disabled = true },
+            ];
+
+            private string? selected = "brief";
+            private IReadOnlyList<string> open = ["projects"];
+        }
+        """;
+
+    private const string LoadingCode = """
+        <FlTree Label="Shares" Items="shares" LoadChildren="LoadAsync" />
+
+        @code {
+            private readonly IReadOnlyList<FlTreeItem> shares =
+            [
+                new("archive", "Archive") { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true },
+            ];
+
+            // Each id is unique in the whole tree. What this throws is shown as a failed load.
+            private async Task<IReadOnlyList<FlTreeItem>> LoadAsync(FlTreeItem branch, CancellationToken cancellation)
+            {
+                var files = await Files.ListAsync(branch.Id, cancellation);
+                return [.. files.Select(file => new FlTreeItem(file.Id, file.Name))];
+            }
+        }
+        """;
+
+    private const string PagesCode = """
+        <FlTree Label="Site" Items="pages" Current="@current" Expanded="open" />
+
+        @code {
+            // Every item has an address, and every child is listed, so the tree works with no code.
+            private readonly IReadOnlyList<FlTreeItem> pages =
+            [
+                new("docs", "Documentation")
+                {
+                    Href = "docs",
+                    Children =
+                    [
+                        new("install", "Install") { Href = "docs/install" },
+                        new("theming", "Theming") { Href = "docs/theming" },
+                    ],
+                },
+                new("blog", "Blog") { Href = "blog" },
+            ];
+
+            private readonly IReadOnlyList<string> open = ["docs"];
+        }
+        """;
+}

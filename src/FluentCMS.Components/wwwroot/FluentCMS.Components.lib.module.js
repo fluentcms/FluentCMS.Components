@@ -655,6 +655,180 @@ function onComboBlur({ target }) {
   if (parts) comboOpen(parts, false);
 }
 
+// Tree. In an interactive mode the component renders the tree pattern, and .NET owns every state in it: what is open,
+// selected, current, disabled or loading. This gives the items their roving tabindex, moves focus with the keys at once,
+// and asks .NET for each change of state with one event that names what is wanted ("expand", never "toggle"), so a key
+// pressed twice before the answer asks twice for the same thing. A row that is a link is followed by the browser.
+// When a render takes away the item that has focus (its branch closed, the items were refreshed), focus goes to the
+// nearest item above it that is still there. The static form, a list of links with no role, is left alone.
+const treeSelector = 'ul.fl-tree[data-fl-tree]';
+const treeItem = 'li.fl-tree__item[role="treeitem"]';
+const treeEvent = 'fltreerequest';
+const treeStops = new WeakMap();
+const changedTrees = new Set();
+let treeFocus = null;
+
+const treeOf = item => item?.closest(treeSelector) ?? null;
+const treeItems = tree => [...tree.querySelectorAll(treeItem)];
+const treeParent = item => item.parentElement.closest(treeItem);
+
+function requestTree(item, action, id = item.getAttribute('data-fl-tree-item')) {
+  if (id !== null) item.dispatchEvent(new CustomEvent(treeEvent, { bubbles: true, detail: `${action}:${id}` }));
+}
+
+// The item focus had, or the nearest one above it, by node and then by id: a refresh may have made the same item again.
+function treeFocusTarget(tree, trail) {
+  for (const [node, id] of trail) {
+    if (node.isConnected && treeOf(node) === tree) return node;
+    const again = id === null ? null : tree.querySelector(`${treeItem}[data-fl-tree-item="${CSS.escape(id)}"]`);
+    if (again) return again;
+  }
+  return null;
+}
+
+function syncTree(tree) {
+  const items = treeItems(tree);
+  const focus = treeFocus?.tree === tree ? treeFocus : null;
+  const lost = focus && (!document.activeElement || document.activeElement === document.body);
+  let stop = treeStops.get(tree);
+  if (!stop?.isConnected || treeOf(stop) !== tree) {
+    stop = (focus && treeFocusTarget(tree, focus.trail))
+      ?? tree.querySelector(`${treeItem}[aria-selected="true"]`) ?? tree.querySelector(`${treeItem}[aria-current]`) ?? items[0] ?? null;
+    if (stop) treeStops.set(tree, stop);
+    else treeStops.delete(tree);
+  }
+  for (const item of items) {
+    const value = item === stop ? '0' : '-1';
+    if (item.getAttribute('tabindex') !== value) item.setAttribute('tabindex', value);
+  }
+  // The item is the stop; its link is reached through it.
+  for (const link of tree.querySelectorAll('a.fl-tree__row:not([tabindex="-1"])')) link.setAttribute('tabindex', '-1');
+  if (lost) (treeFocusTarget(tree, focus.trail) ?? stop)?.focus();
+}
+
+function noteTreeChange(target, addedNodes) {
+  const tree = target.closest?.(treeSelector);
+  if (tree) changedTrees.add(tree);
+  for (const node of addedNodes) visit(node, treeSelector, added => changedTrees.add(added));
+}
+
+function flushTrees() {
+  if (treeFocus && !treeFocus.tree.isConnected) treeFocus = null;
+  for (const tree of changedTrees) {
+    if (tree.isConnected) syncTree(tree);
+  }
+  changedTrees.clear();
+}
+
+function onTreeFocusIn({ target }) {
+  const item = target.closest?.(treeItem);
+  const tree = treeOf(item);
+  if (!tree) {
+    treeFocus = null;
+    return;
+  }
+  // A press can leave focus on the link of a row. The item is what the keys answer, so it takes the focus, with no
+  // scroll: the page must not move under a pointer that is still down.
+  if (target !== item && target.matches('a.fl-tree__row')) {
+    item.focus({ preventScroll: true });
+    return;
+  }
+  const trail = [];
+  for (let node = item; node && treeOf(node) === tree; node = treeParent(node)) trail.push([node, node.getAttribute('data-fl-tree-item')]);
+  treeFocus = { tree, target, trail };
+  if (treeStops.get(tree) !== item) {
+    treeStops.set(tree, item);
+    syncTree(tree);
+  }
+}
+
+function onTreeFocusOut({ target, relatedTarget }) {
+  const focus = treeFocus;
+  if (!focus || relatedTarget || focus.target !== target) return;
+  // A render that removes the item may blur it before the observer hears of it. Let that render be answered first;
+  // what is left is a user who put focus on the page itself, which a later render must not take back.
+  queueMicrotask(() => {
+    if (treeFocus !== focus) return;
+    const records = observer.takeRecords();
+    if (records.length) onMutations(records);
+    if (treeFocus === focus && document.activeElement !== target) treeFocus = null;
+  });
+}
+
+function activateTreeItem(item) {
+  if (item.hasAttribute('data-fl-tree-retry')) requestTree(item, 'retry', item.getAttribute('data-fl-tree-retry'));
+  else if (item.getAttribute('aria-disabled') === 'true') return;
+  else if (item.hasAttribute('aria-selected')) requestTree(item, 'select');
+  else item.querySelector(':scope > a.fl-tree__row[href]')?.click();
+}
+
+// In the capture phase, so that a press on the toggle of a link row is not followed by any link handler, Blazor's included.
+function onTreeClick(event) {
+  const row = event.target.closest?.('.fl-tree__row');
+  const item = row?.parentElement;
+  if (!item?.matches(treeItem) || !treeOf(item) || event.button !== 0) return;
+  if (event.target.closest('.fl-tree__toggle')) {
+    event.preventDefault();
+    requestTree(item, item.getAttribute('aria-expanded') === 'true' ? 'collapse' : 'expand');
+  } else if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) {
+    return;
+  } else if (!row.matches('a[href]')) {
+    activateTreeItem(item);
+  }
+  item.focus({ preventScroll: true });
+}
+
+function onTreeKey(event) {
+  const item = event.target;
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !item.matches?.(treeItem)) return;
+  const tree = treeOf(item);
+  if (!tree) return;
+  const items = treeItems(tree);
+  const at = items.indexOf(item);
+  const expanded = item.getAttribute('aria-expanded');
+  const rtl = getComputedStyle(tree).direction === 'rtl';
+  const key = rtl ? ({ ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft' }[event.key] ?? event.key) : event.key;
+  if (event.shiftKey && key.length !== 1) return;
+  let next;
+  switch (key) {
+    case 'ArrowDown': next = items[at + 1]; break;
+    case 'ArrowUp': next = items[at - 1]; break;
+    case 'Home': next = items[0]; break;
+    case 'End': next = items.at(-1); break;
+    case 'ArrowRight':
+      if (expanded === 'false') requestTree(item, 'expand');
+      else if (expanded === 'true') next = item.querySelector(`:scope > .fl-tree__group > ${treeItem}`);
+      break;
+    case 'ArrowLeft':
+      if (expanded === 'true') requestTree(item, 'collapse');
+      else next = treeParent(item);
+      break;
+    case 'Enter':
+    case ' ':
+      activateTreeItem(item);
+      break;
+    case '*':
+      for (const sibling of item.parentElement.querySelectorAll(`:scope > ${treeItem}[aria-expanded="false"]`)) requestTree(sibling, 'expand');
+      break;
+    default: {
+      // A character goes to the next item in view whose text starts with it.
+      if (key.length !== 1) return;
+      const starts = other => other.querySelector(':scope > .fl-tree__row > .fl-tree__label')?.textContent.trim().toLocaleLowerCase().startsWith(key.toLocaleLowerCase());
+      next = [...items.slice(at + 1), ...items.slice(0, at)].find(starts);
+      if (!next) return;
+    }
+  }
+  event.preventDefault();
+  next?.focus();
+}
+
+let treeRegistered = false;
+function registerTreeEvent(blazor) {
+  if (treeRegistered) return;
+  treeRegistered = true;
+  blazor.registerCustomEventType(treeEvent, { createEventArgs: event => ({ value: event.detail }) });
+}
+
 // The server renders every ancestor as a link. A trail with a button starts shortened, and the button shows the levels
 // in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
 // is shortened again by the attribute observer.
@@ -721,6 +895,7 @@ function onMutations(records) {
       } else if (attributeName === comboQuery || target.matches?.(comboInput)) (changedCombos ??= new Set()).add(target.closest(combo));
       else if (supports.steps) syncNumber(target);
     } else {
+      noteTreeChange(target, addedNodes);
       const table = target.closest?.(tableSelector);
       if (table) {
         (changedTables ??= new Set()).add(table);
@@ -764,6 +939,7 @@ function onMutations(records) {
   for (const root of changedCombos ?? []) {
     if (root?.isConnected) syncCombo(root);
   }
+  flushTrees();
 }
 
 const observer = new MutationObserver(onMutations);
@@ -781,6 +957,10 @@ function start() {
   document.addEventListener('click', onInputAction);
   document.addEventListener('click', onTabClick, true);
   document.addEventListener('keydown', onTabKey);
+  document.addEventListener('click', onTreeClick, true);
+  document.addEventListener('keydown', onTreeKey);
+  document.addEventListener('focusin', onTreeFocusIn);
+  document.addEventListener('focusout', onTreeFocusOut);
   window.addEventListener('click', onRailGroup);
   document.addEventListener('click', onCrumbMore);
   document.addEventListener('mousedown', onComboPress);
@@ -801,6 +981,7 @@ function start() {
   }
   visit(document.documentElement, needsSetup, apply);
   visit(document.documentElement, tabset, root => syncTabs(root));
+  visit(document.documentElement, treeSelector, syncTree);
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
     attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, comboQuery, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
@@ -810,6 +991,7 @@ function start() {
 let disclosureRegistered = false;
 function afterStarted(blazor) {
   start();
+  registerTreeEvent(blazor);
   if (disclosureRegistered) return;
   blazor.registerCustomEventType(disclosureEvent, { createEventArgs: event => ({ value: event.detail }) });
   disclosureRegistered = true;
@@ -827,6 +1009,7 @@ function afterWebStarted(blazor) {
   blazor.addEventListener('enhancedload', () => {
     visit(document.documentElement, afterEnhancedLoad, apply);
     for (const root of document.querySelectorAll(tabset)) syncTabs(root, true);
+    for (const tree of document.querySelectorAll(treeSelector)) syncTree(tree);
   });
 }
 
