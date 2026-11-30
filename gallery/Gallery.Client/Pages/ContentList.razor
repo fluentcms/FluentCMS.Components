@@ -575,7 +575,7 @@
         }
     }
 
-    private string PageUrl(int page) =>
+    private string PageUrl(long page) =>
         ScreenUrl.With(Location.Uri, Route, ("page", page == 1 ? null : page.ToString(CultureInfo.InvariantCulture)));
 
     private string SortUrl(IReadOnlyList<FlSortKey> sort) => ScreenUrl.With(Location.Uri, Route,
