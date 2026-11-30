@@ -106,6 +106,7 @@ public static class VisualInventory
     {
         [""] = "The start page is prose and links, with no specimen.",
         ["texts"] = "The texts page is a table of words, with no specimen.",
+        ["editing-culture"] = "The editing-culture page is a recipe for parsing; its fields are drawn on the field and text input pages.",
         ["focus"] = "The focus page shows where a host moves focus; its controls are drawn on their own pages.",
     };
 
