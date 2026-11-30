@@ -145,6 +145,8 @@ function syncInvokers(id, open) {
 
 function onToggle({ target, newState }) {
   if (target.matches?.(panel)) syncInvokers(target.id, newState === 'open');
+  // The input of a combobox is the invoker of its list.
+  else if (target.matches?.(comboPopover)) comboParts(target.parentElement)?.input.setAttribute('aria-expanded', String(newState === 'open'));
 }
 
 function modelIsOpen(state) {
@@ -480,6 +482,179 @@ function onTabKey(event) {
   if (next.getAttribute('aria-selected') !== 'true') next.click();
 }
 
+// Combobox. The component renders the input, the list as a manual popover and every option, and keeps the options,
+// the filter and the selection in .NET. This opens and closes the list, moves the active option under the arrow keys
+// and keeps focus in the input. A choice goes to .NET as a click on the option, and Backspace as a click on the last
+// tag's button, so that a pointer and a key take the one path. The list says in data-fl-query which text it answers:
+// after typing, the first option becomes active only once the list is the one for the text in the input.
+const combo = '.fl-combobox';
+const comboInput = 'input.fl-combobox__input[role="combobox"]';
+const comboPopover = '.fl-combobox__popover[popover]';
+const comboOption = '.fl-combobox__option[role="option"]';
+const comboQuery = 'data-fl-query';
+const comboTyped = new WeakSet();
+// The tag buttons that Backspace has pressed since the input took focus. A second Backspace that comes before .NET
+// has removed the first tag goes to the tag before it.
+const comboAsked = new WeakMap();
+let comboQuiet = false;
+
+function comboParts(root) {
+  const input = root?.querySelector(`:scope > .fl-combobox__box > .fl-combobox__values > ${comboInput}`);
+  const popover = root?.querySelector(`:scope > ${comboPopover}`);
+  const list = popover?.querySelector(':scope > .fl-combobox__list');
+  return supports.popover && input && list ? { input, popover, list } : null;
+}
+
+const comboChoices = list => [...list.querySelectorAll(`${comboOption}:not([aria-disabled="true"])`)];
+
+function comboActivate({ input, list }, option) {
+  for (const old of list.querySelectorAll('[data-fl-active]')) {
+    if (old !== option) old.removeAttribute('data-fl-active');
+  }
+  if (option) {
+    option.setAttribute('data-fl-active', '');
+    input.setAttribute('aria-activedescendant', option.id);
+    option.scrollIntoView({ block: 'nearest' });
+  } else {
+    input.removeAttribute('aria-activedescendant');
+  }
+}
+
+function comboOpen(parts, open) {
+  if (parts.popover.matches(':popover-open') !== open) parts.popover.togglePopover(open);
+  if (!open) comboActivate(parts, null);
+}
+
+// The list changed, or the text it answers did.
+function syncCombo(root) {
+  const parts = comboParts(root);
+  if (!parts) return;
+  const { input, list, popover } = parts;
+  if (input.disabled || input.readOnly) {
+    comboOpen(parts, false);
+    return;
+  }
+  if (comboTyped.has(input) && list.getAttribute(comboQuery) === input.value && list.getAttribute('aria-busy') !== 'true') {
+    comboTyped.delete(input);
+    comboActivate(parts, popover.matches(':popover-open') ? comboChoices(list)[0] ?? null : null);
+    return;
+  }
+  const id = input.getAttribute('aria-activedescendant');
+  const active = id && document.getElementById(id);
+  if (!id) return;
+  // An option that was made again under the same id is still the active one.
+  comboActivate(parts, active && list.contains(active) && active.getAttribute('aria-disabled') !== 'true' ? active : null);
+}
+
+// A press anywhere but in the input would take focus out of it.
+function onComboPress(event) {
+  const root = event.target.closest?.(combo);
+  if (root && !event.target.matches(comboInput) && comboParts(root)) event.preventDefault();
+}
+
+function onComboClick({ target }) {
+  const parts = comboParts(target.closest?.(combo));
+  if (!parts || parts.input.disabled) return;
+  const { input, list, popover } = parts;
+  const option = target.closest(comboOption);
+  if (option) {
+    if (input.readOnly || option.getAttribute('aria-disabled') === 'true') return;
+    comboTyped.delete(input);
+    if (list.getAttribute('aria-multiselectable') !== 'true') comboOpen(parts, false);
+    return;
+  }
+  if (!target.closest('.fl-combobox__box')) return;
+  const action = target.closest('.fl-combobox__action');
+  if (!input.readOnly && !target.closest('.fl-combobox__remove, [data-fl-clear]')) {
+    comboOpen(parts, !(action && popover.matches(':popover-open')));
+  }
+  input.focus();
+  // While nothing is typed the text is the chosen option, so the next key starts a new text.
+  if (!input.readOnly && list.getAttribute(comboQuery) === '') input.select();
+}
+
+function onComboInput({ target }) {
+  if (comboQuiet || !target.matches?.(comboInput)) return;
+  const parts = comboParts(target.closest(combo));
+  if (!parts) return;
+  comboActivate(parts, null);
+  comboTyped.add(target);
+  comboOpen(parts, true);
+  // A text the list already answers gets no new answer to wait for.
+  syncCombo(target.closest(combo));
+}
+
+function onComboKey(event) {
+  const input = event.target;
+  // WebKit sends the Enter that ends a composition after it, with this key code.
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || !input.matches?.(comboInput) || input.readOnly) return;
+  const root = input.closest(combo);
+  const parts = comboParts(root);
+  if (!parts) return;
+  const open = parts.popover.matches(':popover-open');
+  const active = parts.list.querySelector(`${comboOption}[data-fl-active]`);
+  if (event.altKey) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      comboOpen(parts, true);
+    }
+    return;
+  }
+  switch (event.key) {
+    case 'ArrowDown':
+    case 'ArrowUp': {
+      event.preventDefault();
+      comboOpen(parts, true);
+      comboTyped.delete(input);
+      const choices = comboChoices(parts.list);
+      const at = choices.indexOf(active);
+      const next = event.key === 'ArrowDown' ? (at + 1) % choices.length : (at < 0 ? choices.length : at) - 1;
+      comboActivate(parts, choices.at(next) ?? null);
+      break;
+    }
+    case 'Enter':
+      // With the list closed, Enter is the form's.
+      if (!open) return;
+      event.preventDefault();
+      if (active?.getAttribute('aria-disabled') !== 'true') active?.click();
+      break;
+    case 'Escape':
+      if (open) {
+        comboOpen(parts, false);
+      } else if (input.value !== '') {
+        input.value = '';
+        comboTyped.delete(input);
+        comboQuiet = true;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        comboQuiet = false;
+      } else {
+        return;
+      }
+      event.preventDefault();
+      break;
+    case 'Backspace': {
+      // A key held down to erase the text stops at the tags.
+      if (input.value !== '' || event.repeat) return;
+      const asked = comboAsked.get(input) ?? new WeakSet();
+      comboAsked.set(input, asked);
+      const last = [...root.querySelectorAll(':scope > .fl-combobox__box > .fl-combobox__values > .fl-combobox__tag > .fl-combobox__remove')].findLast(button => !asked.has(button));
+      if (last) {
+        asked.add(last);
+        last.click();
+      }
+      break;
+    }
+  }
+}
+
+// A press on the list or on a button never takes focus from the input, so a blur is focus going elsewhere.
+function onComboBlur({ target }) {
+  if (!target.matches?.(comboInput)) return;
+  comboAsked.delete(target);
+  const parts = comboParts(target.closest(combo));
+  if (parts) comboOpen(parts, false);
+}
+
 // The server renders every ancestor as a link. A trail with a button starts shortened, and the button shows the levels
 // in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
 // is shortened again by the attribute observer.
@@ -528,6 +703,7 @@ function onMutations(records) {
   let changedTables;
   let changedTableModels;
   let recoverTable;
+  let changedCombos;
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
       if (attributeName === 'data-fl-tabs') {
@@ -542,7 +718,8 @@ function onMutations(records) {
       else if (attributeName === tableSelection || attributeName === tableChecked) {
         const table = target.closest(tableSelector);
         if (table) (changedTableModels ??= new Set()).add(table);
-      } else if (supports.steps) syncNumber(target);
+      } else if (attributeName === comboQuery || target.matches?.(comboInput)) (changedCombos ??= new Set()).add(target.closest(combo));
+      else if (supports.steps) syncNumber(target);
     } else {
       const table = target.closest?.(tableSelector);
       if (table) {
@@ -553,6 +730,8 @@ function onMutations(records) {
         }
       }
       if (supports.steps && target.matches?.(numberBox)) syncSteps(target);
+      const comboList = target.closest?.('.fl-combobox__list');
+      if (comboList) (changedCombos ??= new Set()).add(comboList.closest(combo));
       for (const node of addedNodes) {
         visit(node, needsSetup, el => apply(el, changedPanels));
         visit(node, tabset, root => changedTabsets.add(root));
@@ -582,6 +761,9 @@ function onMutations(records) {
   for (const root of changedTabsets) {
     if (root.isConnected) syncTabs(root);
   }
+  for (const root of changedCombos ?? []) {
+    if (root?.isConnected) syncCombo(root);
+  }
 }
 
 const observer = new MutationObserver(onMutations);
@@ -601,6 +783,11 @@ function start() {
   document.addEventListener('keydown', onTabKey);
   window.addEventListener('click', onRailGroup);
   document.addEventListener('click', onCrumbMore);
+  document.addEventListener('mousedown', onComboPress);
+  document.addEventListener('click', onComboClick);
+  document.addEventListener('input', onComboInput);
+  document.addEventListener('keydown', onComboKey);
+  document.addEventListener('focusout', onComboBlur);
   document.addEventListener('click', onShellClick);
   document.addEventListener('click', onSkipLink);
   document.addEventListener('close', onShellClose, true);
@@ -616,7 +803,7 @@ function start() {
   visit(document.documentElement, tabset, root => syncTabs(root));
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
+    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, comboQuery, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
   });
 }
 

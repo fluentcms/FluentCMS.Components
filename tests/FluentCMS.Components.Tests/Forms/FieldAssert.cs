@@ -17,7 +17,7 @@ internal static class FieldAssert
 
         foreach (IElement field in all.Where(element => element.ClassList.Contains("fl-field")))
         {
-            IElement[] controls = [.. field.QuerySelectorAll("input, select, textarea")];
+            IElement[] controls = [.. field.QuerySelectorAll("input:not([type=hidden]), select, textarea")];
             if (field.QuerySelector(":scope > label.fl-field__label") is { } label)
             {
                 Assert.Equal(label.GetAttribute("for"), Assert.Single(controls).Id);

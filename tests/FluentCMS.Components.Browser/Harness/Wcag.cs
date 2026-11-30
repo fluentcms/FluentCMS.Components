@@ -83,6 +83,15 @@ public static class Wcag
           if (el.closest('[hidden], [inert]') || style.visibility !== 'visible' || style.pointerEvents === 'none') return [];
           return [...el.getClientRects()].filter(r => r.width > 0 && r.height > 0);
         };
+        // A pseudo-element can widen a target beyond the box of its element. Where the box is too small, the target
+        // is what a pointer hits: the corners of the smallest allowed square, centred on the element.
+        const hitSquare = el => {
+          el.scrollIntoView({ block: 'center', inline: 'center' });
+          const box = el.getBoundingClientRect();
+          const x = box.left + box.width / 2, y = box.top + box.height / 2, half = MIN / 2 - 0.1;
+          return [[-half, -half], [half, -half], [-half, half], [half, half]].every(([dx, dy]) => el.contains(document.elementFromPoint(x + dx, y + dy)));
+        };
+        const scroll = [scrollX, scrollY];
         const findings = [];
         for (const el of document.querySelectorAll(SELECTOR)) {
           if (el.matches(':disabled') || el.closest('[inert]')) continue;
@@ -90,10 +99,11 @@ public static class Wcag
           if (el.matches('input[type=checkbox], input[type=radio]')) {
             for (const label of el.labels) rects.push(...hitRects(label));
           }
-          if (rects.length === 0 || rects.some(r => r.width >= MIN && r.height >= MIN)) continue;
+          if (rects.length === 0 || rects.some(r => r.width >= MIN && r.height >= MIN) || hitSquare(el)) continue;
           const sizes = rects.map(r => `${r.width.toFixed(1)} by ${r.height.toFixed(1)} px`);
           findings.push(`${describe(el)}: ${sizes.join('; ')}`);
         }
+        scrollTo(...scroll);
         return findings;
         }
         """;

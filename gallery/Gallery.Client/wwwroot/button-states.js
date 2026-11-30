@@ -28,6 +28,11 @@ const blocks = {
     pattern: /^&(?::(hover)|:has\(> \.fl-input__control:(focus-visible)\))$/,
     twin: state => `&:has(> .fl-input__control[data-force~="${state}"]):where(:is(#input-matrix, #number-matrix) .gallery-matrix .fl-input)`,
   },
+  // The combobox matrix puts the attribute on the input, where the host's attributes go; the box shows the state.
+  '.fl-combobox': {
+    pattern: /^& > \.fl-combobox__box(?::(hover)|:has\(\.fl-combobox__input:(focus-visible)\))$/,
+    twin: state => `& > .fl-combobox__box:has(.fl-combobox__input[data-force~="${state}"]):where(#combobox-matrix .gallery-matrix .fl-combobox__box)`,
+  },
   '.fl-textarea': {
     pattern: /^&:(hover|focus-visible)$/,
     twin: state => `&[data-force~="${state}"]:where(#textarea-matrix .gallery-matrix textarea)`,

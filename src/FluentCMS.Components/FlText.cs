@@ -32,4 +32,8 @@ public enum FlText
     OpenNavigation,
     CloseNavigation,
     Navigation,
+    ComboboxEmpty,
+    ComboboxOptions,
+    ComboboxSearching,
+    ComboboxShowOptions,
 }

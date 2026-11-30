@@ -1,0 +1,185 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+@typeparam TValue
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<TValue>
+
+@if (!IsStatic)
+{
+    IReadOnlyList<FlComboboxOption> listed = Listed;
+    string? status = StatusText(listed.Count);
+    <div class="@RootClass">
+        <div class="fl-combobox__box">
+            <div class="fl-combobox__values">
+                @if (Multiple)
+                {
+                    foreach (FlComboboxOption option in Selected)
+                    {
+                        <span class="fl-combobox__tag" aria-disabled="@(Disabled ? "true" : null)" @key="option.Value">
+                            <span class="fl-combobox__tag-label">@option.Label</span>
+                            @if (CanChange)
+                            {
+                                string value = option.Value;
+                                <button class="fl-combobox__remove" type="button" aria-label="@Services.GetText(FlText.Remove, option.Label)"
+                                        @onclick="() => Remove(value)"><FlIcon Icon="FlIcons.X" Size="FlSize.Small" /></button>
+                            }
+                        </span>
+                    }
+                }
+                <input @attributes="ControlAttributes" class="@ControlClass("fl-combobox__input")" type="text" role="combobox" id="@_binding.Id"
+                       autocomplete="off" aria-expanded="false" aria-controls="@ListId" aria-autocomplete="list" placeholder="@Placeholder"
+                       @bind:get="_text" @bind:set="OnTextAsync" @bind:event="oninput" @onblur="OnBlur" readonly="@ReadOnly" disabled="@Disabled"
+                       aria-required="@(IsRequired ? "true" : null)" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" />
+            </div>
+            @if (ShowClear)
+            {
+                <button class="fl-combobox__action" type="button" data-fl-clear aria-label="@Services.GetText(FlText.Clear)" @onclick="Clear"><FlIcon Icon="FlIcons.X" /></button>
+            }
+            <button class="fl-combobox__action" type="button" tabindex="-1" aria-label="@Services.GetText(FlText.ComboboxShowOptions)" disabled="@(!CanChange)"><FlIcon Icon="FlIcons.ChevronDown" /></button>
+        </div>
+        <div class="fl-combobox__popover" popover="manual">
+            <div class="fl-combobox__list" role="listbox" id="@ListId" aria-label="@Services.GetText(FlText.ComboboxOptions)"
+                 aria-multiselectable="@(Multiple ? "true" : null)" aria-busy="@(_loading ? "true" : null)" data-fl-query="@_answered">
+                @foreach (OptionRun run in Runs(listed))
+                {
+                    if (run.Group is { } group)
+                    {
+                        string groupId = GroupId(run);
+                        <div class="fl-combobox__group" role="group" aria-labelledby="@groupId" @key="groupId">
+                            <div class="fl-combobox__group-label" id="@groupId">@group</div>
+                            @foreach (FlComboboxOption option in run.Options)
+                            {
+                                @ListOption(option)
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        foreach (FlComboboxOption option in run.Options)
+                        {
+                            @ListOption(option)
+                        }
+                    }
+                }
+            </div>
+            <p class="fl-combobox__status" role="status" hidden="@(status is null)">
+                @if (_loading)
+                {
+                    <FlIcon Icon="FlIcons.LoaderCircle" Spin />
+                }
+                @status
+            </p>
+        </div>
+        @if (PostedName is { } name)
+        {
+            if (!Multiple)
+            {
+                <input type="hidden" name="@name" value="@(_values.FirstOrDefault() ?? "")" />
+            }
+            else
+            {
+                foreach (string value in _values)
+                {
+                    <input type="hidden" name="@name" value="@value" @key="value" />
+                }
+            }
+        }
+    </div>
+}
+else if (!Multiple)
+{
+    // A browser leaves a disabled option out of a post, so the chosen one is never off here: its value is sent, as the hidden input sends it.
+    string chosen = _values.FirstOrDefault() ?? "";
+    <span class="@SelectClass">
+        <select @attributes="ControlAttributes" class="@ControlClass("fl-select__control")" id="@_binding.Id" name="@(ReadOnly ? null : NameAttribute)"
+                disabled="@(!CanChange)" required="@IsRequired" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy">
+            @if (chosen.Length == 0 || Clearable)
+            {
+                <option value="" selected="@(chosen.Length == 0)">@Placeholder</option>
+            }
+            @foreach (OptionRun run in Runs(Offered))
+            {
+                if (run.Group is { } group)
+                {
+                    <optgroup label="@group">
+                        @foreach (FlComboboxOption option in run.Options)
+                        {
+                            <option value="@option.Value" disabled="@(option.Disabled && option.Value != chosen)" selected="@(option.Value == chosen)">@option.Label</option>
+                        }
+                    </optgroup>
+                }
+                else
+                {
+                    foreach (FlComboboxOption option in run.Options)
+                    {
+                        <option value="@option.Value" disabled="@(option.Disabled && option.Value != chosen)" selected="@(option.Value == chosen)">@option.Label</option>
+                    }
+                }
+            }
+        </select>
+        <FlIcon Icon="FlIcons.ChevronDown" class="fl-select__chevron" />
+    </span>
+    // A select has no read-only state: it is disabled, and the value it shows is posted beside it.
+    @if (ReadOnly && PostedName is { } name)
+    {
+        <input type="hidden" name="@name" value="@chosen" />
+    }
+}
+else
+{
+    <div @attributes="GroupAttributes" class="@RootClass" id="@_binding.Id" role="@(Field is null ? "group" : null)"
+         aria-label="@StandaloneAttribute("aria-label")" aria-labelledby="@StandaloneAttribute("aria-labelledby")"
+         aria-describedby="@(Field is null ? FlIdRefs.Merge([], HostDescription) : null)">
+        @foreach (OptionRun run in Runs(Offered))
+        {
+            if (run.Group is { } group)
+            {
+                string groupId = GroupId(run);
+                <div class="fl-combobox__group" role="group" aria-labelledby="@groupId">
+                    <div class="fl-combobox__group-label" id="@groupId">@group</div>
+                    <div class="fl-stack fl-stack--gap-2">
+                        @foreach (FlComboboxOption option in run.Options)
+                        {
+                            @Choice(option)
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="fl-stack fl-stack--gap-2">
+                    @foreach (FlComboboxOption option in run.Options)
+                    {
+                        @Choice(option)
+                    }
+                </div>
+            }
+        }
+        @if (ReadOnly && PostedName is { } name)
+        {
+            foreach (string value in _values)
+            {
+                <input type="hidden" name="@name" value="@value" />
+            }
+        }
+    </div>
+}
+
+@code {
+    private RenderFragment<FlComboboxOption> ListOption => option =>
+        @<div class="fl-combobox__option" role="option" id="@OptionId(option)" aria-selected="@(_values.Contains(option.Value) ? "true" : "false")"
+              aria-disabled="@(option.Disabled ? "true" : null)" @onclick="ChooseHandler(option)" @key="option.Value">
+            <span class="fl-combobox__option-label">@option.Label</span>
+            @if (!string.IsNullOrWhiteSpace(option.Note))
+            {
+                <span class="fl-combobox__option-note">@option.Note</span>
+            }
+            <FlIcon Icon="FlIcons.Check" class="fl-combobox__check" />
+        </div>;
+
+    private RenderFragment<FlComboboxOption> Choice => option =>
+        @<div class="fl-checkbox">
+            <input class="@ControlClass("fl-checkbox__control")" type="checkbox" id="@ChoiceId(option)" name="@(ReadOnly ? null : NameAttribute)" value="@option.Value"
+                   checked="@_values.Contains(option.Value)" disabled="@(!CanChange || option.Disabled && !_values.Contains(option.Value))" aria-invalid="@AriaInvalid" />
+            <label class="fl-checkbox__label" for="@ChoiceId(option)">@option.Label</label>
+        </div>;
+}

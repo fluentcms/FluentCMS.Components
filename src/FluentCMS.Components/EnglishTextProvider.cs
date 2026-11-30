@@ -36,6 +36,10 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.PaginationPrevious => "Previous page",
         FlText.PaginationRange => "{0:N0} to {1:N0} of {2:N0}",
         FlText.InvalidNumber => "Enter a number for {0}.",
+        FlText.ComboboxEmpty => "No option matches.",
+        FlText.ComboboxOptions => "Options",
+        FlText.ComboboxSearching => "Searching…",
+        FlText.ComboboxShowOptions => "Show options",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

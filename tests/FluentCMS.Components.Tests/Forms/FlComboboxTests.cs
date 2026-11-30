@@ -1,0 +1,546 @@
+using System.Linq.Expressions;
+using AngleSharp.Dom;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FluentCMS.Components.Tests.Forms;
+
+public sealed class FlComboboxTests : IDisposable
+{
+    private static readonly FlComboboxOption[] Members =
+    [
+        new("ada", "Ada Lindqvist") { Note = "Owner" },
+        new("jonas", "Jonas Weber"),
+        new("tomas", "Tomas Berg") { Disabled = true },
+        new("design", "Design") { Group = "Teams" },
+        new("research", "Research") { Group = "Teams" },
+    ];
+    private static readonly string[] AllLabels = ["Ada Lindqvist", "Jonas Weber", "Tomas Berg", "Design", "Research"];
+
+    private readonly BunitContext _context = new();
+    private readonly Choice _model = new();
+
+    public FlComboboxTests() => _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+
+    [Fact]
+    public void RendersTheComboboxContractWithStableIdsAndOneHiddenValue()
+    {
+        _model.One = "jonas";
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.Size, FlSize.Small).Add(c => c.Placeholder, "Choose a member")
+            .AddUnmatched("id", "owner").AddUnmatched("class", "host-box").AddUnmatched("aria-label", "Owner"));
+
+        Assert.Equal("fl-combobox fl-combobox--s host-box", cut.Find("div").ClassName);
+        IElement input = cut.Find("input[role=combobox]");
+        Assert.Equal("owner", input.Id);
+        Assert.Equal("Jonas Weber", input.GetAttribute("value"));
+        Assert.Equal("false", input.GetAttribute("aria-expanded"));
+        Assert.Equal("owner__list", input.GetAttribute("aria-controls"));
+        Assert.Equal("list", input.GetAttribute("aria-autocomplete"));
+        Assert.Equal("off", input.GetAttribute("autocomplete"));
+        Assert.Equal("Choose a member", input.GetAttribute("placeholder"));
+        Assert.Equal("Owner", input.GetAttribute("aria-label"));
+        Assert.False(input.HasAttribute("name"));
+        Assert.False(input.HasAttribute("aria-activedescendant"));
+
+        IElement list = cut.Find("div.fl-combobox__popover[popover=manual] > div[role=listbox]#owner__list");
+        Assert.Equal("Options", list.GetAttribute("aria-label"));
+        Assert.Equal("", list.GetAttribute("data-fl-query"));
+        Assert.False(list.HasAttribute("aria-multiselectable"));
+        Assert.Equal(AllLabels, Labels(cut));
+        Assert.Equal(["owner__option-616461", "owner__option-6a6f6e6173", "owner__option-746f6d6173", "owner__option-64657369676e", "owner__option-7265736561726368"],
+            cut.FindAll("[role=option]").Select(option => option.Id));
+        Assert.Equal("jonas", OptionValue(Assert.Single(cut.FindAll("[role=option][aria-selected=true]"))));
+        Assert.Equal("Tomas Berg", Assert.Single(cut.FindAll("[role=option][aria-disabled=true]")).QuerySelector(".fl-combobox__option-label")!.TextContent);
+        Assert.Equal("Owner", Assert.Single(cut.FindAll(".fl-combobox__option-note")).TextContent);
+        IElement group = Assert.Single(cut.FindAll("[role=listbox] > [role=group]"));
+        Assert.Equal("Teams", cut.Find($"#{group.GetAttribute("aria-labelledby")}").TextContent);
+        Assert.Equal(2, group.QuerySelectorAll("[role=option]").Length);
+        Assert.True(cut.Find("p.fl-combobox__status[role=status]").HasAttribute("hidden"));
+
+        IElement hidden = Assert.Single(cut.FindAll("input[type=hidden]"));
+        Assert.Equal("_model.One", hidden.GetAttribute("name"));
+        Assert.Equal("jonas", hidden.GetAttribute("value"));
+        IElement chevron = Assert.Single(cut.FindAll("button.fl-combobox__action"));
+        Assert.Equal("Show options", chevron.GetAttribute("aria-label"));
+        Assert.Equal("-1", chevron.GetAttribute("tabindex"));
+        Assert.Empty(cut.FindAll("select, input[type=checkbox], .fl-combobox__tag"));
+    }
+
+    [Fact]
+    public async Task TypingFiltersInDotNetAnswersTheTextAndKeepsEveryId()
+    {
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).AddUnmatched("id", "owner"));
+        string[] before = [.. cut.FindAll("[id]").Select(element => element.Id!)];
+
+        await cut.Find("input[role=combobox]").InputAsync("RE");
+        Assert.Equal(["Research"], Labels(cut));
+        Assert.Equal("RE", cut.Find("[role=listbox]").GetAttribute("data-fl-query"));
+        Assert.Equal("owner__option-7265736561726368", cut.Find("[role=option]").Id);
+        Assert.Equal("Teams", cut.Find("[role=group] > .fl-combobox__group-label").TextContent);
+
+        await cut.Find("input[role=combobox]").InputAsync("zz");
+        Assert.Empty(cut.FindAll("[role=option]"));
+        IElement status = cut.Find(".fl-combobox__status");
+        Assert.False(status.HasAttribute("hidden"));
+        Assert.Equal("No option matches.", status.TextContent.Trim());
+
+        cut.Render(p => p.Add(c => c.EmptyText, "No member matches."));
+        Assert.Equal("No member matches.", cut.Find(".fl-combobox__status").TextContent.Trim());
+
+        await cut.Find("input[role=combobox]").InputAsync("");
+        Assert.Equal(before, cut.FindAll("[id]").Select(element => element.Id!));
+    }
+
+    [Fact]
+    public async Task ChoosingSetsTheValueShowsItsLabelAndLeavesAnOptionThatIsOffAlone()
+    {
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).AddUnmatched("aria-label", "Owner"));
+        await cut.Find("input[role=combobox]").InputAsync("a");
+
+        await Option(cut, "Ada Lindqvist").ClickAsync(new MouseEventArgs());
+        Assert.Equal("ada", _model.One);
+        cut.Render(p => One(p));
+        Assert.Equal("Ada Lindqvist", cut.Find("input[role=combobox]").GetAttribute("value"));
+        Assert.Equal("", cut.Find("[role=listbox]").GetAttribute("data-fl-query"));
+        Assert.Equal(AllLabels, Labels(cut));
+        Assert.Equal("ada", cut.Find("input[type=hidden]").GetAttribute("value"));
+
+        Assert.Throws<MissingEventHandlerException>(() => Option(cut, "Tomas Berg").Click());
+        Assert.Equal("ada", _model.One);
+    }
+
+    [Fact]
+    public async Task LeavingTheInputPutsBackTheChosenLabelAndTheWholeList()
+    {
+        _model.One = "jonas";
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).AddUnmatched("aria-label", "Owner"));
+
+        await cut.Find("input[role=combobox]").InputAsync("ad");
+        Assert.Equal(["Ada Lindqvist"], Labels(cut));
+        await cut.Find("input[role=combobox]").BlurAsync(new FocusEventArgs());
+
+        Assert.Equal("Jonas Weber", cut.Find("input[role=combobox]").GetAttribute("value"));
+        Assert.Equal(AllLabels, Labels(cut));
+        Assert.Equal("jonas", _model.One);
+    }
+
+    [Fact]
+    public async Task ClearEmptiesOneChoiceAndIsNotOfferedForSeveral()
+    {
+        _model.One = "jonas";
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.Clearable, true).AddUnmatched("aria-label", "Owner"));
+
+        IElement clear = cut.Find("button.fl-combobox__action[data-fl-clear]");
+        Assert.Equal("Clear", clear.GetAttribute("aria-label"));
+        Assert.False(clear.HasAttribute("tabindex"));
+        await clear.ClickAsync(new MouseEventArgs());
+        Assert.Null(_model.One);
+        cut.Render(p => One(p));
+        Assert.Equal("", cut.Find("input[role=combobox]").GetAttribute("value"));
+        Assert.Equal("", cut.Find("input[type=hidden]").GetAttribute("value"));
+        Assert.Empty(cut.FindAll("[data-fl-clear]"));
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.Clearable, true).AddUnmatched("aria-label", "Teams")));
+        Assert.Contains("Clearable", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SeveralChoicesAreTagsWithNamedButtonsAndOneHiddenValueEach()
+    {
+        _model.Many = ["design", "ada"];
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p).AddUnmatched("id", "teams").AddUnmatched("name", "team_ids"));
+
+        Assert.Equal("true", cut.Find("[role=listbox]").GetAttribute("aria-multiselectable"));
+        Assert.Equal(["Design", "Ada Lindqvist"], cut.FindAll(".fl-combobox__tag > .fl-combobox__tag-label").Select(label => label.TextContent));
+        Assert.Equal(["Remove Design", "Remove Ada Lindqvist"], cut.FindAll("button.fl-combobox__remove[type=button]").Select(button => button.GetAttribute("aria-label")));
+        Assert.Equal(["design", "ada"], cut.FindAll("input[type=hidden][name=team_ids]").Select(hidden => hidden.GetAttribute("value")));
+        Assert.Equal("", cut.Find("input[role=combobox]").GetAttribute("value"));
+        Assert.Equal(2, cut.FindAll("[role=option][aria-selected=true]").Count);
+
+        await cut.Find("input[role=combobox]").InputAsync("res");
+        await Option(cut, "Research").ClickAsync(new MouseEventArgs());
+        Assert.Equal(["design", "ada", "research"], _model.Many);
+        cut.Render(p => Many(p));
+        Assert.Equal("", cut.Find("input[role=combobox]").GetAttribute("value"));
+        Assert.Equal(AllLabels, Labels(cut));
+
+        await Option(cut, "Design").ClickAsync(new MouseEventArgs());
+        Assert.Equal(["ada", "research"], _model.Many);
+        cut.Render(p => Many(p));
+        await cut.Find("button[aria-label='Remove Research']").ClickAsync(new MouseEventArgs());
+        Assert.Equal(["ada"], _model.Many);
+        cut.Render(p => Many(p));
+        Assert.Equal(["ada"], cut.FindAll("input[type=hidden]").Select(hidden => hidden.GetAttribute("value")));
+    }
+
+    [Fact]
+    public async Task ListsKeepTheTypeTheHostBound()
+    {
+        var list = new ListChoice { Many = ["ada"] };
+        var cut = _context.Render<FlCombobox<List<string>>>(p => p.Add(c => c.Options, Members).Add(c => c.Value, list.Many)
+            .Add(c => c.ValueExpression, () => list.Many).Add(c => c.ValueChanged, v => list.Many = v!).AddUnmatched("aria-label", "Teams"));
+        await Option(cut, "Design").ClickAsync(new MouseEventArgs());
+        Assert.Equal(["ada", "design"], list.Many);
+
+        IReadOnlyList<string> read = ["ada"];
+        var readOnly = _context.Render<FlCombobox<IReadOnlyList<string>>>(p => p.Add(c => c.Options, Members).Add(c => c.Value, read)
+            .Add(c => c.ValueExpression, () => read).Add(c => c.ValueChanged, v => read = v!).AddUnmatched("aria-label", "Teams"));
+        await Option(readOnly, "Ada Lindqvist").ClickAsync(new MouseEventArgs());
+        Assert.Empty(read);
+
+        int number = 0;
+        Exception error = Assert.ThrowsAny<Exception>(() => _context.Render<FlCombobox<int>>(p => p.Add(c => c.Value, number)
+            .Add(c => c.ValueExpression, () => number).AddUnmatched("aria-label", "Count")));
+        Assert.Contains("string", (error.InnerException ?? error).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReadOnlyKeepsThePostedValueAndDisabledDropsItAndNeitherCanChange()
+    {
+        _model.Many = ["design"];
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.ReadOnly, true).AddUnmatched("aria-label", "Teams"));
+
+        Assert.True(cut.Find("input[role=combobox]").HasAttribute("readonly"));
+        Assert.Empty(cut.FindAll(".fl-combobox__remove"));
+        Assert.True(cut.Find("button.fl-combobox__action").HasAttribute("disabled"));
+        Assert.Equal("design", Assert.Single(cut.FindAll("input[type=hidden]")).GetAttribute("value"));
+        Assert.Throws<MissingEventHandlerException>(() => Option(cut, "Research").Click());
+
+        cut.Render(p => p.Add(c => c.ReadOnly, false).Add(c => c.Disabled, true));
+        Assert.True(cut.Find("input[role=combobox]").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll("input[type=hidden], .fl-combobox__remove"));
+        Assert.Equal("Design", cut.Find(".fl-combobox__tag-label").TextContent);
+        Assert.Throws<MissingEventHandlerException>(() => Option(cut, "Research").Click());
+        Assert.Equal(["design"], _model.Many);
+    }
+
+    [Fact]
+    public async Task ASlowAnswerToAnOlderTextNeverReplacesTheLatestOne()
+    {
+        var calls = new List<(string Text, TaskCompletionSource<IReadOnlyList<FlComboboxOption>> Answer, CancellationToken Token)>();
+        ValueTask<IReadOnlyList<FlComboboxOption>> Search(string text, CancellationToken token)
+        {
+            var answer = new TaskCompletionSource<IReadOnlyList<FlComboboxOption>>();
+            calls.Add((text, answer, token));
+            return new(answer.Task);
+        }
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.Search, Search).AddUnmatched("aria-label", "Owner"));
+        Assert.Equal(AllLabels, Labels(cut));
+        Assert.Empty(calls);
+
+        Task first = cut.Find("input[role=combobox]").InputAsync(" p ");
+        Assert.Equal("p", Assert.Single(calls).Text);
+        Assert.Equal("true", cut.Find("[role=listbox]").GetAttribute("aria-busy"));
+        Assert.Empty(cut.FindAll("[role=option]"));
+        Assert.Equal("Searching…", cut.Find(".fl-combobox__status").TextContent.Trim());
+        Assert.NotNull(cut.Find(".fl-combobox__status > svg.fl-icon--spin"));
+        Assert.Equal("", cut.Find("[role=listbox]").GetAttribute("data-fl-query"));
+
+        Task second = cut.Find("input[role=combobox]").InputAsync("pr");
+        Assert.Equal(2, calls.Count);
+        Assert.True(calls[0].Token.IsCancellationRequested);
+        Assert.False(calls[1].Token.IsCancellationRequested);
+
+        calls[1].Answer.SetResult([new("priya", "Priya Nair")]);
+        await second;
+        Assert.Equal(["Priya Nair"], Labels(cut));
+        Assert.Equal("pr", cut.Find("[role=listbox]").GetAttribute("data-fl-query"));
+        Assert.False(cut.Find("[role=listbox]").HasAttribute("aria-busy"));
+
+        calls[0].Answer.SetResult([new("pia", "Pia Strand"), new("priya", "Priya Nair")]);
+        await first;
+        Assert.Equal(["Priya Nair"], Labels(cut));
+        Assert.Equal("pr", cut.Find("[role=listbox]").GetAttribute("data-fl-query"));
+
+        await Option(cut, "Priya Nair").ClickAsync(new MouseEventArgs());
+        Assert.Equal("priya", _model.One);
+        cut.Render(p => One(p));
+        Assert.Equal("Priya Nair", cut.Find("input[role=combobox]").GetAttribute("value"));
+        Assert.Equal(AllLabels, Labels(cut));
+        Assert.Equal(2, calls.Count);
+    }
+
+    [Fact]
+    public async Task AnAnswerThatArrivesAfterTheTextWasClearedIsDropped()
+    {
+        var answer = new TaskCompletionSource<IReadOnlyList<FlComboboxOption>>();
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.LoadingText, "Looking…")
+            .Add(c => c.Search, (_, _) => new ValueTask<IReadOnlyList<FlComboboxOption>>(answer.Task)).AddUnmatched("aria-label", "Owner"));
+
+        Task typed = cut.Find("input[role=combobox]").InputAsync("p");
+        Assert.Equal("Looking…", cut.Find(".fl-combobox__status").TextContent.Trim());
+        await cut.Find("input[role=combobox]").InputAsync("");
+        Assert.Equal(AllLabels, Labels(cut));
+        Assert.False(cut.Find("[role=listbox]").HasAttribute("aria-busy"));
+
+        answer.SetResult([new("pia", "Pia Strand")]);
+        await typed;
+        Assert.Equal(AllLabels, Labels(cut));
+    }
+
+    [Fact]
+    public async Task AFailureOfASearchThatANewerTextReplacedIsNotRaised()
+    {
+        var answers = new List<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.Search, (_, _) =>
+        {
+            answers.Add(new());
+            return new ValueTask<IReadOnlyList<FlComboboxOption>>(answers[^1].Task);
+        }).AddUnmatched("aria-label", "Owner"));
+
+        Task first = cut.Find("input[role=combobox]").InputAsync("p");
+        Task second = cut.Find("input[role=combobox]").InputAsync("pr");
+        answers[0].SetException(new InvalidOperationException("The call was cancelled by its client."));
+        await first;
+        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+        Assert.Equal("true", cut.Find("[role=listbox]").GetAttribute("aria-busy"));
+
+        // The failure of the search for the latest text is the host's to see.
+        answers[1].SetException(new InvalidOperationException("The directory is down."));
+        await second;
+        Exception error = await _context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.Contains("down", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AChosenValueKeepsItsLabelWhenTheOptionsNoLongerHoldIt()
+    {
+        _model.Many = ["jonas", "gone"];
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p).AddUnmatched("aria-label", "Teams"));
+        Assert.Equal(["Jonas Weber", "gone"], cut.FindAll(".fl-combobox__tag-label").Select(label => label.TextContent));
+
+        cut.Find("[role=option]").Click();
+        cut.Render(p => Many(p, [new("design", "Design")]));
+
+        Assert.Equal(["jonas", "gone", "ada"], _model.Many);
+        Assert.Equal(["Jonas Weber", "gone", "Ada Lindqvist"], cut.FindAll(".fl-combobox__tag-label").Select(label => label.TextContent));
+        Assert.Equal(["Design"], Labels(cut));
+        Assert.Equal(["jonas", "gone", "ada"], cut.FindAll("input[type=hidden]").Select(hidden => hidden.GetAttribute("value")));
+    }
+
+    [Fact]
+    public void WhilePrerenderingForAnInteractiveModeTheComboboxIsRenderedNotTheFallback()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).AddUnmatched("aria-label", "Owner").SetAssignedRenderMode(RenderMode.InteractiveServer));
+
+        Assert.NotNull(cut.Find("input[role=combobox]"));
+        Assert.Empty(cut.FindAll("select"));
+    }
+
+    [Fact]
+    public void StaticOneChoiceIsANativeSelectWithTheSameOptionsAndName()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        _model.One = "research";
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.Size, FlSize.Large).Add(c => c.Placeholder, "Choose")
+            .AddUnmatched("id", "owner").AddUnmatched("class", "host-box").AddUnmatched("aria-label", "Owner").AddUnmatched("NAME", "owner_id"));
+
+        Assert.Equal("fl-select fl-select--l host-box", cut.Find("span").ClassName);
+        IElement select = cut.Find("span > select.fl-select__control#owner");
+        Assert.Equal("owner_id", select.GetAttribute("name"));
+        Assert.Equal("Owner", select.GetAttribute("aria-label"));
+        Assert.Equal(["ada", "jonas", "tomas", "design", "research"], cut.FindAll("option").Select(option => option.GetAttribute("value")));
+        Assert.Equal("research", Assert.Single(cut.FindAll("option[selected]")).GetAttribute("value"));
+        Assert.Equal("tomas", Assert.Single(cut.FindAll("option[disabled]")).GetAttribute("value"));
+        Assert.Equal("Teams", Assert.Single(cut.FindAll("optgroup")).GetAttribute("label"));
+        Assert.NotNull(cut.Find("span > select + svg.fl-select__chevron"));
+        Assert.Empty(cut.FindAll("[role=combobox], [role=listbox], input"));
+
+        cut.Render(p => p.Add(c => c.Clearable, true));
+        Assert.Equal("Choose", cut.Find("option[value='']").TextContent);
+        Assert.False(cut.Find("option[value='']").HasAttribute("selected"));
+
+        cut.Render(p => p.Add(c => c.Clearable, false).Add(c => c.Value, null));
+        Assert.True(cut.Find("option[value='']").HasAttribute("selected"));
+
+        cut.Render(p => p.Add(c => c.Value, "retired").Add(c => c.ReadOnly, true));
+        Assert.Equal("retired", Assert.Single(cut.FindAll("option[selected]")).TextContent);
+        Assert.True(cut.Find("select").HasAttribute("disabled"));
+        Assert.False(cut.Find("select").HasAttribute("name"));
+        IElement hidden = Assert.Single(cut.FindAll("input[type=hidden]"));
+        Assert.Equal(("owner_id", "retired"), (hidden.GetAttribute("name"), hidden.GetAttribute("value")));
+
+        cut.Render(p => p.Add(c => c.ReadOnly, false).Add(c => c.Disabled, true));
+        Assert.True(cut.Find("select").HasAttribute("disabled"));
+        Assert.Empty(cut.FindAll("input[type=hidden]"));
+
+        // A browser would leave a disabled option out of the post, so the chosen one stays on.
+        cut.Render(p => p.Add(c => c.Disabled, false).Add(c => c.Value, "tomas"));
+        Assert.True(cut.Find("option[value=tomas]").HasAttribute("selected"));
+        Assert.Empty(cut.FindAll("option[disabled]"));
+    }
+
+    [Fact]
+    public void StaticSeveralChoicesAreAGroupOfCheckboxesUnderOneName()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        _model.Many = ["design", "retired"];
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Teams").Add(f => f.Help, "Who is notified.").Add(f => f.Error, "Choose a team.")
+            .AddChildContent<FlCombobox<string[]>>(c => Many(c).AddUnmatched("id", "teams")));
+
+        IElement field = cut.Find(".fl-field");
+        Assert.Equal("group", field.GetAttribute("role"));
+        Assert.Equal("teams__label", field.GetAttribute("aria-labelledby"));
+        Assert.Equal("teams__error teams__help", field.GetAttribute("aria-describedby"));
+        IElement root = cut.Find("div.fl-combobox#teams");
+        Assert.False(root.HasAttribute("role"));
+        Assert.Equal(["ada", "jonas", "tomas", "design", "research", "retired"], cut.FindAll("input[type=checkbox]").Select(box => box.GetAttribute("value")));
+        Assert.All(cut.FindAll("input[type=checkbox]"), box =>
+        {
+            Assert.Equal("_model.Many", box.GetAttribute("name"));
+            Assert.Equal("true", box.GetAttribute("aria-invalid"));
+            Assert.Equal(box.Id, box.ParentElement!.QuerySelector("label.fl-checkbox__label")!.GetAttribute("for"));
+        });
+        Assert.Equal(["design", "retired"], cut.FindAll("input[type=checkbox][checked]").Select(box => box.GetAttribute("value")));
+        Assert.Equal("tomas", Assert.Single(cut.FindAll("input[type=checkbox][disabled]")).GetAttribute("value"));
+        IElement group = Assert.Single(cut.FindAll("#teams > [role=group]"));
+        Assert.Equal("Teams", cut.Find($"#{group.GetAttribute("aria-labelledby")}").TextContent);
+        Assert.Equal(2, group.QuerySelectorAll("input[type=checkbox]").Length);
+        Assert.Empty(cut.FindAll("[role=combobox], [role=listbox], select, input[type=hidden]"));
+        FieldAssert.Wired(cut.Find(".fl-field"));
+
+        var alone = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.ReadOnly, true).AddUnmatched("aria-label", "Teams").AddUnmatched("name", "team_ids"));
+        Assert.Equal(("group", "Teams"), (alone.Find("div.fl-combobox").GetAttribute("role"), alone.Find("div.fl-combobox").GetAttribute("aria-label")));
+        Assert.All(alone.FindAll("input[type=checkbox]"), box => Assert.True(box.HasAttribute("disabled") && !box.HasAttribute("name") && !box.HasAttribute("aria-label")));
+        Assert.Equal(["design", "retired"], alone.FindAll("input[type=hidden][name=team_ids]").Select(hidden => hidden.GetAttribute("value")));
+
+        _model.Many = ["tomas"];
+        var chosen = _context.Render<FlCombobox<string[]>>(p => Many(p).AddUnmatched("aria-label", "Teams"));
+        Assert.True(chosen.Find("input[value=tomas]").HasAttribute("checked"));
+        Assert.Empty(chosen.FindAll("input[disabled]"));
+    }
+
+    [Fact]
+    public void FieldNamesTheInputAndPassesRequiredAndInvalidStateWithOrderedDescriptions()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Owner").Add(f => f.Help, "Who owns it.").Add(f => f.Required, true)
+            .Add(f => f.Error, "Choose an owner.").AddChildContent<FlCombobox<string?>>(c => One(c).AddUnmatched("aria-describedby", "policy")));
+
+        IElement input = cut.Find("input[role=combobox]");
+        Assert.StartsWith("fl-one_", input.Id, StringComparison.Ordinal);
+        Assert.Equal(input.Id, cut.Find("label.fl-field__label").GetAttribute("for"));
+        Assert.Equal($"{input.Id}__error {input.Id}__help policy", input.GetAttribute("aria-describedby"));
+        Assert.Equal("true", input.GetAttribute("aria-invalid"));
+        Assert.Equal("true", input.GetAttribute("aria-required"));
+        Assert.False(input.HasAttribute("required"));
+        Assert.Equal($"{input.Id}__list", cut.Find("[role=listbox]").Id);
+        FieldAssert.Wired(cut.Find(".fl-field"));
+
+        cut.Render(p => p.Add(f => f.Error, null).Add(f => f.Required, false));
+        input = cut.Find("input[role=combobox]");
+        Assert.Null(input.GetAttribute("aria-invalid"));
+        Assert.Null(input.GetAttribute("aria-required"));
+    }
+
+    [Fact]
+    public async Task UsesFrameworkBindingAndValidationInsideAnEditForm()
+    {
+        var editContext = new EditContext(_model);
+        var messages = new ValidationMessageStore(editContext);
+        var changed = new List<string>();
+        editContext.OnFieldChanged += (_, args) => changed.Add(args.FieldIdentifier.FieldName);
+        Expression<Func<string[]>> expression = () => _model.Many;
+        var cut = _context.Render<EditForm>(p => p.Add(f => f.EditContext, editContext)
+            .Add(f => f.ChildContent, (RenderFragment<EditContext>)(_ => builder =>
+            {
+                builder.OpenComponent<FlCombobox<string[]>>(0);
+                builder.AddComponentParameter(1, nameof(FlCombobox<string[]>.Options), Members);
+                builder.AddComponentParameter(2, nameof(FlCombobox<string[]>.Value), _model.Many);
+                builder.AddComponentParameter(3, nameof(FlCombobox<string[]>.ValueChanged), EventCallback.Factory.Create<string[]>(this, v => _model.Many = v));
+                builder.AddComponentParameter(4, nameof(FlCombobox<string[]>.ValueExpression), expression);
+                builder.AddAttribute(5, "aria-label", "Teams");
+                builder.CloseComponent();
+            })));
+
+        await Option(cut, "Design").ClickAsync(new MouseEventArgs());
+        Assert.Equal(["design"], _model.Many);
+        Assert.Equal([nameof(Choice.Many)], changed);
+        await cut.InvokeAsync(() =>
+        {
+            messages.Add(editContext.Field(nameof(Choice.Many)), "Choose another team.");
+            editContext.NotifyValidationStateChanged();
+        });
+        Assert.Equal("true", cut.Find("input[role=combobox]").GetAttribute("aria-invalid"));
+        Assert.Contains("invalid", cut.Find("input[role=combobox]").ClassList);
+    }
+
+    [Fact]
+    public void LibraryTextsComeFromTheHostsProvider()
+    {
+        using var context = new BunitContext();
+        context.Services.AddSingleton<IFlTextProvider>(new French());
+        context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        _model.Many = ["design"];
+        var cut = context.Render<FlCombobox<string[]>>(p => Many(p, []).AddUnmatched("aria-label", "Équipes"));
+
+        Assert.Equal("Supprimer design", cut.Find(".fl-combobox__remove").GetAttribute("aria-label"));
+        Assert.Equal("Afficher les options", cut.Find("button.fl-combobox__action").GetAttribute("aria-label"));
+        Assert.Equal("Choix", cut.Find("[role=listbox]").GetAttribute("aria-label"));
+        Assert.Equal("Aucun choix.", cut.Find(".fl-combobox__status").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ContradictoryInputsAreRejected()
+    {
+        var unnamed = Assert.Throws<InvalidOperationException>(() => _context.Render<FlCombobox<string?>>(p => One(p)));
+        Assert.Contains("aria-label", unnamed.Message, StringComparison.Ordinal);
+        var empty = Assert.Throws<InvalidOperationException>(() => _context.Render<FlCombobox<string?>>(p => One(p, [new("", "None")]).AddUnmatched("aria-label", "Owner")));
+        Assert.Contains("empty", empty.Message, StringComparison.Ordinal);
+        var duplicate = Assert.Throws<InvalidOperationException>(() =>
+            _context.Render<FlCombobox<string?>>(p => One(p, [new("a", "One"), new("a", "Two")]).AddUnmatched("aria-label", "Owner")));
+        Assert.Contains("unique", duplicate.Message, StringComparison.Ordinal);
+        var blank = Assert.Throws<InvalidOperationException>(() => _context.Render<FlCombobox<string?>>(p => One(p, [new("a", " ")]).AddUnmatched("aria-label", "Owner")));
+        Assert.Contains("blank", blank.Message, StringComparison.Ordinal);
+        var missing = Assert.Throws<InvalidOperationException>(() => _context.Render<FlCombobox<string?>>(p => p.Add(c => c.Value, "ada").AddUnmatched("aria-label", "Owner")));
+        Assert.Contains("ValueExpression", missing.Message, StringComparison.Ordinal);
+    }
+
+    public void Dispose() => _context.Dispose();
+
+    private static string[] Labels(IRenderedComponent<IComponent> cut) =>
+        [.. cut.FindAll("[role=option] > .fl-combobox__option-label").Select(label => label.TextContent)];
+
+    private static IElement Option(IRenderedComponent<IComponent> cut, string label) =>
+        cut.FindAll("[role=option]").Single(option => option.QuerySelector(".fl-combobox__option-label")!.TextContent == label);
+
+    private static string OptionValue(IElement option) =>
+        System.Text.Encoding.UTF8.GetString(Convert.FromHexString(option.Id![(option.Id!.LastIndexOf('-') + 1)..]));
+
+    private ComponentParameterCollectionBuilder<FlCombobox<string?>> One(ComponentParameterCollectionBuilder<FlCombobox<string?>> parameters,
+        IReadOnlyList<FlComboboxOption>? options = null) =>
+        parameters.Add(c => c.Options, options ?? Members).Add(c => c.Value, _model.One).Add(c => c.ValueExpression, () => _model.One)
+            .Add(c => c.ValueChanged, v => _model.One = v);
+
+    private ComponentParameterCollectionBuilder<FlCombobox<string[]>> Many(ComponentParameterCollectionBuilder<FlCombobox<string[]>> parameters,
+        IReadOnlyList<FlComboboxOption>? options = null) =>
+        parameters.Add(c => c.Options, options ?? Members).Add(c => c.Value, _model.Many).Add(c => c.ValueExpression, () => _model.Many)
+            .Add(c => c.ValueChanged, v => _model.Many = v!);
+
+    private sealed class Choice
+    {
+        public string? One { get; set; }
+        public string[] Many { get; set; } = [];
+    }
+
+    private sealed class ListChoice
+    {
+        public List<string> Many { get; set; } = [];
+    }
+
+    private sealed class French : IFlTextProvider
+    {
+        public string? GetText(FlText text) => text switch
+        {
+            FlText.Remove => "Supprimer {0}",
+            FlText.ComboboxShowOptions => "Afficher les options",
+            FlText.ComboboxOptions => "Choix",
+            FlText.ComboboxEmpty => "Aucun choix.",
+            _ => null,
+        };
+    }
+}

@@ -17,7 +17,7 @@ public static class FieldIdentity
               }
               for (const field of document.querySelectorAll('.fl-field')) {
                 const label = field.querySelector(':scope > label.fl-field__label');
-                const controls = [...field.querySelectorAll('input, select, textarea')];
+                const controls = [...field.querySelectorAll('input:not([type=hidden]), select, textarea')];
                 if (label) {
                   if (!label.control || !field.contains(label.control)) findings.push(`label "${label.textContent.trim()}" names ${label.control?.id ?? 'nothing'}, not its own control`);
                   for (const control of controls) {
