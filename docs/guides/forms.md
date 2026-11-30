@@ -1,0 +1,270 @@
+# Build forms
+
+The inputs of the library are Blazor inputs. Each derives from the framework's `InputBase<TValue>`, so it binds with `@bind-Value`, works inside an `EditForm` and without one, and posts as an ordinary form field where no .NET code runs in the browser. This guide shows the three ways to build a form and the rules they share: names, messages and the one constraint on binding. It assumes the host is set up as [Set up a host application](setting-up-a-host.md) describes. [Decision record 0004](../decisions/0004-forms-model.md) holds the reasons.
+
+**The library validates nothing.** The rules are the host's: data annotations, a validator of your choice, or code in a handler. The library shows the result.
+
+## The inputs and the field
+
+| Component | Binds to | Gallery page |
+| --- | --- | --- |
+| `FlTextInput` | `string?` | `text-input`, [source](../../gallery/Gallery.Client/Pages/TextInput.razor) |
+| `FlTextArea` | `string?` | `text-area`, [source](../../gallery/Gallery.Client/Pages/TextArea.razor) |
+| `FlNumberInput<TValue>` | `int`, `long`, `short`, `float`, `double` or `decimal`, or one of them nullable | `number-input`, [source](../../gallery/Gallery.Client/Pages/NumberInput.razor) |
+| `FlSelect` | `string?`, the value of an `FlSelectOption` | `select`, [source](../../gallery/Gallery.Client/Pages/Select.razor) |
+| `FlCombobox<TValue>` | `string` for one choice; `string[]` or `List<string>` for several | `combobox`, [source](../../gallery/Gallery.Client/Pages/Combobox.razor) |
+| `FlCheckbox`, `FlSwitch` | `bool` | `choices`, [source](../../gallery/Gallery.Client/Pages/Choices.razor) |
+| `FlRadioGroup` | `string?`, the value of an `FlRadioOption` | `choices`, [source](../../gallery/Gallery.Client/Pages/Choices.razor) |
+| `FlSegmented` | `string?`, the value of an `FlSegmentedOption` | `segmented`, [source](../../gallery/Gallery.Client/Pages/Segmented.razor) |
+| `FlDateInput<TValue>` | `DateOnly`, or `DateTime` with `WithTime`, or one of them nullable | `date-time`, [source](../../gallery/Gallery.Client/Pages/DateTimeFields.razor) |
+| `FlTimeInput<TValue>` | `TimeOnly` or `TimeOnly?` | `date-time`, [source](../../gallery/Gallery.Client/Pages/DateTimeFields.razor) |
+
+`FlField` wraps a control with what belongs around it, and wires the parts to the control so that assistive technology reads them:
+
+| Parameter | For |
+| --- | --- |
+| `Label` | The visible name of the control. Required. |
+| `Help` | Help text under the control. |
+| `Error` | A message of your own. Without it the field shows the messages of the `EditForm` for its control. |
+| `Required` | Shows the mark and makes the control `required`. |
+| `Hint` | A short text at the end of the label row, such as "Optional". |
+| `Horizontal` | The label beside the control, for a page of settings. |
+
+A checkbox and a switch carry their own `Label` and stand without a field. Any other input used without a field takes its name from an `aria-label`. The Field page of the gallery (`field`, [source](../../gallery/Gallery.Client/Pages/Field.razor)) shows each arrangement.
+
+## Without an `EditForm`
+
+On an interactive page an input needs no form around it. Bind it, and say what is wrong through `Error`:
+
+```razor
+<FlField Label="Title" Help="Type, then press Tab." Error="@TitleError">
+    <FlTextInput @bind-Value="_title" />
+</FlField>
+<p>Bound value: @_title</p>
+
+@code {
+    private string? _title = "First draft";
+
+    private string? TitleError => string.IsNullOrWhiteSpace(_title) ? "Enter a title." : null;
+}
+```
+
+The value reaches .NET when the input changes: when focus leaves it or Enter is pressed, not at each key. A field with an `Error` puts the message first in the description of its control and sets `aria-invalid` on it.
+
+This form of binding needs an interactive render mode. On a static page nothing calls back, and the value travels with a form post instead, as the next two sections show.
+
+## With an `EditForm` and validation
+
+One form serves all three render modes. On a static page the browser posts it and the server answers with a new page. On an interactive page the same markup validates and saves without leaving the page.
+
+```razor
+@using System.ComponentModel.DataAnnotations
+
+@if (_saved is not null)
+{
+    <FlAlert Tone="FlBadgeTone.Success">@_saved</FlAlert>
+}
+
+<EditForm EditContext="_editContext" FormName="new-project" OnValidSubmit="Save" class="fl-stack">
+    <DataAnnotationsValidator />
+    <FlField Label="Name" Required>
+        <FlTextInput @bind-Value="Project!.Name" />
+    </FlField>
+    <FlField Label="Seats" Help="From 1 to 12.">
+        <FlNumberInput @bind-Value="Project!.Seats" Min="1" Max="100" />
+    </FlField>
+    <FlField Label="Language">
+        <FlSelect @bind-Value="Project!.Language" Options="Languages" />
+    </FlField>
+    <FlCheckbox @bind-Value="Project!.NotifyOwners" Label="Notify owners" />
+    <div class="fl-cluster">
+        <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Create project</FlButton>
+    </div>
+</EditForm>
+
+@code {
+    private static readonly FlSelectOption[] Languages = [new("en", "English"), new("fr", "French")];
+
+    [SupplyParameterFromForm(FormName = "new-project")]
+    private ProjectDraft? Project { get; set; }
+
+    private EditContext _editContext = default!;
+    private string? _saved;
+
+    protected override void OnInitialized()
+    {
+        Project ??= new() { Seats = 3, Language = "en" };
+        _editContext = new EditContext(Project) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void Save() =>
+        _saved = $"Created {Project!.Name}: {Project.Seats} seats, {Project.Language}, notify {Project.NotifyOwners}.";
+
+    public sealed class ProjectDraft
+    {
+        [Required(ErrorMessage = "Enter a name.")]
+        public string? Name { get; set; }
+
+        [Range(1, 12, ErrorMessage = "Choose from 1 to 12 seats.")]
+        public int Seats { get; set; }
+
+        public string? Language { get; set; }
+
+        public bool NotifyOwners { get; set; }
+    }
+}
+```
+
+What each part is for:
+
+- **`FormName`, and the same name on `[SupplyParameterFromForm]`**, let the server find the form that was posted and fill the model from it. On an interactive page the property is simply not supplied.
+- **`Project ??= new()`** gives the form its starting values only when nothing was posted. A posted model is kept through validation, so the reader's values come back with the messages.
+- **`ShouldUseFieldIdentifiers = true`** makes the framework name every field in every render mode. [Field names](#field-names) says why the default is not enough.
+- **`DataAnnotationsValidator`** is the framework's. Its messages reach the `FlField` around each control through the `EditContext`, with nothing to wire.
+- **`FlButton` with `Type="FlButtonType.Submit"`** is a native submit button. The default type of an `FlButton` is `button`, so that a button in a form does not submit it by accident.
+
+The browser checks first. `Required` renders the `required` attribute, and `Min` and `Max` the limits of a number, so a browser refuses to send an empty name or 500 seats before the server hears of it. The host's rule still decides: here the input allows up to 100 and the model allows 12, and a post of 18 comes back with "Choose from 1 to 12 seats." on the Seats field. To let the server answer every case, give a submit button the native `formnovalidate` attribute; `FlButton` passes it through.
+
+`DataAnnotationsValidator` does not walk into nested objects: a rule on `Project.Address.City` is not checked at submit. That is the framework's behaviour and not the inputs'. The Form submission page of the gallery shows one way to add the check.
+
+## A form that posts with no interactive mode
+
+The form above already does. This section is the case with no `EditForm` at all: a plain HTML form, for a host that wants nothing but a post.
+
+```razor
+@page "/note"
+
+@if (_received is not null)
+{
+    <FlAlert Tone="FlBadgeTone.Success">Received “@_received”.</FlAlert>
+}
+
+<form method="post" @formname="note" @onsubmit="Save" class="fl-stack">
+    <AntiforgeryToken />
+    <FlField Label="Note" Error="@_error">
+        <FlTextInput @bind-Value="Note" name="note" />
+    </FlField>
+    <div class="fl-cluster">
+        <FlButton Type="FlButtonType.Submit">Send</FlButton>
+    </div>
+</form>
+
+@code {
+    [SupplyParameterFromForm(FormName = "note", Name = "note")]
+    private string? Note { get; set; }
+
+    private string? _error;
+    private string? _received;
+
+    private void Save()
+    {
+        if (string.IsNullOrWhiteSpace(Note))
+        {
+            _error = "Enter a note.";
+        }
+        else
+        {
+            _received = Note;
+        }
+    }
+}
+```
+
+- A plain form needs its own `<AntiforgeryToken />`. A named `EditForm` renders one by itself.
+- `@formname` and `@onsubmit` name the form and its handler, as `FormName` and `OnValidSubmit` do on an `EditForm`.
+- There is no `EditContext`, so the message comes through `Error`.
+
+A form that only reads, such as a search, needs no token and no handler. It is a GET to an address, and the value arrives in the query:
+
+```razor
+<form method="get" action="note" role="search" class="fl-cluster">
+    <FlTextInput @bind-Value="Query" name="q" Type="FlTextInputType.Search" aria-label="Search notes" />
+    <FlButton Type="FlButtonType.Submit" Icon="FlIcons.Search">Search</FlButton>
+</form>
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? Query { get; set; }
+}
+```
+
+### What a native post sends
+
+The inputs follow HTML, and the model has to expect it:
+
+| Control | In the post |
+| --- | --- |
+| Text, number, date, time, select | One value under the name. An empty optional date or time is an empty string and binds to `null`. |
+| Checked checkbox or switch | `true`. |
+| Unchecked checkbox or switch | Nothing. There is no hidden value to stand in for it, so the property keeps its default, which is `false`. |
+| Radio group, segmented | The value of the chosen option, once. |
+| Combobox | On a static page it is a native select for one choice, or checkboxes under one name for several. |
+| A disabled control | Nothing. A disabled field is not a security boundary: check access on the server. |
+| A read-only control | Its value. |
+
+[Submit and validate a native Blazor form](static-edit-form.md) walks through the gallery's form with every one of these, with scripting turned off.
+
+## Field names
+
+A field posts under the `name` of its control. Where that name comes from matters as soon as a form is posted.
+
+- **By default the framework derives it from the bound expression**: `Project.Name`, `Project.Address.City`, `Project.Tags[0]`. Form binding with `[SupplyParameterFromForm]` expects exactly these names.
+- **A `name` you give the control wins**, in every render mode. Keep the receiving property in step with it, as `Name = "note"` does above.
+- **The framework derives names only where .NET runs on the server.** In WebAssembly an input outside an `EditForm`, or in a form whose `EditContext` keeps `ShouldUseFieldIdentifiers` false, renders no `name` at all. The library's inputs behave as the framework's own `InputText` does here.
+
+So a form that may be posted either sets `ShouldUseFieldIdentifiers = true` on its `EditContext` before the inputs render, or gives each control a `name`. An input that is bound only for interactive use, never posted, needs neither.
+
+The `id` of a control does not depend on its name. Inside an `FlField` it is your `id` if you gave one, and otherwise an id computed from the model, the bound member and the label, so that the server and the browser compute the same one.
+
+## Messages
+
+- Inside an `EditForm`, an `FlField` shows the messages that the `EditContext` holds for its control. They appear when the form is submitted and, on an interactive page, change as the field is corrected.
+- `Error` shows a message of your own, with or without an `EditForm`. When it is set, it is what the field shows.
+- A value that cannot be read at all, such as text where a number belongs, gets a message from the library that names the field by its label: "Enter a number for Seats." These are among the texts a host can translate; see [the library's own words](setting-up-a-host.md#the-librarys-own-words).
+- In every case the control gets `aria-invalid="true"`, and the message is the first entry of its `aria-describedby`, before the help.
+
+The framework also puts the classes `valid`, `modified` and `invalid` on each control. The library gives them no style. The Blazor template's `app.css` does, and the setup guide says [what to remove](setting-up-a-host.md#one-thing-to-remove-from-the-template).
+
+## The `ValueExpression` constraint
+
+Every input needs to know which member it is bound to. The framework reads that from an expression, uses it for the name, the id and the validation messages, and throws when it is missing. `@bind-Value` supplies it. The two other ways of writing a binding must supply it by hand:
+
+```razor
+@* Two-way: @bind-Value gives Value, ValueChanged and ValueExpression. *@
+<FlTextInput @bind-Value="_title" />
+
+@* One-way: a value that is shown and not changed still needs the expression. *@
+<FlTextInput Value="@_reference" ValueExpression="() => _reference" ReadOnly />
+
+@* A change handler of your own: give all three. *@
+<FlTextInput Value="@_alias" ValueChanged="SetAlias" ValueExpression="() => _alias" />
+
+@code {
+    private string? _title, _reference = "ws-1042", _alias;
+
+    private void SetAlias(string? value) => _alias = value;
+}
+```
+
+Without the expression the framework throws an `InvalidOperationException` that names `ValueExpression`, inside an `EditForm` and outside one. The library does not work around this. For text that is only shown, an element that is not an input is often the better choice.
+
+## Forms on a page that is prerendered
+
+An interactive page is usually rendered to HTML on the server first and taken over when its code has started. A form is where that moment shows:
+
+- Text typed into an input before the takeover is lost, and so is focus.
+- A prerendered `EditForm` that is submitted before the takeover is posted by the browser as a static form. The response shows the values and the messages, and the takeover of that page then starts the form again from a new model.
+
+The library restores neither. A form that must not lose input is either left static, in which case it is never taken over, or put on a page with prerendering turned off. [Render modes](render-modes.md#when-a-prerendered-page-becomes-interactive) has both, and what was seen.
+
+## See it run
+
+The gallery has the working forms. Run it from a checkout with `dotnet run --project gallery/Gallery`, and put a render mode in front of a route:
+
+| Route | What it shows | Source |
+| --- | --- | --- |
+| `field` | Binding, a form with validation, a `name` of your own, and the default names in each mode. | [Field.razor](../../gallery/Gallery.Client/Pages/Field.razor) |
+| `form-post` | Every input in one posted form, with nested and indexed names. | [FormPost.razor](../../gallery/Gallery.Client/Pages/FormPost.razor) |
+| `settings` | A whole settings screen with save, error and discard. | [SiteSettings.razor](../../gallery/Gallery.Client/Pages/SiteSettings.razor), and [Staged settings reference](settings-reference.md) |
+
+To see a form work with no code in the browser, open `/static/form-post` with scripting turned off in the browser's settings, and save.

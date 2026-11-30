@@ -1,0 +1,193 @@
+# Set up a host application
+
+A host is the application that uses FluentCMS Components: it references the package, loads its stylesheet and decides how its pages render. This guide takes a new Blazor Web App to its first page with a library component on it. Three more guides follow from it: [theming](theming.md), [render modes](render-modes.md) and [forms](forms.md).
+
+The guide for someone who adds a component to the library itself is [Implementing a Blazor component](implementing-a-blazor-component.md).
+
+## What you need
+
+- The [.NET 10 SDK](https://dotnet.microsoft.com/download). The library targets `net10.0`, and its only package dependency is `Microsoft.AspNetCore.Components.Web` 10.0.0 or later.
+- An application that renders Razor components. The steps below use the Blazor Web App template, with or without a `.Client` project.
+- A browser from the supported set: **the last two releases of Chrome, Edge, Firefox and Safari**. The library leans on recent features of HTML and CSS and carries no polyfill for them. An older browser loses the commands that open and close a dialog (`command` and `commandfor`), the dismissal of a dialog by a press outside it (`closedby`) and the placement of every menu, popover and tooltip (anchor positioning), all at once, and the script does not step in. [Decision record 0003](../decisions/0003-script-policy.md) holds the list of features and what was seen in each engine.
+
+## Get the package
+
+**No version of `FluentCMS.Components` is published yet.** There is no public feed, version or download to point a project at. Until a release is made, a host builds the package from a checkout of this repository, in one of two ways.
+
+### A package packed on your machine
+
+From the root of a checkout, pack the library into a folder of your choice. The version is a name of your own for this local build:
+
+```powershell
+dotnet pack src/FluentCMS.Components -c Release -o ../local-feed -p:Version=0.0.0-local.1
+```
+
+Tell the host where that folder is, in a `nuget.config` beside its solution. The path is relative to the file:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <add key="fluentcms-local" value="../local-feed" />
+  </packageSources>
+</configuration>
+```
+
+Then reference the package by that version:
+
+```powershell
+dotnet add package FluentCMS.Components --version 0.0.0-local.1
+```
+
+NuGet keeps the first package it saw under a version. When you pack again after a change, raise the number at the end (`0.0.0-local.2`) and reference the new one.
+
+### A reference to the project
+
+A host that sits beside a checkout can reference the library's project instead, and then builds it with every build of its own:
+
+```xml
+<ItemGroup>
+  <ProjectReference Include="..\FluentCMS.Components\src\FluentCMS.Components\FluentCMS.Components.csproj" />
+</ItemGroup>
+```
+
+### Which project takes the reference
+
+In a Blazor Web App with a `.Client` project, add the reference to the `.Client` project. The server project already references that one, so it gets the library, its stylesheet and its script with it. In an application of one project, that project takes the reference.
+
+## Load the stylesheet
+
+The package ships one stylesheet as a static web asset. Link it in the `<head>` of `Components/App.razor`, before your own stylesheet, and put the class `fl-root` on the `<body>`:
+
+```razor
+<head>
+    …
+    <link rel="stylesheet" href="@Assets["_content/FluentCMS.Components/fluentcms-components.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    …
+</head>
+
+<body class="fl-root">
+    <Routes />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+```
+
+- The path is `_content/FluentCMS.Components/fluentcms-components.css`. `@Assets[…]` adds the fingerprint that the framework gives the file; the plain path works too.
+- `fl-root` takes the margin of the page away and gives it the canvas colour, the text colour, the typeface and the line height of the design system. It may also stand on the root element of one region of a page.
+- No rule of the stylesheet touches an element that has no `fl-` class, so it sits beside the styles a host already has. Its rules are in cascade layers, so a rule of your own wins without a fight over specificity; [theming](theming.md#your-own-rules-and-the-cascade-layers) says what to do when your stylesheet has layers too.
+
+### One thing to remove from the template
+
+The `app.css` of the Blazor template styles the classes `valid`, `modified` and `invalid`, which the framework puts on every input that derives from `InputBase`. The inputs of the library derive from it, so these rules draw a second, green or red outline around them:
+
+```css
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid #26b050;
+}
+
+.invalid {
+    outline: 1px solid #e50000;
+}
+```
+
+Remove both rules. The library shows an invalid control from its `aria-invalid` attribute, and has no mark for a valid one.
+
+## The script needs no step
+
+The package carries one script, a JavaScript initializer. Blazor finds and loads it in every render mode, so a host adds no script tag for it. The `blazor.web.js` tag of the template is what loads it, and stays.
+
+The script adds what HTML lacks, such as the arrow keys of a menu or of a tree. Dialogs, drawers, menus and popovers open and close through native HTML and work where no script runs at all. [Render modes](render-modes.md#what-works-with-no-interactive-mode) says what each component needs.
+
+Neither the library nor its script writes an inline script or a `<style>` element, so it runs under a content security policy that allows scripts from the site alone. The template's `<ImportMap />` renders an inline script. A host with such a policy leaves that component out, as the [gallery host](../../gallery/Gallery/Components/App.razor) does.
+
+## Add the namespace
+
+Every component, enumeration and service is in the namespace `FluentCMS.Components`. Add it to `_Imports.razor`, in the server project and in the `.Client` project:
+
+```razor
+@using FluentCMS.Components
+```
+
+## Register the services
+
+One call registers what the library offers through dependency injection. It goes in `Program.cs`, and in the `Program.cs` of the `.Client` project as well when components run in WebAssembly:
+
+```csharp
+builder.Services.AddFluentCmsComponents();
+```
+
+It registers two things, each only when the host has not registered its own:
+
+| Service | Lifetime | For |
+| --- | --- | --- |
+| `IFlTextProvider` | Singleton | The library's own words, in English. |
+| `IFlToastService` | Scoped | Raising toasts from code. |
+
+**The call is optional for everything but toasts.** A component that finds no text provider uses the built-in English, so a host that never raises a toast may leave the call out. `FlToastRegion` and a page that injects `IFlToastService` need it, and say so in their exception when it is missing.
+
+### The library's own words
+
+The library owns a few words: the name of a close button, "Loading", the labels of a pagination, the message for a number that cannot be read. Each is a member of the enumeration `FlText`. To translate them, implement `IFlTextProvider` and return a text for the keys you want to change. **Return `null` for the rest: each key falls back to the built-in English by itself**, so a provider never has to be complete.
+
+```csharp
+using FluentCMS.Components;
+
+public sealed class FrenchTexts : IFlTextProvider
+{
+    public string? GetText(FlText text) => text switch
+    {
+        FlText.Close => "Fermer",
+        _ => null,
+    };
+}
+```
+
+```csharp
+builder.Services.AddFluentCmsComponents();
+builder.Services.AddSingleton<IFlTextProvider, FrenchTexts>();
+```
+
+Register the provider wherever components render: in both programs when the server and the WebAssembly client render them. The Texts page of the gallery (`texts`, [source](../../gallery/Gallery.Client/Pages/Texts.razor)) lists every key with its English text.
+
+Some texts hold a number, such as the range of a pagination, and format it with the current UI culture. Where a page is rendered on the server first and then runs in WebAssembly, give both the same culture, or the two renders can differ. The gallery sets one culture at the top of both of its `Program.cs` files for that reason.
+
+### Toasts
+
+A toast is raised from code and drawn by one `FlToastRegion` for the application. Put the region in the layout, inside the part of the page that is interactive, and inject the service where something happens:
+
+```razor
+@inject IFlToastService Toasts
+
+<FlButton OnClick="Save">Save</FlButton>
+<FlToastRegion />
+
+@code {
+    private void Save()
+    {
+        Toasts.Show(new FlToastMessage { Title = "Project saved", Tone = FlBadgeTone.Success });
+    }
+}
+```
+
+A toast needs code that runs in the browser or over a circuit. Where a page is not interactive the region renders nothing, and the page that comes back after a form post says the same words in an `FlAlert`. [Render modes](render-modes.md#choosing-in-your-own-code) shows the test that tells the two cases apart. The Toast page of the gallery (`toast`, [source](../../gallery/Gallery.Client/Pages/Toast.razor)) has every parameter, and [decision record 0008](../decisions/0008-toasts.md) has the rules, among them how a toast stays usable while a modal dialog is open.
+
+## A first page
+
+```razor
+@page "/"
+
+<PageTitle>Projects</PageTitle>
+
+<h1>Projects</h1>
+<FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="projects/new">New project</FlButton>
+```
+
+Run the application. The page has the canvas colour and the typeface of the design system, and the button is a link in the accent colour with a plus icon. Nothing on this page needs an interactive render mode: a button with an `Href` is a link.
+
+## Where to look things up
+
+- **The gallery** is the documentation of the components: one page for each, with every variant, a table of parameters and examples to copy. It is not published on the web yet. Run it from a checkout with `dotnet run --project gallery/Gallery` and open `http://localhost:5610`. The first part of an address is the render mode, so `/static/button`, `/server/button` and `/wasm/button` are one page. The guides name a gallery page by its route and link to its source.
+- **The public API** is listed, one signature to a line, in [PublicAPI.Unshipped.txt](../../src/FluentCMS.Components/PublicAPI.Unshipped.txt). Nothing in it is frozen before the first release.
+- **Whole screens** built from the components are described in [Reference screens](reference-screens.md), and the classes that need no component, such as `fl-stack` and `fl-page-header`, in [Composing screens with CSS patterns](css-patterns.md).
+- **The reasons** for what the library does and does not do are in the [decision records](../decisions/README.md).
