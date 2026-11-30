@@ -1457,6 +1457,97 @@ function onFileDrag({ type, target, relatedTarget, dataTransfer }) {
   } else if (type === 'drop' || !relatedTarget || !area.contains(relatedTarget)) area.removeAttribute('data-fl-dragover');
 }
 
+// Files from outside a zone, on an element the host marks with data-fl-file-drop or data-fl-file-paste, whose value is
+// the id of a zone. Only the active input of a zone carries that id, so a retired input is never chosen. The files are
+// given to that input as a choice is, and the zone checks and lists them as it does any choice. The innermost marked
+// element whose zone takes files wins, so one drop or paste never reaches two zones. A drop on the area of a zone or
+// on any file input is the browser's, and a paste into a control that takes text is the control's. A marked element
+// never lets a file that is dropped on it open in the page, also when no zone takes it.
+const fileDropMark = 'data-fl-file-drop';
+const filePasteMark = 'data-fl-file-paste';
+const textTypes = new Set(['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'image', 'range', 'color']);
+let fileSurfaceOver = null;
+
+// The active input of the zone, null where no enabled zone has that id, and false while the zone is busy for a moment.
+function activeFileInput(id) {
+  const input = id ? document.getElementById(id) : null;
+  if (!input?.matches('input[type=file]:not(:disabled):not([hidden])') || !input.closest(dropZone)) return null;
+  if (!input.closest(dropArea)) return input;
+  // The input of an area is empty until it takes a choice and then gives way to a new one. Until .NET has rendered that
+  // one, new files here would take the place of the choice that is being read. A new input hears nothing until InputFile
+  // has started on it, after its render: files given before then would be lost and would block the input.
+  return input.files.length || input._blazorInputFileNextFileId === undefined ? false : input;
+}
+
+function fileSurface(element, mark) {
+  let marked = null;
+  for (let surface = element.closest(`[${mark}]`); surface; surface = surface.parentElement?.closest(`[${mark}]`)) {
+    marked ??= surface;
+    const input = activeFileInput(surface.getAttribute(mark));
+    // A busy zone is still the one the files were meant for: they do not go to a zone around it.
+    if (input !== null) return { surface, input: input || null };
+  }
+  return { surface: marked, input: null };
+}
+
+function giveFiles(input, files) {
+  if (!files.length) return;
+  const data = new DataTransfer();
+  for (const file of input.multiple ? files : files.slice(0, 1)) data.items.add(file);
+  input.files = data.files;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function markSurfaceOver(surface) {
+  if (fileSurfaceOver === surface) return;
+  fileSurfaceOver?.removeAttribute('data-fl-dragover');
+  fileSurfaceOver = surface;
+  surface?.setAttribute('data-fl-dragover', '');
+}
+
+function onSurfaceDrag(event) {
+  const { type, target, relatedTarget, dataTransfer } = event;
+  const element = target.closest ? target : target.parentElement;
+  if (!element || !dataTransfer?.types.includes('Files') || element.closest(`${dropArea}, input[type=file]`)) {
+    if (type !== 'dragleave') markSurfaceOver(null);
+    return;
+  }
+  const { surface, input } = fileSurface(element, fileDropMark);
+  if (!surface) {
+    markSurfaceOver(null);
+    return;
+  }
+  if (type === 'dragleave') {
+    if (!relatedTarget || !fileSurfaceOver?.contains(relatedTarget)) markSurfaceOver(null);
+    return;
+  }
+  event.preventDefault();
+  if (type === 'drop') {
+    markSurfaceOver(null);
+    if (input) giveFiles(input, [...dataTransfer.files]);
+    return;
+  }
+  dataTransfer.dropEffect = input ? 'copy' : 'none';
+  markSurfaceOver(input ? surface : null);
+}
+
+const takesText = element => element.isContentEditable || element.localName === 'textarea'
+  || (element.localName === 'input' && !textTypes.has(element.type));
+
+function onFilePaste(event) {
+  const { target, clipboardData } = event;
+  const element = target.closest ? target : target.parentElement;
+  if (!element || !clipboardData || takesText(element)) return;
+  let files = [...clipboardData.files];
+  if (!files.length) files = [...clipboardData.items].filter(item => item.kind === 'file').map(item => item.getAsFile()).filter(Boolean);
+  if (!files.length) return;
+  const { input } = fileSurface(element, filePasteMark);
+  if (!input) return;
+  event.preventDefault();
+  giveFiles(input, files);
+}
+
 const fileIndex = (zone, row) => (row ? [...zone.querySelectorAll(dropFiles)].indexOf(row) : -1);
 
 function onFileFocusIn({ target }) {
@@ -1783,7 +1874,11 @@ function start() {
     document.addEventListener('toggle', onDialogToggle, true);
     document.addEventListener('focusin', onToastFocus);
   }
-  for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) document.addEventListener(type, onFileDrag);
+  for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
+    document.addEventListener(type, onFileDrag);
+    document.addEventListener(type, onSurfaceDrag);
+  }
+  document.addEventListener('paste', onFilePaste);
   document.addEventListener('focusin', onFileFocusIn);
   document.addEventListener('focusout', onFileFocusOut);
   document.addEventListener('click', onShellClick);

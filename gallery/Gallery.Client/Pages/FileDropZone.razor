@@ -84,7 +84,7 @@
         else
         {
             <Demo Column Narrow>
-                <form id="fdz-form" method="post" action="upload-check" enctype="multipart/form-data" class="fl-stack" data-enhance="false">
+                <form id="fdz-form" method="post" action="upload-check" enctype="multipart/form-data" class="fl-stack" data-enhance="false" data-fl-file-drop="fdz-form-files">
                     <AntiforgeryToken />
                     <FlField Label="Documents" Help="Up to 48 KB in all. Nothing is stored.">
                         <FlFileDropZone id="fdz-form-files" name="documents" Value="_none" ValueExpression="() => _none" Multiple Accept=".txt,.pdf" Hint="TXT or PDF" />
@@ -99,6 +99,39 @@
             </Demo>
         }
         <Example Code="@FormCode" />
+    </Section>
+
+    <Section Title="Files from outside the zone" Id="outside">
+        <p>A page can take files that are dropped anywhere on a surface of its own, or pasted while focus is in it, such as a screenshot. The host marks the element with <code>data-fl-file-drop</code> or <code>data-fl-file-paste</code>, or both, and gives each the <code>id</code> of the zone. The files go to the zone as a choice of the user does: <code>Accept</code>, <code>MaxSize</code>, <code>MaxFiles</code> and <code>Multiple</code> apply alike, and the host hears <code>OnFilesAdded</code>. Nothing is listened to for a zone: the script of the package has one listener on the document for each event, and finds the zone by its id when a file comes.</p>
+        <p>The innermost marked element whose zone takes files wins, so two zones never receive one drop. A disabled zone takes nothing and the next marked element around it does. Text pasted into a field, a text area or an editable element stays the field's, also when the clipboard holds a file as well; elsewhere a file goes before text. A file dropped on a marked element never opens in the page, also when no zone takes it, so an empty <code>data-fl-file-drop</code> only keeps the page where it is.</p>
+        <Demo Column>
+            <div class="fl-cluster">
+                <FlButton id="fdz-outside-toggle" Disabled="@(!RendererInfo.IsInteractive)" Pressed="@_outside" OnClick="@(() => _outside = !_outside)">Take files on the media surface</FlButton>
+                <FlButton id="fdz-cover-toggle" Disabled="@(!RendererInfo.IsInteractive)" Pressed="@_coverOff" OnClick="@(() => _coverOff = !_coverOff)">Turn the cover off</FlButton>
+            </div>
+            <div id="fdz-outside" class="gallery-file-surface" data-fl-file-drop="">
+                <p>A file dropped here, outside the media surface, is kept from opening in the page and goes nowhere.</p>
+                <section id="fdz-media-surface" class="gallery-file-surface" tabindex="0" aria-label="Media"
+                         data-fl-file-drop="@(_outside ? "fdz-media" : null)" data-fl-file-paste="@(_outside ? "fdz-media" : null)">
+                    <p>Drop files anywhere on this surface, or put focus on it and paste.</p>
+                    <FlField Label="Caption">
+                        <FlTextInput id="fdz-caption" @bind-Value="_caption" />
+                    </FlField>
+                    <div id="fdz-note" class="gallery-file-note" contenteditable="true" role="textbox" aria-label="Note" aria-multiline="true"></div>
+                    <FlField Label="Media" Help="Up to three files.">
+                        <FlFileDropZone id="fdz-media" name="media" @bind-Value="_media" Multiple Accept="@AttachmentTypes" MaxSize="Megabyte" MaxFiles="3"
+                                        Hint="PNG, JPG, PDF or TXT, up to 1 MB each" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
+                    </FlField>
+                    <div id="fdz-cover-surface" class="gallery-file-surface" data-fl-file-drop="fdz-cover" data-fl-file-paste="fdz-cover">
+                        <FlField Label="Cover">
+                            <FlFileDropZone id="fdz-cover" name="cover" @bind-Value="_cover" Accept="image/png" Disabled="_coverOff" Hint="One PNG" />
+                        </FlField>
+                    </div>
+                </section>
+            </div>
+            <p>Media: <output id="fdz-media-value">@Describe(_media)</output> · Cover: <output id="fdz-cover-value">@Describe(_cover)</output></p>
+        </Demo>
+        <Example Code="@OutsideCode" />
     </Section>
 
     <Section Title="Parameters">
@@ -127,7 +160,7 @@
         <SpecTable>
             <SpecRow Name="Element">A block with the area, which holds an icon, a title, a hint and the <code>input type="file"</code> that lies over all of it, and a list with one item for each file. The progress of a file is a <code>FlProgress</code>, and its actions are icon buttons. In static rendering the block holds the input alone, and the hint under it.</SpecRow>
             <SpecRow Name="ARIA and keys">The control is the native file input, named by the label of its field, with the hint in <code>aria-describedby</code>. Tab moves to it; Space or Enter opens the dialog of the browser. The list has a name and <code>aria-live="polite"</code>. A file that is being sent has <code>aria-busy</code>, and its progress bar is named after it. Each action is a button named after its file: Cancel, Remove, Try again. After a file is removed, focus moves to the file that follows it, or to the input.</SpecRow>
-            <SpecRow Name="Level">Interactive. The script of the package sets <code>data-fl-dragover</code> on the area while files are held over it, and keeps focus in the zone when a file leaves the list. It reads, sends and refuses nothing. The files, their checks and their statuses are in .NET, and sending is the host's.</SpecRow>
+            <SpecRow Name="Level">Interactive. The script of the package sets <code>data-fl-dragover</code> on the area while files are held over it, and keeps focus in the zone when a file leaves the list. It gives the files dropped or pasted on an element marked with <code>data-fl-file-drop</code> or <code>data-fl-file-paste</code> to the input of the zone that the element names, and sets <code>data-fl-dragover</code> on that element while files are held over it. It reads, sends and refuses nothing. The files, their checks and their statuses are in .NET, and sending is the host's.</SpecRow>
             <SpecRow Name="Classes">fl-file-drop-zone; parts fl-file-drop-zone__area, __icon, __title, __browse, __hint, __input, __list, __file (with --done and --failed), __status, __name, __meta, __error, __progress and __actions. The icon and the title for files held over the area carry --over.</SpecRow>
         </SpecTable>
     </Section>
@@ -158,6 +191,11 @@
     private IReadOnlyList<FlFile> _statuses = Statuses;
     private IReadOnlyList<FlFile> _attachments = [];
     private IReadOnlyList<FlFile> _logo = [];
+    private IReadOnlyList<FlFile> _media = [];
+    private IReadOnlyList<FlFile> _cover = [];
+    private string? _caption;
+    private bool _outside = true;
+    private bool _coverOff;
     private TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     [CascadingParameter]
@@ -289,6 +327,20 @@
         }
         _sending.Clear();
     }
+
+    private const string OutsideCode = """
+        @* The surface takes drops and pastes for the zone whose id it names, while _on is true. *@
+        <section tabindex="0" aria-label="Media"
+                 data-fl-file-drop="@(_on ? "media" : null)" data-fl-file-paste="@(_on ? "media" : null)">
+            <FlField Label="Media">
+                <FlFileDropZone id="media" @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
+                                Accept=".png,.jpg,.jpeg,.pdf,.txt" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
+            </FlField>
+        </section>
+
+        @* In the layout: a file dropped anywhere else does not open in the page. *@
+        <main data-fl-file-drop>…</main>
+        """;
 
     private const string AttachmentsCode = """
         <FlField Label="Attachments" Help="Up to three files.">
