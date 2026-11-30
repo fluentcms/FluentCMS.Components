@@ -2,7 +2,7 @@
 @using FluentCMS.Components
 
 <GalleryPage Title="Breadcrumb" Level="ComponentLevel.Native">
-    <Lede>The way from the root of the application to this page. Every ancestor is a link; the current page, the last level, need not be. It stays on one line. A long trail leaves out its middle behind a button that shows the levels in place.</Lede>
+    <Lede>The way from the root of the application to this page. An ancestor is a link, or text where it is not a page of its own; the current page, the last level, need not be. It stays on one line. A long trail leaves out its middle behind a button that shows the levels in place.</Lede>
 
     <Section Title="Trail" Id="trail">
         <Demo Column>
@@ -18,6 +18,13 @@
             <FlBreadcrumb id="breadcrumb-one" Label="Breadcrumb, one level" Items="OneLevel" />
         </Demo>
         <p>A page at the root of the application is just the current page. The last level has no link, whether or not it has an <code>Href</code>.</p>
+    </Section>
+
+    <Section Title="A level that is not a page" Id="text-level">
+        <Demo Column>
+            <FlBreadcrumb id="breadcrumb-text" Label="Breadcrumb, with a section" Items="SectionTrail" />
+        </Demo>
+        <p>An ancestor with no <code>Href</code>, such as a section of the navigation that has no page, is text: not a link, no target and no hover. With an <code>Icon</code> the icon is named by the text.</p>
     </Section>
 
     <Section Title="A long trail" Id="long">
@@ -106,7 +113,7 @@
 
     <Section Title="Parameters">
         <ParameterTable>
-            <ParameterRow Name="Items" Type="IReadOnlyList<FlBreadcrumbItem>" Default="required">One <code>FlBreadcrumbItem(text, href)</code> for each level, the last being the current page. Every ancestor needs an <code>Href</code>. The last level, the current page, is never a link and needs visible text. An <code>Icon</code> on a level shows only the icon, and its text names the link.</ParameterRow>
+            <ParameterRow Name="Items" Type="IReadOnlyList<FlBreadcrumbItem>" Default="required">One <code>FlBreadcrumbItem(text, href)</code> for each level, the last being the current page. An ancestor with an <code>Href</code> is a link, and one without is text. The last level, the current page, is never a link and needs visible text. An <code>Icon</code> on a level shows only the icon, and its text names the link.</ParameterRow>
             <ParameterRow Name="MaxItems" Type="int?" Default="null">The number of levels shown when the trail is longer: the root and the last <code>MaxItems - 1</code>. At least 3. Without it the whole trail is always shown.</ParameterRow>
             <ParameterRow Name="Label" Type="string?" Default="Breadcrumb">The name of the navigation. Give each one on a page its own.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>nav</code>. Your classes are added to its own. It is named by <code>Label</code>.</ParameterRow>
@@ -118,7 +125,7 @@
             <SpecRow Name="Element">A <code>nav</code> around an <code>ol</code>. A level is an <code>li</code> with an <code>a</code>; the last holds a <code>span aria-current="page"</code>. The separator is an icon inside the <code>li</code> it comes before, hidden from a screen reader.</SpecRow>
             <SpecRow Name="Keys">Native links: Tab and Enter. The button for the left-out levels is a native button, so Enter and Space activate it. It is named with their number and carries <code>aria-expanded</code>. The levels appear in place and focus moves to the first of them.</SpecRow>
             <SpecRow Name="Level">Native. The server always renders every ancestor as a link, and the same markup in every render mode, with no ids. The library script shortens a long trail after the page loads and shows it again on request, on the page as it is, with no call to .NET and no new address. With no script the whole trail stays, and its levels truncate. The trail is shown in full for a moment before the script shortens it.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-breadcrumb</code>; parts <code>fl-breadcrumb__list</code>, <code>__item</code>, <code>__separator</code>, <code>__link</code>, <code>__current</code> and <code>__more</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-breadcrumb</code>; parts <code>fl-breadcrumb__list</code>, <code>__item</code>, <code>__separator</code>, <code>__link</code>, <code>__text</code> (an ancestor that is not a page), <code>__current</code> and <code>__more</code>.</SpecRow>
             <SpecRow Name="Tokens">Colour: text, muted and subtle text, hover and pressed. Size: <code>--fl-target-min</code>, small icon and radius. Type: small size, medium weight, tight line height. The focus ring is drawn inside the level.</SpecRow>
         </SpecTable>
     </Section>
@@ -143,6 +150,8 @@
         [new("Home", Address("trail")) { Icon = FlIcons.House }, new("Settings", Address("one-level")), new("Roles")];
 
     private static readonly IReadOnlyList<FlBreadcrumbItem> OneLevel = [new("Dashboard")];
+
+    private IReadOnlyList<FlBreadcrumbItem> SectionTrail => [new("Home", Address("trail")), new("Content"), new("Articles", Address("one-level")), new("What's new")];
 
     private bool _changeLong = true;
 

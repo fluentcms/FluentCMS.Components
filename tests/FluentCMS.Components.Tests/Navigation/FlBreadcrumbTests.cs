@@ -243,12 +243,21 @@ public sealed class FlBreadcrumbTests : IDisposable
     }
 
     [Fact]
-    public void AnAncestorWithoutAnAddressIsRejectedSoNoLevelIsLeftUnreachable()
+    public void AnAncestorWithoutAnAddressIsTextAndNotALink()
     {
-        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlBreadcrumb>(p => p.Add(b => b.Items,
-            [new FlBreadcrumbItem("Files", " "), new FlBreadcrumbItem("Report")])));
+        var cut = _context.Render<FlBreadcrumb>(p => p.Add(b => b.Items,
+            [new FlBreadcrumbItem("Home", "/"), new FlBreadcrumbItem("Content", " "), new FlBreadcrumbItem("Settings") { Icon = FlIcons.Settings }, new FlBreadcrumbItem("Report")]));
 
-        Assert.Contains("Files", error.Message);
+        Assert.Equal(["Home"], cut.FindAll("a").Select(a => a.TextContent));
+        var levels = cut.FindAll("li > span.fl-breadcrumb__text");
+        Assert.Equal(2, levels.Count);
+        Assert.Equal("Content", levels[0].TextContent);
+        Assert.Equal("Content", levels[0].GetAttribute("title"));
+        Assert.False(levels[0].HasAttribute("tabindex"));
+        // An icon level without an address is named by its text on the icon, since there is no link to carry the name.
+        var icon = levels[1].QuerySelector("svg.fl-icon")!;
+        Assert.Equal("img", icon.GetAttribute("role"));
+        Assert.Equal("Settings", icon.GetAttribute("aria-label"));
     }
 
     [Fact]

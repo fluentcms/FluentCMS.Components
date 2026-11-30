@@ -23,6 +23,18 @@
                 {
                     <span class="fl-breadcrumb__current" aria-current="page" title="@item.Text">@item.Text</span>
                 }
+                else if (string.IsNullOrWhiteSpace(item.Href))
+                {
+                    @* A level that is not a page of its own, such as a section of the navigation, is text, not a link. *@
+                    @if (item.Icon is { } icon)
+                    {
+                        <span class="fl-breadcrumb__text"><FlIcon Icon="icon" Label="@item.Text" /></span>
+                    }
+                    else
+                    {
+                        <span class="fl-breadcrumb__text" title="@item.Text">@item.Text</span>
+                    }
+                }
                 else if (item.Icon is { } icon)
                 {
                     <a class="fl-breadcrumb__link" href="@item.Href" aria-label="@item.Text"><FlIcon Icon="icon" /></a>

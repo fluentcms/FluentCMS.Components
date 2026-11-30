@@ -19,12 +19,12 @@ else
     private RenderFragment Contents => @<text>
         @if (Icon is { } leading)
         {
-            <FlIcon Icon="leading" />
+            <FlIcon Icon="leading" Directional="DirectionalIcon" />
         }
         @ChildContent
         @if (IconEnd is { } trailing)
         {
-            <FlIcon Icon="trailing" />
+            <FlIcon Icon="trailing" Directional="DirectionalIcon" />
         }
         @if (ShowBusy)
         {

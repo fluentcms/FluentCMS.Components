@@ -93,6 +93,21 @@
         </Demo>
     </Section>
 
+    <Section Title="A badge at the end" Id="badge">
+        <p><code>Badge</code> puts a short code after the text of an item, such as the code of a locale, as a neutral badge. It is part of the name of the item.</p>
+        <Demo>
+            <FlButton id="menu-locale-open" Icon="FlIcons.Globe" IconEnd="FlIcons.ChevronDown" popovertarget="menu-locale" aria-haspopup="menu">Locale</FlButton>
+            <FlMenu id="menu-locale" Label="Locale">
+                <FlMenuGroup Label="Locale" Value="en">
+                    <FlMenuItem id="menu-locale-en" Choice="en" Badge="EN">English</FlMenuItem>
+                    <FlMenuItem Choice="fr" Badge="FR">Français</FlMenuItem>
+                    <FlMenuItem Choice="de" Badge="DE">Deutsch</FlMenuItem>
+                </FlMenuGroup>
+            </FlMenu>
+        </Demo>
+        <Example Code="@BadgeCode" />
+    </Section>
+
     <Section Title="Links and posts, with no script" Id="static">
         <p>An item that goes somewhere is a link, and an item that changes something on the server is a submit button of a form around the menu. Both work with JavaScript off and in static rendering: the browser opens the menu, and the press follows the link or posts the name and value of the item. In an interactive mode Blazor takes the submit of a form, and the name of the pressed item does not reach .NET; use <code>OnClick</code> there. Enter in a field of a form presses its first submit button, also one in a closed menu: keep the form's own submit button before the menu, or let the items name a form without fields in a <code>form</code> attribute.</p>
         <Demo>
@@ -161,6 +176,7 @@
             <ParameterRow Name="ChildContent" Type="RenderFragment" Default="Required">The words of the item. A typed letter moves to the next item that starts with it.</ParameterRow>
             <ParameterRow Name="Icon, IconEnd" Type="FlIconDefinition?" Default="null">An icon before the words, and one after them.</ParameterRow>
             <ParameterRow Name="Description" Type="string?" Default="null">A second, quieter line.</ParameterRow>
+            <ParameterRow Name="Badge" Type="string?" Default="null">A short code at the end of the item, such as the code of a locale, as a neutral badge. It is part of the name of the item.</ParameterRow>
             <ParameterRow Name="Shortcut" Type="string?" Default="null">The keys shown at the end. The host handles the keys; pass <code>aria-keyshortcuts</code> with their names as ARIA spells them.</ParameterRow>
             <ParameterRow Name="Danger" Type="bool" Default="false">The tone of an action that destroys something.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">The item keeps its place and takes focus, and cannot be pressed: it has <code>aria-disabled</code>, no link, no submit and no callback.</ParameterRow>
@@ -189,13 +205,20 @@
             <SpecRow Name="Keyboard">Enter, Space or Arrow down on the button opens the menu, and focus goes to the first item, also when that item is disabled. Arrow down and up move to the next and the previous item, around the ends; Home and End to the first and the last; a letter to the next item that starts with it. No key skips a disabled item. Enter or Space runs an item and closes the menu; on a checked item or a choice the menu stays open; on a disabled or busy item nothing happens. Escape closes and gives focus back to the button. Tab closes and moves on from the button.</SpecRow>
             <SpecRow Name="Checked state">The host owns it. A <code>menuitemcheckbox</code> has <code>Checked</code> and reports through <code>CheckedChanged</code>; a <code>menuitemradio</code> has a <code>Choice</code> in a group that reports through <code>ValueChanged</code>. The script never writes <code>aria-checked</code>. In static rendering such an item is a link or a submit button, and the server renders the new state.</SpecRow>
             <SpecRow Name="Level">Native. The browser opens the menu, places it, closes it on Escape and on a press outside, and gives focus back; links and submit buttons work with no script. Without the script every item is a tab stop and there are no arrow keys. Callbacks need an interactive mode.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-menu</code>, <code>--end</code>; parts <code>fl-menu__group</code>, <code>__label</code>, <code>__separator</code>, <code>__item</code> (with <code>--danger</code>), <code>__mark</code>, <code>__text</code>, <code>__description</code>, <code>__shortcut</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-menu</code>, <code>--end</code>; parts <code>fl-menu__group</code>, <code>__label</code>, <code>__separator</code>, <code>__item</code> (with <code>--danger</code>), <code>__mark</code>, <code>__text</code>, <code>__description</code>, <code>__badge</code> (on an <code>fl-badge</code>), <code>__shortcut</code>.</SpecRow>
             <SpecRow Name="Tokens">Raised surface, border, text, hover, pressed, danger and disabled colours; item height, space, radius, shadow, type and motion tokens; the focus ring, drawn inside the item. Own: <code>--fl-menu-area</code>, <code>--fl-menu-max-width</code>.</SpecRow>
         </SpecTable>
     </Section>
 </GalleryPage>
 
 @code {
+    private const string BadgeCode = """
+        <FlMenuGroup Label="Locale" Value="en">
+            <FlMenuItem Choice="en" Badge="EN">English</FlMenuItem>
+            <FlMenuItem Choice="fr" Badge="FR">Français</FlMenuItem>
+        </FlMenuGroup>
+        """;
+
     private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Disabled", "Busy"];
     private static readonly string[] Rows = ["Item", "Checked", "Not checked", "Danger"];
     private static readonly (string Key, string Text)[] Columns = [("name", "Name"), ("owner", "Owner"), ("status", "Status"), ("updated", "Updated")];

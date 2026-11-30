@@ -75,10 +75,6 @@ public sealed partial class FlBreadcrumb
             {
                 throw new InvalidOperationException($"The current page \"{item.Text}\" needs visible text, so it cannot have an Icon.");
             }
-            if (!current && string.IsNullOrWhiteSpace(item.Href))
-            {
-                throw new InvalidOperationException($"The level \"{item.Text}\" needs an Href: only the current page is not a link, and no level may be left unreachable.");
-            }
         }
     }
 }

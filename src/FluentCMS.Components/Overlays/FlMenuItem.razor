@@ -30,6 +30,10 @@ else
                 <span class="fl-menu__description">@Description</span>
             }
         </span>
+        @if (!string.IsNullOrWhiteSpace(Badge))
+        {
+            <FlBadge Square class="fl-menu__badge">@Badge</FlBadge>
+        }
         @if (!string.IsNullOrWhiteSpace(Shortcut))
         {
             <kbd class="fl-menu__shortcut">@Shortcut</kbd>

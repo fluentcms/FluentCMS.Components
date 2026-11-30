@@ -56,6 +56,14 @@
             <FlButton id="button-toggle" IconOnly Label="Italic" Variant="FlButtonVariant.Subtle" Icon="FlIcons.Italic" Pressed="_italic" OnClick="@(() => _italic = !_italic)" />
         </Demo>
         <Example Code="@IconsCode" />
+        <h3>A directional icon</h3>
+        <p>An icon that points along the reading direction, such as an arrow or the side of a panel, turns in right to left with <code>DirectionalIcon</code>. It applies to <code>Icon</code> and <code>IconEnd</code>, not to the spinner.</p>
+        <Demo>
+            <FlButton id="button-back" Variant="FlButtonVariant.Subtle" IconOnly Label="Back" Icon="FlIcons.ArrowLeft" DirectionalIcon />
+            <FlButton id="button-next" IconEnd="FlIcons.ArrowRight" DirectionalIcon>Next</FlButton>
+            <FlButton Variant="FlButtonVariant.Subtle" IconOnly Label="Collapse sidebar" Icon="FlIcons.PanelLeft" DirectionalIcon />
+        </Demo>
+        <Example Code="@DirectionalCode" />
     </Section>
 
     <Section Title="States" Id="button-matrix">
@@ -141,6 +149,7 @@
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
             <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">Drawing before the label.</ParameterRow>
             <ParameterRow Name="IconEnd" Type="FlIconDefinition?" Default="null">Drawing after the label.</ParameterRow>
+            <ParameterRow Name="DirectionalIcon" Type="bool" Default="false">The icons point along the reading direction and turn in right to left.</ParameterRow>
             <ParameterRow Name="IconOnly" Type="bool" Default="false">Show a square with one drawing. Supply <code>Icon</code> and <code>Label</code>, without <code>IconEnd</code> or child content.</ParameterRow>
             <ParameterRow Name="Label" Type="string?" Default="null">Required accessible name for an icon-only button. For other buttons, use visible child content instead.</ParameterRow>
             <ParameterRow Name="Href" Type="string?" Default="null">Use a link to this destination.</ParameterRow>
@@ -161,7 +170,7 @@
             <SpecRow Name="ARIA and keys">Enter or Space activates a button; Enter follows a link. Icon-only buttons use <code>aria-label</code>. Toggles expose <code>aria-pressed</code>.</SpecRow>
             <SpecRow Name="Unavailable">Busy controls expose <code>aria-busy</code> and <code>aria-disabled</code>. Disabled buttons use <code>disabled</code>. Unavailable links keep their link role but have no <code>href</code>.</SpecRow>
             <SpecRow Name="Level">Static. A native link or form needs no script; a click callback requires interactivity.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-button</code> with <code>--primary</code>, <code>--subtle</code>, <code>--danger</code>, <code>--s</code>, <code>--l</code>, <code>--icon</code> or <code>--block</code>. Spinner: <code>fl-button__spinner</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-button</code> with <code>--primary</code>, <code>--subtle</code>, <code>--danger</code>, <code>--s</code>, <code>--l</code>, <code>--icon</code> or <code>--block</code>. Spinner: <code>fl-button__spinner</code>. A directional icon carries <code>fl-icon--directional</code>.</SpecRow>
             <SpecRow Name="Tokens">Control height, padding and radius; the surface, text, accent, danger and disabled colours; and the shared focus ring and halo. The button exposes <code>--fl-button-height</code>, <code>--fl-button-bg</code>, <code>--fl-button-fg</code> and the other button tokens.</SpecRow>
         </SpecTable>
     </Section>
@@ -195,6 +204,11 @@
         <FlButton>Secondary</FlButton>
         <FlButton Variant="FlButtonVariant.Primary">Primary</FlButton>
         <FlButton Variant="FlButtonVariant.Subtle" Danger>Delete</FlButton>
+        """;
+
+    private const string DirectionalCode = """
+        <FlButton Variant="FlButtonVariant.Subtle" IconOnly Label="Back" Icon="FlIcons.ArrowLeft" DirectionalIcon Href="/articles" />
+        <FlButton IconEnd="FlIcons.ArrowRight" DirectionalIcon>Next</FlButton>
         """;
 
     private const string IconsCode = """

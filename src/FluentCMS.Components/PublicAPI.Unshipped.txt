@@ -118,6 +118,8 @@ FluentCMS.Components.FlButton.ChildContent.get -> Microsoft.AspNetCore.Component
 FluentCMS.Components.FlButton.ChildContent.set -> void
 FluentCMS.Components.FlButton.Danger.get -> bool
 FluentCMS.Components.FlButton.Danger.set -> void
+FluentCMS.Components.FlButton.DirectionalIcon.get -> bool
+FluentCMS.Components.FlButton.DirectionalIcon.set -> void
 FluentCMS.Components.FlButton.Disabled.get -> bool
 FluentCMS.Components.FlButton.Disabled.set -> void
 FluentCMS.Components.FlButton.FlButton() -> void
@@ -494,6 +496,8 @@ FluentCMS.Components.FlMenuGroup.ValueChanged.set -> void
 FluentCMS.Components.FlMenuItem
 FluentCMS.Components.FlMenuItem.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlMenuItem.AdditionalAttributes.set -> void
+FluentCMS.Components.FlMenuItem.Badge.get -> string?
+FluentCMS.Components.FlMenuItem.Badge.set -> void
 FluentCMS.Components.FlMenuItem.Busy.get -> bool
 FluentCMS.Components.FlMenuItem.Busy.set -> void
 FluentCMS.Components.FlMenuItem.Checked.get -> bool?

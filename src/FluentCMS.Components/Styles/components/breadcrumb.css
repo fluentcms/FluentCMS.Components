@@ -61,6 +61,7 @@
     }
 
     & .fl-breadcrumb__link,
+    & .fl-breadcrumb__text,
     & .fl-breadcrumb__current {
       display: block;
       min-inline-size: 0;

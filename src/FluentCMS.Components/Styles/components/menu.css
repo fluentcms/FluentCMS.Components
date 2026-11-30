@@ -103,6 +103,12 @@
         font-weight: var(--fl-font-weight-regular);
       }
 
+      /* A short code at the end, such as the code of a locale, as a badge. */
+      & > .fl-menu__badge {
+        flex: none;
+        margin-inline-start: var(--fl-space-4);
+      }
+
       /* A <kbd> at the end, as quiet text on the line of the label. */
       & > .fl-menu__shortcut {
         flex: none;

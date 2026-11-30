@@ -3,33 +3,6 @@
    missing pattern, part or variant: the comment above it names the screens
    that need it and the library piece that would make it unnecessary. */
 
-/* Frame (site switcher, user button) and dashboard (Agents and AI): a name
-   over a second, quieter line, beside an avatar. It fills the row, and each
-   line truncates. Unnecessary with a text part on fl-avatar (a name and a
-   line of meta), which the switcher slot of the navigation and a user button
-   of the shell would use. */
-.screen-identity {
-  flex: 1;
-  min-inline-size: 0;
-  font-size: var(--fl-font-size-s);
-  font-weight: var(--fl-font-weight-medium);
-  line-height: var(--fl-line-height-tight);
-  text-align: start;
-
-  & > * {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  & > small {
-    color: var(--fl-color-text-subtle);
-    font-size: var(--fl-font-size-xs);
-    font-weight: var(--fl-font-weight-regular);
-  }
-}
-
 /* Dashboard: the charts of the stat tiles that are not in the accent. The
    chart draws in currentColor. Unnecessary with tones on
    fl-stat-tile__chart. */

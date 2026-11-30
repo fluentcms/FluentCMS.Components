@@ -14,6 +14,7 @@ public sealed partial class FlMenuItem
     [Parameter] public FlIconDefinition? IconEnd { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public string? Badge { get; set; }
     [Parameter] public bool Danger { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Busy { get; set; }

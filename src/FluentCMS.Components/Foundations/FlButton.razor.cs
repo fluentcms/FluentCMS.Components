@@ -10,6 +10,7 @@ public sealed partial class FlButton
     [Parameter] public FlSize Size { get; set; } = FlSize.Medium;
     [Parameter] public FlIconDefinition? Icon { get; set; }
     [Parameter] public FlIconDefinition? IconEnd { get; set; }
+    [Parameter] public bool DirectionalIcon { get; set; }
     [Parameter] public bool IconOnly { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Href { get; set; }
