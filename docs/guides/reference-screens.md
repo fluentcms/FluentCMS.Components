@@ -172,7 +172,7 @@ Left out because the sample has nothing behind them, with no owner:
 - The row density control of the list: the density of the rows follows the density switch of the gallery.
 - The tabs Domains, Email, Search engines and Backups of the settings.
 
-Parts of the reference that the components do not draw yet are open design points of [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171): a note and a neutral dot in a tab (the locale tabs say "(draft)" in their text instead), an action at the end of a row of tabs, an icon in the label of a field ("a value per locale"), a trailing badge in an item of a menu (the code of a locale is the description of its item), a way to hide the header row of a table, and a directional icon in a button.
+Parts of the reference that the components do not draw yet are open design points of [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171): a note and a neutral dot in a tab (the locale tabs say "(draft)" in their text instead), an action at the end of a row of tabs, an icon in the label of a field ("a value per locale"), and a way to hide the header row of a table. A trailing badge in an item of a menu and a directional icon in a button came with #171: the code of a locale is the badge of its item, and the back button, the rail toggle and the side panel button of a row turn in right to left.
 
 ## Outstanding manual gates
 
@@ -187,7 +187,6 @@ The screens need layout rules that the library does not have. They are in `galle
 
 | Gallery rule | Reference rule | Owner |
 | --- | --- | --- |
-| `gallery-screen-identity` | `screen-identity` | #171: a text part on the avatar. |
 | `gallery-screen-chart--pending`, `--warning` | `screen-chart--pending`, `--warning` | Tones for the chart of a stat tile. [Decided](css-patterns.md#open-design-points): they stay host CSS. |
 | `gallery-screen-facts` | `screen-facts` | An inline modifier of the description list. [Decided](css-patterns.md#open-design-points): it stays a Dashboard exception. |
 | `gallery-screen-badge-missing` | `screen-badge-missing` | #171: an outline variant of the badge. |
@@ -212,6 +211,7 @@ Not copied: `screen-crumb-current`, since the trail gives way to the search with
 | `gallery-screen-bar`, `gallery-screen-from-m` | `fl-app-shell__bar` at the end of the main region, drawn below 48rem, and `fl-app-shell__repeated` on the Save of the band, which leaves the band where the bar shows. The design reference of the entry editor draws the bar too. |
 | `gallery-screen-columns`; `screen-columns` | `fl-columns`, with `__main` and `__side`, in `base.css` beside the stack and the cluster. |
 | `gallery-screen-wide`, `gallery-screen-narrow`; `screen-wide`, `screen-narrow` | `fl-app-shell__detail` on the parts of the header controls that leave below 80rem, and `fl-app-shell__search` on the button that opens the search there. The search leaves the header by itself where that button is. |
+| `gallery-screen-identity`; `screen-identity` | `fl-avatar__text` beside the avatar of the site switcher, of the user button and of the Agents and AI card ([#171](https://github.com/fluentcms/FluentCMS.Components/issues/171)). |
 | `screen-search` | Nothing. A smaller basis for the search left the trail less room, not more: at 1280 pixels the current page of the editor kept 24 pixels with it and keeps 66 without it. |
 
 ## Comparison with the design reference
@@ -220,7 +220,7 @@ Measured on the actual pages over HTTP, in CSS pixels, at 1280 and at 320 wide, 
 
 | Screen | Same as the reference | Differs |
 | --- | --- | --- |
-| Every screen | Sidebar 256, shell header 1024 by 57, main region 1009; at 320 a header of 320 by 57 with the search behind a button. | The arrow of an icon button and the icon of the rail toggle do not turn in right to left: `FlButton` has no directional icon, where the reference marks them `fl-icon--directional`. |
+| Every screen | Sidebar 256, shell header 1024 by 57, main region 1009; at 320 a header of 320 by 57 with the search behind a button. The arrow of an icon button and the icon of the rail toggle turn in right to left (`DirectionalIcon` of `FlButton`). | None in the layout. |
 | Dashboard, 1280 | Page header 961 by 51, four tiles of 228 by 123, columns of 630 and 315, the width of every card, the height of five of the seven cards. | Continue editing is 249 high against 219: `FlTable` shows its header row, where the reference hides it. Recent activity is 415 against 427, with one badge fewer. |
 | Dashboard, 320 | Page header 288 by 91, page and cards 288, tiles stacked at 288 by 123; neither the page nor the main region scrolls sideways. | The same two cards: 249 against 219, and 644 against 656. |
 | Content list, 1280 | Page header 961 by 51, card 961 wide, tabs 959 by 44, footer 53, pagination 28 high. | Toolbar 57 against 58, table header 36 against 37, rows 54 to 56 against 57. Pagination 602 wide against 599. |
