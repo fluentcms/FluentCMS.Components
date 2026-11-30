@@ -246,7 +246,9 @@ No Apple hardware was at hand, so none of this was run. It joins the pass of the
 
 ## Update: the pass in real Safari
 
-Issue 93 ended the engineering work of milestone C3 without the pass in real Safari that this record and [record 0006](0006-overlay-contract.md) owe, since no Apple hardware was at hand. The pass is [issue 142](https://github.com/fluentcms/FluentCMS.Components/issues/142). It lists every case as not run: the six of the consequences above, the eight of "Still owed in real Safari", and the manual cases of records 0006, 0007 and 0008. Where this record names issue 93 for that pass, read issue 142. Until it is closed the overlays are not called done, and no run of a WebKit build on Windows or Linux counts for it.
+Issue 93 ended the engineering work of milestone C3 without the pass in real Safari that this record and [record 0006](0006-overlay-contract.md) owe, since no Apple hardware was at hand. The pass is [issue 142](https://github.com/fluentcms/FluentCMS.Components/issues/142). It lists every case as not run: the six of the consequences above, the eight of "Still owed in real Safari", and the manual cases of records 0006, 0007 and 0008. Where this record names issue 93 for that pass, read issue 142. No run of a WebKit build on Windows or Linux counts for it.
+
+The pass was postponed on 30 November 2026 to milestone C6: it is owed before `1.0.0`, and milestone C3 no longer waits for it ([plan, section 7](../planning/implementation-plan.md#7-testing)). Until it is run, nothing in this record is a Safari result.
 
 ## Update: the file drop zone
 

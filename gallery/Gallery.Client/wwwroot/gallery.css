@@ -522,7 +522,7 @@ body.gallery {
   max-inline-size: var(--fl-size-2xs);
 }
 
-/* Keep help near the label for tall rows, the reference workaround tracked in #27. */
+/* Keep help near the label for tall rows, the reference workaround tracked in #171. */
 .gallery-settings .fl-field--horizontal:has(> .gallery-settings-tall) {
   grid-template-rows: auto 1fr;
 }

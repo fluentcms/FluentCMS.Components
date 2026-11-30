@@ -187,7 +187,18 @@ What the design system fixed about this list:
 
 - The text, number, date and time inputs and the search field share one box, `fl-input`, which holds the icon, the affixes and the action. Each adds only its own parts.
 - The section and the link of the navigation, the tab of the tabs and the item of the menu are parts of their parent in the stylesheet, not blocks of their own. The child components render those parts.
-- The four reference screens needed layout rules that the library does not have yet. They are in `design/system/screens/screens.css`, each with what would make it unnecessary, and they are the candidates for the next patterns and parts: a page container, a main and side column layout, a bar of the shell that stays in view, a header whose search and user button fold, a text part on the avatar, an outline badge, actions at the end of the tabs, a width modifier on the input, and a sortable item that holds a disclosure.
+- The four reference screens needed layout rules that the library does not have yet. They are in `design/system/screens/screens.css`, each with what would make it unnecessary, and they are the candidates for the next patterns and parts: a page container, a main and side column layout, a bar of the shell that stays in view, a header whose search and user button fold, a text part on the avatar, an outline badge, actions at the end of the tabs, a width modifier on the input, and a sortable item that holds a disclosure. The layout parts are [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170) and the parts of components are [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171); both land before C5.
+
+### Declined until a second screen needs them
+
+These were asked for while the design system was drawn (issue 27) and are not built, under rule 7 of section 3. Each comes back when two screens need it.
+
+- Segmented: a form made of links.
+- Combobox: tags that can be reordered, and a leading avatar in the single form.
+- Card: a danger tone, and a place beside the title. The settings screen is the one screen that asks for the tone.
+- A list item pattern (media, title, meta, action), a meter, and text utilities (quiet, small, monospace).
+- A dot on an icon button, for a count such as notifications.
+- An inline modifier of the description list and tones for the chart of a stat tile: both stay host CSS, as [the CSS patterns guide](../guides/css-patterns.md#open-design-points) says.
 
 ### Rules every overlay and control follows
 
@@ -241,7 +252,9 @@ Every test is written new, for this library.
 
 The tools are the ones FluentCMS already uses, so contributors meet nothing new. A pull request's checks are meant to end within ten minutes; a job that passes that is split or moved to the nightly run.
 
-A screen reader pass (NVDA and VoiceOver) of every Native and Interactive component is scripted in `docs/` and run by hand before each minor release, since no test covers it.
+Two passes are run by hand, since no test covers them: a screen reader pass (NVDA and VoiceOver) of every Native and Interactive component, scripted in `docs/`, and a pass of the overlays in real Safari on macOS and iOS.
+
+Both were postponed on 30 November 2026, out of C3 and C4, which had neither a tester nor Apple hardware. They are gates of C6 and are owed before `1.0.0`: the screen reader pass is [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99), the Safari pass is [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142). No milestone before C6 waits for them, and no preview claims either result. After its first run the screen reader pass is repeated before each minor release.
 
 ## 8. CI and releases
 
@@ -301,9 +314,9 @@ Without the property the build uses the pinned package, so CI and other contribu
 | C1 Primitives and forms | Theme provider, badge, tag, avatar, card, the CSS patterns, field and every input but the combobox; forms in static SSR | The settings form reference screen passes in the three render modes |
 | C2 Structure and data | App shell, navigation, breadcrumb, tabs, disclosure, table, pagination, empty state, alert, progress | The dashboard and the content list reference screens pass |
 | C3 Overlays and feedback | Overlay base, dialog, drawer, menu, popover, tooltip, split button, toasts, combobox | The entry editor reference screen passes, and the list has its bulk actions and filters |
-| C4 Complete preview | Tree, file drop zone, command palette, sortable list; visual regression tests; the guides; the screen reader pass | A feature-complete preview is published, with every component documented |
+| C4 Complete preview | Tree, file drop zone, command palette, sortable list; visual regression tests; the guides | A feature-complete preview is published, with every component documented |
 | C5 The admin rebuilt | Slices S1 to S5 in FluentCMS; the old layer and Fluent UI Blazor removed; the feature branch merged | FluentCMS `main` runs on the library, and a release candidate of the library is published |
-| C6 Stable | API review and freeze, package validation | `1.0.0` is published, before FluentCMS `1.0.0` |
+| C6 Stable | API review and freeze, package validation; the screen reader pass and the pass in real Safari (section 7) | Both passes are recorded, and `1.0.0` is published, before FluentCMS `1.0.0` |
 
 No dates are given. The order is fixed; C1 to C3 can overlap where two people work.
 
@@ -392,7 +405,8 @@ Sizes are S (hours), M (a day or two) and L (several days). FluentCMS issues are
 | C-44 | `FlCommandPalette` and `FlSortableList` (D15) | L |
 | C-45 | Visual regression tests of the gallery | M |
 | C-46 | Guides: getting started, theming, render modes, forms | M |
-| C-47 | The screen reader script and its first full pass | M |
+
+C-47 was postponed to C6.
 
 ### C5 The admin rebuilt
 
@@ -413,6 +427,8 @@ Sizes are S (hours), M (a day or two) and L (several days). FluentCMS issues are
 
 | ID | Issue | Size |
 | --- | --- | --- |
+| C-47 | The screen reader script and its first full pass (#99), postponed from C4 | M |
+| #142 | Real Safari on macOS and iOS for the overlays, postponed from C3 | M |
 | C-58 | API review, the public API files moved to shipped, package validation turned on | M |
 | C-59 | `1.0.0` | S |
 
@@ -422,8 +438,8 @@ Sizes are S (hours), M (a day or two) and L (several days). FluentCMS issues are
 | --- | --- |
 | A library designed without its consumer meets the real admin late, and its API has gaps. | The reference screens of section 4.8 are real screens, not samples; a short spike at the end of C2 rebuilds the admin's shell on a throwaway FluentCMS branch; before `1.0.0` the API may still change. |
 | Static SSR makes the behaviour-heavy components slow to build. | Native elements first; the spike, which found the overlays native in every target browser (decision record 0003); the three levels of section 4.4 let a component ship with a documented fallback. |
-| A native feature is missing in one of the target browsers. | The spike names them (interest invokers outside Chromium); the script covers the gap; the nightly run in Firefox and WebKit watches for regressions; real Safari is still to be checked on a Mac. |
-| The admin's accessibility gets worse than it is today. | The rules of section 5 are tests here; the admin's own accessibility walk and keyboard loop gate every slice; the screen reader pass before each minor release. |
+| A native feature is missing in one of the target browsers. | The spike names them (interest invokers outside Chromium); the script covers the gap; the nightly run in Firefox and WebKit watches for regressions; real Safari is checked on a Mac in C6, before `1.0.0` (#142). |
+| The admin's accessibility gets worse than it is today. | The rules of section 5 are tests here; the admin's own accessibility walk and keyboard loop gate every slice; the screen reader pass in C6 and before each minor release after it. |
 | Rebuilding every admin screen is more work than renaming components. | It is the cost of the new design, which needs new markup in any case; the slices keep each step reviewable. |
 | Two repositories slow daily work. | The local source switch of section 9.3; previews by tag. |
 | The set grows past minimal. | Section 3, rule 7; every addition names the two screens that need it. |
