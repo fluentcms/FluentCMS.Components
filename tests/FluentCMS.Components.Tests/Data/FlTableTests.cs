@@ -142,6 +142,40 @@ public sealed class FlTableTests : IDisposable
         Assert.True(cut.Find("input[value=item-1]").HasAttribute("checked"));
     }
 
+    [Fact]
+    public void ASingleChoiceRadioCellHasNoSelectAllAndKeepsTheChosenIdAcrossAReorder()
+    {
+        string chosen = "item-1";
+        FlColumn<Row>[] columns =
+        [
+            new("choose", "Choice", row => b =>
+            {
+                b.OpenElement(0, "span");
+                b.AddAttribute(1, "class", "fl-radio");
+                b.OpenElement(2, "input");
+                b.AddAttribute(3, "class", "fl-radio__control");
+                b.AddAttribute(4, "type", "radio");
+                b.AddAttribute(5, "name", "chosen");
+                b.AddAttribute(6, "value", row.Id);
+                b.AddAttribute(7, "checked", chosen == row.Id);
+                b.AddAttribute(8, "aria-label", "Choose " + row.Title);
+                b.CloseElement();
+                b.CloseElement();
+            }),
+            .. Columns,
+        ];
+        var cut = _context.Render<FlTable<Row>>(p => p.Add(c => c.Label, "Work items").Add(c => c.Rows, Rows)
+            .Add(c => c.Columns, columns).Add(c => c.RowId, row => row.Id));
+
+        Assert.Empty(cut.FindAll("input[type=checkbox], .fl-table__select, [data-fl-table-check], [data-fl-table-page]"));
+        Assert.Equal(["item-2", "item-1"], cut.FindAll("tbody input[type=radio][name=chosen]").Select(radio => radio.GetAttribute("value")));
+        Assert.Equal("Choose Alpha", Assert.Single(cut.FindAll("input[type=radio][checked]")).GetAttribute("aria-label"));
+
+        cut.Render(p => p.Add(c => c.Rows, [Rows[1], Rows[0]]));
+        Assert.Equal(["item-1", "item-2"], cut.FindAll("tbody [data-fl-table-row]").Select(row => row.GetAttribute("data-fl-table-row")));
+        Assert.Equal("item-1", Assert.Single(cut.FindAll("input[type=radio][checked]")).GetAttribute("value"));
+    }
+
     // A caller whose handlers finish later, as one that saves before it applies a change.
     private sealed class SlowHost : ComponentBase
     {

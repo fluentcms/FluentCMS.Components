@@ -51,6 +51,20 @@
         <Example Code="@InteractiveExample" />
     </Section>
 
+    <Section Title="Large totals" Id="pagination-large">
+        <p>The total, the page and each destination are 64-bit numbers. The page shown is past Int32.MaxValue's row; the range says where its rows fall, and so does the position in each row.</p>
+        <p>Level: <output id="events-level">@Level</output></p>
+        <FlTable id="events-table" Label="@($"Audit events, {Level}")" Columns="EventColumns" Rows="_eventRows" RowId="@(position => position.ToString(CultureInfo.InvariantCulture))" />
+        <FlPagination id="event-pages" Label="Audit event pages" Page="_eventPage" PageSize="EventPageSize" TotalItems="EventTotal" Href="EventUrl" />
+        <p>The links keep the level filter and the appearance. Try the <a id="events-errors" class="fl-link" href="@LevelUrl("error")">2,147,483,648 errors</a>, one more than Int32.MaxValue, or the <a class="fl-link" href="@LevelUrl("warning")">3,000,000,000 warnings</a>.</p>
+        <Example Code="@LargeExample" />
+    </Section>
+
+    <Section Title="Load more" Id="pagination-more">
+        <p>A source that pages by cursor, or cannot count its results, has no total for this pager, and the caller should not make one up. Show the rows that are loaded and a button for the next batch. Announce the new count in a status, and leave focus on the button, which stays in place. Without script, a link that carries the cursor loads the next batch as a page. The library has no part in this: the cursor and the loading are the caller's.</p>
+        <Example Code="@LoadMoreExample" />
+    </Section>
+
     <Section Title="First, middle and last" Id="pagination-windows">
         <Demo Column>
             <FlPagination Label="First page example" Page="1" TotalItems="128" Href="DemoUrl" />
@@ -69,9 +83,9 @@
 
     <Section Title="Parameters">
         <ParameterTable>
-            <ParameterRow Name="Page" Type="int" Default="1">One-based caller state. Stale input displays as the nearest available page without sending a change.</ParameterRow>
-            <ParameterRow Name="PageSize, TotalItems" Type="int, int" Default="10, 0">The positive size and nonnegative total. Zero items has no current page.</ParameterRow>
-            <ParameterRow Name="Href, PageChanged" Type="URL function, callback">Use one: links take the caller's destination unchanged, or buttons request an in-place page change.</ParameterRow>
+            <ParameterRow Name="Page" Type="long" Default="1">One-based caller state. Stale input displays as the nearest available page without sending a change.</ParameterRow>
+            <ParameterRow Name="PageSize, TotalItems" Type="int, long" Default="10, 0">The positive size and nonnegative total, up to Int64.MaxValue. Zero items has no current page.</ParameterRow>
+            <ParameterRow Name="Href, PageChanged" Type="Func&lt;long, string&gt;, EventCallback&lt;long&gt;">Use one: links take the caller's destination unchanged, or buttons request an in-place page change.</ParameterRow>
             <ParameterRow Name="PageSizes" Type="IReadOnlyList&lt;int&gt;" Default="Empty">Unique positive sizes. The caller's current size still appears if omitted from the choices.</ParameterRow>
             <ParameterRow Name="PageSizeForm, PageSizeName" Type="string?, string" Default="null, size">Associate the select with a real caller form. Supply the submit button and preserve any query settings the list needs.</ParameterRow>
             <ParameterRow Name="PageSizeChanged" Type="EventCallback&lt;int&gt;">Request a size in place instead of submitting a form. The caller decides which page to show with the new size.</ParameterRow>
@@ -86,6 +100,7 @@
             <SpecRow Name="Keyboard">Tab and Enter on links; Tab, Enter or Space on buttons. Unavailable steps are not Tab stops. In place, the current button stays focusable but sends no further request.</SpecRow>
             <SpecRow Name="Layout">At narrow widths only previous, current and next remain visible. At wider widths the number window takes at most seven places.</SpecRow>
             <SpecRow Name="State">The caller keeps the page and size. The range is announced when it changes in place. The pager does not load records.</SpecRow>
+            <SpecRow Name="Limits">Any total from 0 to Int64.MaxValue with any page size from 1 to Int32.MaxValue. No page, item number or destination wraps, and the work does not grow with the total. A cursor or an unknown total uses Load more, not this pager.</SpecRow>
         </SpecTable>
     </Section>
 </GalleryPage>
@@ -102,6 +117,21 @@
     [SupplyParameterFromQuery(Name = "links")] private string? QueryLinks { get; set; }
     [SupplyParameterFromQuery(Name = "example")] private string? QueryExample { get; set; }
 
+    private const int EventPageSize = 10;
+    private static readonly FlColumn<long>[] EventColumns =
+    [
+        new("position", "Position", position => @<text>@position.ToString("N0", CultureInfo.CurrentCulture)</text>) { RowHeader = true, Numeric = true },
+        new("event", "Event", position => @<text>@FormattableString.Invariant($"ev-{position}")</text>),
+    ];
+
+    [SupplyParameterFromQuery(Name = "level")] private string? QueryLevel { get; set; }
+    [SupplyParameterFromQuery(Name = "events-page")] private string? QueryEventPage { get; set; }
+
+    private long _eventPage;
+    private long[] _eventRows = [];
+    private (string? Level, string? Page)? _eventQuery;
+    private string Level => QueryLevel == "error" ? "error" : "warning";
+    private long EventTotal => Level == "error" ? int.MaxValue + 1L : 3_000_000_000L;
     private int _page;
     private int _size;
     private bool _decline;
@@ -117,7 +147,7 @@
     private int Total => LongExample ? 128 : 12;
     private int LastPage => (Total - 1) / _size + 1;
     private int Offset => (_page - 1) * _size;
-    private EventCallback<int> PageRequest => Links ? default : EventCallback.Factory.Create<int>(this, SetPage);
+    private EventCallback<long> PageRequest => Links ? default : EventCallback.Factory.Create<long>(this, SetPage);
     private EventCallback<int> SizeRequest => Links ? default : EventCallback.Factory.Create<int>(this, SetSize);
     private IEnumerable<int> VisibleRows
     {
@@ -130,6 +160,16 @@
 
     protected override void OnParametersSet()
     {
+        if (_eventQuery != (QueryLevel, QueryEventPage))
+        {
+            _eventQuery = (QueryLevel, QueryEventPage);
+            long last = (EventTotal - 1) / EventPageSize + 1;
+            // By default a page whose rows straddle Int32.MaxValue.
+            long page = long.TryParse(QueryEventPage, NumberStyles.None, CultureInfo.InvariantCulture, out long number) ? number : 214_748_365;
+            _eventPage = Math.Clamp(page, 1, last);
+            long first = (_eventPage - 1) * EventPageSize + 1;
+            _eventRows = [.. Enumerable.Range(0, (int)Math.Min(EventPageSize, EventTotal - first + 1)).Select(offset => first + offset)];
+        }
         if (_query == (QueryPage, QuerySize, LongExample)) return;
         _query = (QueryPage, QuerySize, LongExample);
         int size = Parse(QuerySize, 3);
@@ -137,10 +177,10 @@
         _page = Math.Clamp(Parse(QueryPage, 1), 1, LastPage);
     }
 
-    private void SetPage(int page)
+    private void SetPage(long page)
     {
         _pageRequests++;
-        if (!_decline) _page = page;
+        if (!_decline) _page = (int)Math.Clamp(page, 1, LastPage);
     }
 
     private void SetSize(int size)
@@ -151,13 +191,58 @@
 
     private static int Parse(string? value, int fallback) => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) ? number : fallback;
 
-    private string PageUrl(int page) => Destination(page, _size, LongExample, QueryLinks == "1");
-    private string DemoUrl(int page) => Destination(page, 10, true, true) + "#reviews";
+    private string PageUrl(long page) => Destination(page, _size, LongExample, QueryLinks == "1");
+    private string DemoUrl(long page) => Destination(page, 10, true, true) + "#reviews";
 
-    private string Destination(int page, int size, bool longExample, bool links) => "pagination"
+    private string Destination(long page, int size, bool longExample, bool links) => "pagination"
         + (Context.Settings.Query.Length == 0 ? "?" : Context.Settings.Query + "&")
         + FormattableString.Invariant($"site={Site}&filter={Filter}&sort={Sort}&page={page}&size={size}")
         + (longExample ? "&example=long" : "") + (links ? "&links=1" : "");
+
+    private string EventUrl(long page) => LevelUrl(Level, FormattableString.Invariant($"&events-page={page}"));
+
+    private string LevelUrl(string level, string more = "") => "pagination" + (Context.Settings.Query.Length == 0 ? "?" : Context.Settings.Query + "&")
+        + "level=" + level + more + "#pagination-large";
+
+    private const string LargeExample = """
+        <FlTable Label="Audit events" Rows="events" RowId="@(e => e.Id)" Columns="columns" />
+        <FlPagination Label="Audit event pages" Page="page" PageSize="10" TotalItems="total" Href="PageUrl" />
+
+        @code {
+            private long page;
+            private long total;
+
+            private string PageUrl(long number) => $"events?level={level}&page={number}";
+        }
+        """;
+
+    private const string LoadMoreExample = """
+        <FlTable Label="Audit events" Rows="events" RowId="@(e => e.Id)" Columns="columns" />
+        <p role="status">@events.Count events shown</p>
+        @if (cursor is not null)
+        {
+            @if (RendererInfo.IsInteractive)
+            {
+                <FlButton OnClick="LoadMoreAsync">Load more events</FlButton>
+            }
+            else
+            {
+                <FlButton Href="@($"events?after={Uri.EscapeDataString(cursor)}")">Load more events</FlButton>
+            }
+        }
+
+        @code {
+            private List<AuditEvent> events = [];
+            private string? cursor;
+
+            private async Task LoadMoreAsync()
+            {
+                EventBatch batch = await source.ReadAsync(after: cursor);
+                events = [.. events, .. batch.Events];
+                cursor = batch.Next;
+            }
+        }
+        """;
 
     private const string NativeExample = """
         <FlPagination Label="Review pages" Page="page" PageSize="size" TotalItems="total"
@@ -172,6 +257,7 @@
         <FlPagination Label="Review pages" TotalItems="total" @bind-Page="page"
                       PageSize="size" PageSizeChanged="ChangeSize" PageSizes="sizes" />
         @code {
+            private long page = 1;
             private void ChangeSize(int value) => (size, page) = (value, 1);
         }
         """;

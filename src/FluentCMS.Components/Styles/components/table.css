@@ -189,7 +189,7 @@
       outline-offset: calc(-1 * var(--fl-focus-ring-width));
     }
 
-    & > tbody > tr:is([aria-selected="true"], :has(> .fl-table__select input:checked)) {
+    & > tbody > tr:is([aria-selected="true"], :has(> .fl-table__select input:checked), :has(> td > .fl-radio > .fl-radio__control:checked)) {
       --fl-table-row-bg: var(--fl-color-accent-soft);
       --fl-table-row-hover: var(--fl-color-accent-soft-hover);
       /* The subtle text is not measured on the soft accent. */
@@ -202,7 +202,7 @@
     }
 
     @media (forced-colors: active) {
-      & > tbody > tr:is([aria-selected="true"], :has(> .fl-table__select input:checked)) > :is(td, th) {
+      & > tbody > tr:is([aria-selected="true"], :has(> .fl-table__select input:checked), :has(> td > .fl-radio > .fl-radio__control:checked)) > :is(td, th) {
         border-block-end-color: Highlight;
       }
     }

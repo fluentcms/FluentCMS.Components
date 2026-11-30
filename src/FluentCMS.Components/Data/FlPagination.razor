@@ -27,9 +27,9 @@
         <li>@Control(PreviousPage, "fl-pagination__step", Services.GetText(FlText.PaginationPrevious), "prev", null, PreviousIcon)</li>
         @if (ShowPages)
         {
-            @foreach (int? page in _window)
+            @foreach (long? page in _window)
             {
-                if (page is int number)
+                if (page is long number)
                 {
                     <li @key="number">@Control(number, "fl-pagination__page", Services.GetText(FlText.PaginationPage, number), null,
                         number == CurrentPage ? "page" : null, PageNumber(number))</li>
@@ -48,7 +48,7 @@
     private static readonly RenderFragment PreviousIcon = @<FlIcon Icon="FlIcons.ChevronLeft" Directional />;
     private static readonly RenderFragment NextIcon = @<FlIcon Icon="FlIcons.ChevronRight" Directional />;
 
-    private static RenderFragment PageNumber(int number) => builder => builder.AddContent(0, Display(number));
+    private static RenderFragment PageNumber(long number) => builder => builder.AddContent(0, Display(number));
 
     private RenderFragment Options => @<text>
         @foreach (int size in _sizes)
@@ -57,10 +57,10 @@
         }
     </text>;
 
-    private RenderFragment Control(int? destination, string css, string name, string? relation, string? current, RenderFragment content) => @<text>
+    private RenderFragment Control(long? destination, string css, string name, string? relation, string? current, RenderFragment content) => @<text>
         @if (Href is not null)
         {
-            if (destination is int page)
+            if (destination is long page)
             {
                 <a class="@css" href="@Destination(page)" rel="@relation" aria-label="@name" aria-current="@current">@content</a>
             }

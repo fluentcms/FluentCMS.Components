@@ -30,6 +30,22 @@
         <Example Code="@TableCode" />
     </Section>
 
+    <Section Title="Choose one" Id="table-choose">
+        <p>For a single choice, put a named native radio in a templated cell and leave out <code>SelectionName</code>, so there is no select-all checkbox. Tab to the radios, and the arrow keys change the choice. The title link opens the record and the preview button is a separate row action; Enter on a focused row does neither.</p>
+        <form method="post" @formname="table-choice" @onsubmit="ReceiveChoice" class="fl-stack">
+            <AntiforgeryToken />
+            <FlTable id="table-choose-reviews" Label="Related review" Columns="_choiceColumns" Rows="ChoiceRows" RowId="@(row => row.Id)"
+                     Sort="_choiceSort" SortChanged="SetChoiceSort" SortHref="ChoiceSortUrl" />
+            <div class="fl-cluster"><FlButton Type="FlButtonType.Submit">Use the chosen review</FlButton></div>
+        </form>
+        <p>Chosen: <output id="table-chosen">@(_chosen ?? "none")</output>. Opened: <output id="table-opened">@(OpenQuery ?? "none")</output>. Previewed: <output id="table-previewed">@(_previewed ?? "none")</output>.</p>
+        @if (_confirmed is not null)
+        {
+            <p>Received: <output id="table-confirmed">@_confirmed</output></p>
+        }
+        <Example Code="@ChoiceCode" />
+    </Section>
+
     <Section Title="Loading and empty" Id="table-states">
         <Demo Column Canvas>
             <FlTable id="table-loading" Label="Reviews being loaded" Columns="_columns" Rows="EmptyRows" RowId="@(row => row.Id)" Loading />
@@ -59,6 +75,8 @@
             <SpecRow Name="Keyboard">Tab to the region, links, controls and active row. Up and Down move the focused row; Home and End go to the ends. Space on a row activates its checkbox. A control inside a row keeps its own keys.</SpecRow>
             <SpecRow Name="Sort announcements">Only the primary header carries <code>aria-sort</code>. Additional keys have readable rank and direction in the header.</SpecRow>
             <SpecRow Name="Static fallback">Sort links load the ordered page. Select individual rows and post the form when JavaScript is off. Pagination and selecting all matching records stay with the caller.</SpecRow>
+            <SpecRow Name="Single choice">No table API: a cell holds <code>span.fl-radio</code> around a native <code>input.fl-radio__control</code> with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.</SpecRow>
+            <SpecRow Name="Row activation">No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.</SpecRow>
         </SpecTable>
     </Section>
 </GalleryPage>
@@ -75,6 +93,10 @@
     [CascadingParameter] private GalleryContext Context { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "sort")] private string? SortQuery { get; set; }
     [SupplyParameterFromForm(FormName = "table-selection", Name = "selected")] private string[]? PostedSelection { get; set; }
+    [SupplyParameterFromQuery(Name = "choose-sort")] private string? ChoiceSortQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "pick")] private string? PickQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "open")] private string? OpenQuery { get; set; }
+    [SupplyParameterFromForm(FormName = "table-choice", Name = "chosen")] private string? PostedChoice { get; set; }
 
     private IReadOnlyList<string> _selection = ["rv-42", "rv-off-page"];
     private IReadOnlyList<FlSortKey> _sort = [];
@@ -87,6 +109,13 @@
     private int _selectionRequests;
     private int _sortRequests;
     private int _actions;
+    private IReadOnlyList<FlColumn<Review>> _choiceColumns = [];
+    private IReadOnlyList<FlSortKey> _choiceSort = [];
+    private string? _lastChoiceSortQuery;
+    private string? _lastPickQuery;
+    private string? _chosen;
+    private string? _confirmed;
+    private string? _previewed;
 
     protected override void OnInitialized()
     {
@@ -97,31 +126,55 @@
             new("score", "Score", ScoreCell) { Sortable = true, Numeric = true },
             new("actions", "Actions", ActionCell) { Actions = true },
         ];
+        _choiceColumns =
+        [
+            new("choose", "Choice", ChoiceCell),
+            new("title", "Title", ChoiceTitleCell) { Sortable = true, RowHeader = true },
+            new("score", "Score", ScoreCell) { Sortable = true, Numeric = true },
+            new("actions", "Actions", PreviewCell) { Actions = true },
+        ];
     }
 
     protected override void OnParametersSet()
     {
+        if (_lastChoiceSortQuery != ChoiceSortQuery)
+        {
+            _lastChoiceSortQuery = ChoiceSortQuery;
+            _choiceSort = ParseSort(ChoiceSortQuery);
+        }
+        if (_lastPickQuery != PickQuery)
+        {
+            _lastPickQuery = PickQuery;
+            _chosen = KnownId(PickQuery);
+        }
         if (_lastQuery == SortQuery) return;
         _lastQuery = SortQuery;
-        _sort = (SortQuery ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(key => key.Split(':')).Where(key => key.Length == 2 && key[0] is "title" or "score" or "status" && key[1] is "asc" or "desc")
-            .DistinctBy(key => key[0], StringComparer.Ordinal).Select(key => new FlSortKey(key[0], key[1] == "desc")).ToArray();
+        _sort = ParseSort(SortQuery);
     }
+
+    private static FlSortKey[] ParseSort(string? query) => (query ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+        .Select(key => key.Split(':')).Where(key => key.Length == 2 && key[0] is "title" or "score" or "status" && key[1] is "asc" or "desc")
+        .DistinctBy(key => key[0], StringComparer.Ordinal).Select(key => new FlSortKey(key[0], key[1] == "desc")).ToArray();
+
+    private static string? KnownId(string? id) => Records.Any(row => row.Id == id) ? id : null;
 
     private IReadOnlyList<Review> VisibleRows
     {
         get
         {
             IEnumerable<Review> rows = Records.Where(row => !_hideArchive || row.Id != "rv-17");
-            if (_sort.Count > 0) rows = rows.Order(Comparer<Review>.Create(CompareRows));
+            if (_sort.Count > 0) rows = rows.Order(Comparer<Review>.Create((first, second) => CompareRows(_sort, first, second)));
             if (_reverse) rows = rows.Reverse();
             return rows.ToArray();
         }
     }
 
-    private int CompareRows(Review first, Review second)
+    private IReadOnlyList<Review> ChoiceRows => _choiceSort.Count == 0 ? Records
+        : Records.Order(Comparer<Review>.Create((first, second) => CompareRows(_choiceSort, first, second))).ToArray();
+
+    private static int CompareRows(IReadOnlyList<FlSortKey> sort, Review first, Review second)
     {
-        foreach (FlSortKey key in _sort)
+        foreach (FlSortKey key in sort)
         {
             (Review left, Review right) = key.Descending ? (second, first) : (first, second);
             int order = key.Key switch
@@ -138,6 +191,30 @@
     private static string SortText(IReadOnlyList<FlSortKey> sort) => string.Join(',', sort.Select(key => key.Key + (key.Descending ? ":desc" : ":asc")));
 
     private string SortUrl(IReadOnlyList<FlSortKey> sort) => Context.Href("table") + (Context.Settings.Query.Length == 0 ? "?" : "&") + "sort=" + Uri.EscapeDataString(SortText(sort));
+
+    // The chosen ID goes with every destination of the section, so a sort or an opened record keeps it without script.
+    private string ChoiceHref(IReadOnlyList<FlSortKey> sort, string? open)
+    {
+        List<string> parts = [];
+        if (sort.Count > 0) parts.Add("choose-sort=" + Uri.EscapeDataString(SortText(sort)));
+        if (_chosen is not null) parts.Add("pick=" + Uri.EscapeDataString(_chosen));
+        if (open is not null) parts.Add("open=" + Uri.EscapeDataString(open));
+        string query = Context.Settings.Query;
+        return "table" + query + (parts.Count == 0 ? "" : (query.Length == 0 ? "?" : "&") + string.Join('&', parts)) + "#table-choose";
+    }
+
+    private string ChoiceSortUrl(IReadOnlyList<FlSortKey> sort) => ChoiceHref(sort, OpenQuery);
+
+    private void SetChoiceSort(IReadOnlyList<FlSortKey> values) => _choiceSort = values;
+
+    private void ReceiveChoice()
+    {
+        if (!RendererInfo.IsInteractive)
+        {
+            _chosen = KnownId(PostedChoice);
+        }
+        _confirmed = _chosen ?? "none";
+    }
 
     private void SetSelection(IReadOnlyList<string> values)
     {
@@ -170,6 +247,19 @@
         <span class="fl-table__meta">@row.Id</span>
     </text>;
 
+    private RenderFragment ChoiceCell(Review row) => @<span class="fl-radio">
+        <input class="fl-radio__control" type="radio" name="chosen" value="@row.Id" checked="@(_chosen == row.Id)"
+               aria-label="@($"Choose {row.Title}")" @onchange="@(() => _chosen = row.Id)" />
+    </span>;
+
+    private RenderFragment ChoiceTitleCell(Review row) => @<text>
+        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@ChoiceHref(_choiceSort, row.Id)">@row.Title</a></span>
+        <span class="fl-table__meta">@row.Id</span>
+    </text>;
+
+    private RenderFragment PreviewCell(Review row) => @<FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Eye"
+        Label="@($"Preview {row.Title}")" OnClick="@(() => _previewed = row.Id)" />;
+
     private static RenderFragment StatusCell(Review row) => @<FlBadge Tone="@(row.Status == "Ready" ? FlBadgeTone.Success : FlBadgeTone.Neutral)" Dot>@row.Status</FlBadge>;
 
     private static RenderFragment ScoreCell(Review row) => @<text>@row.Score.ToString("N0", CultureInfo.CurrentCulture)</text>;
@@ -187,6 +277,31 @@
             [
                 new("title", "Title", row => @<span>@row.Title</span>) { RowHeader = true, Sortable = true },
                 new("score", "Score", row => @<span>@row.Score</span>) { Numeric = true },
+            ];
+        }
+        """;
+
+    private const string ChoiceCode = """
+        <form method="post" @formname="relation" @onsubmit="Confirm">
+            <AntiforgeryToken />
+            <FlTable Label="Related review" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" />
+            <FlButton Type="FlButtonType.Submit">Use the chosen review</FlButton>
+        </form>
+
+        @code {
+            private string? chosen;
+            private IReadOnlyList<FlColumn<Review>> columns = [];
+
+            protected override void OnInitialized() => columns =
+            [
+                new("choose", "Choice", row => @<span class="fl-radio">
+                    <input class="fl-radio__control" type="radio" name="chosen" value="@row.Id"
+                           checked="@(chosen == row.Id)" aria-label="@($"Choose {row.Title}")"
+                           @onchange="@(() => chosen = row.Id)" />
+                </span>),
+                new("title", "Title", row => @<a class="fl-link fl-link--quiet" href="@($"reviews/{row.Id}")">@row.Title</a>) { RowHeader = true },
+                new("actions", "Actions", row => @<FlButton IconOnly Icon="FlIcons.Eye" Label="@($"Preview {row.Title}")"
+                                                            OnClick="@(() => Preview(row))" />) { Actions = true },
             ];
         }
         """;

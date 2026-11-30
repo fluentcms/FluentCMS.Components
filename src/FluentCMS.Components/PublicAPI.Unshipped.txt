@@ -603,13 +603,13 @@ FluentCMS.Components.FlPagination
 FluentCMS.Components.FlPagination.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlPagination.AdditionalAttributes.set -> void
 FluentCMS.Components.FlPagination.FlPagination() -> void
-FluentCMS.Components.FlPagination.Href.get -> System.Func<int, string!>?
+FluentCMS.Components.FlPagination.Href.get -> System.Func<long, string!>?
 FluentCMS.Components.FlPagination.Href.set -> void
 FluentCMS.Components.FlPagination.Label.get -> string?
 FluentCMS.Components.FlPagination.Label.set -> void
-FluentCMS.Components.FlPagination.Page.get -> int
+FluentCMS.Components.FlPagination.Page.get -> long
 FluentCMS.Components.FlPagination.Page.set -> void
-FluentCMS.Components.FlPagination.PageChanged.get -> Microsoft.AspNetCore.Components.EventCallback<int>
+FluentCMS.Components.FlPagination.PageChanged.get -> Microsoft.AspNetCore.Components.EventCallback<long>
 FluentCMS.Components.FlPagination.PageChanged.set -> void
 FluentCMS.Components.FlPagination.PageSize.get -> int
 FluentCMS.Components.FlPagination.PageSize.set -> void
@@ -625,7 +625,7 @@ FluentCMS.Components.FlPagination.ShowPages.get -> bool
 FluentCMS.Components.FlPagination.ShowPages.set -> void
 FluentCMS.Components.FlPagination.ShowRange.get -> bool
 FluentCMS.Components.FlPagination.ShowRange.set -> void
-FluentCMS.Components.FlPagination.TotalItems.get -> int
+FluentCMS.Components.FlPagination.TotalItems.get -> long
 FluentCMS.Components.FlPagination.TotalItems.set -> void
 FluentCMS.Components.FlPopover
 FluentCMS.Components.FlPopover.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
