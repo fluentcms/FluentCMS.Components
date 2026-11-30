@@ -75,6 +75,7 @@ public static class VisualInventory
         new(VisualGroup.Forms, "number-input", "Number input", Framing.Demos, Static),
         new(VisualGroup.Forms, "select", "Select", Framing.Demos, Static),
         new(VisualGroup.Forms, "combobox", "Combobox", Framing.Demos, StaticAndServer),
+        new(VisualGroup.Forms, "file-drop-zone", "File drop zone", Framing.Demos, StaticAndServer),
         new(VisualGroup.Forms, "choices", "Checkbox, radio and switch", Framing.Demos, Static),
         new(VisualGroup.Forms, "segmented", "Segmented", Framing.Demos, Static),
         new(VisualGroup.Forms, "date-time", "Date and time", Framing.Demos, Static),
@@ -97,7 +98,7 @@ public static class VisualInventory
         ["texts"] = "The texts page is a table of words, with no specimen.",
         ["content-list"] = "Its final baseline waits for the command palette and the sortable list of #96.",
         ["content-list/entry"] = "Its final baseline waits for the command palette and the sortable list of #96.",
-        ["settings"] = "Its final baseline waits for the file drop zone of #95 and the command palette of #96.",
+        ["settings"] = "Its final baseline waits for the command palette of #96, which is in the frame of every screen.",
     };
 
     public static VisualRoute Route(string path) => Routes.Single(route => route.Path == path);

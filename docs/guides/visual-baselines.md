@@ -10,7 +10,7 @@ A baseline judges pixels and nothing else. It does not say that a control works,
 
 | Framing | Routes | What one capture holds |
 | --- | --- | --- |
-| Demos | Every component page: `icon`, `button`, `split-button`, `menu`, `badge`, `tag`, `avatar`, `card`, `alert`, `dialog`, `toast`, `empty-state`, `progress`, `navigation`, `breadcrumb`, `disclosure`, `table`, `pagination`, `tree`, `tabs`, `field`, `text-input`, `text-area`, `number-input`, `select`, `combobox`, `choices`, `segmented`, `date-time`, `form-post`, `theme-provider`, `patterns`, `render-modes`, `overlays`, `drawer`, `popover`, `tooltip`, `script` | One demo of the page, or one state table. The header of the gallery, the prose, the source of an example and the parameter tables are in no baseline, so a new page in the header or an edited sentence changes none. |
+| Demos | Every component page: `icon`, `button`, `split-button`, `menu`, `badge`, `tag`, `avatar`, `card`, `alert`, `dialog`, `toast`, `empty-state`, `progress`, `navigation`, `breadcrumb`, `disclosure`, `table`, `pagination`, `tree`, `tabs`, `field`, `text-input`, `text-area`, `number-input`, `select`, `combobox`, `file-drop-zone`, `choices`, `segmented`, `date-time`, `form-post`, `theme-provider`, `patterns`, `render-modes`, `overlays`, `drawer`, `popover`, `tooltip`, `script` | One demo of the page, or one state table. The header of the gallery, the prose, the source of an example and the parameter tables are in no baseline, so a new page in the header or an edited sentence changes none. |
 | Main | `tokens` | The whole main region, since the swatches and scales of the tokens are not in demos. |
 | Window | `app-shell` | The window as it opens, since the page is a shell of its own. |
 | Screen | `dashboard` | Two captures: `window`, the window as it opens, with the frame; and `content`, the page of the screen in full, without the frame and without the notes of the gallery at its end. A change of the frame is then a change of the `window` captures alone. |
@@ -23,7 +23,7 @@ Left out, with the reason:
 | --- | --- |
 | Start page | Prose and links, with no specimen. |
 | `texts` | A table of words, with no specimen. |
-| `content-list`, `content-list/entry`, `settings` | Their final baselines wait for the file drop zone of [#95](https://github.com/fluentcms/FluentCMS.Components/issues/95) and for the command palette and the sortable list of [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96), which change these screens. |
+| `content-list`, `content-list/entry`, `settings` | Their final baselines wait for the command palette and the sortable list of [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96), which change these screens. |
 
 ### States
 
@@ -46,7 +46,7 @@ A menu, a popover, a tooltip and the list of a combobox are captured together wi
 
 ### Render modes
 
-A component page is captured in static rendering. For a page in `StaticPages` its prerender test proves that the first interactive render is the same markup. The four components declared Interactive (`combobox`, `table`, `toast`, `tree`) draw other markup where the page is interactive, so their pages are also captured in interactive server mode, in light. A reference screen is captured in interactive server mode, which is how it is used, and in static rendering in light, which is its fallback. WebAssembly is not captured: it runs the same components as the server mode and would only add the time of its start.
+A component page is captured in static rendering. For a page in `StaticPages` its prerender test proves that the first interactive render is the same markup. The five components declared Interactive (`combobox`, `file-drop-zone`, `table`, `toast`, `tree`) draw other markup where the page is interactive, so their pages are also captured in interactive server mode, in light. A reference screen is captured in interactive server mode, which is how it is used, and in static rendering in light, which is its fallback. WebAssembly is not captured: it runs the same components as the server mode and would only add the time of its start.
 
 ### Appearances
 
