@@ -37,11 +37,15 @@ Each row was checked in the gallery in the three render modes by the tests named
 
 The error alert stays an alert in both modes, as the reference draws it: it names a field and leads to it, which a toast that leaves by itself must not do.
 
-## What is still staged and who replaces it
+## What still differs and who owns it
 
-| In this gallery | Replacement owner |
-| --- | --- |
-| The button of the delete dialog is enabled before the name is typed; the browser and the host refuse a name that does not match. The reference disables the button until then, with a page script. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27): a text input that reports each keystroke, or a decision that native validation is the pattern. |
+Nothing on this route is a stand-in any more: [#97](https://github.com/fluentcms/FluentCMS.Components/issues/97) closed the [parity register](reference-screens.md#the-parity-register) of the screens. What still differs from the reference is one of these.
+
+| In this gallery | What it is | Owner |
+| --- | --- | --- |
+| The button of the delete dialog is enabled before the name is typed; the browser and the host refuse a name that does not match. The reference disables the button until then, with a page script. | Native validation that works with no script, in the shipped dialog. Not a stand-in for a missing component. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27) decides: native validation as the pattern, or a text input that reports each keystroke. |
+| Where nothing runs in the browser, Locales is a group of checkboxes, Time zone is a select and the logo is a plain file input. | The static rendering of `FlCombobox` and `FlFileDropZone`, on purpose. | None. |
+| Domains, Email, Search engines and Backups are disabled tabs. | The sample has nothing behind them. | None. |
 
 ## Relevant reference workarounds
 
@@ -63,4 +67,4 @@ The reference at [design/system/screens/settings.html](../../design/system/scree
 dotnet test --project tests/FluentCMS.Components.Browser --filter-class 'FluentCMS.Components.Browser.Forms.SiteSettings*'
 ```
 
-Run with `FLUENTCMS_MODES` unset to cover all three render modes. The scoped tests check the posted and retained values, the logo that is read on a save and the one that is posted with the form, range validation, native and interactive reset, the searched choices and the values they give the model, the delete dialog with its typed name, its cancel and the focus it gives back, the toast or the alert that answers a save, keyboard focus, first interactive markup, the shell, the tabs and the band in a window 400 pixels high, axe and small-width targets. The form is posted as `multipart/form-data`, and a browser does not show a test the body of such a post once it carries a file. So the posted values are the entries of the form as the browser lists them for the pressed button, read just before the press, and what the host received is read from the page that comes back. The visual comparison uses actual HTTP pages and records differences due to gallery chrome; it does not claim full reference parity.
+Run with `FLUENTCMS_MODES` unset to cover all three render modes. The scoped tests check the posted and retained values, the logo that is read on a save and the one that is posted with the form, range validation, native and interactive reset, the searched choices and the values they give the model, the delete dialog with its typed name, its cancel and the focus it gives back, the toast or the alert that answers a save, keyboard focus, first interactive markup, the shell, the tabs and the band in a window 400 pixels high, axe and small-width targets. The form is posted as `multipart/form-data`, and a browser does not show a test the body of such a post once it carries a file. So the posted values are the entries of the form as the browser lists them for the pressed button, read just before the press, and what the host received is read from the page that comes back. The route also has [visual baselines](visual-baselines.md), which hold it against its own earlier picture. The comparison with the reference is by measurement, in [Reference screens](reference-screens.md#comparison-with-the-design-reference); neither claims that the route equals the reference pixel for pixel.

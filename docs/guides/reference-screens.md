@@ -132,13 +132,32 @@ Each row was a fallback of the screens of C1 and C2. It is listed here because t
 | Settings | Select and checkbox choices, a harmless delete preview, alerts in the page. | Two `FlCombobox`, an alert dialog with a typed name, and toasts. See [Settings reference](settings-reference.md#what-was-staged-and-what-replaced-it). |
 | Settings | A labelled native logo chooser with no name; nothing was sent. | `FlFileDropZone` for one file, in the form. Where the page is interactive, Save reads a new logo from the browser. Where it is not, the zone is a plain file input and the form posts the file as `multipart/form-data`; the host checks it again and answers with its name and length. Nothing is stored. |
 
-## Remaining fallbacks and their owners
+## The parity register
 
-Each row is something the design reference has and these screens replace or leave out until the named issue delivers it.
+[#97](https://github.com/fluentcms/FluentCMS.Components/issues/97) closed this register. Every part that the screens of C1 and C2 staged in place of a component that did not exist yet is under [Replaced in the gallery](#replaced-in-the-gallery), and none is left. What still differs from the design references is listed here by its kind. None of it is a component that the library still owes these screens.
 
-| Screen | In the gallery now | Replaced by | Owner |
+| Kind | What differs | Why it is not a stand-in | Owner |
 | --- | --- | --- | --- |
-| Every screen | The four screens are compared with their references by measurement, as [below](#comparison-with-the-design-reference). | Reviewed visual baselines and the closing of this register. | [#97](https://github.com/fluentcms/FluentCMS.Components/issues/97) |
+| A native fallback, on purpose | Where nothing runs in the browser, a combobox is a select or a group of checkboxes, the file drop zone is a plain file input, the command palette holds a search form, a checked item of a menu is a link, a sort header and a page of the pagination are links, and the answer to an action is an alert in the page that comes back. | It is the declared level of each component ([record 0001](../decisions/0001-render-mode-contract.md)): its static rendering is part of what ships, and the baselines hold it for each screen. | None. |
+| Native validation | The button of the delete dialog of the settings is enabled before the name is typed. The browser, through `pattern`, and the host refuse a name that does not match. The reference disables the button with a page script. | The dialog and its form are the shipped components, and the check works with no script. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27) decides between native validation as the pattern and a text input that reports each keystroke. |
+| The scope of the library | The body of an entry is a plain text area, with no toolbar and no AI assist. | A rich text engine is [not in scope](../planning/implementation-plan.md#not-in-scope). This is what a host has without one. | The host. |
+| A control of another shape | Each block of the editor ends in the two move buttons of `FlSortableList`, where the reference has a menu with Move up and Move down. The drop zone of the logo says "Sent" and names its list Files. | They are the controls and the words of the components themselves ([record 0010](../decisions/0010-command-palette-and-sortable-list.md), [Settings reference](settings-reference.md)). | None. |
+| Parts the components do not draw | The parts named in the last paragraph of this section. | They are open design points, and nothing was staged in their place. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27) |
+| Layout rules of a host | The rules under [Screen-only CSS](#screen-only-css). | They are in the stylesheet of the gallery, never in the library. | The item of #27 that the table names for each, or the host. |
+| Nothing behind it in the sample | The list that follows. | The sample has one site, no store and no public site. | None. |
+| Measured differences | The heights and widths under [Comparison with the design reference](#comparison-with-the-design-reference). | Each follows from one of the rows above, and the table says which. | None. |
+
+The five screen routes, which are the four screens and the page of search results, have reviewed [visual baselines](visual-baselines.md): the window as it opens and the page in full, in interactive server mode in three appearances and in static rendering in light. A baseline holds a screen against its own earlier picture. It does not compare a screen with its design reference: that comparison is the measurement below and this register.
+
+Still open, with the owner of each:
+
+| What | State | Owner |
+| --- | --- | --- |
+| Real Safari on macOS and iOS | Not run. | [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) |
+| Screen readers | Not heard. | [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99) |
+| The open design points and the layout rules of a host, above | Open. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27) |
+| Forced colours and reduced motion as a real system setting | Not checked: the tests and the baselines emulate both. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27), under "Not checked" |
+| Pictures in Firefox and WebKit | None: the baselines are those of Chromium. The behaviour tests run in both every night. | The nightly workflow |
 
 Left out because the sample has nothing behind them, with no owner:
 

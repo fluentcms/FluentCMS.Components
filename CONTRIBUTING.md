@@ -238,9 +238,15 @@ node tests/FluentCMS.Components.Browser/test-startup.mjs
 
 In the WebKit build that Playwright installs on Windows, links are left out of the Tab order, so a keyboard test that needs a link fails there.
 
+### Visual baselines
+
+`tests/FluentCMS.Components.Browser/Visual` compares a picture of every demo of the gallery, of the reference screens and of the open overlays with the baselines committed under `Visual/Baselines`, in three appearances. The rows are skipped unless `FLUENTCMS_VISUAL` is set, since a baseline holds only on the platform it was taken on: the CI job compares, and a developer's machine does not. A new page of the gallery adds its line to `Visual/VisualInventory.cs`, as a route with baselines or with the reason it has none; a test fails until it does.
+
+[Visual baselines](docs/guides/visual-baselines.md) lists what is captured and its limits, and says how to look at a failed comparison, how a meant change is accepted from the captures of the CI job, and who reviews it.
+
 ## Continuous integration
 
-Every pull request and push to `main` runs these checks in parallel on Ubuntu: **Build, pack and size report**, **Component tests (bUnit)**, **Browser tests (Chromium)**, and **Design system**. The browser check is a job per render mode: static SSR, interactive server and WebAssembly. The WebAssembly rows take the longest, so they run as two jobs, the forms and the reference screens in one and every other test in the other; a test in a new namespace joins the second. The nightly workflow runs the same four browser jobs for each of Firefox and WebKit, since one job for all three modes of an engine ran into its limit; a Linux WebKit run is not a Safari run. Both workflows can also be started from the Actions tab. A new push to a pull request cancels the run still going for its older commit; runs on `main` are never cancelled.
+Every pull request and push to `main` runs these checks in parallel on Ubuntu: **Build, pack and size report**, **Component tests (bUnit)**, **Browser tests (Chromium)**, **Visual baselines (Chromium)** and **Design system**. The browser check is a job per render mode: static SSR, interactive server and WebAssembly. The WebAssembly rows take the longest, so they run as two jobs, the forms and the reference screens in one and every other test in the other; a test in a new namespace joins the second. The visual job compares the gallery with the committed [baselines](docs/guides/visual-baselines.md) and, when a capture differs, uploads the expected, actual and diff images as the artifact `visual-baselines`. The nightly workflow runs the same four browser jobs for each of Firefox and WebKit, since one job for all three modes of an engine ran into its limit; a Linux WebKit run is not a Safari run. Both workflows can also be started from the Actions tab. A new push to a pull request cancels the run still going for its older commit; runs on `main` are never cancelled.
 
 All jobs share one NuGet package cache per SDK version and set of project files. A job that misses it restores the whole solution, so the cache holds every package no matter which job saves it.
 

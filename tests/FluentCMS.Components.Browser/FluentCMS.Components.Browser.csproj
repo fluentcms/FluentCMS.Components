@@ -20,6 +20,9 @@
   <Target Name="RecordGalleryTargetPath" DependsOnTargets="ResolveProjectReferences" BeforeTargets="GetAssemblyAttributes">
     <ItemGroup>
       <AssemblyMetadata Include="GalleryTargetPath" Value="@(GalleryTarget->'%(FullPath)')" />
+      <!-- The visual baselines are read from the source tree, and what a run captures goes under artifacts. -->
+      <AssemblyMetadata Include="VisualBaselinesPath" Value="$(MSBuildProjectDirectory)/Visual/Baselines" />
+      <AssemblyMetadata Include="VisualOutputPath" Value="$(MSBuildProjectDirectory)/../../artifacts/visual" />
     </ItemGroup>
   </Target>
 
