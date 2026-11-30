@@ -28,7 +28,7 @@ public sealed class DialogPrerenderTests(GalleryFixture gallery)
             Assert.True((await page.GotoAsync(address.AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit }))?.Ok);
             await intercepted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             await Expect(page.Locator($"main[data-render-mode='{mode.Segment()}']")).ToHaveAttributeAsync("data-interactive", "false");
-            await Expect(page.Locator("main dialog.fl-dialog")).ToHaveCountAsync(7);
+            await Expect(page.Locator("main dialog.fl-dialog")).ToHaveCountAsync(8);
             await Expect(page.Locator("#dialog-terms-accept")).ToBeAttachedAsync();
             before = await page.EvaluateAsync<string[]>("""
                 () => {
@@ -80,7 +80,7 @@ public sealed class DialogPrerenderTests(GalleryFixture gallery)
         await page.WaitForFunctionAsync("() => !!window.firstInteractiveDialogs", null, new() { Timeout = 10_000 });
         Assert.True(await page.EvaluateAsync<bool>("() => window.firstInteractiveDialogs.replaced"));
         string[] after = await page.EvaluateAsync<string[]>("() => window.firstInteractiveDialogs.markup");
-        Assert.Equal(14, before.Length);
+        Assert.Equal(16, before.Length);
         Assert.Contains(before, markup => markup.Contains("id=\"dialog-delete-title\"", StringComparison.Ordinal)
             && markup.Contains("aria-describedby=\"dialog-delete-description\"", StringComparison.Ordinal));
         Assert.Equal(before, after);

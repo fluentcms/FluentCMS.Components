@@ -146,6 +146,26 @@
         <Example Code="@TypedCode" />
     </Section>
 
+    <Section Title="Explicit acknowledgement" Id="acknowledge">
+        <p>Set <code>RequireAction</code> for a dialog that must not be lost by accident, such as a key that is shown once. The dialog renders <code>closedby="none"</code> and no close button, so Escape, a press on the backdrop and the header close nothing, and the page hears no toggle. Only a button of the <code>Footer</code> closes it, and a dialog that requires an action without a footer is refused when it renders. Give the button a name that says what it does, such as Done, and make it an invoker with <code>command="close"</code>: it then works in static rendering with no script, and in an interactive mode .NET hears the close as any other. A button that only calls .NET, or a form with <code>method="dialog"</code>, also closes it in an interactive mode. The key below is a sample and stores nothing.</p>
+        <Demo Column>
+            <div class="fl-cluster">
+                <FlButton id="dialog-key-open" Icon="FlIcons.KeyRound" command="show-modal" commandfor="dialog-key">Create an API key</FlButton>
+            </div>
+            <FlDialog id="dialog-key" RequireAction Size="FlSize.Small" Title="Copy your new API key"
+                      Description="This key is shown once. Store it somewhere safe before you close this dialog." OnClose="@(() => _keyClosed++)">
+                <ChildContent>
+                    <p><code id="dialog-key-value">sample-key-0000-0000-0000</code></p>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="dialog-key-done" Variant="FlButtonVariant.Primary" autofocus command="close" commandfor="dialog-key">Done</FlButton>
+                </Footer>
+            </FlDialog>
+            <p id="dialog-key-model" role="status">Closed by Done: @_keyClosed</p>
+        </Demo>
+        <Example Code="@AcknowledgeCode" />
+    </Section>
+
     <Section Title="State that .NET owns" Id="controlled">
         <p>In an interactive mode <code>@@bind-Open</code> keeps a value of the host in step with the dialog, and the host opens and closes the dialog by setting it. A host that takes <code>OpenChanged</code> itself and keeps its value refuses the change: with the checkbox set, the dialog shows again. <code>OnClose</code> is called when the page closed the dialog, and not when .NET did. Keep the button an invoker where one opens the dialog; in static mode only that button works.</p>
         <Demo>
@@ -195,6 +215,7 @@
             <ParameterRow Name="Footer" Type="RenderFragment?" Default="null">The actions, at the end, with the main one last.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, 480 px at most; Medium, 640 px; Large, 800 px.</ParameterRow>
             <ParameterRow Name="Alert" Type="bool" Default="false">Makes it an alert dialog, which a press on the backdrop does not close.</ParameterRow>
+            <ParameterRow Name="RequireAction" Type="bool" Default="false">Escape, the backdrop and the close button do not close it: only a button of the <code>Footer</code> does, which it then needs. With <code>Alert</code> it stays an alert dialog.</ParameterRow>
             <ParameterRow Name="Open" Type="bool" Default="false">The state that .NET asks for. With <code>@@bind-Open</code> it follows the dialog; alone, a change of it opens or closes the dialog.</ParameterRow>
             <ParameterRow Name="OpenChanged" Type="EventCallback&lt;bool&gt;" Default="None">Called for each toggle of the page, in an interactive mode. Keep <code>Open</code> as it is to refuse.</ParameterRow>
             <ParameterRow Name="OnClose" Type="EventCallback" Default="None">Called when the page closed the dialog: Escape, the close button, a button with <code>command="close"</code>, a form with <code>method="dialog"</code> or the backdrop. It does not say which, and it is not a confirmation. It is also called when a host that takes <code>OpenChanged</code> keeps the dialog open.</ParameterRow>
@@ -207,7 +228,7 @@
         <SpecTable>
             <SpecRow Name="Element"><code>dialog</code> with a <code>header</code> that holds the title in an <code>h2</code> and the close button, a body and an optional <code>footer</code>. It is opened as a modal, never with the <code>open</code> attribute.</SpecRow>
             <SpecRow Name="ARIA">The title names it with <code>aria-labelledby</code>. A description is tied to it with <code>aria-describedby</code>. An alert dialog has <code>role="alertdialog"</code>.</SpecRow>
-            <SpecRow Name="Keyboard">Enter or Space on the button opens it. Focus starts on the control with <code>autofocus</code>, or on the close button. Tab and Shift+Tab stay inside. Escape closes it, and focus goes back to the button that opened it; if that button is gone, to the nearest region around its place that takes focus.</SpecRow>
+            <SpecRow Name="Keyboard">Enter or Space on the button opens it. Focus starts on the control with <code>autofocus</code>, or on the close button. Tab and Shift+Tab stay inside. Escape closes it, and focus goes back to the button that opened it; if that button is gone, to the nearest region around its place that takes focus. A dialog that requires an action ignores Escape, and Tab reaches its footer.</SpecRow>
             <SpecRow Name="Level">Native. Opening, closing, modality and focus are the browser's and work with no script. <code>Open</code>, <code>OpenChanged</code> and <code>OnClose</code> need an interactive mode, apart from an <code>Open</code> that the server renders, which the script of the library carries out when the page loads.</SpecRow>
             <SpecRow Name="Classes"><code>fl-dialog</code>, <code>--s</code>, <code>--l</code>; parts <code>__header</code>, <code>__title</code>, <code>__close</code>, <code>__body</code>, <code>__footer</code>.</SpecRow>
             <SpecRow Name="Tokens">Raised surface, border, text, muted text and backdrop colours; the sizes <code>--fl-size-m</code>, <code>-l</code> and <code>-xl</code>; inset, gap, radius, shadow and motion tokens. It fades and rises by 8 px, and does neither under reduced motion.</SpecRow>
@@ -256,6 +277,7 @@
     private int _publishChanges;
     private int _publishDismissed;
     private int _publishSaved;
+    private int _keyClosed;
 
     protected override void OnInitialized()
     {
@@ -397,6 +419,20 @@
                 _open = false;
             }
         }
+        """;
+
+    private const string AcknowledgeCode = """
+        <FlButton command="show-modal" commandfor="api-key">Create an API key</FlButton>
+
+        <FlDialog id="api-key" RequireAction Size="FlSize.Small" Title="Copy your new API key"
+                  Description="This key is shown once. Store it somewhere safe before you close this dialog.">
+            <ChildContent>
+                <p><code>@_key</code></p>
+            </ChildContent>
+            <Footer>
+                <FlButton Variant="FlButtonVariant.Primary" autofocus command="close" commandfor="api-key">Done</FlButton>
+            </Footer>
+        </FlDialog>
         """;
 
     private const string BoundCode = """

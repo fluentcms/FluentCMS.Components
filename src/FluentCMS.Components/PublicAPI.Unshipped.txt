@@ -310,6 +310,8 @@ FluentCMS.Components.FlDialog.Open.get -> bool
 FluentCMS.Components.FlDialog.Open.set -> void
 FluentCMS.Components.FlDialog.OpenChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
 FluentCMS.Components.FlDialog.OpenChanged.set -> void
+FluentCMS.Components.FlDialog.RequireAction.get -> bool
+FluentCMS.Components.FlDialog.RequireAction.set -> void
 FluentCMS.Components.FlDialog.Size.get -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlDialog.Size.set -> void
 FluentCMS.Components.FlDialog.Title.get -> string?
@@ -351,6 +353,8 @@ FluentCMS.Components.FlDrawer.Open.get -> bool
 FluentCMS.Components.FlDrawer.Open.set -> void
 FluentCMS.Components.FlDrawer.OpenChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
 FluentCMS.Components.FlDrawer.OpenChanged.set -> void
+FluentCMS.Components.FlDrawer.RequireAction.get -> bool
+FluentCMS.Components.FlDrawer.RequireAction.set -> void
 FluentCMS.Components.FlDrawer.Side.get -> FluentCMS.Components.FlDrawerSide
 FluentCMS.Components.FlDrawer.Side.set -> void
 FluentCMS.Components.FlDrawer.Size.get -> FluentCMS.Components.FlSize
