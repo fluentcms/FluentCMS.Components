@@ -25,7 +25,7 @@
                         </span>
                     }
                 }
-                <input @attributes="ControlAttributes" class="@ControlClass("fl-combobox__input")" type="text" role="combobox" id="@_binding.Id"
+                <input @ref="_element" @attributes="ControlAttributes" class="@ControlClass("fl-combobox__input")" type="text" role="combobox" id="@_binding.Id"
                        autocomplete="off" aria-expanded="false" aria-controls="@ListId" aria-autocomplete="list" placeholder="@Placeholder"
                        @bind:get="_text" @bind:set="OnTextAsync" @bind:event="oninput" @onblur="OnBlur" readonly="@ReadOnly" disabled="@Disabled"
                        aria-required="@(IsRequired ? "true" : null)" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" />

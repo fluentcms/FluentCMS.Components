@@ -35,6 +35,8 @@ public sealed class ButtonPrerenderTests(GalleryFixture gallery)
                   const buttons = () => [...document.querySelectorAll('main .fl-button')];
                   const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
+                    // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
                     // Strip only Blazor's <!--!--> comment nodes, never text or attribute values.
                     for (const parent of [copy, ...copy.querySelectorAll('*')]) {
                       for (const child of [...parent.childNodes]) {

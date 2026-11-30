@@ -3,7 +3,7 @@
 @inherits Microsoft.AspNetCore.Components.Forms.InputBase<bool>
 
 <div class="@FlFieldBinding.WithHostClass("fl-checkbox", AdditionalAttributes)">
-    <input @attributes="FlFieldBinding.Except(AdditionalAttributes, FlChoiceAttributes.BinaryOwned)"
+    <input @ref="_element" @attributes="FlFieldBinding.Except(AdditionalAttributes, FlChoiceAttributes.BinaryOwned)"
            class="@FlFieldBinding.WithValidationClass("fl-checkbox__control", EditContext, FieldIdentifier)"
            type="checkbox" id="@_binding.Id" name="@Name" value="true" @bind="CurrentValue" disabled="@Disabled"
            required="@_binding.IsRequired(AdditionalAttributes, binary: true)" aria-invalid="@_binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes)"

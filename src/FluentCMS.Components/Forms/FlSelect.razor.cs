@@ -66,6 +66,9 @@ public sealed partial class FlSelect : IFlFieldControl
 
     private string? DescribedBy => _binding.DescribedBy(AdditionalAttributes);
 
+    private ElementReference _element;
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
+
     protected override void OnParametersSet()
     {
         AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);

@@ -368,6 +368,50 @@ The `id` of a control does not depend on its name. Inside an `FlField` it is you
 
 The framework also puts the classes `valid`, `modified` and `invalid` on each control. The library gives them no style. The Blazor template's `app.css` does, and the setup guide says [what to remove](setting-up-a-host.md#what-the-template-brings).
 
+## Moving focus to a control
+
+`FlTextInput`, `FlTextArea`, `FlSelect`, `FlCheckbox`, `FlDateInput`, `FlTimeInput`, `FlNumberInput`, `FlCombobox` and `FlButton` have `ValueTask<bool> FocusAsync(bool preventScroll = false)`. It focuses the native element a person types into or presses: the input, not its label, its box or its clear and show actions; the input of a number, not its step buttons; the input of an interactive combobox, not its list or its tags; the link of a button with `Href`. Hold the component with `@ref`; the application never queries the document for it.
+
+The host decides when, which control and what to do when it cannot. A common case is a server error for a field on another tab:
+
+```razor
+<FlTabs Label="Entry" @bind-Value="_tab">
+    <FlTab Value="seo" Text="SEO">
+        <FlField Label="Meta title" Error="@_metaError">
+            <FlTextInput @ref="_metaTitle" @bind-Value="_entry.MetaTitle" />
+        </FlField>
+    </FlTab>
+</FlTabs>
+
+@code {
+    private FlTextInput? _metaTitle;
+    private bool _focusMetaTitle;
+
+    private void ShowError(string message)
+    {
+        _metaError = message;
+        _tab = "seo";
+        _focusMetaTitle = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusMetaTitle && _metaTitle is not null)
+        {
+            _focusMetaTitle = false;
+            await _metaTitle.FocusAsync();
+        }
+    }
+}
+```
+
+- **Call it after the render that shows the control**, in an interactive mode: from `OnAfterRenderAsync`, or after an `await` that let the render happen. The method yields once before it asks, so that the library's script has answered the render, for example by showing the panel of the tab that .NET selected.
+- **It answers `true`** when it asked the browser to focus the element, and **`false`** when it asked nothing: the page is static or still prerendered, the control has not rendered, it is disabled, or it has left the page. A busy button stays focusable. On `false` the host picks another target, such as the button of the row that took a removed row's place, or an Add button when none is left.
+- **The library never calls it by itself**, so a render does not take focus from where the person is. In static mode it has nothing to do, and the markup is the same as before.
+- It is not the return of focus to the opener of a dialog, a drawer or a menu: the overlays and the library's script do that.
+
+The Focus page of the gallery (`focus`, [source](../../gallery/Gallery.Client/Pages/Focus.razor)) shows a field revealed on another tab, each control, and focus that moves to a survivor when an action leaves.
+
 ## The `ValueExpression` constraint
 
 Every input needs to know which member it is bound to. The framework reads that from an expression, uses it for the name, the id and the validation messages, and throws when it is missing. `@bind-Value` supplies it. The two other ways of writing a binding must supply it by hand:
@@ -407,6 +451,7 @@ The gallery has the working forms. Run it from a checkout with `dotnet run --pro
 | Route | What it shows | Source |
 | --- | --- | --- |
 | `field` | Binding, updating while typing with a keyboard save and an advisory limit, a form with validation, a `name` of your own, and the default names in each mode. | [Field.razor](../../gallery/Gallery.Client/Pages/Field.razor) |
+| `focus` | Focus moved by the host: a field on another tab, each control, and a survivor when an action leaves. | [Focus.razor](../../gallery/Gallery.Client/Pages/Focus.razor) |
 | `form-post` | Most of the inputs in one posted form, with nested and indexed names. | [FormPost.razor](../../gallery/Gallery.Client/Pages/FormPost.razor) |
 | `file-drop-zone` | Files that a stand-in host reads, with progress, a failure and Try again; and a static form that posts its files. | [FileDropZone.razor](../../gallery/Gallery.Client/Pages/FileDropZone.razor) |
 | `settings` | A whole settings screen with save, error and discard, comboboxes, a logo in a file drop zone and a typed confirmation in a dialog. | [SiteSettings.razor](../../gallery/Gallery.Client/Pages/SiteSettings.razor), and [Settings reference](settings-reference.md) |
