@@ -1,0 +1,341 @@
+@page "/menu"
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+@inject NavigationManager Navigation
+
+<GalleryPage Title="Menu" Level="ComponentLevel.Native">
+    <Lede>A list of actions that opens from a button. An item runs an action, goes somewhere, turns an option on or off, or picks one option of a group. The browser opens, places and closes the menu; the script of the library adds the keys of the menu pattern.</Lede>
+
+    <Section Title="Actions" Id="actions">
+        <p>The button names its menu in <code>popovertarget</code>, so the browser opens it with no script. An action closes the menu and focus goes back to the button. The item that cannot be used keeps its place under the arrow keys. Delete opens a dialog; when the dialog closes, focus goes to the button of the menu. The last button is at the end of the row, and its menu lies along its end edge.</p>
+        <Demo>
+            <FlButton id="menu-actions-open" IconEnd="FlIcons.ChevronDown" popovertarget="menu-actions" aria-haspopup="menu">Actions</FlButton>
+            <FlMenu id="menu-actions" Label="Actions">
+                <FlMenuItem id="menu-rename" Icon="FlIcons.Pencil" Shortcut="F2" aria-keyshortcuts="F2" OnClick="@(() => Ran("Rename"))">Rename</FlMenuItem>
+                <FlMenuItem id="menu-duplicate" Icon="FlIcons.Copy" Shortcut="Ctrl+D" aria-keyshortcuts="Control+D" OnClick="@(() => Ran("Duplicate"))">Duplicate</FlMenuItem>
+                <FlMenuItem id="menu-copy-link" Icon="FlIcons.Link" OnClick="@(() => Ran("Copy link"))">Copy link</FlMenuItem>
+                <FlMenuItem id="menu-move" Icon="FlIcons.Folder" Disabled OnClick="@(() => Ran("Move to a folder"))">Move to a folder</FlMenuItem>
+                <FlMenuSeparator />
+                <FlMenuItem id="menu-history" Icon="FlIcons.History" OnClick="@(() => Ran("Version history"))">Version history</FlMenuItem>
+                <FlMenuSeparator />
+                <FlMenuItem id="menu-delete" Icon="FlIcons.Trash2" Danger Shortcut="Del" aria-keyshortcuts="Delete"
+                            command="show-modal" commandfor="menu-delete-dialog">Delete…</FlMenuItem>
+            </FlMenu>
+            <dialog class="fl-dialog fl-dialog--s" id="menu-delete-dialog" role="alertdialog" aria-labelledby="menu-delete-title" aria-describedby="menu-delete-text">
+                <header class="fl-dialog__header">
+                    <h2 class="fl-dialog__title" id="menu-delete-title">Delete this project?</h2>
+                    <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
+                              command="close" commandfor="menu-delete-dialog" />
+                </header>
+                <div class="fl-dialog__body">
+                    <p id="menu-delete-text">This sample deletes nothing.</p>
+                </div>
+                <footer class="fl-dialog__footer">
+                    <FlButton id="menu-delete-cancel" autofocus command="close" commandfor="menu-delete-dialog">Cancel</FlButton>
+                    <FlButton Variant="FlButtonVariant.Primary" Danger command="close" commandfor="menu-delete-dialog">Delete</FlButton>
+                </footer>
+            </dialog>
+            <span class="gallery-end">
+                <FlButton id="menu-more-open" IconOnly Icon="FlIcons.Ellipsis" Label="More actions" popovertarget="menu-more" aria-haspopup="menu" />
+            </span>
+            <FlMenu id="menu-more" Label="More actions" Align="FlMenuAlign.End">
+                <FlMenuItem id="menu-more-import" Icon="FlIcons.Upload" OnClick="@(() => Ran("Import entries"))">Import entries</FlMenuItem>
+                <FlMenuItem id="menu-more-export" Icon="FlIcons.Download" OnClick="@(() => Ran("Export entries"))">Export entries</FlMenuItem>
+            </FlMenu>
+        </Demo>
+        <p id="menu-result" role="status">Last action: @_last · Actions run: @_runs</p>
+        <Example Code="@ActionsCode" />
+    </Section>
+
+    <Section Title="Checked items and choices" Id="choices">
+        <p>The host owns what is checked. An item tells the host and draws what the host passes back, and the menu stays open for the next choice. The first item is checked and cannot be changed: it still takes focus first, so that it can be found, and Enter and Space leave it as it is. In static mode each item of this menu is a link that asks the server for the new state, so a choice loads the page again and the menu closes. With <em>Refuse changes</em> set, the host hears a choice and keeps its state.</p>
+        <Demo>
+            <FlButton id="menu-view-open" Icon="FlIcons.SlidersHorizontal" IconEnd="FlIcons.ChevronDown" popovertarget="menu-view" aria-haspopup="menu">View</FlButton>
+            <FlMenu id="menu-view" Label="View">
+                <FlMenuGroup Label="Columns">
+                    @foreach ((string key, string text) in Columns)
+                    {
+                        bool locked = key == "name";
+                        <FlMenuItem @key="key" id="@($"menu-column-{key}")" Checked="@(locked || _columns.Contains(key))" Disabled="locked"
+                                    Href="@(Links && !locked ? ViewUrl(Toggled(key), _rows) : null)"
+                                    CheckedChanged="@(Links ? default : EventCallback.Factory.Create<bool>(this, on => SetColumn(key, on)))">@text</FlMenuItem>
+                    }
+                </FlMenuGroup>
+                <FlMenuSeparator />
+                <FlMenuGroup Label="Density" Value="@_rows" ValueChanged="@(Links ? default : EventCallback.Factory.Create<string?>(this, SetRows))">
+                    <FlMenuItem id="menu-rows-comfortable" Choice="comfortable" Href="@(Links ? ViewUrl(_columns, "comfortable") : null)">Comfortable</FlMenuItem>
+                    <FlMenuItem id="menu-rows-compact" Choice="compact" Href="@(Links ? ViewUrl(_columns, "compact") : null)">Compact</FlMenuItem>
+                </FlMenuGroup>
+            </FlMenu>
+            <FlCheckbox id="menu-refuse" Label="Refuse changes" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_refuse" />
+        </Demo>
+        <p id="menu-view-model" role="status">Columns: @ColumnNames · Density: @(_rows == "compact" ? "Compact" : "Comfortable") · Changes heard: @_changes</p>
+        <Example Code="@ChoicesCode" />
+    </Section>
+
+    <Section Title="Descriptions, a link and a busy item" Id="content">
+        <p>An item may carry a second line. An item with an <code>Href</code> is a link. A busy item keeps its place and its focus, says that it is loading, and cannot be pressed until the host clears <code>Busy</code>.</p>
+        <Demo>
+            <FlButton id="menu-export-open" IconEnd="FlIcons.ChevronDown" popovertarget="menu-export" aria-haspopup="menu">Export</FlButton>
+            <FlMenu id="menu-export" Label="Export">
+                <FlMenuItem id="menu-export-csv" Icon="FlIcons.FileText" Description="Every column, as a CSV file" OnClick="@(() => Ran("Spreadsheet"))">Spreadsheet</FlMenuItem>
+                <FlMenuItem id="menu-export-json" Icon="FlIcons.Code" Description="The records as JSON, for another system" OnClick="@(() => Ran("Data"))">Data</FlMenuItem>
+                <FlMenuItem id="menu-export-report" Icon="FlIcons.File" Description="Not available for more than 500 rows" Disabled>Printable report</FlMenuItem>
+            </FlMenu>
+            <FlButton id="menu-account-open" IconEnd="FlIcons.ChevronDown" popovertarget="menu-account" aria-haspopup="menu">Account</FlButton>
+            <FlMenu id="menu-account" Label="Account">
+                <FlMenuItem id="menu-account-profile" OnClick="@(() => Ran("Profile"))">Profile</FlMenuItem>
+                <FlMenuItem id="menu-account-sync" Busy OnClick="@(() => Ran("Sync"))">Sync settings</FlMenuItem>
+                <FlMenuItem id="menu-account-docs" Href="@Context.Href("overlays")" IconEnd="FlIcons.ExternalLink">Overlay rules</FlMenuItem>
+                <FlMenuSeparator />
+                <FlMenuItem id="menu-account-sign-out" OnClick="@(() => Ran("Sign out"))">Sign out</FlMenuItem>
+            </FlMenu>
+        </Demo>
+    </Section>
+
+    <Section Title="Links and posts, with no script" Id="static">
+        <p>An item that goes somewhere is a link, and an item that changes something on the server is a submit button of a form around the menu. Both work with JavaScript off and in static rendering: the browser opens the menu, and the press follows the link or posts the name and value of the item. In an interactive mode Blazor takes the submit of a form, and the name of the pressed item does not reach .NET; use <code>OnClick</code> there. Enter in a field of a form presses its first submit button, also one in a closed menu: keep the form's own submit button before the menu, or let the items name a form without fields in a <code>form</code> attribute.</p>
+        <Demo>
+            <form method="post" id="menu-post-form" @formname="menu-post" @onsubmit="OnPost">
+                <AntiforgeryToken />
+                <FlButton id="menu-post-open" IconEnd="FlIcons.ChevronDown" popovertarget="menu-post" aria-haspopup="menu">Draft</FlButton>
+                <FlMenu id="menu-post" Label="Draft">
+                    <FlMenuItem id="menu-post-link" Icon="FlIcons.ExternalLink" Href="@Context.Href("split-button")">Open the Split button page</FlMenuItem>
+                    <FlMenuSeparator />
+                    <FlMenuItem id="menu-post-publish" Icon="FlIcons.Send" Type="FlButtonType.Submit" name="do" value="publish">Publish</FlMenuItem>
+                    <FlMenuItem id="menu-post-discard" Icon="FlIcons.Trash2" Danger Type="FlButtonType.Submit" name="do" value="discard">Discard draft</FlMenuItem>
+                    <FlMenuItem id="menu-post-archive" Icon="FlIcons.Folder" Disabled Type="FlButtonType.Submit" name="do" value="archive">Archive</FlMenuItem>
+                </FlMenu>
+            </form>
+        </Demo>
+        <p id="menu-posted" role="status">@(_posted is null ? "Nothing posted yet." : $"Posted: {_posted}")</p>
+        <Example Code="@StaticCode" />
+    </Section>
+
+    <Section Title="Near the edge" Id="edge">
+        <p>The stylesheet places a menu against its button and turns it to the other side where it has no room. This button is at the end of the row and its menu asks for the start edge, so it opens along the end edge instead. A button at the bottom of the window opens its menu upwards.</p>
+        <Demo>
+            <span class="gallery-end">
+                <FlButton id="menu-edge-open" IconEnd="FlIcons.ChevronDown" popovertarget="menu-edge" aria-haspopup="menu">Sort</FlButton>
+            </span>
+            <FlMenu id="menu-edge" Label="Sort">
+                <FlMenuItem id="menu-edge-title" OnClick="@(() => Ran("By title"))">By title, from A to Z</FlMenuItem>
+                <FlMenuItem id="menu-edge-updated" OnClick="@(() => Ran("By update"))">By last update, newest first</FlMenuItem>
+                <FlMenuItem id="menu-edge-owner" OnClick="@(() => Ran("By owner"))">By owner, then by title</FlMenuItem>
+            </FlMenu>
+        </Demo>
+    </Section>
+
+    <Section Title="States" Id="menu-states">
+        <p>Each cell is a menu drawn in the page, without the <code>popover</code> attribute, around one real item.</p>
+        <StateMatrix States="States">
+            @foreach (string row in Rows)
+            {
+                <StateRow Label="@row">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            <div class="fl-menu" role="menu" aria-label="@($"{row}, {state}")">
+                                <FlMenuItem Icon="@RowIcon(row)" Shortcut="@RowShortcut(row)" Checked="@RowChecked(row)"
+                                            Danger="@(row == "Danger")" Disabled="@(state == "Disabled")" Busy="@(state == "Busy")"
+                                            data-force="@Force(state)">@RowText(row)</FlMenuItem>
+                            </div>
+                        </td>
+                    }
+                </StateRow>
+            }
+        </StateMatrix>
+    </Section>
+
+    <Section Title="Parameters">
+        <h3>FlMenu</h3>
+        <ParameterTable>
+            <ParameterRow Name="id" Type="attribute" Default="Required">The button opens the menu by naming this id in <code>popovertarget</code>. Give the button <code>aria-haspopup="menu"</code> as well.</ParameterRow>
+            <ParameterRow Name="Label" Type="string?" Default="null">The name of the menu. Without it, pass <code>aria-labelledby</code> with the id of the button.</ParameterRow>
+            <ParameterRow Name="Align" Type="FlMenuAlign" Default="Start">The edge of the button that the menu lies along: <code>End</code> for a button at the end of a row.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The items, groups and separators.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the menu. Your classes are added to its own.</ParameterRow>
+        </ParameterTable>
+        <h3>FlMenuItem</h3>
+        <ParameterTable>
+            <ParameterRow Name="ChildContent" Type="RenderFragment" Default="Required">The words of the item. A typed letter moves to the next item that starts with it.</ParameterRow>
+            <ParameterRow Name="Icon, IconEnd" Type="FlIconDefinition?" Default="null">An icon before the words, and one after them.</ParameterRow>
+            <ParameterRow Name="Description" Type="string?" Default="null">A second, quieter line.</ParameterRow>
+            <ParameterRow Name="Shortcut" Type="string?" Default="null">The keys shown at the end. The host handles the keys; pass <code>aria-keyshortcuts</code> with their names as ARIA spells them.</ParameterRow>
+            <ParameterRow Name="Danger" Type="bool" Default="false">The tone of an action that destroys something.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">The item keeps its place and takes focus, and cannot be pressed: it has <code>aria-disabled</code>, no link, no submit and no callback.</ParameterRow>
+            <ParameterRow Name="Busy" Type="bool" Default="false">As disabled, with a spinner and <code>aria-busy</code>, while the host works.</ParameterRow>
+            <ParameterRow Name="Href" Type="string?" Default="null">Makes the item a link.</ParameterRow>
+            <ParameterRow Name="Type" Type="FlButtonType" Default="Button"><code>Submit</code> posts the form around the menu, or the form named in a <code>form</code> attribute, with the <code>name</code> and <code>value</code> of the item.</ParameterRow>
+            <ParameterRow Name="OnClick" Type="EventCallback&lt;MouseEventArgs&gt;" Default="None">The action, in an interactive mode. The menu closes as the item is pressed.</ParameterRow>
+            <ParameterRow Name="Checked" Type="bool?" Default="null">With a value the item is a <code>menuitemcheckbox</code> in that state.</ParameterRow>
+            <ParameterRow Name="CheckedChanged" Type="EventCallback&lt;bool&gt;" Default="None">Tells the host the state that a press asks for. The host sets <code>Checked</code>, or leaves it to refuse. Works with <code>@@bind-Checked</code>.</ParameterRow>
+            <ParameterRow Name="Choice" Type="string?" Default="null">Inside a <code>FlMenuGroup</code>: the item is a <code>menuitemradio</code>, checked when the <code>Value</code> of the group is this text. It is not named <code>Value</code>, since a submit item needs the native <code>value</code> attribute for what it posts.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the button or the link, such as <code>name</code>, <code>value</code>, <code>form</code>, <code>command</code> and <code>commandfor</code>.</ParameterRow>
+        </ParameterTable>
+        <h3>FlMenuGroup and FlMenuSeparator</h3>
+        <ParameterTable>
+            <ParameterRow Name="Label" Type="string?" Default="null">The words over the group, which also name it.</ParameterRow>
+            <ParameterRow Name="Value" Type="string?" Default="null">The <code>Choice</code> of the item that is picked, for a group of items with a <code>Choice</code>.</ParameterRow>
+            <ParameterRow Name="ValueChanged" Type="EventCallback&lt;string?&gt;" Default="None">Tells the host the value that a press asks for. Works with <code>@@bind-Value</code>.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The items of the group.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the group. <code>FlMenuSeparator</code> has no parameter.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element"><code>&lt;div class="fl-menu" role="menu" popover&gt;</code> after its button, which has <code>popovertarget</code> and <code>aria-haspopup="menu"</code>. An item is a <code>&lt;button type="button"&gt;</code>, a <code>&lt;button type="submit"&gt;</code> or an <code>&lt;a href&gt;</code> with <code>role="menuitem"</code>. A group is a <code>&lt;div role="group" aria-labelledby&gt;</code> and a separator is an <code>&lt;hr&gt;</code>.</SpecRow>
+            <SpecRow Name="Keyboard">Enter, Space or Arrow down on the button opens the menu, and focus goes to the first item, also when that item is disabled. Arrow down and up move to the next and the previous item, around the ends; Home and End to the first and the last; a letter to the next item that starts with it. No key skips a disabled item. Enter or Space runs an item and closes the menu; on a checked item or a choice the menu stays open; on a disabled or busy item nothing happens. Escape closes and gives focus back to the button. Tab closes and moves on from the button.</SpecRow>
+            <SpecRow Name="Checked state">The host owns it. A <code>menuitemcheckbox</code> has <code>Checked</code> and reports through <code>CheckedChanged</code>; a <code>menuitemradio</code> has a <code>Choice</code> in a group that reports through <code>ValueChanged</code>. The script never writes <code>aria-checked</code>. In static rendering such an item is a link or a submit button, and the server renders the new state.</SpecRow>
+            <SpecRow Name="Level">Native. The browser opens the menu, places it, closes it on Escape and on a press outside, and gives focus back; links and submit buttons work with no script. Without the script every item is a tab stop and there are no arrow keys. Callbacks need an interactive mode.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-menu</code>, <code>--end</code>; parts <code>fl-menu__group</code>, <code>__label</code>, <code>__separator</code>, <code>__item</code> (with <code>--danger</code>), <code>__mark</code>, <code>__text</code>, <code>__description</code>, <code>__shortcut</code>.</SpecRow>
+            <SpecRow Name="Tokens">Raised surface, border, text, hover, pressed, danger and disabled colours; item height, space, radius, shadow, type and motion tokens; the focus ring, drawn inside the item. Own: <code>--fl-menu-area</code>, <code>--fl-menu-max-width</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Disabled", "Busy"];
+    private static readonly string[] Rows = ["Item", "Checked", "Not checked", "Danger"];
+    private static readonly (string Key, string Text)[] Columns = [("name", "Name"), ("owner", "Owner"), ("status", "Status"), ("updated", "Updated")];
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "columns")] private string? QueryColumns { get; set; }
+    [SupplyParameterFromQuery(Name = "rows")] private string? QueryRows { get; set; }
+    [SupplyParameterFromForm(FormName = "menu-post", Name = "do")] private string? Do { get; set; }
+
+    private string _last = "none";
+    private int _runs;
+    private HashSet<string> _columns = [];
+    private string? _rows;
+    private (string? Columns, string? Rows)? _query;
+    private bool _refuse;
+    private int _changes;
+    private string? _posted;
+
+    // In static mode an item that changes the view is a link to the page in its new state.
+    private bool Links => GalleryMode.FromBase(Navigation.BaseUri) == GalleryMode.Static;
+
+    private string ColumnNames => string.Join(", ", Columns.Where(column => column.Key == "name" || _columns.Contains(column.Key)).Select(column => column.Text));
+
+    protected override void OnParametersSet()
+    {
+        if (_query == (QueryColumns, QueryRows))
+        {
+            return;
+        }
+        _query = (QueryColumns, QueryRows);
+        _columns = [.. (QueryColumns ?? "owner,status").Split(',').Where(key => Columns.Any(column => column.Key == key))];
+        _rows = QueryRows == "compact" ? "compact" : "comfortable";
+    }
+
+    private void Ran(string action)
+    {
+        _last = action;
+        _runs++;
+    }
+
+    private HashSet<string> Toggled(string key)
+    {
+        HashSet<string> columns = [.. _columns];
+        if (!columns.Remove(key))
+        {
+            columns.Add(key);
+        }
+        return columns;
+    }
+
+    private string ViewUrl(HashSet<string> columns, string? rows)
+    {
+        string list = string.Join(',', Columns.Select(column => column.Key).Where(columns.Contains));
+        return Context.Href("menu") + (Context.Settings.Query.Length == 0 ? "?" : "&") + $"columns={(list.Length == 0 ? "none" : list)}&rows={rows}#choices";
+    }
+
+    private void SetColumn(string key, bool on)
+    {
+        _changes++;
+        if (_refuse)
+        {
+            return;
+        }
+        if (on)
+        {
+            _columns.Add(key);
+        }
+        else
+        {
+            _columns.Remove(key);
+        }
+    }
+
+    private void SetRows(string? rows)
+    {
+        _changes++;
+        if (!_refuse)
+        {
+            _rows = rows;
+        }
+    }
+
+    private void OnPost() => _posted = Do ?? _posted;
+
+    private static FlIconDefinition? RowIcon(string row) => row switch { "Item" => FlIcons.Copy, "Danger" => FlIcons.Trash2, _ => null };
+
+    private static string? RowShortcut(string row) => row switch { "Item" => "Ctrl+D", "Danger" => "Del", _ => null };
+
+    private static bool? RowChecked(string row) => row switch { "Checked" => true, "Not checked" => false, _ => null };
+
+    private static string RowText(string row) => row switch { "Item" => "Duplicate", "Checked" => "Owner", "Not checked" => "Updated", _ => "Delete" };
+
+    private static string? Force(string state) => state switch
+    {
+        "Hover" => "hover", "Focus" => "focus-visible", "Pressed" => "hover active", _ => null,
+    };
+
+    private const string ActionsCode = """
+        <FlButton IconEnd="FlIcons.ChevronDown" popovertarget="actions" aria-haspopup="menu">Actions</FlButton>
+        <FlMenu id="actions" Label="Actions">
+            <FlMenuItem Icon="FlIcons.Pencil" Shortcut="F2" OnClick="Rename">Rename</FlMenuItem>
+            <FlMenuItem Icon="FlIcons.Folder" Disabled>Move to a folder</FlMenuItem>
+            <FlMenuSeparator />
+            <FlMenuItem Icon="FlIcons.Trash2" Danger command="show-modal" commandfor="confirm-delete">Delete…</FlMenuItem>
+        </FlMenu>
+        """;
+
+    private const string ChoicesCode = """
+        <FlButton popovertarget="view" aria-haspopup="menu">View</FlButton>
+        <FlMenu id="view" Label="View">
+            <FlMenuGroup Label="Columns">
+                <FlMenuItem Checked="true" Disabled>Name</FlMenuItem>
+                <FlMenuItem @bind-Checked="_owner">Owner</FlMenuItem>
+            </FlMenuGroup>
+            <FlMenuSeparator />
+            <FlMenuGroup Label="Density" @bind-Value="_density">
+                <FlMenuItem Choice="comfortable">Comfortable</FlMenuItem>
+                <FlMenuItem Choice="compact">Compact</FlMenuItem>
+            </FlMenuGroup>
+        </FlMenu>
+
+        @code {
+            private bool _owner = true;
+            private string? _density = "comfortable";
+        }
+        """;
+
+    private const string StaticCode = """
+        <form method="post" @formname="draft" @onsubmit="Save">
+            <AntiforgeryToken />
+            <FlButton popovertarget="draft-menu" aria-haspopup="menu">Draft</FlButton>
+            <FlMenu id="draft-menu" Label="Draft">
+                <FlMenuItem Href="drafts/12/preview">Preview</FlMenuItem>
+                <FlMenuItem Type="FlButtonType.Submit" name="do" value="publish">Publish</FlMenuItem>
+            </FlMenu>
+        </form>
+
+        @code {
+            [SupplyParameterFromForm(FormName = "draft", Name = "do")]
+            private string? Do { get; set; }
+        }
+        """;
+}

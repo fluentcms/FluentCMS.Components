@@ -366,6 +366,65 @@ FluentCMS.Components.FlIconDefinition.Content.get -> string!
 FluentCMS.Components.FlIconDefinition.FlIconDefinition() -> void
 FluentCMS.Components.FlIconDefinition.FlIconDefinition(string! content) -> void
 FluentCMS.Components.FlIcons
+FluentCMS.Components.FlMenu
+FluentCMS.Components.FlMenu.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlMenu.AdditionalAttributes.set -> void
+FluentCMS.Components.FlMenu.Align.get -> FluentCMS.Components.FlMenuAlign
+FluentCMS.Components.FlMenu.Align.set -> void
+FluentCMS.Components.FlMenu.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlMenu.ChildContent.set -> void
+FluentCMS.Components.FlMenu.FlMenu() -> void
+FluentCMS.Components.FlMenu.Label.get -> string?
+FluentCMS.Components.FlMenu.Label.set -> void
+FluentCMS.Components.FlMenuAlign
+FluentCMS.Components.FlMenuAlign.End = 1 -> FluentCMS.Components.FlMenuAlign
+FluentCMS.Components.FlMenuAlign.Start = 0 -> FluentCMS.Components.FlMenuAlign
+FluentCMS.Components.FlMenuGroup
+FluentCMS.Components.FlMenuGroup.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlMenuGroup.AdditionalAttributes.set -> void
+FluentCMS.Components.FlMenuGroup.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlMenuGroup.ChildContent.set -> void
+FluentCMS.Components.FlMenuGroup.FlMenuGroup() -> void
+FluentCMS.Components.FlMenuGroup.Label.get -> string?
+FluentCMS.Components.FlMenuGroup.Label.set -> void
+FluentCMS.Components.FlMenuGroup.Value.get -> string?
+FluentCMS.Components.FlMenuGroup.Value.set -> void
+FluentCMS.Components.FlMenuGroup.ValueChanged.get -> Microsoft.AspNetCore.Components.EventCallback<string?>
+FluentCMS.Components.FlMenuGroup.ValueChanged.set -> void
+FluentCMS.Components.FlMenuItem
+FluentCMS.Components.FlMenuItem.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlMenuItem.AdditionalAttributes.set -> void
+FluentCMS.Components.FlMenuItem.Busy.get -> bool
+FluentCMS.Components.FlMenuItem.Busy.set -> void
+FluentCMS.Components.FlMenuItem.Checked.get -> bool?
+FluentCMS.Components.FlMenuItem.Checked.set -> void
+FluentCMS.Components.FlMenuItem.CheckedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlMenuItem.CheckedChanged.set -> void
+FluentCMS.Components.FlMenuItem.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlMenuItem.ChildContent.set -> void
+FluentCMS.Components.FlMenuItem.Choice.get -> string?
+FluentCMS.Components.FlMenuItem.Choice.set -> void
+FluentCMS.Components.FlMenuItem.Danger.get -> bool
+FluentCMS.Components.FlMenuItem.Danger.set -> void
+FluentCMS.Components.FlMenuItem.Description.get -> string?
+FluentCMS.Components.FlMenuItem.Description.set -> void
+FluentCMS.Components.FlMenuItem.Disabled.get -> bool
+FluentCMS.Components.FlMenuItem.Disabled.set -> void
+FluentCMS.Components.FlMenuItem.FlMenuItem() -> void
+FluentCMS.Components.FlMenuItem.Href.get -> string?
+FluentCMS.Components.FlMenuItem.Href.set -> void
+FluentCMS.Components.FlMenuItem.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlMenuItem.Icon.set -> void
+FluentCMS.Components.FlMenuItem.IconEnd.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlMenuItem.IconEnd.set -> void
+FluentCMS.Components.FlMenuItem.OnClick.get -> Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.MouseEventArgs!>
+FluentCMS.Components.FlMenuItem.OnClick.set -> void
+FluentCMS.Components.FlMenuItem.Shortcut.get -> string?
+FluentCMS.Components.FlMenuItem.Shortcut.set -> void
+FluentCMS.Components.FlMenuItem.Type.get -> FluentCMS.Components.FlButtonType
+FluentCMS.Components.FlMenuItem.Type.set -> void
+FluentCMS.Components.FlMenuSeparator
+FluentCMS.Components.FlMenuSeparator.FlMenuSeparator() -> void
 FluentCMS.Components.FlNavigation
 FluentCMS.Components.FlNavigation.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlNavigation.AdditionalAttributes.set -> void
@@ -553,6 +612,35 @@ FluentCMS.Components.FlSortKey
 FluentCMS.Components.FlSortKey.Descending.get -> bool
 FluentCMS.Components.FlSortKey.FlSortKey(string! key, bool descending = false) -> void
 FluentCMS.Components.FlSortKey.Key.get -> string!
+FluentCMS.Components.FlSplitButton
+FluentCMS.Components.FlSplitButton.ActionAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlSplitButton.ActionAttributes.set -> void
+FluentCMS.Components.FlSplitButton.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlSplitButton.AdditionalAttributes.set -> void
+FluentCMS.Components.FlSplitButton.Busy.get -> bool
+FluentCMS.Components.FlSplitButton.Busy.set -> void
+FluentCMS.Components.FlSplitButton.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlSplitButton.ChildContent.set -> void
+FluentCMS.Components.FlSplitButton.Disabled.get -> bool
+FluentCMS.Components.FlSplitButton.Disabled.set -> void
+FluentCMS.Components.FlSplitButton.Dispose() -> void
+FluentCMS.Components.FlSplitButton.FlSplitButton() -> void
+FluentCMS.Components.FlSplitButton.Href.get -> string?
+FluentCMS.Components.FlSplitButton.Href.set -> void
+FluentCMS.Components.FlSplitButton.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlSplitButton.Icon.set -> void
+FluentCMS.Components.FlSplitButton.Menu.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlSplitButton.Menu.set -> void
+FluentCMS.Components.FlSplitButton.OnClick.get -> Microsoft.AspNetCore.Components.EventCallback<Microsoft.AspNetCore.Components.Web.MouseEventArgs!>
+FluentCMS.Components.FlSplitButton.OnClick.set -> void
+FluentCMS.Components.FlSplitButton.Size.get -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlSplitButton.Size.set -> void
+FluentCMS.Components.FlSplitButton.ToggleLabel.get -> string!
+FluentCMS.Components.FlSplitButton.ToggleLabel.set -> void
+FluentCMS.Components.FlSplitButton.Type.get -> FluentCMS.Components.FlButtonType
+FluentCMS.Components.FlSplitButton.Type.set -> void
+FluentCMS.Components.FlSplitButton.Variant.get -> FluentCMS.Components.FlButtonVariant
+FluentCMS.Components.FlSplitButton.Variant.set -> void
 FluentCMS.Components.FlSwitch
 FluentCMS.Components.FlSwitch.Description.get -> string?
 FluentCMS.Components.FlSwitch.Description.set -> void

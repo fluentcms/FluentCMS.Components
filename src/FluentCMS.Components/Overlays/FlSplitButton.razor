@@ -1,0 +1,10 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+
+<div @attributes="RootAttributes" class="@RootClass" id="@_id" role="group" aria-labelledby="@GroupLabelledBy">
+    <FlButton @attributes="ActionHostAttributes" class="@ActionClass" id="@ActionId" Variant="Variant" Size="Size" Icon="Icon"
+              Href="@Href" Type="Type" Busy="Busy" Disabled="Disabled" OnClick="OnClick">@ChildContent</FlButton>
+    <FlButton class="fl-split-button__toggle" id="@ToggleId" Variant="Variant" Size="Size" IconOnly Icon="FlIcons.ChevronDown"
+              Label="@ToggleLabel" Disabled="@(Disabled || Busy)" popovertarget="@MenuId" aria-haspopup="menu" />
+</div>
+<FlMenu id="@MenuId" Label="@ToggleLabel" Align="FlMenuAlign.End">@Menu</FlMenu>

@@ -7,7 +7,14 @@ const processed = new WeakSet();
 const blocks = {
   '.fl-button': {
     pattern: /^&:(hover|active|focus-visible)$/,
-    twin: state => `&[data-force~="${state}"]:where(#button-matrix .gallery-matrix button)`,
+    // The split button matrix forces its action through the button, and its toggle through the group around it.
+    twin: state => `&[data-force~="${state}"]:where(:is(#button-matrix, #split-button-states) .gallery-matrix button), &:where(#split-button-states .gallery-matrix [data-force~="${state}"] > .fl-split-button__toggle)`,
+  },
+  // The item is a part of the menu; the matrix forces the one item of each menu.
+  '.fl-menu': {
+    part: '& .fl-menu__item',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#menu-states .gallery-matrix .fl-menu__item)`,
   },
   // The close button of an alert is the part the matrix forces; the attribute is on the button itself.
   '.fl-alert': {

@@ -29,7 +29,7 @@ public sealed partial class FlButton
         "class", "type", "href", "role", "disabled", "aria-disabled", "aria-busy", "aria-pressed", "onclick",
     };
 
-    private static readonly HashSet<string> UnavailableAttributes = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> UnavailableAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
         "tabindex", "contenteditable", "autofocus",
         "form", "formaction", "formenctype", "formmethod", "formnovalidate", "formtarget",

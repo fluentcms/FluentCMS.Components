@@ -1,0 +1,200 @@
+@page "/split-button"
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Split button" Level="ComponentLevel.Native">
+    <Lede>A main action, and beside it a toggle that opens a menu of actions of the same kind. They are two buttons with two names: the action never opens the menu, and the toggle never runs the action.</Lede>
+
+    <Section Title="Variants" Id="variants">
+        <p>Each half is a tab stop. Enter and Space on the action run it. Enter, Space and Arrow down on the toggle open the menu, which lies along the end edge of the whole button. The line under the buttons counts what .NET heard in an interactive mode. Publish stays busy until its work is finished: the action keeps focus, and the toggle is disabled for that time.</p>
+        <Demo>
+            <FlSplitButton id="split-save" ToggleLabel="More ways to save" OnClick="@(() => _saves++)">
+                <ChildContent>Save</ChildContent>
+                <Menu>
+                    <FlMenuItem id="split-save-close" Icon="FlIcons.Save" Shortcut="Ctrl+Shift+S" aria-keyshortcuts="Control+Shift+S" OnClick="@(() => Chose("Save and close"))">Save and close</FlMenuItem>
+                    <FlMenuItem id="split-save-copy" Icon="FlIcons.Copy" OnClick="@(() => Chose("Save as a copy"))">Save as a copy</FlMenuItem>
+                    <FlMenuItem id="split-save-template" Icon="FlIcons.Layers" OnClick="@(() => Chose("Save as a template"))">Save as a template</FlMenuItem>
+                    <FlMenuSeparator />
+                    <FlMenuItem id="split-save-discard" Icon="FlIcons.Undo2" Danger OnClick="@(() => Chose("Discard changes"))">Discard changes</FlMenuItem>
+                </Menu>
+            </FlSplitButton>
+            <FlSplitButton id="split-save-icon" Icon="FlIcons.Save" ToggleLabel="More ways to save the draft" OnClick="@(() => _saves++)">
+                <ChildContent>Save</ChildContent>
+                <Menu>
+                    <FlMenuItem Icon="FlIcons.Copy" OnClick="@(() => Chose("Save as a copy"))">Save as a copy</FlMenuItem>
+                    <FlMenuItem Icon="FlIcons.Layers" OnClick="@(() => Chose("Save as a template"))">Save as a template</FlMenuItem>
+                </Menu>
+            </FlSplitButton>
+            <FlSplitButton id="split-new" Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" ToggleLabel="Other things to create" OnClick="@(() => _projects++)">
+                <ChildContent>New project</ChildContent>
+                <Menu>
+                    <FlMenuItem id="split-new-template" Icon="FlIcons.Layers" OnClick="@(() => Chose("Project from a template"))">Project from a template</FlMenuItem>
+                    <FlMenuItem id="split-new-folder" Icon="FlIcons.Folder" OnClick="@(() => Chose("Folder"))">Folder</FlMenuItem>
+                    <FlMenuItem id="split-new-import" Icon="FlIcons.Upload" OnClick="@(() => Chose("Import from a file"))">Import from a file</FlMenuItem>
+                </Menu>
+            </FlSplitButton>
+            <FlSplitButton id="split-publish" Variant="FlButtonVariant.Primary" ToggleLabel="More ways to publish" Busy="_publishing" OnClick="@(() => _publishing = true)">
+                <ChildContent>Publish</ChildContent>
+                <Menu>
+                    <FlMenuItem id="split-publish-later" OnClick="@(() => Chose("Publish later"))">Publish later</FlMenuItem>
+                    <FlMenuItem OnClick="@(() => Chose("Publish and share"))">Publish and share</FlMenuItem>
+                </Menu>
+            </FlSplitButton>
+            <FlButton id="split-publish-finish" Variant="FlButtonVariant.Subtle" Disabled="@(!_publishing)" OnClick="@(() => _publishing = false)">Finish publishing</FlButton>
+        </Demo>
+        <p id="split-result" role="status">Saved: @_saves · Projects made: @_projects · Menu action: @_chosen</p>
+        <Example Code="@VariantsCode" />
+    </Section>
+
+    <Section Title="Sizes" Id="sizes">
+        <p>The size is the size of the two buttons. The toggle is a square, so it is 24 pixels wide at the least, in the small size of the compact density.</p>
+        <Demo>
+            @foreach (FlButtonVariant variant in new[] { FlButtonVariant.Secondary, FlButtonVariant.Primary })
+            {
+                @foreach (FlSize size in new[] { FlSize.Small, FlSize.Medium, FlSize.Large })
+                {
+                    <FlSplitButton Variant="variant" Size="size" Icon="@(variant == FlButtonVariant.Primary ? FlIcons.Plus : null)" ToggleLabel="@($"More {size} actions")">
+                        <ChildContent>@size</ChildContent>
+                        <Menu>
+                            <FlMenuItem>First action</FlMenuItem>
+                            <FlMenuItem>Second action</FlMenuItem>
+                        </Menu>
+                    </FlSplitButton>
+                }
+            }
+        </Demo>
+    </Section>
+
+    <Section Title="A link or a post, with no script" Id="static">
+        <p>With an <code>Href</code> the action is a link, and with <code>Type="Submit"</code> it posts its form, so neither needs an interactive mode or JavaScript. The items of the menu do the same. The submit action below carries a name and a value through <code>ActionAttributes</code>, so the server can tell it from the items. The action comes before the items in the page, so it is also the button that Enter in a field of the form presses. In an interactive mode Blazor takes the submit of a form, and the name of the pressed button does not reach .NET; use <code>OnClick</code> there.</p>
+        <Demo>
+            <FlSplitButton id="split-link" Href="@Context.Href("menu")" ToggleLabel="Other pages to open">
+                <ChildContent>Open the Menu page</ChildContent>
+                <Menu>
+                    <FlMenuItem id="split-link-button" Href="@Context.Href("button")">Open the Button page</FlMenuItem>
+                    <FlMenuItem id="split-link-overlays" Href="@Context.Href("overlays")">Open the Overlays page</FlMenuItem>
+                </Menu>
+            </FlSplitButton>
+            <form method="post" id="split-post-form" @formname="split-post" @onsubmit="OnPost">
+                <AntiforgeryToken />
+                <FlSplitButton id="split-post" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" ActionAttributes="SaveAttributes" ToggleLabel="More ways to save the entry">
+                    <ChildContent>Save entry</ChildContent>
+                    <Menu>
+                        <FlMenuItem id="split-post-close" Type="FlButtonType.Submit" name="do" value="save-and-close">Save and close</FlMenuItem>
+                        <FlMenuItem id="split-post-copy" Type="FlButtonType.Submit" name="do" value="save-as-copy">Save as a copy</FlMenuItem>
+                    </Menu>
+                </FlSplitButton>
+            </form>
+        </Demo>
+        <p id="split-posted" role="status">@(_posted is null ? "Nothing posted yet." : $"Posted: {_posted}")</p>
+        <Example Code="@StaticCode" />
+    </Section>
+
+    <Section Title="States" Id="split-button-states">
+        <p>Each half has its own hover, focus and pressed state, and the ring of the half in focus lies over the other half. A disabled split button disables both halves. While the action is busy it keeps its width, and the toggle is disabled until it ends. While the menu is open the toggle stays pressed; open a menu above to see it.</p>
+        <StateMatrix States="States">
+            @foreach (FlButtonVariant variant in new[] { FlButtonVariant.Secondary, FlButtonVariant.Primary })
+            {
+                <StateRow Label="@variant.ToString()">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            <FlSplitButton Variant="variant" ToggleLabel="More actions" Disabled="@(state == "Disabled")" Busy="@(state == "Busy")"
+                                           ActionAttributes="@(state == "Hover" ? HoverAction : null)" data-force="@ToggleForce(state)">
+                                <ChildContent>Save</ChildContent>
+                                <Menu>
+                                    <FlMenuItem>Save and close</FlMenuItem>
+                                </Menu>
+                            </FlSplitButton>
+                        </td>
+                    }
+                </StateRow>
+            }
+        </StateMatrix>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="ChildContent" Type="RenderFragment" Default="Required">The words of the action. They also name the group.</ParameterRow>
+            <ParameterRow Name="ToggleLabel" Type="string" Default="Required">The name of the toggle and of its menu. It must say what the menu holds, not repeat the action.</ParameterRow>
+            <ParameterRow Name="Menu" Type="RenderFragment" Default="Required">The items of the menu: <code>FlMenuItem</code>, <code>FlMenuGroup</code> and <code>FlMenuSeparator</code>.</ParameterRow>
+            <ParameterRow Name="Variant" Type="FlButtonVariant" Default="Secondary"><code>Secondary</code> or <code>Primary</code>, for both halves.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">The size of both halves.</ParameterRow>
+            <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">An icon before the words of the action.</ParameterRow>
+            <ParameterRow Name="OnClick" Type="EventCallback&lt;MouseEventArgs&gt;" Default="None">The action, in an interactive mode. The toggle never calls it.</ParameterRow>
+            <ParameterRow Name="Href" Type="string?" Default="null">Makes the action a link.</ParameterRow>
+            <ParameterRow Name="Type" Type="FlButtonType" Default="Button"><code>Submit</code> makes the action post its form.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Disables both halves.</ParameterRow>
+            <ParameterRow Name="Busy" Type="bool" Default="false">The action is busy as a button is, and the toggle is disabled.</ParameterRow>
+            <ParameterRow Name="ActionAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes for the action, such as <code>name</code>, <code>value</code> and <code>form</code>. It cannot be given a <code>popovertarget</code>, or a <code>commandfor</code> that names the menu.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the group. An <code>id</code> also names the parts: <code>id__action</code>, <code>id__toggle</code> and <code>id__menu</code>.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element"><code>&lt;div class="fl-split-button" role="group"&gt;</code> around two <code>FlButton</code>: the action, and the toggle with <code>popovertarget</code> and <code>aria-haspopup="menu"</code>. The <code>FlMenu</code> follows the group.</SpecRow>
+            <SpecRow Name="Names">The group is named by its action. The toggle has no text, so <code>ToggleLabel</code> is its name and the name of the menu.</SpecRow>
+            <SpecRow Name="Keyboard">Two tab stops. Enter and Space on the action run it and leave the menu closed. Enter, Space and Arrow down on the toggle open the menu and leave the action alone; focus moves to the first item. Escape, or a choice in the menu, closes it and gives focus back to the toggle. The keys inside the menu are those of the menu.</SpecRow>
+            <SpecRow Name="Level">Native. The browser opens, closes and places the menu, and a link or a submit action works with no script. <code>OnClick</code> needs an interactive mode.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-split-button</code>, <code>--primary</code>; parts <code>fl-split-button__action</code> and <code>fl-split-button__toggle</code>, each on an <code>fl-button</code> with its own variant and size.</SpecRow>
+            <SpecRow Name="Tokens"><code>--fl-border-width</code>, <code>--fl-color-pressed</code>, <code>--fl-z-raised</code>. Own: <code>--fl-split-button-seam</code>, <code>--fl-split-button-open</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Disabled", "Busy"];
+    private static readonly IReadOnlyDictionary<string, object> HoverAction = new Dictionary<string, object> { ["data-force"] = "hover" };
+    private static readonly IReadOnlyDictionary<string, object> SaveAttributes = new Dictionary<string, object> { ["name"] = "do", ["value"] = "save" };
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "split-post", Name = "do")] private string? Do { get; set; }
+
+    private int _saves;
+    private int _projects;
+    private bool _publishing;
+    private string _chosen = "none";
+    private string? _posted;
+
+    private void Chose(string action) => _chosen = action;
+
+    private void OnPost() => _posted = Do ?? _posted;
+
+    // The matrix forces the toggle through the group, and the action through its own attributes.
+    private static string? ToggleForce(string state) => state switch
+    {
+        "Focus" => "focus-visible", "Pressed" => "hover active", _ => null,
+    };
+
+    private const string VariantsCode = """
+        <FlSplitButton ToggleLabel="More ways to save" OnClick="Save">
+            <ChildContent>Save</ChildContent>
+            <Menu>
+                <FlMenuItem Icon="FlIcons.Copy" OnClick="SaveCopy">Save as a copy</FlMenuItem>
+                <FlMenuSeparator />
+                <FlMenuItem Icon="FlIcons.Undo2" Danger OnClick="Discard">Discard changes</FlMenuItem>
+            </Menu>
+        </FlSplitButton>
+        """;
+
+    private const string StaticCode = """
+        <form method="post" @formname="entry" @onsubmit="Save">
+            <AntiforgeryToken />
+            <FlSplitButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" ActionAttributes="SaveAttributes" ToggleLabel="More ways to save">
+                <ChildContent>Save entry</ChildContent>
+                <Menu>
+                    <FlMenuItem Type="FlButtonType.Submit" name="do" value="save-and-close">Save and close</FlMenuItem>
+                </Menu>
+            </FlSplitButton>
+        </form>
+
+        @code {
+            private static readonly IReadOnlyDictionary<string, object> SaveAttributes =
+                new Dictionary<string, object> { ["name"] = "do", ["value"] = "save" };
+
+            [SupplyParameterFromForm(FormName = "entry", Name = "do")]
+            private string? Do { get; set; }
+        }
+        """;
+}

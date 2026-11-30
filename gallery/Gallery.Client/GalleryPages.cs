@@ -11,6 +11,8 @@ public static class GalleryPages
         new("", "Start"),
         new("icon", "Icon"),
         new("button", "Button"),
+        new("split-button", "Split button"),
+        new("menu", "Menu"),
         new("badge", "Badge"),
         new("tag", "Tag"),
         new("avatar", "Avatar"),
