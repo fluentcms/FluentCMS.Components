@@ -8,7 +8,7 @@
         <p>Press <kbd class="fl-kbd">Ctrl</kbd> <kbd class="fl-kbd">K</kbd> anywhere on this page, or the button. The palette opens as a modal dialog with focus in its search box and the first result active. Type to filter; the arrow keys move the active result, around the ends, while focus stays in the box; Enter runs it. Escape, the shortcut again, or a press outside closes the palette, and focus goes back to where it was. A result is a link to a real page, or a command that this page hears. One result cannot run and says why: the arrow keys pass over it.</p>
         <Demo Column>
             <div>
-                <FlButton id="palette-open" Icon="FlIcons.Search" command="show-modal" commandfor="palette" aria-keyshortcuts="Control+K">Search or run a command<kbd class="fl-kbd">Ctrl</kbd><kbd class="fl-kbd">K</kbd></FlButton>
+                <FlButton id="palette-open" Icon="FlIcons.Search" command="show-modal" commandfor="palette" aria-keyshortcuts="Control+K">Search<kbd class="fl-kbd">Ctrl</kbd><kbd class="fl-kbd">K</kbd></FlButton>
             </div>
             <p id="palette-log" role="status">Last command: <output id="palette-ran">@(_ran ?? "(none)")</output> · Commands run: <output id="palette-runs">@_runs</output> · Notes: <output id="palette-notes">@_notes</output></p>
         </Demo>
@@ -82,7 +82,7 @@
 
 @code {
     private const string PaletteCode = """
-        <FlButton command="show-modal" commandfor="palette" aria-keyshortcuts="Control+K">Search or run a command</FlButton>
+        <FlButton command="show-modal" commandfor="palette" aria-keyshortcuts="Control+K">Search</FlButton>
 
         <FlCommandPalette id="palette" Items="_items" OnRun="Run" Placeholder="Find anything" SearchAction="search" />
 
