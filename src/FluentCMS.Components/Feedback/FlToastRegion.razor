@@ -19,6 +19,12 @@
                             continue;
                         }
 
+                        if (toast.Announcement)
+                        {
+                            <p class="fl-toast-region__announcement fl-visually-hidden" @key="toast.Id">@toast.Message.Title</p>
+                            continue;
+                        }
+
                         <div class="@ToastClass(toast.Message.Tone)" @key="toast.Id"
                              @onpointerenter="@Pointer(toast, true)" @onpointerleave="@Pointer(toast, false)"
                              @onfocusin="@Focus(toast, true)" @onfocusout="@Focus(toast, false)">

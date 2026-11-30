@@ -1159,6 +1159,7 @@ FluentCMS.Components.FlTreeItem.Text.get -> string!
 FluentCMS.Components.IFlTextProvider
 FluentCMS.Components.IFlTextProvider.GetText(FluentCMS.Components.FlText text) -> string?
 FluentCMS.Components.IFlToastService
+FluentCMS.Components.IFlToastService.Announce(string! message, bool assertive = false) -> bool
 FluentCMS.Components.IFlToastService.Dismiss(long id) -> bool
 FluentCMS.Components.IFlToastService.Show(FluentCMS.Components.FlToastMessage! message) -> long
 FluentCMS.Components.OverlayEvents.EventHandlers
