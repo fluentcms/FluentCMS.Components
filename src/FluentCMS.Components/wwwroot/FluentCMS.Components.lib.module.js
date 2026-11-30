@@ -18,7 +18,20 @@ const disclosureState = 'data-fl-disclosure-open';
 // A bound disclosure, and a group of a navigation: both keep their state in .NET and hear of each toggle of the page.
 const controlledDisclosure = `details:is(.fl-disclosure, .fl-navigation__group)[${disclosureState}]`;
 const disclosureEvent = 'fldisclosuretoggle';
-const disclosureRequests = new WeakMap();
+// The dialog, the drawer and the command palette are a modal <dialog>; the popover and the menu are a popover.
+const overlayDialog = 'dialog:is(.fl-dialog, .fl-drawer, .fl-command-palette)';
+const overlay = `${overlayDialog}, :is(.fl-popover, .fl-menu)[popover]`;
+const overlayState = 'data-fl-overlay-open';
+const controlledOverlay = `:is(${overlay})[${overlayState}]`;
+const overlayEvent = 'floverlaytoggle';
+const controlled = `${controlledDisclosure}, ${controlledOverlay}`;
+const openRequests = new WeakMap();
+// The overlays that were asked to open and were not seen to close, each with who opened it.
+const openOverlays = new Map();
+let overlaySerial = 0;
+let openingFromModel = false;
+let lastPressed = null;
+let pressedAt = 0;
 const tableSelector = 'table.fl-table[data-fl-table]';
 const tableRow = 'tr[data-fl-table-row]';
 const tableCheck = 'input[data-fl-table-check]';
@@ -153,43 +166,173 @@ function modelIsOpen(state) {
   return state.startsWith('1:');
 }
 
-function disclosureRequest(target) {
-  let request = disclosureRequests.get(target);
+// A state that .NET owns, on a details or on an overlay: the attribute holds the state of the model and the number of
+// the last toggle of the page that .NET has answered. The page toggles the element itself and reports each toggle with
+// the next number; a render with that number, or a later one, is carried out here, so a host that refuses a toggle wins.
+const stateAttribute = target => (target.localName === 'details' ? disclosureState : overlayState);
+const isOpen = target => ('open' in target ? target.open : supports.popover && target.matches(':popover-open'));
+
+function setOpen(target, open) {
+  if (target.localName === 'details') target.open = open;
+  else if (target.localName !== 'dialog' && !supports.popover) return;
+  else if (!open) target.localName === 'dialog' ? target.close() : target.hidePopover();
+  else {
+    openingFromModel = true;
+    try {
+      if (target.localName === 'dialog') target.showModal();
+      else {
+        // The first invoker is named, so that the stylesheet places the popover against it as it does after a press.
+        const source = target.id ? document.querySelector(`${invoker}[popovertarget="${CSS.escape(target.id)}"]`) : null;
+        target.showPopover(source ? { source } : undefined);
+      }
+    } finally {
+      openingFromModel = false;
+    }
+  }
+}
+
+function openRequest(target) {
+  let request = openRequests.get(target);
   if (!request) {
-    const model = target.getAttribute(disclosureState);
+    const model = target.getAttribute(stateAttribute(target));
     request = { sequence: Number(model.slice(2)), open: modelIsOpen(model) };
-    disclosureRequests.set(target, request);
+    openRequests.set(target, request);
   }
   return request;
 }
 
-function onDisclosureToggle({ target }) {
-  if (!target.matches?.(controlledDisclosure)) return;
-  const request = disclosureRequest(target);
-  if (target.open === request.open) return;
-  request.open = target.open;
-  const detail = { sequence: ++request.sequence, open: request.open };
-  target.dispatchEvent(new CustomEvent(disclosureEvent, { bubbles: true, detail }));
+function onControlledToggle({ target }) {
+  if (!target.matches?.(controlled)) return;
+  const request = openRequest(target);
+  const open = isOpen(target);
+  if (open === request.open) return;
+  request.open = open;
+  const detail = { sequence: ++request.sequence, open };
+  target.dispatchEvent(new CustomEvent(target.localName === 'details' ? disclosureEvent : overlayEvent, { bubbles: true, detail }));
 }
 
-function reconcileDisclosures(targets) {
+function reconcileOpen(targets) {
   const writes = [];
   for (const target of targets) {
-    if (!target.isConnected || !target.matches(controlledDisclosure)) {
-      disclosureRequests.delete(target);
+    if (!target.isConnected || !target.matches(controlled)) {
+      openRequests.delete(target);
       continue;
     }
-    const model = target.getAttribute(disclosureState);
-    const request = disclosureRequests.get(target) ?? { sequence: Number(model.slice(2)), open: target.open };
+    const model = target.getAttribute(stateAttribute(target));
+    const request = openRequests.get(target) ?? { sequence: Number(model.slice(2)), open: isOpen(target) };
     // Keep a newer request (or a native toggle whose event hasn't been delivered yet).
-    if (Number(model.slice(2)) < request.sequence || target.open !== request.open) continue;
+    if (Number(model.slice(2)) < request.sequence || isOpen(target) !== request.open) continue;
     request.open = modelIsOpen(model);
-    disclosureRequests.set(target, request);
+    openRequests.set(target, request);
     writes.push([target, request.open]);
   }
   // One model render can change multiple group members. Record all decisions before native grouping runs.
   for (const [target, open] of writes) {
-    if (target.open !== open) target.open = open;
+    if (isOpen(target) !== open) setOpen(target, open);
+  }
+}
+
+// Overlays. Opening and closing from an invoker, Esc, the backdrop, light dismissal, the top layer and modality are the
+// browser's, and none of it is done again here. The browser also gives focus back to the control that had it. What is
+// added is the opener where that falls short: a press that gave the button no focus (WebKit), an opener that is hidden
+// or gone by the time the overlay closes, and an overlay that is taken out of the page while it is open.
+
+// The control that was pressed last, or none after a press on no control or after a key. Where a press gives a control
+// focus, this is the control that has focus; where it does not (WebKit), it stands in for it. A press inside an overlay
+// is not a press on what lies around the overlay.
+function onPress({ target }) {
+  const control = target.closest?.('button, a[href], input, select, textarea, summary, [tabindex]') ?? null;
+  const within = control && target.closest(overlay);
+  lastPressed = within && within !== control && control.contains(within) ? null : control;
+  pressedAt = ++overlaySerial;
+}
+
+function onKeyAfterPress() {
+  lastPressed = null;
+}
+
+// Before an overlay shows, focus is still where it was. The opener is the invoker that the browser names. An overlay
+// that .NET opens was opened by no press on an invoker, so its opener is the control that had focus, or the pressed
+// control that focus is around. The openers of the overlay around the opener follow it, for an item of a popover that
+// opens a dialog and is hidden when the dialog closes.
+function onOverlayOpening({ target, newState, source }) {
+  if (newState !== 'open' || !target.matches?.(overlay)) return;
+  const active = document.activeElement;
+  const outside = element => !!element && !target.contains(element);
+  const before = active !== document.body && outside(active) ? active : null;
+  const pressed = lastPressed?.isConnected && outside(lastPressed) && (!before || before.contains(lastPressed)) ? lastPressed : null;
+  const opener = (openingFromModel ? pressed ?? before ?? source : source ?? before) ?? null;
+  const around = opener && openOverlays.get(opener.closest(overlay));
+  // An overlay that the model shows again as it closes (a refused close) keeps the opener it had.
+  const openers = opener ? [opener, ...(around?.openers ?? [])] : openOverlays.get(target)?.openers ?? [];
+  openOverlays.set(target, { before, openers, serial: ++overlaySerial });
+}
+
+function takesFocus(element) {
+  if (!element.isConnected) return false;
+  element.focus({ preventScroll: true });
+  return document.activeElement === element;
+}
+
+// Runs after the browser has given focus back, and leaves focus alone wherever it is on a control that can be seen:
+// that is the opener already, or a place the reader or the host chose.
+function returnFocus(target) {
+  const state = openOverlays.get(target);
+  if (!state) return;
+  openOverlays.delete(target);
+  const active = document.activeElement;
+  const [opener] = state.openers;
+  // A control of a closed overlay stays the active element until the browser next renders.
+  const lost = !active || active === document.body || !active.checkVisibility() || target.contains(active);
+  // A press gives a button no focus in WebKit: focus goes to what is around the button, and comes back to it.
+  const aroundOpener = active === state.before && active !== opener && !!opener?.isConnected && active.contains(opener);
+  if (!lost && !aroundOpener) return;
+  // A control outside the overlay that was pressed while it was open is where the reader went. Where a press gives
+  // focus, focus is on it and this is not reached.
+  const pressed = pressedAt > state.serial && lastPressed?.isConnected && !target.contains(lastPressed) ? lastPressed : null;
+  if (pressed && takesFocus(pressed)) return;
+  if (state.openers.some(takesFocus)) return;
+  // No opener takes focus: the nearest thing around its place that does, such as a region or the main region.
+  let place = state.place ?? (opener?.isConnected ? opener.parentElement : null);
+  for (; place?.isConnected && place !== document.body && place !== document.documentElement; place = place.parentElement) {
+    if (takesFocus(place)) return;
+  }
+}
+
+function onOverlayToggle({ target }) {
+  if (!target.matches?.(overlay)) return;
+  // WebKit hides a popover with no event when a modal dialog opens over it.
+  for (const other of [...openOverlays.keys()]) {
+    if (other === target || !other.isConnected || isOpen(other)) continue;
+    if (other.matches(panel)) syncInvokers(other.id, false);
+    onControlledToggle({ target: other });
+    returnFocus(other);
+  }
+  if (!isOpen(target)) returnFocus(target);
+}
+
+// The place of an opener that leaves the page while its overlay is open is where focus goes when the overlay closes.
+// A place that leaves in its turn hands on to what held it.
+function noteRemovedOpeners(parent, removedNodes) {
+  for (const state of openOverlays.values()) {
+    const gone = state.place ?? state.openers[0];
+    if (gone && [...removedNodes].some(node => node.contains(gone))) state.place = parent;
+  }
+}
+
+// An enhanced navigation writes the server's attributes over a dialog it keeps, and so takes away the open attribute
+// that the browser set. That leaves the dialog out of sight and the page behind it inert, in every engine. An overlay
+// with a state of .NET is brought to the state in the markup, and keeps the number of its last report, so that a live
+// component still tells its next toggle from an old one. Any other dialog is closed, as a new document would have it.
+function syncOverlaysAfterEnhancedLoad() {
+  for (const target of document.querySelectorAll(controlledOverlay)) {
+    const request = openRequest(target);
+    request.open = modelIsOpen(target.getAttribute(overlayState));
+    if (isOpen(target) !== request.open) setOpen(target, request.open);
+  }
+  for (const dialog of document.querySelectorAll(`:is(${overlayDialog}):modal:not([open])`)) {
+    dialog.setAttribute('open', '');
+    dialog.close();
   }
 }
 
@@ -848,7 +991,7 @@ function apply(element, changedPanels) {
     element.querySelector(crumbMore)?.setAttribute('aria-expanded', 'false');
   }
   if (element.matches(appShell)) shellObserver.observe(element);
-  if (element.matches(controlledDisclosure)) disclosureRequest(element);
+  if (element.matches(controlledDisclosure)) openRequest(element);
   if (element.matches(tableSelector)) {
     syncTableRows(element);
     syncTableSelection(element);
@@ -873,7 +1016,7 @@ function visit(root, selector, action) {
 function onMutations(records) {
   const changedPanels = new Set();
   const changedTabsets = new Set();
-  let changedDisclosures;
+  let changedOpen;
   let changedTables;
   let changedTableModels;
   let recoverTable;
@@ -888,7 +1031,7 @@ function onMutations(records) {
         const root = target.closest(tabset);
         if (root) changedTabsets.add(root);
       } else if (attributeName === mixedAttribute || attributeName === crumbState) apply(target);
-      else if (attributeName === disclosureState) (changedDisclosures ??= new Set()).add(target);
+      else if (attributeName === disclosureState || attributeName === overlayState) (changedOpen ??= new Set()).add(target);
       else if (attributeName === tableSelection || attributeName === tableChecked) {
         const table = target.closest(tableSelector);
         if (table) (changedTableModels ??= new Set()).add(table);
@@ -910,7 +1053,9 @@ function onMutations(records) {
       for (const node of addedNodes) {
         visit(node, needsSetup, el => apply(el, changedPanels));
         visit(node, tabset, root => changedTabsets.add(root));
+        visit(node, controlledOverlay, target => (changedOpen ??= new Set()).add(target));
       }
+      if (openOverlays.size) noteRemovedOpeners(target, removedNodes);
       // A tab or a panel came or went.
       const root = target.closest?.(tabset);
       if (root && (target === root || target.parentElement === root)) changedTabsets.add(root);
@@ -919,7 +1064,10 @@ function onMutations(records) {
       }
     }
   }
-  if (changedDisclosures) reconcileDisclosures(changedDisclosures);
+  if (changedOpen) reconcileOpen(changedOpen);
+  for (const target of [...openOverlays.keys()]) {
+    if (!target.isConnected) returnFocus(target);
+  }
   if (focusedTable && !focusedTable.isConnected) focusedTable = null;
   for (const table of changedTables ?? []) {
     if (table.isConnected) {
@@ -948,7 +1096,11 @@ function start() {
   if (started) return;
   started = true;
   if (supports.popover) document.addEventListener('toggle', onToggle, true);
-  document.addEventListener('toggle', onDisclosureToggle, true);
+  document.addEventListener('toggle', onControlledToggle, true);
+  for (const type of ['pointerdown', 'click']) document.addEventListener(type, onPress, true);
+  document.addEventListener('keydown', onKeyAfterPress, true);
+  document.addEventListener('beforetoggle', onOverlayOpening, true);
+  document.addEventListener('toggle', onOverlayToggle, true);
   document.addEventListener('focusin', onTableFocus);
   document.addEventListener('focusout', onTableBlur);
   document.addEventListener('keydown', onTableKeys);
@@ -982,19 +1134,22 @@ function start() {
   visit(document.documentElement, needsSetup, apply);
   visit(document.documentElement, tabset, root => syncTabs(root));
   visit(document.documentElement, treeSelector, syncTree);
+  reconcileOpen(document.querySelectorAll(controlledOverlay));
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, comboQuery, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
+    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, overlayState, comboQuery, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
   });
 }
 
-let disclosureRegistered = false;
+let eventsRegistered = false;
 function afterStarted(blazor) {
   start();
   registerTreeEvent(blazor);
-  if (disclosureRegistered) return;
-  blazor.registerCustomEventType(disclosureEvent, { createEventArgs: event => ({ value: event.detail }) });
-  disclosureRegistered = true;
+  if (eventsRegistered) return;
+  for (const name of [disclosureEvent, overlayEvent]) {
+    blazor.registerCustomEventType(name, { createEventArgs: event => ({ value: event.detail }) });
+  }
+  eventsRegistered = true;
 }
 
 let enhancedLoadRegistered = false;
@@ -1010,6 +1165,7 @@ function afterWebStarted(blazor) {
     visit(document.documentElement, afterEnhancedLoad, apply);
     for (const root of document.querySelectorAll(tabset)) syncTabs(root, true);
     for (const tree of document.querySelectorAll(treeSelector)) syncTree(tree);
+    syncOverlaysAfterEnhancedLoad();
   });
 }
 

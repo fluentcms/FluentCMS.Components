@@ -44,6 +44,7 @@ public static class GalleryPages
         new("patterns", "Patterns"),
         new("texts", "Texts"),
         new("render-modes", "Render modes"),
+        new("overlays", "Overlays"),
         new("script", "Script"),
     ];
 }
