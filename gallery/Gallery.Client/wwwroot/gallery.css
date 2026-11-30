@@ -516,30 +516,6 @@ body.gallery {
   }
 }
 
-.gallery-settings-file {
-  inline-size: 100%;
-  min-inline-size: 0;
-  min-block-size: var(--fl-target-min);
-  font: inherit;
-
-  &::file-selector-button {
-    min-block-size: var(--fl-target-min);
-    margin-inline-end: var(--fl-space-2);
-    padding-inline: var(--fl-space-2);
-    border: var(--fl-border-width) solid var(--fl-color-border-control);
-    border-radius: var(--fl-control-radius);
-    background: var(--fl-color-surface);
-    color: var(--fl-color-text);
-    font: inherit;
-  }
-}
-
-.gallery-settings-file:focus-visible {
-  outline: var(--fl-focus-ring);
-  outline-offset: var(--fl-focus-ring-offset);
-}
-
-
 .gallery-layout {
   display: grid;
   grid-template-columns: 13rem minmax(0, 1fr);

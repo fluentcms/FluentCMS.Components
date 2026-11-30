@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.Text;
 using System.Web;
 using FluentCMS.Components.Browser.Harness;
 using FluentCMS.Components.Browser.Screens;
@@ -23,6 +24,8 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         ("Settings.MailApiKey", "true"), ("Settings.Maintenance", "true"),
     ];
     private static readonly string[] OmittedSettings = ["Settings.ScheduledPublishing", "Settings.MailFailure", "locked_versions"];
+    // A logo of a known length: the answer of the host must name it and count the same bytes.
+    private static readonly byte[] LogoBytes = Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 8 8\"><path d=\"M0 0h8v8H0z\"/></svg>");
 
     [Theory]
     [ModeData(RenderMode.Static)]
@@ -31,16 +34,29 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
         IPage page = await OpenStaticAsync(context, mode);
         await EditSettingsAsync(page);
+        // The logo is the plain file input of the drop zone: a control of the form with a name, and no area or button around it.
         ILocator logo = page.Locator("#set-logo");
         await Expect(logo).ToHaveAccessibleNameAsync("Logo");
-        Assert.Null(await logo.GetAttributeAsync("name"));
-        await logo.SetInputFilesAsync(new FilePayload { Name = "preview.png", MimeType = "image/png", Buffer = [1, 2, 3] });
+        await Expect(logo).ToHaveAccessibleDescriptionAsync("Shown in the header of the site and in emails. At least 256 px wide. SVG or PNG, up to 1 MB");
+        await Expect(logo).ToHaveAttributeAsync("type", "file");
+        await Expect(logo).ToHaveAttributeAsync("name", "logo");
+        await Expect(logo).ToHaveAttributeAsync("accept", ".svg,.png");
+        await Expect(logo).Not.ToHaveAttributeAsync("multiple", "");
+        await Expect(page.Locator("#settings-form")).ToHaveAttributeAsync("enctype", "multipart/form-data");
+        await Expect(page.Locator("#settings-form .fl-file-drop-zone__area, #settings-form .fl-file-drop-zone button")).ToHaveCountAsync(0);
+        // The logo in use is listed, as the host says it; with no script the row has no action.
+        await Expect(LogoRows(page)).ToHaveTextAsync(["northwind-journal.svg"]);
+        await logo.SetInputFilesAsync(new FilePayload { Name = "new-logo.svg", MimeType = "image/svg+xml", Buffer = LogoBytes });
         Assert.Equal(1, await logo.EvaluateAsync<int>("input => input.files.length"));
         Assert.True(await page.Locator("#set-page-size").EvaluateAsync<bool>("el => el.validity.rangeOverflow"));
 
         NameValueCollection first = await PostAsync(page, "#settings-save");
         AssertPayload(first, "500");
+        Assert.Equal($"new-logo.svg:{LogoBytes.Length}", first["file:logo"]);
+        // The settings were refused, so the logo was not taken, and a browser does not keep a chosen file across documents.
         Assert.Equal(0, await logo.EvaluateAsync<int>("input => input.files.length"));
+        await Expect(LogoRows(page)).ToHaveTextAsync(["northwind-journal.svg"]);
+        await Expect(page.Locator("#settings-saved-logo")).ToHaveCountAsync(0);
         await AssertRangeErrorAsync(page);
         await AssertEditedSettingsAsync(page, "500");
         await FollowErrorLinkAsync(page);
@@ -48,8 +64,96 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await page.Locator("#set-page-size").FillAsync("45");
         NameValueCollection corrected = await PostAsync(page, "#settings-save");
         AssertPayload(corrected, "45");
+        // No file was chosen this time: the form sends the field with no file, and the logo in use stays.
+        Assert.Null(corrected["file:logo"]);
         await AssertSavedAsync(page);
+        await Expect(page.Locator("#settings-saved-logo")).ToHaveCountAsync(0);
+        await Expect(LogoRows(page)).ToHaveTextAsync(["northwind-journal.svg"]);
         await AssertEditedSettingsAsync(page, "45");
+        await FieldIdentity.AssertAsync(page);
+
+        // Chosen with the keyboard and sent with the form: the host answers with the name and the length it received.
+        var dialogs = new TaskCompletionSource<IFileChooser>(TaskCreationOptions.RunContinuationsAsynchronously);
+        page.FileChooser += (_, chooser) => dialogs.TrySetResult(chooser);
+        var keys = page.Keys();
+        await page.Locator("#set-description").FocusAsync();
+        await keys.TabToAsync("#set-logo", 3);
+        await keys.AssertFocusNameAsync("Logo");
+        await keys.PressAsync("Enter");
+        IFileChooser opened = await dialogs.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+        Assert.False(opened.IsMultiple);
+        await opened.SetFilesAsync(new FilePayload { Name = "new-logo.svg", MimeType = "image/svg+xml", Buffer = LogoBytes });
+        NameValueCollection withLogo = await PostAsync(page, "#settings-save");
+        AssertPayload(withLogo, "45");
+        Assert.Equal($"new-logo.svg:{LogoBytes.Length}", withLogo["file:logo"]);
+        await AssertSavedAsync(page);
+        await Expect(page.Locator("#settings-saved-logo")).ToHaveTextAsync($"Logo received: new-logo.svg, {LogoBytes.Length} bytes. Nothing is stored.");
+        await Expect(LogoRows(page)).ToHaveTextAsync(["new-logo.svg"]);
+        await Expect(page.Locator("#settings-form .fl-file-drop-zone__file--done")).ToHaveCountAsync(1);
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
+        await FieldIdentity.AssertAsync(page);
+
+        // The accept of the input is no check: a file of another kind can be sent, and the host refuses it by itself.
+        await page.Locator("#set-logo").SetInputFilesAsync(new FilePayload { Name = "notes.txt", MimeType = "text/plain", Buffer = [1, 2, 3] });
+        NameValueCollection refused = await PostAsync(page, "#settings-save");
+        Assert.Equal("notes.txt:3", refused["file:logo"]);
+        await Expect(page.Locator("#settings-saved-logo")).ToHaveTextAsync("The logo notes.txt was not accepted: an SVG or PNG file up to 1 MB is needed.");
+        await Expect(LogoRows(page)).ToHaveTextAsync(["northwind-journal.svg", "notes.txt"]);
+        await Expect(page.Locator("#settings-form .fl-file-drop-zone__file--failed .fl-file-drop-zone__error"))
+            .ToHaveTextAsync("Not accepted: an SVG or PNG file up to 1 MB is needed.");
+        await FieldIdentity.AssertAsync(page);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task InteractiveLogoIsReadOnSaveAndRemoveAndDiscardFollowTheSavedOne(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = sample.Page;
+        ILocator logo = page.Locator("#set-logo");
+        ILocator zone = page.Locator("#settings-form .fl-file-drop-zone");
+        await Expect(zone.Locator("> .fl-file-drop-zone__area > #set-logo")).ToHaveAccessibleNameAsync("Logo");
+        await Expect(logo).ToHaveAccessibleDescriptionAsync("Shown in the header of the site and in emails. At least 256 px wide. SVG or PNG, up to 1 MB");
+        await Expect(logo).ToHaveAttributeAsync("name", "logo");
+        await Expect(LogoRows(page)).ToHaveTextAsync(["northwind-journal.svg"]);
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
+
+        // A file the zone refuses changes nothing: the logo in use stays and nothing waits to be saved.
+        await logo.SetInputFilesAsync(new FilePayload { Name = "notes.txt", MimeType = "text/plain", Buffer = [1, 2, 3] });
+        await Expect(zone.Locator(".fl-file-drop-zone__error")).ToHaveTextAsync("This type of file is not accepted.");
+        await Expect(LogoRows(page)).ToHaveTextAsync(["northwind-journal.svg", "notes.txt"]);
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
+
+        // A new logo takes the place of the one in use and waits for Save, which reads its bytes from the browser.
+        await page.Locator("#set-logo").SetInputFilesAsync(new FilePayload { Name = "new-logo.svg", MimeType = "image/svg+xml", Buffer = LogoBytes });
+        await Expect(LogoRows(page)).ToHaveTextAsync(["new-logo.svg"]);
+        await Expect(page.Locator("#settings-unsaved")).ToHaveTextAsync("Unsaved changes");
+        await page.Locator("#settings-save").ClickAsync();
+        await Expect(page.Locator(".fl-toast", new() { HasText = "Settings saved" }).Last)
+            .ToContainTextAsync($"Logo new-logo.svg: {LogoBytes.Length} bytes read, nothing stored.");
+        await Expect(zone.Locator(".fl-file-drop-zone__file--done > .fl-file-drop-zone__name")).ToHaveTextAsync("new-logo.svg");
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
+
+        // Remove is an edit like any other: Discard brings the saved logo back.
+        var keys = page.Keys();
+        await page.Locator("#set-logo").FocusAsync();
+        await keys.TabAsync();
+        await keys.AssertFocusNameAsync("Remove new-logo.svg");
+        await keys.PressAsync("Enter");
+        await Expect(LogoRows(page)).ToHaveCountAsync(0);
+        await keys.AssertFocusAsync("#set-logo");
+        await Expect(page.Locator("#settings-unsaved")).ToHaveTextAsync("Unsaved changes");
+        await page.Locator("#settings-discard").ClickAsync();
+        await Expect(page.Locator(".fl-toast", new() { HasText = "Changes discarded" })).ToBeVisibleAsync();
+        await Expect(LogoRows(page)).ToHaveTextAsync(["new-logo.svg"]);
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
+
+        // Removed and saved, the site has no logo.
+        await zone.GetByRole(AriaRole.Button, new() { Name = "Remove new-logo.svg" }).ClickAsync();
+        await page.Locator("#settings-save").ClickAsync();
+        await Expect(page.Locator(".fl-toast", new() { HasText = "The logo was removed." })).ToBeVisibleAsync();
+        await Expect(LogoRows(page)).ToHaveCountAsync(0);
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
         await FieldIdentity.AssertAsync(page);
     }
 
@@ -537,13 +641,28 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page.GetByRole(AriaRole.Combobox, new() { Name = "Locales", Exact = true })).ToHaveCountAsync(interactive ? 1 : 0);
     }
 
+    private static ILocator LogoRows(IPage page) => page.Locator("#settings-form .fl-file-drop-zone__file > .fl-file-drop-zone__name");
+
+    // A browser does not show a test the body of a post that carries a file. So the entries are read from the form as the
+    // browser lists them for this submitter, just before the press: a field under its name, and a chosen file under "file:"
+    // and its name, as "file name:length". What the host made of them is asserted from the page that comes back.
     private static async Task<NameValueCollection> PostAsync(IPage page, string submitter)
     {
+        string[][] entries = await page.Locator(submitter).EvaluateAsync<string[][]>("""
+            submitter => [...new FormData(submitter.form, submitter)]
+              .map(([name, value]) => value instanceof File ? (value.name ? ['file:' + name, `${value.name}:${value.size}`] : null) : [name, value])
+              .filter(Boolean)
+            """);
+        var values = new NameValueCollection();
+        foreach (string[] entry in entries)
+        {
+            values.Add(entry[0], entry[1]);
+        }
         IResponse response = await page.RunAndWaitForResponseAsync(() => page.Locator(submitter).ClickAsync(),
             r => r.Request.Method == "POST" && new Uri(r.Url).AbsolutePath.EndsWith("/static/settings", StringComparison.Ordinal));
         Assert.True(response.Ok && response.Request.IsNavigationRequest, $"Expected successful POST document, got HTTP {response.Status}.");
+        Assert.StartsWith("multipart/form-data; boundary=", await response.Request.HeaderValueAsync("content-type"), StringComparison.Ordinal);
         await Expect(page.Locator("[data-render-mode=static] #settings-form")).ToBeVisibleAsync();
-        var values = HttpUtility.ParseQueryString(response.Request.PostData ?? "");
         Assert.Equal("settings-sample", values["_handler"]);
         Assert.False(string.IsNullOrWhiteSpace(values["__RequestVerificationToken"]));
         return values;
@@ -558,7 +677,6 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         Assert.Equal(size, Assert.Single(values.GetValues("Settings.ItemsPerPage") ?? []));
         Assert.Equal(["en", "fr"], values.GetValues("Settings.Locales") ?? []);
         Assert.All(OmittedSettings, name => Assert.Null(values[name]));
-        Assert.DoesNotContain(values.AllKeys, name => name?.Contains("logo", StringComparison.OrdinalIgnoreCase) == true);
     }
 
     private static async Task AssertRangeErrorAsync(IPage page)
