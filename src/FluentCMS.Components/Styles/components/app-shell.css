@@ -5,7 +5,13 @@
    navigation once: closed and wide, it is drawn as the sidebar; opened as a
    modal below 48rem, it is the drawer. In the component that dialog is the
    drawer of drawer.css at the inline start, which brings the header, the
-   slide and the backdrop; the rules here give it its place in the shell. */
+   slide and the backdrop; the rules here give it its place in the shell.
+
+   The parts of a page are classes that the host puts in the main region: the
+   page, kept to a measure; bands that span the region, one of which can stay
+   at the top from 48rem; and a bar at the foot of a narrow shell. The header
+   folds at 80rem: details of its controls leave, and a search button can take
+   the place of the search. */
 
 @layer fl.components {
   .fl-app-shell {
@@ -14,6 +20,9 @@
     --fl-app-shell-sidebar-size: var(--fl-size-xs);
     --fl-app-shell-drawer-size: var(--fl-size-xs);
     --fl-app-shell-header-size: var(--fl-space-14);
+    --fl-app-shell-inset: var(--fl-inset-m);
+    --fl-app-shell-measure: var(--fl-size-3xl);
+    --fl-app-shell-measure-form: var(--fl-size-xl);
 
     container: fl-app-shell / inline-size;
     position: relative;
@@ -121,12 +130,77 @@
          and does not give the page a scrollbar of its own. */
       position: relative;
       min-inline-size: 0;
-      padding: var(--fl-inset-m);
+      padding: var(--fl-app-shell-inset);
       overflow: auto;
 
       &:focus-visible {
         outline: var(--fl-focus-ring);
         outline-offset: calc(-1 * var(--fl-focus-ring-width));
+      }
+
+      /* A form reads best in a narrower column, and its bands take the same measure. */
+      &:has(> .fl-app-shell__page--form) {
+        --fl-app-shell-measure: var(--fl-app-shell-measure-form);
+      }
+
+      /* The page: the content of the region, kept to a measure that reads on a wide monitor. */
+      & > .fl-app-shell__page {
+        max-inline-size: var(--fl-app-shell-measure);
+        margin-inline: auto;
+      }
+
+      /* A band on the surface that spans the region, such as the page header of a page that edits one thing. It takes
+         the padding of the region back, and its content keeps the measure of the page. */
+      & > .fl-app-shell__band {
+        margin-inline: calc(-1 * var(--fl-app-shell-inset));
+        padding-block: var(--fl-inset-s);
+        padding-inline: calc(var(--fl-app-shell-inset) + max(0%, (100% - var(--fl-app-shell-measure)) / 2));
+        border-block-end: var(--fl-border-width) solid var(--fl-color-border);
+        background-color: var(--fl-color-surface);
+
+        &:first-child {
+          margin-block-start: calc(-1 * var(--fl-app-shell-inset));
+        }
+
+        /* Tabs as a band bring their own line, and their list takes the inset. */
+        &.fl-tabs {
+          --fl-tabs-inset: max(var(--fl-app-shell-inset), (100% - var(--fl-app-shell-measure)) / 2);
+
+          padding: 0;
+          border-block-end-width: 0;
+        }
+
+        & ~ .fl-app-shell__page {
+          margin-block-start: var(--fl-gap-m);
+        }
+      }
+
+      /* The bar: what must stay in reach, such as Save, at the foot of a narrow shell, where a band scrolls away. It is
+         the last thing in the region. From 48rem a sticky band holds the same actions and the bar is not drawn. */
+      & > .fl-app-shell__bar {
+        position: sticky;
+        inset-block-end: calc(-1 * var(--fl-app-shell-inset));
+        z-index: var(--fl-z-sticky);
+        display: flex;
+        align-items: center;
+        gap: var(--fl-gap-s);
+        margin-block: var(--fl-gap-m) calc(-1 * var(--fl-app-shell-inset));
+        margin-inline: calc(-1 * var(--fl-app-shell-inset));
+        padding-block: var(--fl-space-2);
+        padding-inline: var(--fl-app-shell-inset);
+        border-block-start: var(--fl-border-width) solid var(--fl-color-border);
+        background-color: var(--fl-color-surface);
+        color: var(--fl-color-text-muted);
+        font-size: var(--fl-font-size-s);
+
+        /* A note beside the actions is one line: a note that wrapped would change the height of the bar and move an
+           action away from a press on its way. */
+        & > :not(.fl-button) {
+          min-inline-size: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
       }
     }
 
@@ -235,7 +309,34 @@
       }
 
       & > .fl-app-shell__main {
-        padding: var(--fl-inset-l);
+        --fl-app-shell-inset: var(--fl-inset-l);
+
+        /* The inset of a sticky box is measured from the padding of the region. */
+        & > .fl-app-shell__band--sticky {
+          position: sticky;
+          inset-block-start: calc(-1 * var(--fl-app-shell-inset));
+          z-index: var(--fl-z-sticky);
+        }
+
+        /* What the region scrolls to, such as a field that takes focus, stays clear of the band. */
+        &:has(> .fl-app-shell__band--sticky) {
+          scroll-padding-block-start: var(--fl-space-24);
+        }
+
+        & > .fl-app-shell__bar {
+          display: none;
+        }
+      }
+    }
+
+    @container fl-app-shell (inline-size < 48rem) {
+      /* What the region scrolls to stays clear of the bar, and an action that the bar repeats leaves the band. */
+      & > .fl-app-shell__main:has(> .fl-app-shell__bar) {
+        scroll-padding-block-end: var(--fl-space-16);
+
+        & > .fl-app-shell__band .fl-app-shell__repeated {
+          display: none;
+        }
       }
     }
 
@@ -243,6 +344,27 @@
     @container fl-app-shell (min-inline-size: 64rem) {
       & > .fl-app-shell__header > .fl-app-shell__start {
         display: flex;
+      }
+    }
+
+    /* The header folds below 80rem: the details of its controls (the code of a locale, a count, the name beside an
+       avatar) leave, and where the header holds a search button, the search leaves for it. The button opens the search
+       in a popover of the host. */
+    @container fl-app-shell (inline-size < 80rem) {
+      & > .fl-app-shell__header {
+        & .fl-app-shell__detail {
+          display: none;
+        }
+
+        &:has(.fl-app-shell__search) > .fl-app-shell__center {
+          display: none;
+        }
+      }
+    }
+
+    @container fl-app-shell (min-inline-size: 80rem) {
+      & > .fl-app-shell__header .fl-app-shell__search {
+        display: none;
       }
     }
   }

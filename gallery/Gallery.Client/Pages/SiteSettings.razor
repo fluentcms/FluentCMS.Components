@@ -14,7 +14,7 @@
     <ChildContent>
         @if (_deleted)
         {
-            <div class="fl-stack gallery-screen-page gallery-screen-form">
+            <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
                 <header class="fl-page-header">
                     <div class="fl-page-header__main">
                         <div class="fl-page-header__heading">
@@ -42,7 +42,7 @@
         }
         else
         {
-        <div class="gallery-screen-band gallery-screen-band--sticky gallery-screen-form">
+        <div class="fl-app-shell__band fl-app-shell__band--sticky">
             <header class="fl-page-header">
                 <div class="fl-page-header__main">
                     <div class="fl-page-header__heading">
@@ -65,7 +65,7 @@
         </div>
 
         @* The other pages of the settings are not part of this sample, so their tabs are disabled. *@
-        <FlTabs id="settings-tabs" Label="Site settings" Value="general" class="gallery-screen-band gallery-screen-band--tabs gallery-screen-form">
+        <FlTabs id="settings-tabs" Label="Site settings" Value="general" class="fl-app-shell__band">
             <FlTab Value="general" Text="General" Href="@_tabHref" Status="@(HasUnsavedChanges ? FlTabStatus.Warning : null)"
                    StatusText="@(HasUnsavedChanges ? "has changes that are not saved" : null)" />
             @foreach (string tab in OtherTabs)
@@ -74,7 +74,7 @@
             }
         </FlTabs>
 
-        <div class="fl-stack gallery-screen-page gallery-screen-form gallery-settings">
+        <div class="fl-stack fl-app-shell__page fl-app-shell__page--form gallery-settings">
             @* The live regions are in the page before any message, and the alerts inside them have no role of their own, so each message is reported once. *@
             <div class="gallery-settings-feedback fl-stack">
                 <div id="settings-error-region" role="alert" aria-labelledby="@(CorrectionId is not null ? "settings-error-title" : null)">

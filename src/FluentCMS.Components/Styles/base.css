@@ -80,4 +80,24 @@
     &.fl-cluster--top { align-items: flex-start; }
     &.fl-cluster--nowrap { flex-wrap: nowrap; }
   }
+
+  /* Columns: a main column and a side column, two to one, which become one
+     column where the side would be narrower than a sidebar. */
+  .fl-columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--fl-gap-m);
+    min-inline-size: 0;
+
+    & > .fl-columns__main {
+      flex: 2 1 calc(2 * var(--fl-size-xs));
+      min-inline-size: 0;
+    }
+
+    & > .fl-columns__side {
+      flex: 1 1 var(--fl-size-xs);
+      min-inline-size: 0;
+    }
+  }
 }

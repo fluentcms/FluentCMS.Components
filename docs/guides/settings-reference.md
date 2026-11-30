@@ -49,14 +49,11 @@ Nothing on this route is a stand-in any more: [#97](https://github.com/fluentcms
 
 ## Relevant reference workarounds
 
-The reference at [design/system/screens/settings.html](../../design/system/screens/settings.html) loads [screens.css](../../design/system/screens/screens.css). This gallery keeps the following ownership record for [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170) and [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171), without copying the complete reference stylesheet. The rules the screens share are listed in [Reference screens](reference-screens.md#screen-only-css).
+The reference at [design/system/screens/settings.html](../../design/system/screens/settings.html) loads [screens.css](../../design/system/screens/screens.css). The page, its bands and the header that folds are parts of the shell since [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170): `fl-app-shell__page--form` gives the page and its bands the 50rem measure of a form, the header band is `fl-app-shell__band--sticky`, and the tabs are a band under it ([Reference screens](reference-screens.md#replaced-by-the-library)). This gallery keeps the following ownership record for [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171), without copying the complete reference stylesheet. The rules the screens share are listed in [Reference screens](reference-screens.md#screen-only-css).
 
 | Reference rule | In the gallery route | Owner |
 | --- | --- | --- |
-| `screen-page`, `screen-form` | `gallery-screen-page` with `gallery-screen-form`: the 50rem measure of a form. | Page-container item in #170. |
-| `screen-band`, `screen-band--sticky`, `screen-band--tabs` | `gallery-screen-band` and its modifiers: the header band stays in view from 48rem, and the tabs are a band under it. | Shell-bar item in #170. |
-| `screen-wide`, `screen-narrow`, `screen-identity` | `gallery-screen-wide`, `gallery-screen-narrow` and `gallery-screen-identity` for the buttons of the header. | Header item in #170, avatar item in #171. |
-| `screen-search` | Not copied: the trail of two levels fits beside the search. | None: the search and the palette came with #96 and did not need it. |
+| `screen-identity` | `gallery-screen-identity` for the name beside the avatar of the user button. | Avatar item in #171. |
 | `screen-short` | Scoped maximum width only for Items per page and Time of a publication. | Input width item in #171. |
 | `screen-tall`, `screen-tall--start` | `gallery-settings-tall`: a scoped horizontal tall-row layout keeps a label and its help together, for the description and for the drop zone of the logo, which starts level with its label. | Horizontal field item in #171. |
 | Danger card/action | The card is ordinary; its button carries the danger styling and opens the dialog. `gallery-settings-note` is the text above it. | None for now: the danger tone of a card is declined until a second screen needs it ([the plan](../planning/implementation-plan.md#declined-until-a-second-screen-needs-them)). |

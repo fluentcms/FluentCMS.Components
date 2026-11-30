@@ -181,13 +181,13 @@ The list comes from the screens of the selected design, and the design system (s
 | Overlays and feedback | `FlToastRegion`, `IFlToastService` | live regions | Interactive | C3 |
 | Overlays and feedback | `FlCommandPalette` | `<dialog>`, listbox pattern (D15) | Interactive | C4 |
 
-That is 39 components. CSS-only patterns, documented in the design system and in the gallery: stack and cluster, page header, toolbar, divider, keyboard key, skeleton, link, search field, description list, stat tile, timeline.
+That is 39 components. CSS-only patterns, documented in the design system and in the gallery: stack, cluster and columns, page header, toolbar, divider, keyboard key, skeleton, link, search field, description list, stat tile, timeline.
 
 What the design system fixed about this list:
 
 - The text, number, date and time inputs and the search field share one box, `fl-input`, which holds the icon, the affixes and the action. Each adds only its own parts.
 - The section and the link of the navigation, the tab of the tabs and the item of the menu are parts of their parent in the stylesheet, not blocks of their own. The child components render those parts.
-- The four reference screens needed layout rules that the library does not have yet. They are in `design/system/screens/screens.css`, each with what would make it unnecessary, and they are the candidates for the next patterns and parts: a page container, a main and side column layout, a bar of the shell that stays in view, a header whose search and user button fold, a text part on the avatar, an outline badge, actions at the end of the tabs, a width modifier on the input, and a sortable item that holds a disclosure. The layout parts are [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170) and the parts of components are [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171); both land before C5.
+- The four reference screens needed layout rules that the library did not have. The layout parts came with [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170): a page with two measures, bands of the main region, one of which stays in view, a bar at the foot of a narrow shell and a header that folds are parts of the app shell, and columns are a class of `base.css`. The rules left in `design/system/screens/screens.css` are the candidates for the parts of components, [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171): a text part on the avatar, an outline badge, actions at the end of the tabs, a width modifier on the input, and a sortable item that holds a disclosure. They land before C5.
 
 ### Declined until a second screen needs them
 

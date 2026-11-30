@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/breadcrumb.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/tabs.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/disclosure.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/popover.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/divider.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/link.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/page-header.css">
@@ -41,6 +42,9 @@
 
 .ln-frame > .fl-app-shell { --fl-app-shell-block-size: 100%; }
 .ln-frame--wide { min-inline-size: 60rem; }
+/* A shell of 80rem, where the header unfolds; the frame adds its border. */
+.ln-frame--xwide { min-inline-size: calc(80rem + 2px); }
+.ln-tall { min-block-size: 16rem; }
 .ln-frame--short { block-size: 27rem; }
 .ln-frame--narrow { flex: none; inline-size: 22.5rem; max-inline-size: 100%; block-size: 34rem; }
 
@@ -375,6 +379,89 @@
 </div>
 <h4>Below 48 rem the sidebar leaves the grid. A menu button comes first in the header and opens the navigation as a drawer; the breadcrumb gives way, and the search and the actions stay.</h4>
 
+<template id="shell-page-template">
+<div class="fl-app-shell">
+  <a class="fl-app-shell__skip" href="#shell-main">Skip to content</a>
+  <aside class="fl-app-shell__sidebar"><!-- the navigation --></aside>
+  <header class="fl-app-shell__header">
+    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__menu" type="button" aria-label="Open navigation" aria-haspopup="dialog" commandfor="shell-drawer" command="show-modal"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#menu"/></svg></button>
+    <div class="fl-app-shell__start">
+      <nav class="fl-breadcrumb" aria-label="Breadcrumb">
+        <ol class="fl-breadcrumb__list">
+          <li class="fl-breadcrumb__item"><a class="fl-breadcrumb__link" href="#app-shell">Projects</a></li>
+          <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="icons/lucide.svg#chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">Website renewal</span></li>
+        </ol>
+      </nav>
+    </div>
+    <div class="fl-app-shell__center">
+      <span class="fl-input"><svg class="fl-icon fl-input__icon" aria-hidden="true"><use href="icons/lucide.svg#search"/></svg><input class="fl-input__control" type="search" placeholder="Search projects, members, files" aria-label="Search"></span>
+    </div>
+    <div class="fl-app-shell__end">
+      <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__search" type="button" aria-label="Search" aria-haspopup="dialog" popovertarget="shell-search"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#search"/></svg></button>
+      <div class="fl-popover" id="shell-search" popover role="dialog" aria-label="Search">
+        <span class="fl-input"><svg class="fl-icon fl-input__icon" aria-hidden="true"><use href="icons/lucide.svg#search"/></svg><input class="fl-input__control" type="search" placeholder="Search projects, members, files" aria-label="Search"></span>
+      </div>
+      <button class="fl-button" type="button" aria-label="Language: English"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#globe"/></svg><span class="fl-app-shell__detail">EN</span></button>
+      <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+      <button class="fl-button fl-button--subtle" type="button" aria-label="Account: Ada Lovelace"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#user"/></svg><span class="fl-app-shell__detail">Ada Lovelace</span></button>
+    </div>
+  </header>
+  <main class="fl-app-shell__main" id="shell-main" tabindex="-1">
+    <div class="fl-app-shell__band fl-app-shell__band--sticky">
+      <header class="fl-page-header">
+        <div class="fl-page-header__main">
+          <div class="fl-page-header__heading"><h1 class="fl-page-header__title">Website renewal</h1></div>
+          <ul class="fl-page-header__meta"><li>Saved 12 min ago</li><li>Version 4</li></ul>
+        </div>
+        <div class="fl-page-header__actions">
+          <button class="fl-button fl-app-shell__repeated" type="button">Save</button>
+          <button class="fl-button fl-button--primary" type="button">Publish</button>
+        </div>
+      </header>
+    </div>
+    <nav class="fl-tabs fl-app-shell__band" aria-label="Project">
+      <div class="fl-tabs__list">
+        <a class="fl-tabs__tab" href="#app-shell" aria-current="page">General</a>
+        <a class="fl-tabs__tab" href="#app-shell">Members</a>
+        <a class="fl-tabs__tab" href="#app-shell">History</a>
+      </div>
+    </nav>
+    <div class="fl-stack fl-app-shell__page">
+      <div class="fl-columns">
+        <div class="fl-stack fl-columns__main">
+          <div class="docs-block ln-tall">Main column</div>
+          <div class="docs-block ln-tall">Main column</div>
+        </div>
+        <div class="fl-stack fl-columns__side">
+          <div class="docs-block">Side column</div>
+        </div>
+      </div>
+    </div>
+    <div class="fl-app-shell__bar">
+      <button class="fl-button" type="button">Save</button>
+      <span>Saved 12 min ago</span>
+    </div>
+  </main>
+  <dialog class="fl-app-shell__drawer" id="shell-drawer" aria-label="Navigation" closedby="any">
+    <!-- the navigation, a second time -->
+    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__close" type="button" aria-label="Close navigation" commandfor="shell-drawer" command="close"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#x"/></svg></button>
+  </dialog>
+</div>
+</template>
+
+<h3>A page in the main region</h3>
+<p>The parts of a page are classes that go in the main region. The page keeps its content to a measure: 90 rem, or 50 rem for a form. A band spans the region on the surface and lines its content up with the page. The page header of a page that edits one thing is a band that stays at the top from 48 rem, so that Save is always in reach, and tabs under it can be a band too. Below 48 rem the band scrolls away with the page, and a bar at the foot of the region holds what must stay in reach; an action of the band that the bar repeats leaves the band there. In the page, columns put a main and a side column side by side, two to one, and one under the other where the side would be narrower than a sidebar.</p>
+<div class="docs-scroll"><div class="ln-frame ln-frame--xwide ln-frame--short" data-shell-page="wide"></div></div>
+<h4>From 80 rem the header unfolds: the search is in it, and the code of the language and the name of the account show beside their icons. The band stays at the top while the page scrolls under it.</h4>
+<div class="docs-scroll"><div class="ln-frame ln-frame--xwide ln-frame--short" data-shell-page="form"></div></div>
+<h4>A form: <code>fl-app-shell__page--form</code> keeps the page, and the bands with it, to 50 rem.</h4>
+<div class="docs-scroll"><div class="ln-frame ln-frame--wide ln-frame--short" data-shell-page="medium"></div></div>
+<h4>Below 80 rem the details leave, and a button opens the search in a popover. Here the side column would be narrower than a sidebar, so it goes under the main column.</h4>
+<div class="ln-frames">
+  <figure><div class="ln-frame ln-frame--narrow" data-shell-page="narrow"></div><figcaption>Below 48 rem: Save is in the bar at the foot, not in the band</figcaption></figure>
+  <figure><div class="ln-frame ln-frame--narrow" data-shell-page="narrow-end"></div><figcaption>The same page scrolled: the band is gone, the bar stays</figcaption></figure>
+</div>
+
 <h3>At full size</h3>
 <div class="docs-demo">
   <a class="fl-button" href="?shell">Open the shell alone<svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="icons/lucide.svg#arrow-right"/></svg></a>
@@ -400,8 +487,8 @@
 <tr><th scope="row">ARIA and keys</th><td><ul><li>Landmarks: the sidebar is complementary and holds the navigation landmark; the header is the banner; one <code>&lt;main&gt;</code>.</li><li>Skip link: the first stop of Tab; Enter moves focus to the main region.</li><li>Menu button: named "Open navigation", <code>aria-haspopup="dialog"</code>; it opens the drawer with <code>command="show-modal"</code>.</li><li>Drawer: a modal <code>&lt;dialog&gt;</code> with a name. Focus moves into it and is held there; Escape, its close button and a click outside (<code>closedby="any"</code>) close it, and focus returns to the menu button.</li><li>Collapse button: in the navigation, with <code>aria-expanded</code> for the state of the sidebar.</li></ul></td></tr>
 <tr><th scope="row">Level</th><td>Native. The drawer opens and closes through the dialog and its commands. Keeping the collapsed state, and closing the drawer when the window grows past 48 rem, are done by the component.</td></tr>
 <tr><th scope="row">Parameters</th><td><ul><li><code>Navigation</code>: content of the sidebar and of the drawer</li><li><code>HeaderStart</code>, <code>HeaderCenter</code>, <code>HeaderEnd</code>: the three places of the header</li><li><code>ChildContent</code>: the main region</li><li><code>Collapsed</code> with <code>@bind-Collapsed</code>: the sidebar as a rail</li><li><code>SkipLinkText</code>: Skip to content by default</li></ul></td></tr>
-<tr><th scope="row">Classes</th><td><code>fl-app-shell</code>; <code>--collapsed</code>; parts <code>fl-app-shell__skip</code>, <code>__sidebar</code>, <code>__header</code> (with <code>__menu</code>, <code>__start</code>, <code>__center</code>, <code>__end</code>), <code>__main</code>, <code>__drawer</code> (with <code>__close</code>)</td></tr>
-<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>canvas</code>, <code>surface</code>, <code>surface-raised</code>, <code>border</code>, <code>text</code>, <code>accent</code>, <code>on-accent</code>, <code>backdrop</code></li><li>Size: <code>--fl-size-xs</code> (sidebar, drawer), <code>-2xs</code>, <code>-m</code>, <code>--fl-space-14</code> (header, rail), <code>-1</code>, <code>-2</code>, <code>-3</code>, <code>-12</code>, <code>--fl-inset-m</code>, <code>-l</code>, <code>--fl-gap-s</code>, <code>-m</code>, <code>--fl-control-height-m</code>, <code>--fl-control-padding-m</code></li><li>Other: <code>--fl-shadow-l</code>, <code>--fl-z-sticky</code>, <code>--fl-duration-normal</code>, <code>--fl-ease-standard</code>, the focus ring</li><li>Own: <code>--fl-app-shell-block-size</code>, <code>-sidebar-size</code>, <code>-drawer-size</code>, <code>-header-size</code></li></ul></td></tr>
+<tr><th scope="row">Classes</th><td><ul><li><code>fl-app-shell</code>; <code>--collapsed</code>; parts <code>fl-app-shell__skip</code>, <code>__sidebar</code>, <code>__header</code> (with <code>__menu</code>, <code>__start</code>, <code>__center</code>, <code>__end</code>), <code>__main</code>, <code>__drawer</code> (with <code>__close</code>)</li><li>In the header, put there by the host: <code>__detail</code>, a part of a control that leaves below 80 rem; <code>__search</code>, a button that opens the search where the header is narrower than 80 rem, and takes the place of <code>__center</code> there</li><li>In the main region, put there by the host: <code>__page</code> with <code>--form</code>; <code>__band</code> with <code>--sticky</code>, also on an <code>fl-tabs</code>; <code>__bar</code>, the last child, drawn below 48 rem; <code>__repeated</code>, on an action of a band that the bar repeats</li></ul></td></tr>
+<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>canvas</code>, <code>surface</code>, <code>surface-raised</code>, <code>border</code>, <code>text</code>, <code>accent</code>, <code>on-accent</code>, <code>backdrop</code></li><li>Size: <code>--fl-size-xs</code> (sidebar, drawer), <code>-2xs</code>, <code>-m</code>, <code>--fl-space-14</code> (header, rail), <code>-1</code>, <code>-2</code>, <code>-3</code>, <code>-12</code>, <code>-16</code>, <code>-24</code>, <code>--fl-size-3xl</code>, <code>-xl</code>, <code>--fl-inset-s</code>, <code>-m</code>, <code>-l</code>, <code>--fl-gap-s</code>, <code>-m</code>, <code>--fl-control-height-m</code>, <code>--fl-control-padding-m</code></li><li>Other: <code>--fl-shadow-l</code>, <code>--fl-z-sticky</code>, <code>--fl-duration-normal</code>, <code>--fl-ease-standard</code>, the focus ring</li><li>Own: <code>--fl-app-shell-block-size</code>, <code>-sidebar-size</code>, <code>-drawer-size</code>, <code>-header-size</code>, <code>-inset</code> (the padding of the main region, which a band and the bar take back), <code>-measure</code> (<code>--fl-size-3xl</code>) and <code>-measure-form</code> (<code>--fl-size-xl</code>)</li></ul></td></tr>
 </tbody>
 </table>
 <p class="docs-note"><strong>The component draws one navigation, not two.</strong> This page clones the navigation into the sidebar and into the drawer. <code>FlAppShell</code> renders it once, in a <code>&lt;dialog&gt;</code> inside the <code>&lt;aside&gt;</code>: from 48 rem the dialog, closed, is drawn as the sidebar, and below that it is the drawer. The rules of <code>app-shell.css</code> serve both drawings: a drawer that is a sibling of the sidebar, as here, keeps its own place.</p>
@@ -1182,8 +1269,9 @@
 // component adds to the native elements.
 (() => {
   const template = document.getElementById('shell-template');
+  const pageTemplate = document.getElementById('shell-page-template');
   const sample = document.getElementById('nav-sample');
-  const REFERENCES = ['aria-labelledby', 'aria-controls', 'commandfor'];
+  const REFERENCES = ['aria-labelledby', 'aria-controls', 'commandfor', 'popovertarget'];
 
   // A copy whose ids, and what points at them, end in the suffix.
   function stamp(source, suffix) {
@@ -1212,8 +1300,8 @@
     }
   }
 
-  function shell(key) {
-    const node = stamp(template.content.firstElementChild, `-${key}`);
+  function shell(key, from = template) {
+    const node = stamp(from.content.firstElementChild, `-${key}`);
     node.querySelector('.fl-app-shell__sidebar').append(stamp(sample, `-${key}`));
     const inDrawer = stamp(sample, `-${key}-drawer`);
     inDrawer.querySelector('[data-ln="collapse"]').remove();
@@ -1245,6 +1333,16 @@
         backdrop.className = 'ln-backdrop';
         drawer.before(backdrop);
         drawer.setAttribute('open', '');
+      }
+    }
+    for (const frame of document.querySelectorAll('[data-shell-page]')) {
+      const key = frame.dataset.shellPage;
+      const node = shell(`page-${key}`, pageTemplate);
+      frame.append(node);
+      if (key === 'form') node.querySelector('.fl-app-shell__page').classList.add('fl-app-shell__page--form');
+      if (key === 'narrow-end') {
+        const main = node.querySelector('.fl-app-shell__main');
+        main.scrollTop = main.scrollHeight;
       }
     }
     for (const place of document.querySelectorAll('[data-nav]')) {

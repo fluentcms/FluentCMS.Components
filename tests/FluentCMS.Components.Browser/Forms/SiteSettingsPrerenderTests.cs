@@ -33,7 +33,7 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
             await FieldIdentity.AssertAsync(page);
             before = await main.EvaluateAsync<string[]>("""
                 main => {
-                  const parts = root => [...root.querySelectorAll('.gallery-screen-band .fl-page-header, .gallery-settings .fl-card')];
+                  const parts = root => [...root.querySelectorAll('.fl-app-shell__band .fl-page-header, .gallery-settings .fl-card')];
                   const capture = root => parts(root).map(el => {
                     const copy = el.cloneNode(true);
                     // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.

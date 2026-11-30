@@ -486,7 +486,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(tabs.Locator("[aria-current=page]")).ToContainTextAsync("has changes that are not saved");
         await FollowErrorLinkAsync(page);
         Assert.True(await page.EvaluateAsync<bool>("""
-            () => document.activeElement.getBoundingClientRect().top >= document.querySelector('.gallery-screen-band--sticky').getBoundingClientRect().bottom
+            () => document.activeElement.getBoundingClientRect().top >= document.querySelector('.fl-app-shell__band--sticky').getBoundingClientRect().bottom
             """), "The field the correction link focuses lies under the band of the header.");
 
         await ScreenChecks.AssertFocusIsNeverObscuredAsync(page, maxStops: 220);
