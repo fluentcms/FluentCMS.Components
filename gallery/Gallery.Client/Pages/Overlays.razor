@@ -1,0 +1,293 @@
+@page "/overlays"
+@using System.Globalization
+@using System.Text.Json
+@using FluentCMS.Components
+@using FluentCMS.Components.OverlayEvents
+
+<GalleryPage Title="Overlays">
+    <Lede>The rules that the dialog, the drawer, the menu and the popover share, on plain markup. The browser opens and closes every overlay here. The script of the library gives focus back to the opener where the browser does not, and carries out a state that .NET owns.</Lede>
+
+    <Section Title="Modal dialog" Id="modal">
+        <p>Either button opens the same dialog as a modal. The page behind it cannot be reached, Tab stays inside, and Escape, the close button or a press on the backdrop closes it. Focus goes back to the button that opened it, whichever of the two that was. The note inside is a popover of its own: Escape closes the note first.</p>
+        <Demo>
+            <FlButton id="overlay-invite" Icon="FlIcons.User" command="show-modal" commandfor="overlay-dialog">Invite a member</FlButton>
+            <FlButton id="overlay-invite-again" Variant="FlButtonVariant.Subtle" command="show-modal" commandfor="overlay-dialog">Invite another</FlButton>
+            <dialog class="fl-dialog" id="overlay-dialog" closedby="any" aria-labelledby="overlay-dialog-title">
+                <header class="fl-dialog__header">
+                    <h2 class="fl-dialog__title" id="overlay-dialog-title">Invite a member</h2>
+                    <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
+                              command="close" commandfor="overlay-dialog" />
+                </header>
+                <div class="fl-dialog__body">
+                    <div class="fl-stack">
+                        <FlField Label="Email">
+                            <FlTextInput id="overlay-dialog-email" name="email" autofocus @bind-Value="_email" />
+                        </FlField>
+                        <div>
+                            <FlButton id="overlay-roles-open" Size="FlSize.Small" Icon="FlIcons.CircleQuestionMark"
+                                      popovertarget="overlay-roles" aria-haspopup="dialog">About roles</FlButton>
+                            <div class="fl-popover" id="overlay-roles" popover role="dialog" aria-label="Roles">
+                                <div class="fl-popover__body">
+                                    <p>An owner manages members. An editor changes projects. A viewer reads them.</p>
+                                </div>
+                                <div class="fl-popover__footer">
+                                    <FlButton id="overlay-roles-close" popovertarget="overlay-roles" popovertargetaction="hide">Got it</FlButton>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <footer class="fl-dialog__footer">
+                    <FlButton id="overlay-dialog-cancel" command="close" commandfor="overlay-dialog">Cancel</FlButton>
+                    <FlButton Variant="FlButtonVariant.Primary" command="close" commandfor="overlay-dialog">Send invite</FlButton>
+                </footer>
+            </dialog>
+        </Demo>
+        <Example Code="@ModalCode" />
+    </Section>
+
+    <Section Title="Popover" Id="popover">
+        <p>A popover does not block the page. Escape or a press outside closes it, and the field beside it can be used while it is open: a press on that field closes the popover and keeps focus in the field. The second popover holds a button that opens a dialog. The dialog closes the popover, so when the dialog closes, focus goes to the button of the popover.</p>
+        <Demo>
+            <FlButton id="overlay-rename" Icon="FlIcons.Pencil" popovertarget="overlay-popover" aria-haspopup="dialog">Rename</FlButton>
+            <div class="fl-popover" id="overlay-popover" popover role="dialog" aria-label="Rename">
+                <div class="fl-popover__body">
+                    <FlField Label="Name">
+                        <FlTextInput id="overlay-popover-name" name="name" autofocus @bind-Value="_name" />
+                    </FlField>
+                </div>
+                <div class="fl-popover__footer">
+                    <FlButton id="overlay-popover-cancel" popovertarget="overlay-popover" popovertargetaction="hide">Cancel</FlButton>
+                    <FlButton Variant="FlButtonVariant.Primary" popovertarget="overlay-popover" popovertargetaction="hide">Rename</FlButton>
+                </div>
+            </div>
+            <FlButton id="overlay-actions-open" IconEnd="FlIcons.ChevronDown" popovertarget="overlay-actions" aria-haspopup="dialog">Project actions</FlButton>
+            <div class="fl-popover" id="overlay-actions" popover role="dialog" aria-label="Project actions">
+                <div class="fl-popover__body">
+                    <p>An archived project can be restored later.</p>
+                    <FlButton id="overlay-archive-open" command="show-modal" commandfor="overlay-archive">Archive project…</FlButton>
+                </div>
+            </div>
+            <dialog class="fl-dialog fl-dialog--s" id="overlay-archive" role="alertdialog" aria-labelledby="overlay-archive-title" aria-describedby="overlay-archive-text">
+                <header class="fl-dialog__header">
+                    <h2 class="fl-dialog__title" id="overlay-archive-title">Archive this project?</h2>
+                    <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
+                              command="close" commandfor="overlay-archive" />
+                </header>
+                <div class="fl-dialog__body">
+                    <p id="overlay-archive-text">Its members keep their access, and nothing is deleted.</p>
+                </div>
+                <footer class="fl-dialog__footer">
+                    <FlButton id="overlay-archive-cancel" autofocus command="close" commandfor="overlay-archive">Cancel</FlButton>
+                    <FlButton Variant="FlButtonVariant.Primary" command="close" commandfor="overlay-archive">Archive</FlButton>
+                </footer>
+            </dialog>
+            <FlField Label="Notes" class="gallery-medium">
+                <FlTextInput id="overlay-notes" name="notes" @bind-Value="_notes" />
+            </FlField>
+        </Demo>
+    </Section>
+
+    <Section Title="State that .NET owns" Id="controlled">
+        <p>In an interactive mode a component may own the open state. It renders <code>data-fl-overlay-open</code> with its state and the number of the last toggle it has answered, and hears each toggle of the page as <code>floverlaytoggle</code>. The first button changes the model alone; the second is an invoker, and .NET hears what the browser did. With the checkbox set, the model refuses to close and the dialog shows again. In static mode only the invoker works.</p>
+        <Demo>
+            <FlButton id="overlay-controlled-open" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _controlled = true)">Open from .NET</FlButton>
+            <FlButton id="overlay-controlled-native" command="show-modal" commandfor="overlay-controlled">Open with the browser</FlButton>
+            <dialog class="fl-dialog fl-dialog--s" id="overlay-controlled" closedby="any" aria-labelledby="overlay-controlled-title"
+                    data-fl-overlay-open="@State(_controlled, _controlledAnswered)" @onfloverlaytoggle="OnControlledToggle">
+                <header class="fl-dialog__header">
+                    <h2 class="fl-dialog__title" id="overlay-controlled-title">Publish settings</h2>
+                    <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
+                              command="close" commandfor="overlay-controlled" />
+                </header>
+                <div class="fl-dialog__body">
+                    <FlCheckbox id="overlay-controlled-keep" Label="Keep this dialog open" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_keep" />
+                </div>
+                <footer class="fl-dialog__footer">
+                    <FlButton id="overlay-controlled-cancel" command="close" commandfor="overlay-controlled">Cancel</FlButton>
+                    <FlButton id="overlay-controlled-save" Variant="FlButtonVariant.Primary" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _controlled = false)">Save from .NET</FlButton>
+                </footer>
+            </dialog>
+            <FlButton id="overlay-tip-open" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _tip = true)">Show the tip from .NET</FlButton>
+            <FlButton id="overlay-tip-invoker" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.CircleQuestionMark" Label="About publishing"
+                      popovertarget="overlay-tip" aria-haspopup="dialog" />
+            <div class="fl-popover" id="overlay-tip" popover role="dialog" aria-label="About publishing"
+                 data-fl-overlay-open="@State(_tip, _tipAnswered)" @onfloverlaytoggle="OnTipToggle">
+                <div class="fl-popover__body">
+                    <p>A published page is public at once.</p>
+                </div>
+            </div>
+        </Demo>
+        <p id="overlay-controlled-model" role="status">Dialog @(_controlled ? "open" : "closed") · Toggles heard: @_controlledHeard · Tip @(_tip ? "open" : "closed") · Toggles heard: @_tipHeard</p>
+        <Example Code="@ControlledCode" />
+    </Section>
+
+    <Section Title="When the opener or the overlay leaves the page" Id="removal">
+        <p>The first dialog removes its own opener: once the draft is discarded, focus goes to the nearest thing around the place of the button that takes focus, here the group that held it. The second dialog is taken out of the page while it is open, and focus goes back to its button. Both need .NET to change the page, so the two actions are disabled in static mode.</p>
+        <Demo Column>
+            <div class="fl-cluster" id="overlay-draft" role="group" aria-label="Draft" tabindex="-1">
+                @if (_draft)
+                {
+                    <span>Draft of the spring newsletter</span>
+                    <FlButton id="overlay-discard-open" Icon="FlIcons.Trash2" command="show-modal" commandfor="overlay-discard">Discard draft…</FlButton>
+                }
+                else
+                {
+                    <span id="overlay-draft-gone">The draft was discarded.</span>
+                    <FlButton id="overlay-draft-restore" OnClick="@(() => _draft = true)">Write it again</FlButton>
+                }
+            </div>
+            <dialog class="fl-dialog fl-dialog--s" id="overlay-discard" role="alertdialog" aria-labelledby="overlay-discard-title" aria-describedby="overlay-discard-text"
+                    data-fl-overlay-open="@State(_discard, _discardAnswered)" @onfloverlaytoggle="OnDiscardToggle">
+                <header class="fl-dialog__header">
+                    <h2 class="fl-dialog__title" id="overlay-discard-title">Discard this draft?</h2>
+                    <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
+                              command="close" commandfor="overlay-discard" />
+                </header>
+                <div class="fl-dialog__body">
+                    <p id="overlay-discard-text">The draft cannot be brought back.</p>
+                </div>
+                <footer class="fl-dialog__footer">
+                    <FlButton id="overlay-discard-cancel" autofocus command="close" commandfor="overlay-discard">Cancel</FlButton>
+                    <FlButton id="overlay-discard-confirm" Variant="FlButtonVariant.Primary" Danger Disabled="@(!RendererInfo.IsInteractive)" OnClick="@Discard">Discard</FlButton>
+                </footer>
+            </dialog>
+            <div class="fl-cluster">
+                <FlButton id="overlay-notice-open" command="show-modal" commandfor="overlay-notice">Show the notice</FlButton>
+                @if (_notice)
+                {
+                    <dialog class="fl-dialog fl-dialog--s" id="overlay-notice" closedby="any" aria-labelledby="overlay-notice-title">
+                        <header class="fl-dialog__header">
+                            <h2 class="fl-dialog__title" id="overlay-notice-title">Session notice</h2>
+                            <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
+                                      command="close" commandfor="overlay-notice" />
+                        </header>
+                        <div class="fl-dialog__body">
+                            <p>You will be signed out in five minutes.</p>
+                        </div>
+                        <footer class="fl-dialog__footer">
+                            <FlButton id="overlay-notice-remove" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _notice = false)">Take this dialog out of the page</FlButton>
+                        </footer>
+                    </dialog>
+                }
+                else
+                {
+                    <FlButton id="overlay-notice-restore" OnClick="@(() => _notice = true)">Put the dialog back</FlButton>
+                }
+            </div>
+        </Demo>
+    </Section>
+
+    <Section Title="Who does what" Id="contract">
+        <SpecTable>
+            <SpecRow Name="The browser">Opens and closes a dialog from <code>command</code> and <code>commandfor</code>, and a popover from <code>popovertarget</code>. Modality, the top layer, the backdrop, <code>closedby</code>, light dismissal, Escape, <code>autofocus</code>, and focus back to the control that had it. All of it works with no script.</SpecRow>
+            <SpecRow Name="The script">Focus back to the opener where the browser leaves it on the page: after a press that gave the button no focus, when the opener is hidden or gone, and when an open overlay is taken out of the page. It also keeps <code>aria-expanded</code> of a popover button, carries out <code>data-fl-overlay-open</code>, reports <code>floverlaytoggle</code>, and closes a dialog that an enhanced navigation left without its <code>open</code> attribute.</SpecRow>
+            <SpecRow Name="Markup">A <code>&lt;dialog&gt;</code> with <code>fl-dialog</code>, <code>fl-drawer</code> or <code>fl-command-palette</code>; an element with <code>popover</code> and <code>fl-popover</code> or <code>fl-menu</code>. The opener is a <code>&lt;button&gt;</code> that names the overlay by its <code>id</code>.</SpecRow>
+            <SpecRow Name="Not covered">A control that is removed after its overlay has closed, and focus across prerendering. The script holds no focus trap, no placement and no dismissal of its own.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private string? _email;
+    private string? _name = "Quarterly report";
+    private string? _notes;
+    private bool _controlled;
+    private long _controlledAnswered;
+    private int _controlledHeard;
+    private bool _keep;
+    private bool _tip;
+    private long _tipAnswered;
+    private int _tipHeard;
+    private bool _draft = true;
+    private bool _discard;
+    private long _discardAnswered;
+    private bool _notice = true;
+
+    private static string State(bool open, long answered) => string.Create(CultureInfo.InvariantCulture, $"{(open ? 1 : 0)}:{answered}");
+
+    private void OnControlledToggle(ChangeEventArgs args)
+    {
+        if (!TryRead(args, _controlledAnswered, out long toggle, out bool open))
+        {
+            return;
+        }
+
+        _controlledHeard++;
+        _controlledAnswered = toggle;
+        if (open || !_keep)
+        {
+            _controlled = open;
+        }
+    }
+
+    private void OnTipToggle(ChangeEventArgs args)
+    {
+        if (TryRead(args, _tipAnswered, out long toggle, out bool open))
+        {
+            _tipHeard++;
+            _tipAnswered = toggle;
+            _tip = open;
+        }
+    }
+
+    private void OnDiscardToggle(ChangeEventArgs args)
+    {
+        if (TryRead(args, _discardAnswered, out long toggle, out bool open))
+        {
+            _discardAnswered = toggle;
+            _discard = open;
+        }
+    }
+
+    private void Discard()
+    {
+        _draft = false;
+        _discard = false;
+    }
+
+    // The script sends the number of the toggle and the state the overlay is in. A number that was answered is a repeat.
+    private static bool TryRead(ChangeEventArgs args, long answered, out long toggle, out bool open)
+    {
+        toggle = 0;
+        open = false;
+        if (args.Value is not JsonElement { ValueKind: JsonValueKind.Object } request
+            || !request.TryGetProperty("sequence", out JsonElement number) || !number.TryGetInt64(out toggle)
+            || !request.TryGetProperty("open", out JsonElement state) || state.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            return false;
+        }
+
+        open = state.GetBoolean();
+        return toggle > answered;
+    }
+
+    private const string ModalCode = """
+        <FlButton command="show-modal" commandfor="invite">Invite a member</FlButton>
+        <dialog class="fl-dialog" id="invite" closedby="any" aria-labelledby="invite-title">
+            <header class="fl-dialog__header">
+                <h2 class="fl-dialog__title" id="invite-title">Invite a member</h2>
+                <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
+                          command="close" commandfor="invite" />
+            </header>
+            <div class="fl-dialog__body">…</div>
+        </dialog>
+        """;
+
+    private const string ControlledCode = """
+        <dialog class="fl-dialog" id="publish" data-fl-overlay-open="@($"{(_open ? 1 : 0)}:{_answered}")" @onfloverlaytoggle="OnToggle">…</dialog>
+
+        @code {
+            private bool _open;
+            private long _answered;
+
+            // args.Value is { "sequence": 3, "open": false }: the third toggle of the page left the dialog closed.
+            private void OnToggle(ChangeEventArgs args)
+            {
+                …
+                _answered = sequence;
+                _open = open;   // or leave it, to refuse
+            }
+        }
+        """;
+}

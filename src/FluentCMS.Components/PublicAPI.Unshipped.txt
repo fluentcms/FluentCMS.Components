@@ -767,6 +767,7 @@ FluentCMS.Components.FlTreeItem.Id.get -> string!
 FluentCMS.Components.FlTreeItem.Text.get -> string!
 FluentCMS.Components.IFlTextProvider
 FluentCMS.Components.IFlTextProvider.GetText(FluentCMS.Components.FlText text) -> string?
+FluentCMS.Components.OverlayEvents.EventHandlers
 FluentCMS.Components.TreeEvents.EventHandlers
 Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions
 static FluentCMS.Components.FlIcons.Activity.get -> FluentCMS.Components.FlIconDefinition
