@@ -19,3 +19,13 @@ The [content list](../../design/system/screens/content-list.html) shows a page o
 The component can express the same user intent on a server-rendered page and in an interactive host, without owning the query or the dataset. The host supplies destinations, applies changes and passes the resulting state back. Fetching, filtering and any all-matching bulk action remain host responsibilities.
 
 [Issue #82](https://github.com/fluentcms/FluentCMS.Components/issues/82) owns implementation and verification of this contract. The [C2 screen acceptance issue](https://github.com/fluentcms/FluentCMS.Components/issues/85) must demonstrate it on the content list, including real navigation and form results without JavaScript. This decision settles O7; it does not by itself establish either acceptance gate.
+
+## Update: single choice and row activation
+
+[Issue 154](https://github.com/fluentcms/FluentCMS.Components/issues/154) asked whether a picker that takes exactly one row, and a list that opens a record and has other row actions, need table API. They do not; both are compositions, shown in the Choose one section of the Table page of the gallery.
+
+- **Single choice is a radio in a templated cell.** The table gets no `SelectionName`, so it renders no checkbox and no select-all. Each row's cell holds `span.fl-radio` around a native `input.fl-radio__control` with the group's name, the row's ID as its value and a name of its own, such as "Choose Field audit". The browser keeps exactly one chosen, the arrow keys move the choice, and a form with no script posts the chosen ID. The caller keeps that ID and renders `checked` from it, so the choice follows the row through a sort. The row that holds the checked radio takes the selected look of the table.
+- **The one addition is the `fl-radio` block**, a lone radio's look and 24 px target, as `fl-checkbox` is for a lone checkbox. It is CSS only.
+- **Space on a focused row still reaches only the table's own checkbox.** In a single-choice table it does nothing; the radio is the control.
+- **There is no Enter on the row.** The primary destination is an ordinary link in the row header and each other action is a button of its own, so a key on one never runs another. Adding Enter on the row would need the rule that a key on a nested link, radio, menu or button does not run it too; nothing has needed that yet.
+- **Not seen**: what a screen reader says for the radios in a table, and the static page in Firefox and WebKit.
