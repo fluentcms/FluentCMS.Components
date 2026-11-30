@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.Channels;
 using FluentCMS.Components.Browser.Harness;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
@@ -22,6 +23,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await OpenAsync(mode);
         IPage page = sample.Page;
+        var dialogs = new FileDialogs(page);
         KeyboardDriver keys = page.Keys();
         ILocator zone = Zone(page, Attachments);
         ILocator log = page.Locator("#fdz-log");
@@ -31,7 +33,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
         await Expect(page.Locator(Attachments)).ToHaveAccessibleDescriptionAsync("Up to three files. PNG, JPG, PDF or TXT, up to 1 MB each");
         await Expect(zone.GetByRole(AriaRole.List, new() { Name = "Files" })).ToHaveAttributeAsync("aria-live", "polite");
 
-        IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(() => keys.PressAsync("Enter"));
+        IFileChooser chooser = await dialogs.OpenedByAsync(() => keys.PressAsync("Enter"));
         Assert.True(chooser.IsMultiple);
         await chooser.SetFilesAsync([File("upload-fixture.txt", Fixture), File("plan.pdf", new byte[70000], "application/pdf")]);
 
@@ -47,7 +49,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
         await keys.AssertFocusNameAsync("Attachments");
 
         // Space opens the dialog as Enter does, and a later choice joins the files held.
-        chooser = await page.RunAndWaitForFileChooserAsync(() => keys.PressAsync("Space"));
+        chooser = await dialogs.OpenedByAsync(() => keys.PressAsync("Space"));
         await chooser.SetFilesAsync([File("more.txt", "more"u8.ToArray())]);
         await Expect(Names(zone)).ToHaveTextAsync(["upload-fixture.txt", "plan.pdf", "more.txt"]);
         await Expect(log).ToContainTextAsync("read more.txt 4 bytes");
@@ -299,6 +301,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     {
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
         IPage page = await OpenStaticAsync(context, mode);
+        var dialogs = new FileDialogs(page);
         KeyboardDriver keys = page.Keys();
         ILocator input = page.Locator("#fdz-form-files");
 
@@ -319,7 +322,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
         await page.Locator("#fdz-statuses").FocusAsync();
         await keys.TabToAsync("#fdz-form-files", 5);
         await keys.AssertFocusNameAsync("Documents");
-        IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(() => keys.PressAsync("Enter"));
+        IFileChooser chooser = await dialogs.OpenedByAsync(() => keys.PressAsync("Enter"));
         Assert.True(chooser.IsMultiple);
         await chooser.SetFilesAsync([File("upload-fixture.txt", Fixture), File("second.pdf", new byte[1500], "application/pdf")]);
         await keys.TabToAsync("#fdz-upload");
@@ -507,6 +510,31 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
         Assert.True(response?.Ok);
         Assert.True(await page.EvaluateAsync<bool>("matchMedia('(scripting: none)').matches"));
         return page;
+    }
+
+    // Playwright starts to intercept the dialog of the browser when a page gets its first listener, and does not wait for
+    // the browser to say so. A listener that is added with the key press can lose that race on a slow machine, and the
+    // dialog then opens unseen. So a test listens from the start, and the browser has long answered when the key is pressed.
+    private sealed class FileDialogs
+    {
+        private readonly Channel<IFileChooser> _opened = Channel.CreateUnbounded<IFileChooser>();
+
+        public FileDialogs(IPage page) => page.FileChooser += (_, chooser) => _opened.Writer.TryWrite(chooser);
+
+        public async Task<IFileChooser> OpenedByAsync(Func<Task> open)
+        {
+            await open();
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            limit.CancelAfter(TimeSpan.FromSeconds(15));
+            try
+            {
+                return await _opened.Reader.ReadAsync(limit.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw new Xunit.Sdk.XunitException("The key did not open the file dialog of the browser.");
+            }
+        }
     }
 
     private static FilePayload File(string name, byte[] content, string type = "text/plain") => new() { Name = name, MimeType = type, Buffer = content };
