@@ -26,7 +26,7 @@
                     <FlNavigationLink Text="Home" Href="@Frame("dashboard")" Icon="FlIcons.House" />
                 </FlNavigationSection>
                 <FlNavigationSection Title="Content" id="screen-nav-content">
-                    <FlNavigationLink Text="Articles" Href="@Frame("content-list")" Icon="FlIcons.FileText" Count="@SampleContent.Articles.Count.ToString()" />
+                    <FlNavigationLink Text="Articles" Href="@Frame("content-list")" Icon="FlIcons.FileText" Count="@((Articles ?? SampleContent.Articles.Count).ToString())" />
                 </FlNavigationSection>
                 <FlNavigationSection Title="Manage" id="screen-nav-manage">
                     <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="screen-nav-settings">
@@ -80,6 +80,7 @@
     private System.Collections.Specialized.NameValueCollection _query = [];
     private bool _rail;
     private string? _search;
+    private string? _shown;
 
     [CascadingParameter] public GalleryContext Context { get; set; } = default!;
 
@@ -89,6 +90,9 @@
 
     // The search the address carries, shown again in the field.
     [Parameter] public string? Search { get; set; }
+
+    // The count beside Articles in the navigation, where a screen holds a copy of the sample that an action changed.
+    [Parameter] public int? Articles { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -101,7 +105,11 @@
     {
         _query = HttpUtility.ParseQueryString(new Uri(Location.Uri).Query);
         _rail = _query["rail"] == "1";
-        _search = Search;
+        // A render of the screen sets the parameters again; what is being typed stays unless the address brought another search.
+        if (_shown != Search)
+        {
+            _shown = _search = Search;
+        }
     }
 
     private string Frame(string page, params (string Key, string? Value)[] changes) => ScreenUrl.Frame(Location.Uri, page, changes);

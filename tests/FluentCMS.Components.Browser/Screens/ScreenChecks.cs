@@ -31,6 +31,14 @@ internal static class ScreenChecks
         await Expect(page.GetByRole(AriaRole.Search)).ToHaveCountAsync(1);
     }
 
+    // The main region of the shell scrolls, not the document, so content that is too wide scrolls that region sideways
+    // and Wcag.AssertNoHorizontalScrollAsync does not see it. Call this at the width under test.
+    public static async Task AssertMainDoesNotScrollSidewaysAsync(IPage page)
+    {
+        int[] widths = await page.Locator(".fl-app-shell__main").EvaluateAsync<int[]>("main => [main.scrollWidth, main.clientWidth]");
+        Assert.True(widths[0] <= widths[1], $"The main region scrolls sideways: its content is {widths[0]} wide in {widths[1]} (WCAG 2.2, 1.4.10).");
+    }
+
     // WCAG 2.2, 2.4.11: goes through the page with Tab and comes back with Shift+Tab. Each stop must be in the window
     // and must not lie under the header of the shell or a band that stays in view.
     public static async Task AssertFocusIsNeverObscuredAsync(IPage page, int maxStops = 160)

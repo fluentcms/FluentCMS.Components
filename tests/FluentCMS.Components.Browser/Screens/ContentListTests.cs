@@ -101,6 +101,7 @@ public sealed class ContentListTests(GalleryFixture gallery)
         {
             // Shift adds a key after the first one; only the first carries aria-sort.
             await page.Locator("#list-table > thead a.fl-table__sort", new() { HasText = "Category" }).ClickAsync();
+            await Expect(page).ToHaveURLAsync(Address(mode, "content-list?theme=dark&sort=category%3Aasc"));
             await title.ClickAsync(new() { Modifiers = [KeyboardModifier.Shift] });
             await Expect(page).ToHaveURLAsync(Address(mode, "content-list?theme=dark&sort=category%3Aasc%2Ctitle%3Aasc"));
             await Expect(page.Locator("#list-table th[aria-sort]")).ToContainTextAsync("Category");
@@ -149,10 +150,22 @@ public sealed class ContentListTests(GalleryFixture gallery)
         await keys.TabToAsync("#list-empty-reset");
         await keys.AssertFocusNameAsync("Reset filters");
         await keys.PressAsync("Enter");
-        await Expect(page).ToHaveURLAsync(Address(mode, "content-list?density=compact&view=scheduled"));
         await Expect(page.Rows()).ToHaveCountAsync(ScreenChecks.Scheduled);
         await Expect(page.Locator("#list-search")).ToHaveValueAsync("");
         await Expect(page.Locator("#list-reset")).ToHaveCountAsync(0);
+        query = HttpUtility.ParseQueryString(new Uri(page.Url).Query);
+        Assert.Equal(("scheduled", null, "compact"), (query["view"], query["q"], query["density"]));
+        if (mode.IsInteractive())
+        {
+            // The link that had focus is gone with the filters; the heading of the page takes it.
+            await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToBeFocusedAsync();
+
+            // What the form shows and has not applied does not count as a filter.
+            await page.GetByRole(AriaRole.Combobox, new() { Name = "Status", Exact = true }).SelectOptionAsync("draft");
+            await Expect(page.Locator("#list-status")).ToHaveValueAsync("draft");
+            await Expect(page.Locator("#list-reset")).ToHaveCountAsync(0);
+            await Expect(page.Rows()).ToHaveCountAsync(ScreenChecks.Scheduled);
+        }
         await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", "compact");
     }
 
@@ -171,11 +184,15 @@ public sealed class ContentListTests(GalleryFixture gallery)
         await page.GetByRole(AriaRole.Checkbox, new() { Name = "Select What's new in the spring release" }).FocusAsync();
         await keys.PressAsync("Space");
         await Expect(bar).ToBeVisibleAsync();
+        // Enter in a checkbox presses the first submit button of the form, which here submits nowhere.
+        await keys.PressAsync("Enter");
         await page.GetByRole(AriaRole.Checkbox, new() { Name = "Select Release notes 1.0" }).CheckAsync();
         if (mode.IsInteractive())
         {
             await Expect(page.Locator("#list-selected")).ToHaveTextAsync("2 selected");
         }
+        await Expect(page.Locator("#list-result-alert")).ToHaveCountAsync(0);
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Select What's new in the spring release" })).ToBeCheckedAsync();
         await page.Locator("#list-publish").FocusAsync();
         await keys.PressAsync("Enter");
         await Expect(result).ToContainTextAsync("Published 2 articles");
@@ -289,11 +306,11 @@ public sealed class ContentListTests(GalleryFixture gallery)
         await Expect(page.Locator("#list-table")).Not.ToHaveAttributeAsync("aria-busy", "true");
         await Expect(page.Rows()).ToHaveCountAsync(10);
         // The server draws the rows; the interactive page then asks its store again and waits for it.
-        Assert.Equal(["rows:10", "loading:Loading", "rows:10"], await page.EvaluateAsync<string[]>("window.listStates"));
+        Assert.Equal(["rows:10", "loading:Loading", "rows:10"], await StatesAsync(page));
 
         await page.GetByRole(AriaRole.Link, new() { Name = "Page 13", Exact = true }).ClickAsync();
         await Expect(page.Rows()).ToHaveCountAsync(8);
-        Assert.Equal(["rows:10", "loading:Loading", "rows:10", "loading:Loading", "rows:8"], await page.EvaluateAsync<string[]>("window.listStates"));
+        Assert.Equal(["rows:10", "loading:Loading", "rows:10", "loading:Loading", "rows:8"], await StatesAsync(page));
         await Expect(page).ToHaveURLAsync(Address(mode, "content-list?delay=400&page=13"));
     }
 
@@ -323,9 +340,20 @@ public sealed class ContentListTests(GalleryFixture gallery)
         await Expect(page.Rows().Locator("td:nth-child(5)")).ToHaveTextAsync(Enumerable.Repeat("Guide", int.Parse(total, System.Globalization.CultureInfo.InvariantCulture)));
 
         // The checked rows and the pressed button are what the form posts.
+        int posts = 0;
+        page.Request += (_, request) =>
+        {
+            if (request.Method == "POST")
+            {
+                Interlocked.Increment(ref posts);
+            }
+        };
         await page.GetByRole(AriaRole.Checkbox, new() { Name = $"Select {FirstByTitle}" }).CheckAsync();
         await Expect(page.GetByRole(AriaRole.Group, new() { Name = "Selection" })).ToBeVisibleAsync();
+        // Enter in a checkbox starts no action: the first submit button of the form submits nowhere.
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = $"Select {FirstByTitle}" }).PressAsync("Enter");
         NameValueCollection posted = await PostAsync(page, "#list-publish");
+        Assert.Equal(1, Volatile.Read(ref posts));
         Assert.Equal("field-guide-rich-text", Assert.Single(posted.GetValues("selected") ?? []));
         Assert.Equal("publish", posted["action"]);
         await Expect(page.GetByRole(AriaRole.Status, new() { Name = "Result of the action" })).ToContainTextAsync("Published 1 article");
@@ -351,9 +379,17 @@ public sealed class ContentListTests(GalleryFixture gallery)
         await Expect(page.Row("field-guide-rich-text")).ToHaveCountAsync(0);
         await Expect(page.Locator("#list-count")).ToHaveTextAsync("127 articles");
 
+        // The action of one row posts its id and no bulk action.
+        string row = await page.Rows().First.GetAttributeAsync("data-fl-table-row") ?? "";
+        posted = await PostAsync(page, $"#list-table button[name=row][value='{row}']");
+        Assert.Equal((row, null), (posted["row"], posted["action"]));
+        await Expect(page.GetByRole(AriaRole.Status, new() { Name = "Result of the action" })).ToContainTextAsync("1 article");
+
+        // The reset takes the filters out and keeps the order and the size of a page.
         await NavigateAsync(page, () => page.Locator("#list-reset").ClickAsync());
-        await Expect(page).ToHaveURLAsync(Address(mode, "content-list?theme=light"));
-        await Expect(page.Range()).ToHaveTextAsync("1 to 10 of 128");
+        query = HttpUtility.ParseQueryString(new Uri(page.Url).Query);
+        Assert.Equal(("light", "title:asc", null, null, "25"), (query["theme"], query["sort"], query["q"], query["category"], query["size"]));
+        await Expect(page.Range()).ToHaveTextAsync("1 to 25 of 128");
     }
 
     [Theory]
@@ -378,6 +414,7 @@ public sealed class ContentListTests(GalleryFixture gallery)
                 await page.EmulateMediaAsync(new() { ForcedColors = colors });
                 await Wcag.AssertTargetSizesAsync(page);
                 await Wcag.AssertNoHorizontalScrollAsync(page);
+                await ScreenChecks.AssertMainDoesNotScrollSidewaysAsync(page);
             }
             if (density == "compact")
             {
@@ -393,6 +430,15 @@ public sealed class ContentListTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = 1280, Height = 400, ReducedMotion = true });
         await ScreenChecks.AssertFocusIsNeverObscuredAsync(sample.Page);
+    }
+
+    // The states from the last one before the first loading: while the document arrives the table may be seen with some of its rows.
+    private static async Task<string[]> StatesAsync(IPage page)
+    {
+        string[] states = await page.EvaluateAsync<string[]>("window.listStates");
+        int loading = Array.IndexOf(states, "loading:Loading");
+        Assert.True(loading > 0, $"Expected rows and then a loading state, got: {string.Join(", ", states)}");
+        return states[(loading - 1)..];
     }
 
     private string Address(RenderMode mode, string rest) => new Uri(gallery.BaseAddress, $"{mode.Segment()}/{rest}").AbsoluteUri;

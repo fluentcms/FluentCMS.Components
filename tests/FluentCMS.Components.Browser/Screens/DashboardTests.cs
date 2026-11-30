@@ -94,6 +94,38 @@ public sealed class DashboardTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task FrameWorksWithoutJavaScript(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await context.NewPageAsync();
+        Assert.True((await page.GotoAsync(Address(mode, "dashboard?theme=dark")))?.Ok);
+        Assert.True(await page.EvaluateAsync<bool>("matchMedia('(scripting: none)').matches"));
+
+        await page.Locator("#screen-rail").ClickAsync();
+        await Expect(page).ToHaveURLAsync(Address(mode, "dashboard?theme=dark&rail=1"));
+        await Expect(page.Locator("#screen")).ToContainClassAsync("fl-app-shell--collapsed");
+
+        await page.Locator("#screen-search-input").FillAsync("spring");
+        await page.Locator("#screen-search-input").PressAsync("Enter");
+        await Expect(page).ToHaveURLAsync(Address(mode, "content-list?theme=dark&rail=1&q=spring"));
+        await Expect(page.Rows()).ToHaveCountAsync(1);
+
+        await page.Locator("#screen-nav .fl-navigation__link", new() { HasText = "Home" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(Address(mode, "dashboard?theme=dark&rail=1"));
+        await page.Locator("#tile-scheduled").ClickAsync();
+        await Expect(page).ToHaveURLAsync(Address(mode, "content-list?theme=dark&rail=1&view=scheduled"));
+        await Expect(page.Rows()).ToHaveCountAsync(ScreenChecks.Scheduled);
+
+        // The drawer of a narrow window opens through its invoker command, with no script.
+        await page.SetViewportSizeAsync(320, 700);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Open navigation" }).ClickAsync();
+        await page.Locator("#screen-drawer").GetByRole(AriaRole.Link, new() { Name = "Home" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(Address(mode, "dashboard?theme=dark&rail=1"));
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Good morning, Elena");
+    }
+
+    [Theory]
     [ModeData]
     public Task ScreenPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
 
@@ -113,6 +145,7 @@ public sealed class DashboardTests(GalleryFixture gallery)
                 await page.EmulateMediaAsync(new() { ForcedColors = colors });
                 await Wcag.AssertTargetSizesAsync(page);
                 await Wcag.AssertNoHorizontalScrollAsync(page);
+                await ScreenChecks.AssertMainDoesNotScrollSidewaysAsync(page);
             }
 
             await page.EmulateMediaAsync(new() { ForcedColors = ForcedColors.None });

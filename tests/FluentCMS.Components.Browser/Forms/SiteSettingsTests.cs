@@ -280,6 +280,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
                 Assert.Empty(undersized);
                 await Wcag.AssertTargetSizesAsync(page);
                 await Wcag.AssertNoHorizontalScrollAsync(page);
+                await ScreenChecks.AssertMainDoesNotScrollSidewaysAsync(page);
             }
             await FieldIdentity.AssertAsync(page);
         }

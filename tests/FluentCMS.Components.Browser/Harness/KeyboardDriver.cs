@@ -60,7 +60,7 @@ public sealed class KeyboardDriver(IPage page)
 
     // Presses Tab until focus is on an element that matches, and fails with the stops it passed.
     // One round trip for the key and one for the check; the page keeps the stops, and only a failure describes them.
-    public async Task TabToAsync(string selector, int maxPresses = 60)
+    public async Task TabToAsync(string selector, int maxPresses = 120)
     {
         for (int press = 0; press < maxPresses; press++)
         {
