@@ -55,6 +55,9 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
         await state.Open(page);
         ILocator overlay = page.Locator(state.Overlay);
         await Expect(overlay).ToBeVisibleAsync(new() { Timeout = 15_000 });
+        // The pointer rests on the control that was pressed, and an overlay may open under it. When the
+        // browser then moves the hover is a matter of timing, so the pointer goes to the corner of the window.
+        await page.Mouse.MoveAsync(0, 0);
         // An overlay opens with focus on a field. Its caret is hidden in a capture, except in forced colours,
         // where the browser gives the caret its colour back: there it is kept from blinking.
         await page.EvaluateAsync("() => document.activeElement?.style.setProperty('caret-animation', 'manual')");

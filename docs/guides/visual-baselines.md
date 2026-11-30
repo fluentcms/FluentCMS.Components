@@ -42,7 +42,7 @@ What a page shows only after it is used is opened by `StateBaselineTests`, on th
 | `combobox/state-open` | A press on the input | server |
 | `toast/state-shown` | The button that raises every variant | server |
 
-A menu, a popover, a tooltip and the list of a combobox are captured together with their control, so the capture also holds where the overlay opens. A dialog and a drawer are captured alone: a modal overlay has the whole page behind it.
+A menu, a popover, a tooltip and the list of a combobox are captured together with their control, so the capture also holds where the overlay opens. After the press the pointer is moved to the corner of the window, so no capture depends on what lies under it. A dialog and a drawer are captured alone: a modal overlay has the whole page behind it.
 
 ### Render modes
 
