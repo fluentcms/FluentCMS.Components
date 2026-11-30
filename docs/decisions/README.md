@@ -13,5 +13,6 @@ A decision record is a short document that says what was decided, why, and what 
 | [0007](0007-menu-keys-and-checked-state.md) | The keys of a menu and who owns its checked state | Accepted |
 | [0008](0008-toasts.md) | Toasts: who owns them, how they are read, and where they are under a modal dialog | Accepted |
 | [0009](0009-file-drop-zone.md) | The file drop zone: what is bound, who sends, and what the script adds | Accepted |
+| [0010](0010-command-palette-and-sortable-list.md) | The command palette and the sortable list: who owns what, and what a move is | Accepted |
 
 A new record takes the next number. The [implementation plan](../planning/implementation-plan.md) is the larger context.
