@@ -161,9 +161,9 @@ public sealed class FrameTests(GalleryFixture gallery)
         await Wcag.AssertTargetSizesAsync(page);
         await keys.TypeAsync("spring");
         await keys.PressAsync("Enter");
-        await Expect(page).ToHaveURLAsync(Address(mode, "content-list?dir=rtl&q=spring"));
-        await Expect(page.Rows()).ToHaveCountAsync(1);
-        await ScreenChecks.AssertFrameAsync(page, mode, "Articles", "Articles");
+        await Expect(page).ToHaveURLAsync(Address(mode, "search?dir=rtl&q=spring"));
+        await Expect(page.Locator("#search-articles .gallery-results a")).ToHaveCountAsync(1);
+        await ScreenChecks.AssertResultsFrameAsync(page, mode);
     }
 
     [Theory]

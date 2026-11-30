@@ -28,6 +28,11 @@
       background-color: var(--fl-color-surface);
     }
 
+    /* With no handle, as where no code runs, the content keeps the inset of the other side. */
+    & > .fl-sortable-list__item:not(:has(> .fl-sortable-list__handle)) {
+      padding-inline-start: var(--fl-inset-s);
+    }
+
     /* The handle: a button, pressed while its item is lifted. */
     & > .fl-sortable-list__item > .fl-sortable-list__handle {
       display: grid;

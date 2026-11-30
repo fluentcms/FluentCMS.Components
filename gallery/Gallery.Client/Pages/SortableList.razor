@@ -1,0 +1,225 @@
+@page "/sortable-list"
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+@inject NavigationManager Location
+
+<GalleryPage Title="Sortable list" Level="ComponentLevel.Interactive">
+    <Lede>Items that a user puts in order: one list, on one level. Every item has two buttons that move it by one place, so the order never depends on dragging; the handle lifts an item for the arrow keys or for a drag, which is a faster way to the same result. Without an interactive mode each button sends the host's form.</Lede>
+
+    <Section Title="A list in order" Id="order">
+        <p>The buttons move an item by one place and keep focus; the first item cannot move up and the last cannot move down, and focus then goes to the other button. On the handle, Space or Enter lifts the item, Arrow up and Arrow down move it, Space or Enter drops it and Escape puts it back where it was. Focus on another control, as after Tab, or a press elsewhere drops it where it is. A pointer drags the handle: the item follows it, and a dashed place shows where it would drop. Every move is said by a status.</p>
+        <Demo Column Narrow>
+            <FlSortableList id="sortable-columns" Label="Order of the columns" @bind-Items="_columns" ItemId="column => column.Key" ItemLabel="column => column.Title"
+                            OnReorder="Moved">
+                <ItemTemplate Context="column">
+                    <span class="fl-cluster fl-cluster--between">
+                        <span>@column.Title</span>
+                        @if (column.Fixed)
+                        {
+                            <FlBadge>Always shown</FlBadge>
+                        }
+                    </span>
+                </ItemTemplate>
+            </FlSortableList>
+            <p>Order: <output id="sortable-columns-order">@string.Join(", ", _columns.Select(column => column.Title))</output></p>
+            <p>Last move: <output id="sortable-columns-move">@(_last is null ? "(none)" : $"{_last.ItemId} from {_last.OldIndex} to {_last.NewIndex}")</output> · Moves heard: <output id="sortable-columns-count">@_moves</output></p>
+        </Demo>
+        <p>The host hears of a move once, when it is done: <code>ItemsChanged</code> with the list in its new order, then <code>OnReorder</code> with the id of the item, the index it had and the index it has now, both counted from zero. A lift is provisional. An item that is carried over three places and dropped is one move; one that is dropped where it was, or put back with Escape, is none.</p>
+        <Example Code="@OrderCode" />
+    </Section>
+
+    <Section Title="In a form" Id="form">
+        <p>Give the list a <code>Name</code> and put it in a form of the page. Where no code runs the list has no handle, and each button is a submit button of that form with the name and a value that says which item goes where. Here the page keeps the order in its address: the form posts the move, the page applies it and answers with the address of the new order, so the order survives a reload. In an interactive mode the same list tells .NET, and this page writes the same address.</p>
+        <Demo Column Narrow>
+            <form method="post" id="sortable-form" @formname="sortable-fields" @onsubmit="ApplyPosted">
+                <AntiforgeryToken />
+                <FlSortableList id="sortable-fields" Label="Order of the fields" Name="move" Items="_fields" ItemId="field => field.Key" ItemLabel="field => field.Title"
+                                OnReorder="SaveOrder" />
+            </form>
+            <p>Saved order: <output id="sortable-fields-order">@string.Join(", ", _fields.Select(field => field.Title))</output></p>
+            <FlTable id="sortable-fields-table" Label="The articles, with their columns in the saved order" Rows="Rows" RowId="row => row[0]" Columns="_tableColumns" />
+            <div><a class="fl-link" id="sortable-fields-reset" href="@Context.Href("sortable-list")">Put the sample order back</a></div>
+        </Demo>
+        <Example Code="@FormCode" />
+    </Section>
+
+    <Section Title="Buttons alone, and off" Id="buttons">
+        <p><code>Draggable="false"</code> leaves the two buttons, for a list where a drag would be in the way. <code>Disabled</code> shows the order and takes every control out of use.</p>
+        <Demo Column Narrow>
+            <FlSortableList id="sortable-plain" Label="Order of the sections" Draggable="false" @bind-Items="_sections" ItemId="section => section" ItemLabel="section => section" />
+            <p>Order: <output id="sortable-plain-order">@string.Join(", ", _sections)</output></p>
+            <FlSortableList id="sortable-off" Label="Order of the locked sections" Disabled Items="Locked" ItemId="section => section" ItemLabel="section => section" />
+        </Demo>
+    </Section>
+
+    <Section Title="Items with content" Id="content">
+        <p>An item holds whatever <code>ItemTemplate</code> renders. Here each block of an entry is a disclosure: its summary opens the block, and the keys of the handle and of the two buttons are theirs alone. A block stays open when it moves, since an item keeps its identity.</p>
+        <Demo Column>
+            <FlSortableList id="sortable-blocks" Label="Blocks, in their order" @bind-Items="_blocks" ItemId="block => block.Key" ItemLabel="block => block.Title">
+                <ItemTemplate Context="block">
+                    <FlDisclosure id="@($"sortable-block-{block.Key}")">
+                        <Summary>@block.Title</Summary>
+                        <ChildContent><p>@block.Text</p></ChildContent>
+                    </FlDisclosure>
+                </ItemTemplate>
+            </FlSortableList>
+            <p>Order: <output id="sortable-blocks-order">@string.Join(", ", _blocks.Select(block => block.Title))</output></p>
+        </Demo>
+    </Section>
+
+    <Section Title="States of the handle" Id="states">
+        @* The handle is there where code runs. A prerendered page already has its render mode, so nothing changes at takeover. *@
+        @if (RendererInfo.IsInteractive || AssignedRenderMode is not null)
+        {
+        <div id="sortable-states">
+            <StateMatrix States="States">
+                <StateRow Label="Handle">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            <FlSortableList id="@($"sortable-state-{state.ToLowerInvariant()}")" Label="Sample" Items="One" ItemId="item => item" ItemLabel="item => item"
+                                            class="gallery-medium" Disabled="@(state == "Disabled")" data-force="@Force(state)" />
+                        </td>
+                    }
+                </StateRow>
+            </StateMatrix>
+        </div>
+        }
+        else
+        {
+            <p id="sortable-states-none">A static page has no handle, so there is no state of it to show here. Open this page in an interactive mode to see them.</p>
+        }
+        <p>Rest, hover, focus and pressed are forced here by the gallery. The lifted state lasts while an item is held: press a handle in the first list to see it, with the accent on the border of the item and on its handle.</p>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="id" Type="attribute" Default="Required">The hidden help and the status of the list take their ids from it.</ParameterRow>
+            <ParameterRow Name="Label" Type="string" Default="Required">The name of the list.</ParameterRow>
+            <ParameterRow Name="Items / ItemsChanged" Type="IReadOnlyList<TItem>" Default="Required">The items in their order. Use <code>@@bind-Items</code>: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one.</ParameterRow>
+            <ParameterRow Name="ItemId" Type="Func<TItem, string>" Default="Required">The identity of an item: unique, not empty, and the same after a move.</ParameterRow>
+            <ParameterRow Name="ItemLabel" Type="Func<TItem, string>" Default="Required">The name of an item, for its buttons and for the status. It is also the content of the item when there is no template.</ParameterRow>
+            <ParameterRow Name="ItemTemplate" Type="RenderFragment<TItem>?" Default="null">The content of an item.</ParameterRow>
+            <ParameterRow Name="OnReorder" Type="EventCallback<FlSortableMove>" Default="None">Called once for a move that is done, with <code>ItemId</code>, <code>OldIndex</code> and <code>NewIndex</code>, after <code>ItemsChanged</code>.</ParameterRow>
+            <ParameterRow Name="Draggable" Type="bool" Default="true">Off leaves the two buttons and no handle.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Takes every control out of use.</ParameterRow>
+            <ParameterRow Name="Name" Type="string?" Default="null">The name of the submit buttons in static rendering. Without it a static list has no buttons. Read the posted value with <code>FlSortableMove.TryParse</code> and apply it with <code>TryApply</code>, which refuses a move that was made in another order.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>ol</code>; your class is added to the block.</ParameterRow>
+        </ParameterTable>
+        <SpecTable>
+            <SpecRow Name="Element">An <code>ol</code> of <code>li</code>: the order is the content. The handle is a <code>button</code>, and move up and move down are icon buttons. While a pointer drags an item, an empty <code>li</code> with <code>aria-hidden</code> marks the place it would drop at. A hidden sentence describes the keys of the handle, and a <code>status</code> says each move.</SpecRow>
+            <SpecRow Name="ARIA and keys">The list has a name, and each button is named after its item: “Move Status up”, “Reorder Status”. The handle is a toggle with <code>aria-pressed</code>: Space or Enter lifts and drops, Arrow up and Arrow down move, Escape puts the item back, and Tab drops it and moves on. At an end of the list the button that cannot move the item is <code>disabled</code>. The status says “Status lifted, place 2 of 5”, “Status, place 3 of 5”, “Status dropped, place 3 of 5” and “Status put back, place 2 of 5”.</SpecRow>
+            <SpecRow Name="Level">Interactive. .NET owns the order and the lifted item; the script of the package turns the keys of a lifted handle and the path of a pointer into requests, and keeps focus on the button that had it. In static rendering there is no handle, and each move is a named submit button of the host's form.</SpecRow>
+            <SpecRow Name="Classes">fl-sortable-list; parts fl-sortable-list__item, __handle, __content, __actions and __place. The move buttons are fl-button.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private const string OrderCode = """
+        <FlSortableList id="columns" Label="Order of the columns" @bind-Items="_columns"
+                        ItemId="column => column.Key" ItemLabel="column => column.Title" OnReorder="Save" />
+
+        @code {
+            private IReadOnlyList<Column> _columns = Column.All;
+
+            // Once for each move that is done: the item, the index it had and the index it has now.
+            private Task Save(FlSortableMove move) => Store.SaveOrderAsync(_columns.Select(column => column.Key));
+        }
+        """;
+
+    private const string FormCode = """
+        <form method="post" @formname="fields" @onsubmit="ApplyPosted">
+            <AntiforgeryToken />
+            <FlSortableList id="fields" Label="Order of the fields" Name="move" Items="_fields"
+                            ItemId="field => field.Key" ItemLabel="field => field.Title" OnReorder="Save" />
+        </form>
+
+        @code {
+            [SupplyParameterFromForm(FormName = "fields", Name = "move")] private string? Move { get; set; }
+
+            // The page that posted may be older than the order held here, so a move that does not fit is dropped.
+            private void ApplyPosted()
+            {
+                if (FlSortableMove.TryParse(Move, out FlSortableMove? move) && move.TryApply(_fields, field => field.Key, out var moved))
+                {
+                    Store.SaveOrder(moved);
+                }
+            }
+        }
+        """;
+
+    private sealed record Column(string Key, string Title, bool Fixed = false);
+    private sealed record Field(string Key, string Title, int Cell);
+    private sealed record Block(string Key, string Title, string Text);
+
+    private static readonly Field[] Fields = [new("title", "Title", 0), new("status", "Status", 1), new("author", "Author", 2), new("updated", "Updated", 3)];
+    private static readonly string[][] Rows =
+    [
+        ["Notes on content modeling", "Published", "Ada Lindqvist", "12 min ago"],
+        ["A guide to localization workflows", "Draft", "Jonas Weber", "2 hours ago"],
+        ["Inside image delivery", "Modified", "Priya Nair", "Yesterday"],
+    ];
+    private static readonly string[] Locked = ["Hero", "Body", "Footer"];
+    private static readonly string[] One = ["Status"];
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Disabled"];
+
+    private IReadOnlyList<Column> _columns =
+        [new("project", "Project", Fixed: true), new("status", "Status"), new("owner", "Owner"), new("budget", "Budget"), new("updated", "Updated")];
+    private IReadOnlyList<string> _sections = ["Summary", "Details", "History"];
+    private IReadOnlyList<Block> _blocks =
+    [
+        new("hero", "Hero", "A wide image with the title of the entry over it."),
+        new("quote", "Quote", "One sentence set apart, with the name of who said it."),
+        new("gallery", "Gallery", "Six images in a grid that opens each one larger."),
+    ];
+    private IReadOnlyList<Field> _fields = Fields;
+    private IReadOnlyList<FlColumn<string[]>> _tableColumns = [];
+    private FlSortableMove? _last;
+    private int _moves;
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "order")] private string? Order { get; set; }
+
+    [SupplyParameterFromForm(FormName = "sortable-fields", Name = "move")] private string? Move { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        // The order of the address, as far as it names the fields: a key it leaves out keeps its place after the others.
+        string[] keys = Order?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        _fields = [.. Fields.OrderBy(field => Place(keys, field.Key))];
+        _tableColumns = [.. _fields.Select((field, index) => new FlColumn<string[]>(field.Key, field.Title, row => @<text>@row[field.Cell]</text>) { RowHeader = index == 0 })];
+    }
+
+    private static int Place(string[] keys, string key) => Array.IndexOf(keys, key) is >= 0 and int at ? at : keys.Length;
+
+    private void Moved(FlSortableMove move)
+    {
+        _last = move;
+        _moves++;
+    }
+
+    // Static rendering: the browser posted the button that was pressed, and the answer is the address of the new order.
+    private void ApplyPosted()
+    {
+        if (FlSortableMove.TryParse(Move, out FlSortableMove? move) && move.TryApply(_fields, field => field.Key, out IReadOnlyList<Field>? moved))
+        {
+            Location.NavigateTo(OrderUrl(moved));
+        }
+    }
+
+    // An interactive mode: the list has moved the item, and the page writes the same address.
+    private void SaveOrder(FlSortableMove move)
+    {
+        if (move.TryApply(_fields, field => field.Key, out IReadOnlyList<Field>? moved))
+        {
+            Location.NavigateTo(OrderUrl(moved));
+        }
+    }
+
+    private string OrderUrl(IReadOnlyList<Field> fields) =>
+        ScreenUrl.With(Location.Uri, Context.Page, ("order", string.Join(',', fields.Select(field => field.Key))));
+
+    private static string? Force(string state) => state switch { "Hover" => "hover", "Focus" => "focus-visible", "Pressed" => "hover active", _ => null };
+}

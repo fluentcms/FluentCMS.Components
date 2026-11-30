@@ -33,6 +33,7 @@ Each row was checked in the gallery in the three render modes by the tests named
 | A harmless deletion disclosure. | `FlDialog` as an alert dialog with a typed confirmation, and a deleted state of the sample. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
 | The site and the user of the frame as text, with no locale or notifications button. | The menus of the frame and the notifications popover with its tooltip. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
 | A labelled native logo chooser with no name; no upload. | `FlFileDropZone` in the form: read on Save where the page is interactive, and posted with the form as a plain file input where it is not. | [#95](https://github.com/fluentcms/FluentCMS.Components/issues/95) |
+| A native search form in the header that opened the content list. | A search form that goes to the sample page of results, and the command palette of the frame on Ctrl+K. See [Reference screens](reference-screens.md#what-the-screens-share). | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
 
 The error alert stays an alert in both modes, as the reference draws it: it names a field and leads to it, which a toast that leaves by itself must not do.
 
@@ -40,7 +41,6 @@ The error alert stays an alert in both modes, as the reference draws it: it name
 
 | In this gallery | Replacement owner |
 | --- | --- |
-| A native search form in the header that opens the content list. | [#96 — global search and command palette parity](https://github.com/fluentcms/FluentCMS.Components/issues/96). |
 | The button of the delete dialog is enabled before the name is typed; the browser and the host refuse a name that does not match. The reference disables the button until then, with a page script. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27): a text input that reports each keystroke, or a decision that native validation is the pattern. |
 
 ## Relevant reference workarounds
@@ -52,7 +52,7 @@ The reference at [design/system/screens/settings.html](../../design/system/scree
 | `screen-page`, `screen-form` | `gallery-screen-page` with `gallery-screen-form`: the 50rem measure of a form. | Page-container item in #27. |
 | `screen-band`, `screen-band--sticky`, `screen-band--tabs` | `gallery-screen-band` and its modifiers: the header band stays in view from 48rem, and the tabs are a band under it. | Shell-bar item in #27. |
 | `screen-wide`, `screen-narrow`, `screen-identity` | `gallery-screen-wide`, `gallery-screen-narrow` and `gallery-screen-identity` for the buttons of the header. | Header and avatar items in #27. |
-| `screen-search` | Not copied: the trail of two levels fits beside the search. | #96 for search parity. |
+| `screen-search` | Not copied: the trail of two levels fits beside the search. | None: the search and the palette came with #96 and did not need it. |
 | `screen-short` | Scoped maximum width only for Items per page and Time of a publication. | Input width follow-up under #27. |
 | `screen-tall`, `screen-tall--start` | `gallery-settings-tall`: a scoped horizontal tall-row layout keeps a label and its help together, for the description and for the drop zone of the logo, which starts level with its label. | Horizontal field behavior under #27. |
 | Danger card/action | The card is ordinary; its button carries the danger styling and opens the dialog. `gallery-settings-note` is the text above it. | The card tone/action question tracked in #27. |

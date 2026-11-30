@@ -315,17 +315,39 @@ body.gallery {
   }
 }
 
-/* Entry editor: the blocks of an entry in their order, each a disclosure. */
+/* Entry editor: the blocks of an entry in their order, each an item of the sortable list that holds a disclosure. The
+   handle and the move buttons stay on the row of the summary, and the content of the block goes back under them, so
+   that its fields have the width of the block. As .screen-blocks of the design, which has no move buttons. */
 .gallery-editor-blocks {
-  display: grid;
-  gap: var(--fl-gap-s);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  & > li {
-    min-inline-size: 0;
+  & > .fl-sortable-list__item {
+    align-items: flex-start;
   }
+
+  & > .fl-sortable-list__item > .fl-sortable-list__handle {
+    margin-block: calc((var(--fl-control-height-m) - var(--fl-target-min)) / 2);
+  }
+
+  & > .fl-sortable-list__item > .fl-sortable-list__actions {
+    margin-block: calc((var(--fl-control-height-m) - var(--fl-control-height-s)) / 2);
+  }
+
+  /* Under the move buttons, where the item has them. */
+  & > .fl-sortable-list__item:has(> .fl-sortable-list__actions) .fl-disclosure__content {
+    margin-inline-end: calc(-1 * (2 * var(--fl-control-height-s) + var(--fl-space-0-5) + var(--fl-gap-s)));
+  }
+
+  /* Under the handle, which a page that is not interactive does not have. */
+  & > .fl-sortable-list__item:has(> .fl-sortable-list__handle) .fl-disclosure__content {
+    margin-inline-start: calc(-1 * (var(--fl-target-min) + var(--fl-gap-s)));
+    padding-inline-start: calc(var(--fl-space-2) + var(--fl-inset-s) - var(--fl-space-1-5));
+  }
+}
+
+/* Entry editor: the order of the blocks as the draft holds it, under the list. */
+.gallery-editor-order {
+  margin-block: var(--fl-space-3) 0;
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-s);
 }
 
 /* Entry editor: what a block holds, in a second, quieter text of its summary, cut where the row ends. */
@@ -1016,4 +1038,26 @@ body.gallery {
 
 .gallery-shell-switches {
   margin-block-end: var(--fl-space-4);
+}
+
+/* The results of the sample search: a link and what it leads to, one result on a line. */
+.gallery-results {
+  display: grid;
+  gap: var(--fl-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--fl-space-1) var(--fl-space-3);
+    min-block-size: var(--fl-target-min);
+  }
+
+  & > li > span {
+    color: var(--fl-color-text-muted);
+    font-size: var(--fl-font-size-s);
+  }
 }

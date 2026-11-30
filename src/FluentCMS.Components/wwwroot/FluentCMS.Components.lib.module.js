@@ -800,6 +800,284 @@ function onComboBlur({ target }) {
   if (parts) comboOpen(parts, false);
 }
 
+// Command palette. The dialog, Escape, the backdrop and focus back are the browser's and the overlay code's. The
+// component renders the input, the list and every option, and keeps the items, the filter and the answers of a search
+// in .NET. This adds the shortcut that opens the palette and closes it again, moves the active option under the arrow
+// keys, runs it on Enter as a click on the option, and keeps focus in the input. aria-selected on the options and
+// aria-activedescendant on the input are the script's: the component renders neither. As in the combobox, the list says
+// in data-fl-query which text it answers, and after typing the first option becomes active only once that is the text
+// in the input. A palette with no list is the search form of static rendering: there the form is the browser's.
+const palette = 'dialog.fl-command-palette';
+const paletteInput = 'input.fl-command-palette__input';
+const paletteOption = '.fl-command-palette__option[role="option"]';
+const paletteShortcut = 'data-fl-shortcut';
+const paletteTyped = new WeakSet();
+
+function paletteParts(root) {
+  const input = root?.querySelector(`:scope > .fl-command-palette__search > ${paletteInput}`);
+  const list = root?.querySelector(':scope > .fl-command-palette__list');
+  return input && list ? { input, list } : null;
+}
+
+function paletteActivate({ input, list }, option) {
+  for (const each of list.querySelectorAll(paletteOption)) each.setAttribute('aria-selected', String(each === option));
+  if (option) {
+    input.setAttribute('aria-activedescendant', option.id);
+    option.scrollIntoView({ block: 'nearest' });
+  } else {
+    input.removeAttribute('aria-activedescendant');
+  }
+}
+
+// The palette opens, or its list or the text the list answers changed. The active option stays while it is there;
+// the first one takes its place when the list is the one for the text in the input.
+function syncPalette(root, open = root.open) {
+  const parts = paletteParts(root);
+  if (!parts || !open) return;
+  const { input, list } = parts;
+  const answered = list.getAttribute(comboQuery) === input.value && list.getAttribute('aria-busy') !== 'true';
+  const id = input.getAttribute('aria-activedescendant');
+  const active = id && !paletteTyped.has(input) ? document.getElementById(id) : null;
+  const kept = active && list.contains(active) && active.getAttribute('aria-disabled') !== 'true' ? active : null;
+  if (answered) paletteTyped.delete(input);
+  paletteActivate(parts, kept ?? (answered ? list.querySelector(`${paletteOption}:not([aria-disabled="true"])`) : null));
+}
+
+function onPaletteOpening({ target, newState }) {
+  if (newState === 'open' && target.matches?.(palette)) syncPalette(target, true);
+}
+
+function onPaletteToggle({ target }) {
+  if (!target.matches?.(palette) || target.open) return;
+  const parts = paletteParts(target);
+  if (!parts) return;
+  paletteTyped.delete(parts.input);
+  paletteActivate(parts, null);
+}
+
+// A press anywhere but in the input would take focus out of it.
+function onPalettePress(event) {
+  const root = event.target.closest?.(palette);
+  if (root && !event.target.closest(paletteInput) && paletteParts(root)) event.preventDefault();
+}
+
+function onPaletteInput({ target }) {
+  if (!target.matches?.(paletteInput)) return;
+  const root = target.closest(palette);
+  if (!paletteParts(root)) return;
+  paletteTyped.add(target);
+  syncPalette(root);
+}
+
+// Control and Meta are one modifier here: the Control key, and the Command key of a Mac.
+function shortcutPressed(shortcuts, event) {
+  return shortcuts.trim().split(/\s+/).some(shortcut => {
+    const keys = shortcut.toLowerCase().split('+');
+    const key = keys.pop();
+    const command = keys.includes('control') || keys.includes('meta');
+    const alt = keys.includes('alt');
+    // A key with no modifier is text while it is typed into a field.
+    if (!command && !alt && event.target.closest?.('input, textarea, select, [contenteditable]')) return false;
+    const typed = event.key.toLowerCase();
+    // A layout with no Latin letters types another character for the key; the place of the key then stands for the letter.
+    return (typed === key || (typed.length === 1 && typed > '\u007f' && event.code.toLowerCase() === `key${key}`))
+      && (event.ctrlKey || event.metaKey) === command && event.altKey === alt && event.shiftKey === keys.includes('shift');
+  });
+}
+
+// One listener serves every palette on every page: a palette is found by its attribute when the key is pressed, so a
+// navigation adds nothing and leaves nothing behind. A palette does not open over another modal dialog, which holds a
+// question that is not answered yet.
+function onPaletteShortcut(event) {
+  if (event.defaultPrevented || event.repeat || event.isComposing || typeof event.key !== 'string') return;
+  for (const root of document.querySelectorAll(`${palette}[${paletteShortcut}]`)) {
+    if (!shortcutPressed(root.getAttribute(paletteShortcut), event)) continue;
+    event.preventDefault();
+    if (root.open) root.close();
+    else if (!document.querySelector('dialog:modal')) root.showModal();
+    return;
+  }
+}
+
+function onPaletteKey(event) {
+  const input = event.target;
+  // WebKit sends the Enter that ends a composition after it, with this key code.
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey || !input.matches?.(paletteInput)) return;
+  const parts = paletteParts(input.closest(palette));
+  if (!parts) return;
+  const active = parts.list.querySelector(`${paletteOption}[aria-selected="true"]`);
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    paletteTyped.delete(input);
+    const choices = [...parts.list.querySelectorAll(`${paletteOption}:not([aria-disabled="true"])`)];
+    const at = choices.indexOf(active);
+    const next = event.key === 'ArrowDown' ? (at + 1) % choices.length : (at < 0 ? choices.length : at) - 1;
+    paletteActivate(parts, choices.at(next) ?? null);
+  } else if (event.key === 'Enter') {
+    // Before the list answers the text there is no active option, and Enter runs nothing. A key that is held runs once.
+    event.preventDefault();
+    if (!event.repeat && active?.getAttribute('aria-disabled') !== 'true') active?.click();
+  }
+}
+
+// Sortable list. .NET owns the order, the item that is lifted and what the status says, and the two buttons of an item
+// are plain buttons that it hears. This turns the rest into requests, each of which names what is wanted of one item:
+// the arrow keys and Escape on a lifted handle; focus on another control or a press elsewhere while an item is lifted,
+// which drops it; and the path of a pointer that drags a handle, as the place the item would have. The dragged item
+// follows the pointer here. A render that moves an item takes focus from the button in it, since the browser drops the
+// focus of a node that is moved; focus is put back on the button that was focused or pressed last, or on the other one
+// of the pair where that one is now disabled.
+const sortable = 'ol.fl-sortable-list[data-fl-sortable]';
+const sortItem = 'li.fl-sortable-list__item';
+const sortHandle = 'button.fl-sortable-list__handle';
+const sortEvent = 'flsortablerequest';
+const sortId = 'data-fl-sortable-item';
+const sortLifted = `${sortable} > ${sortItem} > ${sortHandle}[aria-pressed="true"]`;
+const sortThreshold = 4;
+let sortFocus = null;
+let sortDrag = null;
+// The handle whose click after a drag is the end of the drag, not a press of the handle.
+let sortClick = null;
+// The handle that was pressed to lift its item, until .NET has said that it is lifted: the keys that follow the press
+// at once are the item's already, and .NET hears them after the press.
+let sortAsked = null;
+
+function requestSort(item, action, to) {
+  const detail = `${action}:${to === undefined ? '' : `${to}:`}${item.getAttribute(sortId)}`;
+  item.dispatchEvent(new CustomEvent(sortEvent, { bubbles: true, detail }));
+}
+
+// The handle or the move button of an item that a control is, as the item and the part, so that it is found again
+// after a render has made or moved it.
+function sortPart(control) {
+  const item = control?.closest(`${sortable} > ${sortItem}`);
+  const part = !item ? null
+    : control.matches(sortHandle) && control.parentElement === item ? 'handle'
+    : control.parentElement.matches('.fl-sortable-list__actions') && control.parentElement.parentElement === item ? (control.previousElementSibling ? 'down' : 'up')
+    : null;
+  return part ? { list: item.parentElement, id: item.getAttribute(sortId), part } : null;
+}
+
+function onSortFocus({ target }) {
+  sortFocus = sortPart(target instanceof Element ? target : null);
+  // Focus on another control, by Tab or because a dialog opened, puts a lifted item down where it is.
+  const held = document.querySelector(sortLifted) ?? sortAsked;
+  if (held?.isConnected && held !== target) requestSort(held.parentElement, 'drop');
+  if (target !== sortAsked) sortAsked = null;
+}
+
+function restoreSortFocus() {
+  const focus = sortFocus;
+  if (!focus?.list.isConnected) {
+    sortFocus = null;
+    return;
+  }
+  const active = document.activeElement;
+  if (active && active !== document.body && active.isConnected && !active.disabled) return;
+  const item = [...focus.list.children].find(each => each.getAttribute(sortId) === focus.id);
+  if (!item) return;
+  const buttons = [...item.querySelectorAll(':scope > .fl-sortable-list__actions > button')];
+  const wanted = focus.part === 'handle' ? item.querySelector(`:scope > ${sortHandle}`) : buttons[focus.part === 'up' ? 0 : 1];
+  // The browser scrolls to it if the move took it out of view.
+  (wanted && !wanted.disabled ? wanted : buttons.find(button => !button.disabled))?.focus();
+}
+
+function onSortKey(event) {
+  if (event.key === 'Escape' && sortDrag?.moving) {
+    event.preventDefault();
+    endSortDrag('cancel');
+    return;
+  }
+  const handle = event.target.closest?.(`${sortable} > ${sortItem} > ${sortHandle}`);
+  if (!handle || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (handle.getAttribute('aria-pressed') === 'true') sortAsked = null;
+  else if (handle !== sortAsked) return;
+  const action = { ArrowUp: 'up', ArrowDown: 'down', Escape: 'cancel' }[event.key];
+  if (!action) return;
+  if (action === 'cancel') sortAsked = null;
+  // Escape is the item's here, not that of a dialog around the list.
+  event.preventDefault();
+  requestSort(handle.parentElement, action);
+}
+
+function onSortPointerDown(event) {
+  sortClick = null;
+  sortAsked = null;
+  // A press gives a button no focus in every browser, and a press on no control takes focus to the page: either way
+  // the control that was pressed, or none, is the one a render gives focus back to.
+  sortFocus = sortPart(event.target.closest?.('button') ?? null);
+  const handle = event.target.closest?.(`${sortable} > ${sortItem} > ${sortHandle}`);
+  const lifted = document.querySelector(sortLifted);
+  if (lifted && lifted !== handle) requestSort(lifted.parentElement, 'drop');
+  if (!handle || handle.disabled || event.button !== 0 || !event.isPrimary) return;
+  const item = handle.parentElement;
+  sortDrag = { list: item.parentElement, item, handle, pointer: event.pointerId, start: event.clientY, y: event.clientY, grip: event.clientY - item.getBoundingClientRect().top, to: -1, moving: false };
+}
+
+// The item follows the pointer from the place it has in the list, and the place it would drop at is the number of
+// items whose middle the pointer has passed.
+function placeSortDrag() {
+  const drag = sortDrag;
+  if (!drag?.moving) return;
+  if (!drag.item.isConnected) {
+    sortDrag = null;
+    return;
+  }
+  drag.item.style.translate = '';
+  drag.item.style.translate = `0 ${drag.y - drag.grip - drag.item.getBoundingClientRect().top}px`;
+  const others = [...drag.list.querySelectorAll(`:scope > ${sortItem}`)].filter(each => each !== drag.item);
+  const to = others.filter(each => {
+    const box = each.getBoundingClientRect();
+    return box.top + box.height / 2 < drag.y;
+  }).length;
+  if (to !== drag.to) {
+    drag.to = to;
+    requestSort(drag.item, 'to', to);
+  }
+}
+
+function onSortPointerMove(event) {
+  const drag = sortDrag;
+  if (!drag || event.pointerId !== drag.pointer) return;
+  drag.y = event.clientY;
+  if (!drag.moving) {
+    if (Math.abs(drag.y - drag.start) < sortThreshold) return;
+    drag.moving = true;
+    drag.handle.setPointerCapture(drag.pointer);
+    requestSort(drag.item, 'grab');
+  }
+  placeSortDrag();
+}
+
+function endSortDrag(action) {
+  const drag = sortDrag;
+  sortDrag = null;
+  if (!drag?.moving) return;
+  drag.item.style.translate = '';
+  if (drag.handle.hasPointerCapture(drag.pointer)) drag.handle.releasePointerCapture(drag.pointer);
+  sortClick = drag.handle;
+  if (drag.item.isConnected) requestSort(drag.item, action);
+}
+
+function onSortPointerEnd(event) {
+  if (sortDrag && event.pointerId === sortDrag.pointer) endSortDrag(event.type === 'pointerup' ? 'drop' : 'cancel');
+  // The click of a release comes in the same task; after it a press of the handle is a press again.
+  if (sortClick) setTimeout(() => (sortClick = null));
+}
+
+function onSortClick(event) {
+  if (sortClick?.contains(event.target)) {
+    sortClick = null;
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  const handle = event.target.closest?.(`${sortable} > ${sortItem} > ${sortHandle}`);
+  sortAsked = handle?.getAttribute('aria-pressed') === 'false' ? handle : null;
+  // Where a press gives a button no focus, the keys of the item it lifted would go elsewhere.
+  if (sortAsked && document.activeElement !== handle) handle.focus({ preventScroll: true });
+}
+
 // Tree. In an interactive mode the component renders the tree pattern, and .NET owns every state in it: what is open,
 // selected, current, disabled or loading. This gives the items their roving tabindex, moves focus with the keys at once,
 // and asks .NET for each change of state with one event that names what is wanted ("expand", never "toggle"), so a key
@@ -1347,6 +1625,8 @@ function onMutations(records) {
   let changedTableModels;
   let recoverTable;
   let changedCombos;
+  let movedSortDrag = false;
+  let movedSortFocus = false;
   for (const { type, target, addedNodes, removedNodes, attributeName } of records) {
     if (type === 'attributes') {
       if (attributeName === 'data-fl-tabs') {
@@ -1361,7 +1641,8 @@ function onMutations(records) {
       else if (attributeName === tableSelection || attributeName === tableChecked) {
         const table = target.closest(tableSelector);
         if (table) (changedTableModels ??= new Set()).add(table);
-      } else if (attributeName === comboQuery || target.matches?.(comboInput)) (changedCombos ??= new Set()).add(target.closest(combo));
+      } else if (attributeName === comboQuery || target.matches?.(comboInput)) (changedCombos ??= new Set()).add(target.closest(`${combo}, ${palette}`));
+      else if (attributeName === 'disabled' && sortFocus?.list.contains(target)) movedSortFocus = true;
       else if (supports.steps) syncNumber(target);
     } else {
       noteTreeChange(target, addedNodes);
@@ -1374,8 +1655,11 @@ function onMutations(records) {
         }
       }
       if (supports.steps && target.matches?.(numberBox)) syncSteps(target);
-      const comboList = target.closest?.('.fl-combobox__list');
-      if (comboList) (changedCombos ??= new Set()).add(comboList.closest(combo));
+      const comboList = target.closest?.('.fl-combobox__list, .fl-command-palette__list');
+      if (comboList) (changedCombos ??= new Set()).add(comboList.closest(`${combo}, ${palette}`));
+      const sortList = target.closest?.(sortable);
+      if (sortList && sortList === sortDrag?.list) movedSortDrag = true;
+      if (sortList && sortList === sortFocus?.list) movedSortFocus = true;
       for (const node of addedNodes) {
         visit(node, needsSetup, el => apply(el, changedPanels));
         visit(node, tabset, root => changedTabsets.add(root));
@@ -1416,8 +1700,12 @@ function onMutations(records) {
     if (root.isConnected) syncTabs(root);
   }
   for (const root of changedCombos ?? []) {
-    if (root?.isConnected) syncCombo(root);
+    if (!root?.isConnected) continue;
+    if (root.matches(palette)) syncPalette(root);
+    else syncCombo(root);
   }
+  if (movedSortDrag) placeSortDrag();
+  if (movedSortFocus) restoreSortFocus();
   flushTrees();
   if (toastHomes.size || modalDialogs.size) syncToasts();
   if (dropFocus) recoverFileFocus();
@@ -1453,6 +1741,19 @@ function start() {
   document.addEventListener('input', onComboInput);
   document.addEventListener('keydown', onComboKey);
   document.addEventListener('focusout', onComboBlur);
+  document.addEventListener('beforetoggle', onPaletteOpening, true);
+  document.addEventListener('toggle', onPaletteToggle, true);
+  document.addEventListener('mousedown', onPalettePress);
+  document.addEventListener('input', onPaletteInput);
+  document.addEventListener('keydown', onPaletteShortcut);
+  document.addEventListener('keydown', onPaletteKey);
+  document.addEventListener('focusin', onSortFocus);
+  document.addEventListener('keydown', onSortKey);
+  document.addEventListener('pointerdown', onSortPointerDown);
+  document.addEventListener('pointermove', onSortPointerMove);
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, onSortPointerEnd);
+  // Before Blazor's listener on the document, which would take the click that ends a drag for a press of the handle.
+  window.addEventListener('click', onSortClick, true);
   if (supports.popover) {
     document.addEventListener('beforetoggle', onMenuOpening, true);
     document.addEventListener('toggle', onMenuOpened, true);
@@ -1506,7 +1807,7 @@ function afterStarted(blazor) {
   start();
   registerTreeEvent(blazor);
   if (eventsRegistered) return;
-  for (const name of [disclosureEvent, overlayEvent]) {
+  for (const name of [disclosureEvent, overlayEvent, sortEvent]) {
     blazor.registerCustomEventType(name, { createEventArgs: event => ({ value: event.detail }) });
   }
   eventsRegistered = true;

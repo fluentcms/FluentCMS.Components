@@ -65,6 +65,13 @@ const blocks = {
     pattern: /^&(?::(hover|active)|:has\(> \.fl-segmented__control:(focus-visible)\))$/,
     twin: state => `&:where(#segmented-matrix .gallery-matrix [data-force~="${state}"] > :last-child)`,
   },
+  // The sortable list matrix puts the attribute on the list, since the component owns its items, and the state shows
+  // on the handle of its one item.
+  '.fl-sortable-list': {
+    part: '& > .fl-sortable-list__item > .fl-sortable-list__handle',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&:where(#sortable-states .gallery-matrix [data-force~="${state}"] .fl-sortable-list__handle)`,
+  },
   // The tab is a part of the tabs; the matrix forces each tab of its own list.
   '.fl-tabs': {
     part: '& .fl-tabs__tab',
