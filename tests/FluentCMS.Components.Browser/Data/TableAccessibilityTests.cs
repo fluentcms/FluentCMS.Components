@@ -42,7 +42,8 @@ public sealed class TableAccessibilityTests(GalleryFixture gallery)
         ILocator row = page.Locator("#table-reviews [data-fl-table-row='rv-42']");
         await row.ScrollIntoViewIfNeededAsync();
         KeyboardDriver keys = page.Keys();
-        await keys.StartAtTopAsync();
+        // Beside the table: each page added to the header of the gallery is one more stop on the way from the top.
+        await TabStart.BeforeAsync(page, "#table-reviews");
         await keys.TabToAsync("#table-reviews [data-fl-table-row='rv-42']");
         await Expect(row).ToHaveCSSAsync("outline-style", "solid");
         await Wcag.AssertNoMotionAsync(page, async () =>

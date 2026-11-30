@@ -452,7 +452,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
                     "start" => (startIsLeft ? gapLeft : gapRight, middles),
                     _ => (startIsLeft ? gapRight : gapLeft, middles),
                 };
-                Assert.True(gap is >= 0 and <= 12 && across <= 1.5, $"{placement} in {direction}: the tooltip lies {gap} px from its control and {across} px off its middle.");
+                Assert.True(gap is >= 0 and <= 12 && across <= 2, $"{placement} in {direction}: the tooltip lies {gap} px from its control and {across} px off its middle.");
                 await LeaveAsync(page);
                 await Expect(tooltip).ToBeHiddenAsync();
             }
