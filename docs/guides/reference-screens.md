@@ -220,7 +220,7 @@ Measured on the actual pages over HTTP, in CSS pixels, at 1280 and at 320 wide, 
 
 | Screen | Same as the reference | Differs |
 | --- | --- | --- |
-| Every screen | Sidebar 256, shell header 1024 by 57, main region 1009; at 320 a header of 320 by 57 with the search behind a button. The arrow of an icon button and the icon of the rail toggle turn in right to left (`DirectionalIcon` of `FlButton`). | None in the layout. |
+| Every screen | Sidebar 256, shell header 1024 by 57, main region 1009; at 320 a header of 320 by 57 with the search behind a button. The arrow of an icon button and the icon of the rail toggle turn in right to left (`DirectionalIcon` of `FlButton`). | The trail of the list and of the editor has no Content level, where the reference draws Content as text, a level with no page of its own. |
 | Dashboard, 1280 | Page header 961 by 51, four tiles of 228 by 123, columns of 630 and 315, the width of every card, the height of five of the seven cards. | Continue editing is 249 high against 219: `FlTable` shows its header row, where the reference hides it. Recent activity is 415 against 427, with one badge fewer. |
 | Dashboard, 320 | Page header 288 by 91, page and cards 288, tiles stacked at 288 by 123; neither the page nor the main region scrolls sideways. | The same two cards: 249 against 219, and 644 against 656. |
 | Content list, 1280 | Page header 961 by 51, card 961 wide, tabs 959 by 44, footer 53, pagination 28 high. | Toolbar 57 against 58, table header 36 against 37, rows 54 to 56 against 57. Pagination 602 wide against 599. |

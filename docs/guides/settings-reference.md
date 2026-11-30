@@ -53,6 +53,7 @@ The reference at [design/system/screens/settings.html](../../design/system/scree
 
 | Reference rule | In the gallery route | Owner |
 | --- | --- | --- |
+| `screen-identity` | `fl-avatar__text` beside the avatar of the user button and of the site switcher. | Built in #171. |
 | `screen-short` | Scoped maximum width only for Items per page and Time of a publication. | Input width item in #171. |
 | `screen-tall`, `screen-tall--start` | `gallery-settings-tall`: a scoped horizontal tall-row layout keeps a label and its help together, for the description and for the drop zone of the logo, which starts level with its label. | Horizontal field item in #171. |
 | Danger card/action | The card is ordinary; its button carries the danger styling and opens the dialog. `gallery-settings-note` is the text above it. | None for now: the danger tone of a card is declined until a second screen needs it ([the plan](../planning/implementation-plan.md#declined-until-a-second-screen-needs-them)). |

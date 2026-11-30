@@ -128,5 +128,10 @@
       font-size: var(--fl-font-size-xs);
       font-weight: var(--fl-font-weight-regular);
     }
+
+    /* In a control that is disabled or busy, the line takes the colour of the control, which hides it under a spinner. */
+    :is(:disabled, [aria-disabled="true"], [aria-busy="true"]) > & > small {
+      color: inherit;
+    }
   }
 }

@@ -23,8 +23,9 @@
     <Section Title="A level that is not a page" Id="text-level">
         <Demo Column>
             <FlBreadcrumb id="breadcrumb-text" Label="Breadcrumb, with a section" Items="SectionTrail" />
+            <FlBreadcrumb id="breadcrumb-text-short" Label="Breadcrumb, with a section left out" Items="SectionTrail" MaxItems="3" />
         </Demo>
-        <p>An ancestor with no <code>Href</code>, such as a section of the navigation that has no page, is text: not a link, no target and no hover. With an <code>Icon</code> the icon is named by the text.</p>
+        <p>An ancestor with no <code>Href</code>, such as a section of the navigation that has no page, is text: not a link, no target and no hover. With an <code>Icon</code> the icon is named by the text. When a long trail leaves such a level out, the button that shows it puts focus on it, so that focus stays where the button was.</p>
     </Section>
 
     <Section Title="A long trail" Id="long">
@@ -32,7 +33,7 @@
             <FlBreadcrumb id="breadcrumb-long" Label="Breadcrumb, shortened" Items="LongTrail" MaxItems="3" />
         </Demo>
         <p>Past <code>MaxItems</code> levels the middle is left out: the root, a button for the levels between, the parent and the current page stay. The button shows the levels in place and focus moves to the first of them. This is the library script, with no call to .NET, so it works on a static page.</p>
-        <p><strong>Without the script</strong> the whole trail is rendered: every ancestor is a link, the button is not shown, and the levels truncate instead. No ancestor is ever reachable only through the button.</p>
+        <p><strong>Without the script</strong> the whole trail is rendered: every ancestor is a link or text, the button is not shown, and the levels truncate instead. No ancestor is ever reachable only through the button.</p>
         <Example Code="@LongCode" />
     </Section>
 
@@ -122,9 +123,9 @@
 
     <Section Title="Spec">
         <SpecTable>
-            <SpecRow Name="Element">A <code>nav</code> around an <code>ol</code>. A level is an <code>li</code> with an <code>a</code>; the last holds a <code>span aria-current="page"</code>. The separator is an icon inside the <code>li</code> it comes before, hidden from a screen reader.</SpecRow>
-            <SpecRow Name="Keys">Native links: Tab and Enter. The button for the left-out levels is a native button, so Enter and Space activate it. It is named with their number and carries <code>aria-expanded</code>. The levels appear in place and focus moves to the first of them.</SpecRow>
-            <SpecRow Name="Level">Native. The server always renders every ancestor as a link, and the same markup in every render mode, with no ids. The library script shortens a long trail after the page loads and shows it again on request, on the page as it is, with no call to .NET and no new address. With no script the whole trail stays, and its levels truncate. The trail is shown in full for a moment before the script shortens it.</SpecRow>
+            <SpecRow Name="Element">A <code>nav</code> around an <code>ol</code>. A level is an <code>li</code> with an <code>a</code>, or a <code>span</code> where it has no address; the last holds a <code>span aria-current="page"</code>. The separator is an icon inside the <code>li</code> it comes before, hidden from a screen reader.</SpecRow>
+            <SpecRow Name="Keys">Native links: Tab and Enter. The button for the left-out levels is a native button, so Enter and Space activate it. It is named with their number and carries <code>aria-expanded</code>. The levels appear in place and focus moves to the first of them; a level that is text takes focus with <code>tabindex="-1"</code>, from the script, and is not a Tab stop.</SpecRow>
+            <SpecRow Name="Level">Native. The server always renders every ancestor, as a link or as text, and the same markup in every render mode, with no ids. The library script shortens a long trail after the page loads and shows it again on request, on the page as it is, with no call to .NET and no new address. With no script the whole trail stays, and its levels truncate. The trail is shown in full for a moment before the script shortens it.</SpecRow>
             <SpecRow Name="Classes"><code>fl-breadcrumb</code>; parts <code>fl-breadcrumb__list</code>, <code>__item</code>, <code>__separator</code>, <code>__link</code>, <code>__text</code> (an ancestor that is not a page), <code>__current</code> and <code>__more</code>.</SpecRow>
             <SpecRow Name="Tokens">Colour: text, muted and subtle text, hover and pressed. Size: <code>--fl-target-min</code>, small icon and radius. Type: small size, medium weight, tight line height. The focus ring is drawn inside the level.</SpecRow>
         </SpecTable>

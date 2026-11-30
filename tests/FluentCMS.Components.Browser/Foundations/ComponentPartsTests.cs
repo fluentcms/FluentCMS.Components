@@ -48,7 +48,7 @@ public sealed class ComponentPartsTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "breadcrumb");
         IPage page = sample.Page;
-        ILocator trail = page.GetByRole(AriaRole.Navigation, new() { Name = "Breadcrumb, with a section" });
+        ILocator trail = page.GetByRole(AriaRole.Navigation, new() { Name = "Breadcrumb, with a section", Exact = true });
         await Expect(trail.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Northwind", "Articles"]);
         await Expect(trail.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(4);
         ILocator text = trail.Locator(".fl-breadcrumb__text");
@@ -58,6 +58,21 @@ public sealed class ComponentPartsTests(GalleryFixture gallery)
         await trail.GetByRole(AriaRole.Link, new() { Name = "Northwind" }).FocusAsync();
         await page.Keyboard.PressAsync("Tab");
         await Expect(trail.GetByRole(AriaRole.Link, new() { Name = "Articles" })).ToBeFocusedAsync();
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task ShowingTheLevelsLeftOutPutsFocusOnTheFirstEvenWhenItIsText(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "breadcrumb");
+        IPage page = sample.Page;
+        ILocator trail = page.Locator("#breadcrumb-text-short");
+        await Expect(trail).ToHaveAttributeAsync("data-fl-breadcrumb", "collapsed");
+        await trail.Locator(".fl-breadcrumb__more").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(trail).ToHaveAttributeAsync("data-fl-breadcrumb", "expanded");
+        await Expect(trail.Locator(".fl-breadcrumb__text")).ToBeFocusedAsync();
+        await Expect(trail.Locator(".fl-breadcrumb__text")).ToHaveTextAsync("Content");
     }
 
     [Theory]
