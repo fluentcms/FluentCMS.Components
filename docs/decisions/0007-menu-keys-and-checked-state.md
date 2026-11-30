@@ -31,6 +31,7 @@ The browser opens the menu from its button (`popovertarget`), places it, closes 
 - **The first item takes focus when the menu opens, also when it is disabled.** This is the rule of the Authoring Practices, and it is what the Columns menu needs: its first item says that the Name column is always shown.
 - **A disabled item keeps its place under every key.** The arrow keys, Home, End and a typed letter stop on it. It is a `<button>` with `aria-disabled="true"` and not with `disabled`, so that it takes focus. A disabled item that would be a link is rendered as such a button too.
 - **A disabled or busy item cannot be activated.** The component renders it with `type="button"`, no `href`, no callback and none of the attributes that act (`command`, `popovertarget`, the `form…` attributes). The script cancels the default action of a press on it and leaves the menu open.
+- **Focus stays on an item while the menu is open.** A press on a label, a separator or the padding of the menu does not take focus. A press on an item that leaves the menu open (a choice, a disabled item) puts focus on that item, also where a press gives a button none. If a render replaces the item that had focus and focus falls to the page, the next key of the menu finds an item again.
 - **The items of an open menu are not tab stops.** The script sets `tabindex="-1"` on them as the menu opens. The attribute is the script's alone: the component renders none and drops one from the host. Without the script every item is a tab stop, in the order of the page, which puts them right after the button.
 - **An action closes the menu.** A press on an item that is not disabled closes the menu at once, and the browser gives focus back to the button. The action then runs: the link is followed, the form is posted, or .NET hears the click. An action that fails says so in the page; the menu does not wait for it.
 
@@ -44,11 +45,11 @@ The browser opens the menu from its button (`popovertarget`), places it, closes 
 
 ### No script, and no .NET in the page
 
-An item with an `Href` is `<a class="fl-menu__item" role="menuitem" href>`. An item with `Type="Submit"` is `<button class="fl-menu__item" type="submit" role="menuitem">` with the `name`, `value` and `form` attributes that the host passes; it posts the form around the menu, or the form that `form` names. Both work with JavaScript off. The parameter of a choice is named `Choice` and not `Value` for this reason: Blazor matches parameters without regard to case, and a parameter `Value` would take the `value` attribute that a submit item posts.
+An item with an `Href` is `<a class="fl-menu__item" role="menuitem" href>`. An item with `Type="Submit"` is `<button class="fl-menu__item" type="submit" role="menuitem">` with the `name`, `value` and `form` attributes that the host passes; it posts the form around the menu, or the form that `form` names. Both work with JavaScript off. A form's first submit button is the one that Enter in a field presses, also when it is in a closed menu: a form with fields keeps its own submit button before the menu, or the items name a form without fields. The parameter of a choice is named `Choice` and not `Value` for the posting item's sake: Blazor matches parameters without regard to case, and a parameter `Value` would take the `value` attribute that a submit item posts.
 
 ### The split button
 
-`FlSplitButton` renders two native buttons and a `FlMenu`. The action is a button, a submit button or a link, and the component drops a `popovertarget` that the host passes for it. The toggle has `popovertarget`, `aria-haspopup="menu"` and its own name (`ToggleLabel`, required), and has no callback, no `href` and no `type="submit"`. So the action cannot open the menu and the toggle cannot run the action, with or without script.
+`FlSplitButton` renders two native buttons and a `FlMenu`. The action is a button, a submit button or a link, and the component drops a `popovertarget` that the host passes for it, and a `commandfor` that names the menu. The toggle has `popovertarget`, `aria-haspopup="menu"` and its own name (`ToggleLabel`, required), and has no callback, no `href` and no `type="submit"`. So the action cannot open the menu and the toggle cannot run the action, with or without script.
 
 ## Consequences
 
@@ -57,4 +58,6 @@ An item with an `Href` is `<a class="fl-menu__item" role="menuitem" href>`. An i
 - A choice made in an interactive mode waits for .NET before the mark moves. In interactive server mode that is one round trip.
 - Not built: a menu inside a menu, Arrow up on the button, and a typed text of more than one letter. The design system has none of them.
 - A menu that is drawn in the page, without the `popover` attribute, is a drawing for a documentation page. The script gives it no keys.
+- A busy split button disables its toggle, as the design draws it. If the host makes it busy while focus is on the toggle, after a choice in the menu, focus is on a disabled control until the work ends; the next Tab goes on from there.
+- The script now gives a button its `aria-expanded` also when it becomes the invoker of a popover later, as a toggle does when its split button stops being disabled or busy. That is a line added to the overlay code of record 0006.
 - What a screen reader says for a disabled first item, and for a choice that the host refuses, was not heard. Real Safari was not run; record 0006 holds what is owed there.

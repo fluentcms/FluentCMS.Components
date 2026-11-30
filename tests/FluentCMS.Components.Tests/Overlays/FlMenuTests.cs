@@ -244,6 +244,13 @@ public sealed class FlMenuTests : IDisposable
         Assert.Equal("Density", groups[1].GetAttribute("aria-label"));
         Assert.Empty(groups[1].QuerySelectorAll(".fl-menu__label"));
 
+        // Without a Label the reference of the host names the group; with one, the label does.
+        var named = Menu(Join(
+            Group(Item("Owner"), ("aria-labelledby", "elsewhere")),
+            Group(Item("Compact"), ("Label", "Density"), ("aria-labelledby", "elsewhere"))), id: "third").FindAll("div.fl-menu__group");
+        Assert.Equal("elsewhere", named[0].GetAttribute("aria-labelledby"));
+        Assert.StartsWith("third__label-", named[1].GetAttribute("aria-labelledby"), StringComparison.Ordinal);
+
         Assert.StartsWith("row-2-menu__label-", second.Find(".fl-menu__label").Id, StringComparison.Ordinal);
     }
 
@@ -273,6 +280,13 @@ public sealed class FlMenuTests : IDisposable
         Assert.Equal(("menuitem", "button"), (item.GetAttribute("role"), item.GetAttribute("type")));
         Assert.Empty(cut.FindAll("[tabindex], [aria-checked], [aria-disabled], [aria-busy], [disabled], [href]"));
         Assert.Equal(10, host.Count);
+
+        // What the item does not own passes, on a button and on a link: here a description of an item at rest.
+        var described = Menu(Join(
+            Item("Rename", ("aria-description", "Opens a field"), ("aria-describedby", "hint")),
+            Item("Preview", ("Href", "drafts/12"), ("aria-description", "Opens a new page"))), id: "other").FindAll(".fl-menu__item");
+        Assert.Equal(("Opens a field", "hint"), (described[0].GetAttribute("aria-description"), described[0].GetAttribute("aria-describedby")));
+        Assert.Equal("Opens a new page", described[1].GetAttribute("aria-description"));
     }
 
     public void Dispose() => _context.Dispose();

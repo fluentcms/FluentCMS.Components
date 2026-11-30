@@ -980,9 +980,10 @@ function registerTreeEvent(blazor) {
 // between the items, Arrow down on the button, Tab that closes and moves on, and the close after an action. The first
 // item takes focus also when it is disabled, and a disabled item keeps its place under every key, so that it can be
 // found; nothing here acts on it. The items of an open menu leave the tab order: their tabindex is the script's, and
-// the component renders none. No state is kept here. An item with aria-checked that is a plain button is changed by
-// whoever rendered that attribute, and the menu stays open for the next choice; an item that goes somewhere or posts
-// its form closes the menu, as any action does.
+// the component renders none. No state is kept here. A menuitemcheckbox or menuitemradio that is a plain button is
+// changed by whoever rendered its aria-checked, and the menu stays open for the next choice; an item that goes
+// somewhere or posts its form closes the menu, as any action does. While a menu is open the keys need an item in
+// focus, so a press inside the menu never takes focus from the items.
 const menu = '.fl-menu[popover]';
 const menuItem = '.fl-menu__item';
 const menuItems = root => [...root.querySelectorAll(menuItem)];
@@ -998,25 +999,33 @@ function onMenuOpened({ target, newState }) {
   menuItems(target)[0]?.focus();
 }
 
+// A press on a label, a separator or the padding of a menu would take focus from the item that has it.
+function onMenuPress(event) {
+  if (event.target.closest?.(menu) && !event.target.closest(menuItem)) event.preventDefault();
+}
+
 function onMenuKey(event) {
   const { target, key } = event;
   if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || !target.matches) return;
-  if (key === 'ArrowDown' && !event.shiftKey && target.matches(invoker)) {
-    const root = target.popoverTargetElement;
-    if (!root?.matches(menu)) return;
+  // An item that opens a popover of its own is still an item: only the button of a menu opens one with this key.
+  const opens = key === 'ArrowDown' && !event.shiftKey && target.matches(invoker) ? target.popoverTargetElement : null;
+  if (opens?.matches(menu)) {
     event.preventDefault();
-    if (!root.matches(':popover-open')) root.showPopover({ source: target });
-    menuItems(root)[0]?.focus();
+    if (!opens.matches(':popover-open')) opens.showPopover({ source: target });
+    menuItems(opens)[0]?.focus();
     return;
   }
-  const root = target.closest(menu);
+  // Focus that fell to the page while a menu is open, because a render replaced the item that had it, is still the
+  // menu's: the next key finds an item again.
+  const lost = target === document.body;
+  const root = lost ? [...document.querySelectorAll(`${menu}:popover-open`)].at(-1) : target.closest(menu);
   const items = root ? menuItems(root) : [];
   const at = items.indexOf(target.closest(menuItem));
-  if (at < 0 || (event.shiftKey && key.length !== 1 && key !== 'Tab')) return;
+  if ((at < 0 && !(lost && items.length)) || (event.shiftKey && key.length !== 1 && key !== 'Tab')) return;
   let next;
   switch (key) {
     case 'ArrowDown': next = items[(at + 1) % items.length]; break;
-    case 'ArrowUp': next = items.at(at - 1); break;
+    case 'ArrowUp': next = items.at(at < 0 ? -1 : at - 1); break;
     case 'Home': next = items[0]; break;
     case 'End': next = items.at(-1); break;
     case 'Tab': {
@@ -1050,12 +1059,14 @@ function onMenuClick(event) {
   const item = event.target.closest?.(menuItem);
   const root = item?.closest(menu);
   if (!root) return;
-  if (item.getAttribute('aria-disabled') === 'true') {
-    event.preventDefault();
+  const role = item.getAttribute('role');
+  const disabled = item.getAttribute('aria-disabled') === 'true';
+  if (disabled) event.preventDefault();
+  if (disabled || ((role === 'menuitemcheckbox' || role === 'menuitemradio') && item.matches('button[type="button"]'))) {
+    // The menu stays open, and the pressed item is where the keys go on from, also where a press gives it no focus.
+    if (document.activeElement !== item) item.focus({ preventScroll: true });
     return;
   }
-  const role = item.getAttribute('role');
-  if ((role === 'menuitemcheckbox' || role === 'menuitemradio') && item.matches('button[type="button"]')) return;
   if (root.matches(':popover-open')) root.hidePopover();
 }
 
@@ -1117,7 +1128,7 @@ function onMutations(records) {
       } else if (tabsAttributes.has(attributeName)) {
         const root = target.closest(tabset);
         if (root) changedTabsets.add(root);
-      } else if (attributeName === mixedAttribute || attributeName === crumbState) apply(target);
+      } else if (attributeName === mixedAttribute || attributeName === crumbState || attributeName === 'popovertarget') apply(target);
       else if (attributeName === disclosureState || attributeName === overlayState) (changedOpen ??= new Set()).add(target);
       else if (attributeName === tableSelection || attributeName === tableChecked) {
         const table = target.closest(tableSelector);
@@ -1210,6 +1221,7 @@ function start() {
   if (supports.popover) {
     document.addEventListener('beforetoggle', onMenuOpening, true);
     document.addEventListener('toggle', onMenuOpened, true);
+    document.addEventListener('mousedown', onMenuPress);
     document.addEventListener('keydown', onMenuKey);
     document.addEventListener('click', onMenuClick);
   }
@@ -1230,7 +1242,7 @@ function start() {
   reconcileOpen(document.querySelectorAll(controlledOverlay));
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, overlayState, comboQuery, 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
+    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, overlayState, comboQuery, 'popovertarget', 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
   });
 }
 

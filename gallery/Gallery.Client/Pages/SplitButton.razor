@@ -6,7 +6,7 @@
     <Lede>A main action, and beside it a toggle that opens a menu of actions of the same kind. They are two buttons with two names: the action never opens the menu, and the toggle never runs the action.</Lede>
 
     <Section Title="Variants" Id="variants">
-        <p>Each half is a tab stop. Enter and Space on the action run it. Enter, Space and Arrow down on the toggle open the menu, which lies along the end edge of the whole button. The line under the buttons counts what .NET heard in an interactive mode.</p>
+        <p>Each half is a tab stop. Enter and Space on the action run it. Enter, Space and Arrow down on the toggle open the menu, which lies along the end edge of the whole button. The line under the buttons counts what .NET heard in an interactive mode. Publish stays busy until its work is finished: the action keeps focus, and the toggle is disabled for that time.</p>
         <Demo>
             <FlSplitButton id="split-save" ToggleLabel="More ways to save" OnClick="@(() => _saves++)">
                 <ChildContent>Save</ChildContent>
@@ -33,13 +33,14 @@
                     <FlMenuItem id="split-new-import" Icon="FlIcons.Upload" OnClick="@(() => Chose("Import from a file"))">Import from a file</FlMenuItem>
                 </Menu>
             </FlSplitButton>
-            <FlSplitButton id="split-publish" Variant="FlButtonVariant.Primary" ToggleLabel="More ways to publish" OnClick="@(() => _saves++)">
+            <FlSplitButton id="split-publish" Variant="FlButtonVariant.Primary" ToggleLabel="More ways to publish" Busy="_publishing" OnClick="@(() => _publishing = true)">
                 <ChildContent>Publish</ChildContent>
                 <Menu>
-                    <FlMenuItem OnClick="@(() => Chose("Publish later"))">Publish later</FlMenuItem>
+                    <FlMenuItem id="split-publish-later" OnClick="@(() => Chose("Publish later"))">Publish later</FlMenuItem>
                     <FlMenuItem OnClick="@(() => Chose("Publish and share"))">Publish and share</FlMenuItem>
                 </Menu>
             </FlSplitButton>
+            <FlButton id="split-publish-finish" Variant="FlButtonVariant.Subtle" Disabled="@(!_publishing)" OnClick="@(() => _publishing = false)">Finish publishing</FlButton>
         </Demo>
         <p id="split-result" role="status">Saved: @_saves · Projects made: @_projects · Menu action: @_chosen</p>
         <Example Code="@VariantsCode" />
@@ -65,7 +66,7 @@
     </Section>
 
     <Section Title="A link or a post, with no script" Id="static">
-        <p>With an <code>Href</code> the action is a link, and with <code>Type="Submit"</code> it posts its form, so neither needs an interactive mode or JavaScript. The items of the menu do the same. The submit action below carries a name and a value through <code>ActionAttributes</code>, so the server can tell it from the items. In an interactive mode Blazor takes the submit of a form, and the name of the pressed button does not reach .NET; use <code>OnClick</code> there.</p>
+        <p>With an <code>Href</code> the action is a link, and with <code>Type="Submit"</code> it posts its form, so neither needs an interactive mode or JavaScript. The items of the menu do the same. The submit action below carries a name and a value through <code>ActionAttributes</code>, so the server can tell it from the items. The action comes before the items in the page, so it is also the button that Enter in a field of the form presses. In an interactive mode Blazor takes the submit of a form, and the name of the pressed button does not reach .NET; use <code>OnClick</code> there.</p>
         <Demo>
             <FlSplitButton id="split-link" Href="@Context.Href("menu")" ToggleLabel="Other pages to open">
                 <ChildContent>Open the Menu page</ChildContent>
@@ -125,7 +126,7 @@
             <ParameterRow Name="Type" Type="FlButtonType" Default="Button"><code>Submit</code> makes the action post its form.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">Disables both halves.</ParameterRow>
             <ParameterRow Name="Busy" Type="bool" Default="false">The action is busy as a button is, and the toggle is disabled.</ParameterRow>
-            <ParameterRow Name="ActionAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes for the action, such as <code>name</code>, <code>value</code> and <code>form</code>. It cannot be given a <code>popovertarget</code>.</ParameterRow>
+            <ParameterRow Name="ActionAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes for the action, such as <code>name</code>, <code>value</code> and <code>form</code>. It cannot be given a <code>popovertarget</code>, or a <code>commandfor</code> that names the menu.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the group. An <code>id</code> also names the parts: <code>id__action</code>, <code>id__toggle</code> and <code>id__menu</code>.</ParameterRow>
         </ParameterTable>
     </Section>
@@ -152,6 +153,7 @@
 
     private int _saves;
     private int _projects;
+    private bool _publishing;
     private string _chosen = "none";
     private string? _posted;
 

@@ -94,6 +94,12 @@ public sealed class FlSplitButtonTests : IDisposable
         Assert.False(submit.HasAttribute("popovertargetaction"));
         Assert.Equal(6, attributes.Count);
 
+        // A command for a dialog is the business of the action; a command aimed at the menu is not.
+        var confirm = new Dictionary<string, object> { ["command"] = "show-modal", ["commandfor"] = "confirm" };
+        var toMenu = new Dictionary<string, object> { ["command"] = "toggle-popover", ["CommandFor"] = "sly__menu" };
+        Assert.Equal("confirm", Render(p => p.Add(c => c.ActionAttributes, confirm), id: "ask").Find("#ask__action").GetAttribute("commandfor"));
+        Assert.False(Render(p => p.Add(c => c.ActionAttributes, toMenu), id: "sly").Find("#sly__action").HasAttribute("commandfor"));
+
         var link = Render(p => p.Add(c => c.Href, "entries/new"), id: "new");
         Assert.Equal("entries/new", link.Find("a#new__action.fl-split-button__action").GetAttribute("href"));
         Assert.Equal("button", link.Find("#new__toggle").LocalName);
@@ -136,6 +142,8 @@ public sealed class FlSplitButtonTests : IDisposable
         var named = Render(p => p.AddUnmatched("aria-label", "Save the entry")).Find("#save");
         Assert.Equal("Save the entry", named.GetAttribute("aria-label"));
         Assert.False(named.HasAttribute("aria-labelledby"));
+        var referenced = Render(p => p.AddUnmatched("aria-labelledby", "heading"), id: "other").Find("#other");
+        Assert.Equal("heading", referenced.GetAttribute("aria-labelledby"));
 
         Assert.Contains("ToggleLabel", Assert.Throws<InvalidOperationException>(() => Render(toggleLabel: " ")).Message, StringComparison.Ordinal);
         Assert.Throws<InvalidOperationException>(() => Render(p => p.Add(c => c.Variant, FlButtonVariant.Subtle)));

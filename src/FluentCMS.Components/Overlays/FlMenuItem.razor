@@ -3,14 +3,14 @@
 
 @if (Href is not null && !Unavailable)
 {
-    <a @attributes="HostAttributes" class="@CssClass" role="@Role" href="@Href" aria-checked="@AriaChecked"
-       @onclick="@ClickHandler">@Contents</a>
+    <a class="@CssClass" role="@Role" href="@Href" aria-checked="@AriaChecked"
+       @onclick="@ClickHandler" @attributes="HostAttributes">@Contents</a>
 }
 else
 {
-    <button @attributes="HostAttributes" class="@CssClass" type="@NativeType" role="@Role" aria-checked="@AriaChecked"
+    <button class="@CssClass" type="@NativeType" role="@Role" aria-checked="@AriaChecked"
             aria-disabled="@(Unavailable ? "true" : null)" aria-busy="@(ShowBusy ? "true" : null)" aria-description="@BusyDescription"
-            @onclick="@ClickHandler">@Contents</button>
+            @onclick="@ClickHandler" @attributes="HostAttributes">@Contents</button>
 }
 
 @code {

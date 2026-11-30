@@ -25,7 +25,7 @@ public sealed partial class FlSplitButton
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "id", "role",
+        "class", "id", "role", "aria-labelledby",
     };
 
     // The action cannot be made the invoker of a popover: that is the work of the toggle.
@@ -49,11 +49,14 @@ public sealed partial class FlSplitButton
 
     private IEnumerable<KeyValuePair<string, object>>? RootAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes);
 
-    private IEnumerable<KeyValuePair<string, object>>? ActionHostAttributes => FlFieldBinding.Except(ActionAttributes, OwnedActionAttributes);
+    // A command aimed at the menu would open it from the action as well.
+    private IEnumerable<KeyValuePair<string, object>>? ActionHostAttributes => ActionAttributes?.Where(attribute =>
+        !OwnedActionAttributes.Contains(attribute.Key)
+        && !(attribute.Key.Equals("commandfor", StringComparison.OrdinalIgnoreCase) && string.Equals(attribute.Value?.ToString(), MenuId, StringComparison.Ordinal)));
 
     // The group is named after its action, unless the host names it.
-    private string? GroupLabelledBy =>
-        FlFieldBinding.HostValue(AdditionalAttributes, "aria-label") is null && FlFieldBinding.HostValue(AdditionalAttributes, "aria-labelledby") is null ? ActionId : null;
+    private string? GroupLabelledBy => FlFieldBinding.HostValue(AdditionalAttributes, "aria-labelledby")?.ToString()
+        ?? (FlFieldBinding.HostValue(AdditionalAttributes, "aria-label") is null ? ActionId : null);
 
     protected override void OnParametersSet()
     {

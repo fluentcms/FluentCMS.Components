@@ -16,7 +16,7 @@ public sealed partial class FlMenuGroup
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "role",
+        "class", "role", "aria-labelledby",
     };
 
     private string CssClass => FlFieldBinding.WithHostClass("fl-menu__group", AdditionalAttributes);
@@ -24,6 +24,9 @@ public sealed partial class FlMenuGroup
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes);
 
     private string? LabelId => string.IsNullOrWhiteSpace(Label) ? null : Menu!.GroupLabelId(Label);
+
+    // Without a Label the host may name the group itself.
+    private string? LabelledBy => LabelId ?? FlFieldBinding.HostValue(AdditionalAttributes, "aria-labelledby")?.ToString();
 
     internal bool CanChoose => ValueChanged.HasDelegate;
 

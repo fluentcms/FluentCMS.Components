@@ -94,7 +94,7 @@
     </Section>
 
     <Section Title="Links and posts, with no script" Id="static">
-        <p>An item that goes somewhere is a link, and an item that changes something on the server is a submit button of a form around the menu. Both work with JavaScript off and in static rendering: the browser opens the menu, and the press follows the link or posts the name and value of the item. In an interactive mode Blazor takes the submit of a form, and the name of the pressed item does not reach .NET; use <code>OnClick</code> there.</p>
+        <p>An item that goes somewhere is a link, and an item that changes something on the server is a submit button of a form around the menu. Both work with JavaScript off and in static rendering: the browser opens the menu, and the press follows the link or posts the name and value of the item. In an interactive mode Blazor takes the submit of a form, and the name of the pressed item does not reach .NET; use <code>OnClick</code> there. Enter in a field of a form presses its first submit button, also one in a closed menu: keep the form's own submit button before the menu, or let the items name a form without fields in a <code>form</code> attribute.</p>
         <Demo>
             <form method="post" id="menu-post-form" @formname="menu-post" @onsubmit="OnPost">
                 <AntiforgeryToken />

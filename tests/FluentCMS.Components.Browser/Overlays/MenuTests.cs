@@ -219,6 +219,15 @@ public sealed class MenuTests(GalleryFixture gallery)
         await page.Locator("#menu-column-updated").ClickAsync();
         await Expect(page.Locator("#menu-column-updated")).ToHaveAttributeAsync("aria-checked", "true");
         await Expect(menu).ToBeVisibleAsync();
+        // The pressed item has focus, also where a press gives a button none, and a press on a label leaves it there:
+        // the keys go on from the item.
+        await keys.AssertFocusAsync("#menu-column-updated");
+        await menu.Locator(".fl-menu__label").First.ClickAsync();
+        await Overlay.SettledAsync(page);
+        await Expect(menu).ToBeVisibleAsync();
+        await keys.AssertFocusAsync("#menu-column-updated");
+        await keys.PressAsync("ArrowDown");
+        await keys.AssertFocusAsync("#menu-rows-comfortable");
         await page.Locator("#menu-rows-comfortable").ClickAsync();
         await Expect(model).ToHaveTextAsync("Columns: Name, Owner, Status, Updated · Density: Comfortable · Changes heard: 5");
         await Expect(menu).ToBeVisibleAsync();
@@ -266,6 +275,43 @@ public sealed class MenuTests(GalleryFixture gallery)
         await Expect(model).ToHaveTextAsync("Columns: Name, Status · Density: Compact · Changes heard: 0");
         await Expect(page.Locator(View)).ToBeHiddenAsync();
         await Expect(page.Locator("#menu-rows-compact")).ToHaveAttributeAsync("aria-checked", "true");
+    }
+
+    // A render may replace the item that has focus, and focus then falls to the page. The page is changed with script
+    // here, which only static mode allows.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task WhenTheItemInFocusIsReplacedTheNextKeyFindsTheMenuAgain(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "menu");
+        IPage page = await OpenAsync(sample);
+        KeyboardDriver keys = page.Keys();
+        ILocator menu = page.Locator(Actions);
+        const string Replace = "item => item.replaceWith(item.cloneNode(true))";
+
+        await OpenMenuAsync(page, ActionsButton, "#menu-rename");
+        await page.Locator("#menu-rename").EvaluateAsync(Replace);
+        Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement === document.body"));
+        await keys.PressAsync("ArrowDown");
+        await keys.AssertFocusAsync("#menu-rename");
+        await page.Locator("#menu-rename").EvaluateAsync(Replace);
+        await keys.PressAsync("ArrowUp");
+        await keys.AssertFocusAsync("#menu-delete");
+        await page.Locator("#menu-delete").EvaluateAsync(Replace);
+        await keys.PressAsync("v");
+        await keys.AssertFocusAsync("#menu-history");
+
+        await page.Locator("#menu-history").EvaluateAsync(Replace);
+        await keys.TabAsync();
+        await Expect(menu).ToBeHiddenAsync();
+        await keys.AssertFocusAsync(MoreButton);
+
+        // With no menu open a key on the page is the key of the page.
+        await page.EvaluateAsync("() => document.activeElement.blur()");
+        await keys.PressAsync("ArrowDown");
+        await Overlay.SettledAsync(page);
+        await Expect(menu).ToBeHiddenAsync();
+        await Expect(page.Locator(More)).ToBeHiddenAsync();
     }
 
     [Theory]

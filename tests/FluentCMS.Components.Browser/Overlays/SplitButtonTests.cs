@@ -135,8 +135,38 @@ public sealed class SplitButtonTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task ABusyActionKeepsFocusAndTheToggleTellsItsStateAgainWhenTheWorkEnds(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "split-button");
+        IPage page = await OpenAsync(sample);
+        KeyboardDriver keys = page.Keys();
+        ILocator action = page.Locator("#split-publish__action");
+        ILocator toggle = page.Locator("#split-publish__toggle");
+
+        await Expect(toggle).ToHaveAttributeAsync("aria-expanded", "false");
+        await action.FocusAsync();
+        await keys.PressAsync("Enter");
+        await Expect(action).ToHaveAttributeAsync("aria-busy", "true");
+        await Expect(toggle).ToBeDisabledAsync();
+        await keys.AssertFocusAsync("#split-publish__action");
+        await Expect(action).ToHaveAccessibleNameAsync("Publish");
+
+        // The toggle is an invoker again when the work ends, and says that its menu is closed before it is ever opened.
+        await page.Locator("#split-publish-finish").ClickAsync();
+        await Expect(action).Not.ToHaveAttributeAsync("aria-busy", "true");
+        await Expect(toggle).ToHaveJSPropertyAsync("disabled", false);
+        await Expect(toggle).ToHaveAttributeAsync("aria-expanded", "false");
+        await toggle.FocusAsync();
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#split-publish__menu")).ToBeVisibleAsync();
+        await Expect(toggle).ToHaveAttributeAsync("aria-expanded", "true");
+        await keys.AssertFocusAsync("#split-publish-later");
+    }
+
+    [Theory]
     [ModeData(RenderMode.Static)]
-    public async Task DisabledAndBusyLeaveNothingToOpenAndTheBusyActionKeepsFocus(RenderMode mode)
+    public async Task DisabledAndBusyLeaveNothingToOpenAndTheBusyActionKeepsItsWidth(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "split-button");
         IPage page = await OpenAsync(sample);
