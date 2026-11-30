@@ -788,6 +788,7 @@ FluentCMS.Components.FlText.InvalidDateTime = 7 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidTime = 8 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Loading = 1 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Navigation = 29 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Notifications = 39 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.OpenNavigation = 27 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationEmpty = 18 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationNavigation = 19 -> FluentCMS.Components.FlText
@@ -886,6 +887,36 @@ FluentCMS.Components.FlTimeInput<TValue>.Size.get -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlTimeInput<TValue>.Size.set -> void
 FluentCMS.Components.FlTimeInput<TValue>.Step.get -> int?
 FluentCMS.Components.FlTimeInput<TValue>.Step.set -> void
+FluentCMS.Components.FlToastMessage
+FluentCMS.Components.FlToastMessage.ActionLabel.get -> string?
+FluentCMS.Components.FlToastMessage.ActionLabel.init -> void
+FluentCMS.Components.FlToastMessage.Dismissible.get -> bool
+FluentCMS.Components.FlToastMessage.Dismissible.init -> void
+FluentCMS.Components.FlToastMessage.Duration.get -> System.TimeSpan?
+FluentCMS.Components.FlToastMessage.Duration.init -> void
+FluentCMS.Components.FlToastMessage.FlToastMessage() -> void
+FluentCMS.Components.FlToastMessage.OnAction.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Components.FlToastMessage.OnAction.init -> void
+FluentCMS.Components.FlToastMessage.Text.get -> string?
+FluentCMS.Components.FlToastMessage.Text.init -> void
+FluentCMS.Components.FlToastMessage.Title.get -> string!
+FluentCMS.Components.FlToastMessage.Title.init -> void
+FluentCMS.Components.FlToastMessage.Tone.get -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlToastMessage.Tone.init -> void
+FluentCMS.Components.FlToastPosition
+FluentCMS.Components.FlToastPosition.BottomEnd = 0 -> FluentCMS.Components.FlToastPosition
+FluentCMS.Components.FlToastPosition.BottomStart = 1 -> FluentCMS.Components.FlToastPosition
+FluentCMS.Components.FlToastPosition.TopEnd = 2 -> FluentCMS.Components.FlToastPosition
+FluentCMS.Components.FlToastPosition.TopStart = 3 -> FluentCMS.Components.FlToastPosition
+FluentCMS.Components.FlToastRegion
+FluentCMS.Components.FlToastRegion.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlToastRegion.AdditionalAttributes.set -> void
+FluentCMS.Components.FlToastRegion.Dispose() -> void
+FluentCMS.Components.FlToastRegion.FlToastRegion() -> void
+FluentCMS.Components.FlToastRegion.Label.get -> string?
+FluentCMS.Components.FlToastRegion.Label.set -> void
+FluentCMS.Components.FlToastRegion.Position.get -> FluentCMS.Components.FlToastPosition
+FluentCMS.Components.FlToastRegion.Position.set -> void
 FluentCMS.Components.FlTooltip
 FluentCMS.Components.FlTooltip.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlTooltip.AdditionalAttributes.set -> void
@@ -950,6 +981,9 @@ FluentCMS.Components.FlTreeItem.Id.get -> string!
 FluentCMS.Components.FlTreeItem.Text.get -> string!
 FluentCMS.Components.IFlTextProvider
 FluentCMS.Components.IFlTextProvider.GetText(FluentCMS.Components.FlText text) -> string?
+FluentCMS.Components.IFlToastService
+FluentCMS.Components.IFlToastService.Dismiss(long id) -> bool
+FluentCMS.Components.IFlToastService.Show(FluentCMS.Components.FlToastMessage! message) -> long
 FluentCMS.Components.OverlayEvents.EventHandlers
 FluentCMS.Components.TreeEvents.EventHandlers
 Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions

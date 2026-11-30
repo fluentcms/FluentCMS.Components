@@ -1070,6 +1070,74 @@ function onMenuClick(event) {
   if (root.matches(':popover-open')) root.hidePopover();
 }
 
+// Toast region. FlToastRegion renders the region as a manual popover inside an element that keeps its place in the
+// page; .NET owns the toasts, their actions and their time. This shows the region and keeps it shown, so that it lies
+// in the top layer and its two live regions are in the page before a toast arrives. A modal dialog makes everything
+// outside it inert, a popover in the top layer too. So while one is open the region is moved into the dialog that is
+// on top, where a toast can be read, pressed and reached with Tab, and it goes back when that dialog closes or leaves
+// the page. Showing it after the dialog has opened also draws it over the dialog. Only the region moves: the element
+// around it stays where Blazor rendered it, so what Blazor inserts or removes beside it keeps its place. When a toast
+// that held focus leaves, focus goes back to the control that had it before, if that control still takes it.
+const toastRegion = '.fl-toast-region[popover]';
+const toastHome = '.fl-toast-region-home';
+const toastHomes = new Map();
+// The modal dialogs that are open, in the order they opened.
+const modalDialogs = new Set();
+let toastFocus = null;
+let beforeToast = null;
+
+function topModalDialog() {
+  let top = null;
+  for (const dialog of modalDialogs) {
+    if (dialog.isConnected && dialog.matches(':modal')) top = dialog;
+    else modalDialogs.delete(dialog);
+  }
+  return top;
+}
+
+function placeToastRegion(region) {
+  let home = toastHomes.get(region);
+  if (!home) {
+    home = region.parentElement;
+    if (!home?.matches(toastHome)) return;
+    toastHomes.set(region, home);
+  }
+  // The component is gone. A region that is away in a dialog goes with it.
+  if (!home.isConnected) {
+    toastHomes.delete(region);
+    region.remove();
+    return;
+  }
+  const place = topModalDialog() ?? home;
+  // A move takes the region out of the top layer, so it is shown again, over what opened before it.
+  if (region.parentElement !== place) place.append(region);
+  if (!region.matches(':popover-open')) region.showPopover();
+}
+
+function syncToasts() {
+  for (const region of [...toastHomes.keys()]) placeToastRegion(region);
+  if (toastFocus && !toastFocus.isConnected) {
+    toastFocus = null;
+    const active = document.activeElement;
+    if ((!active || active === document.body) && beforeToast) takesFocus(beforeToast);
+  }
+}
+
+function onDialogToggle({ target }) {
+  if (target.localName !== 'dialog') return;
+  if (target.matches(':modal')) modalDialogs.add(target);
+  else modalDialogs.delete(target);
+  syncToasts();
+}
+
+function onToastFocus({ target }) {
+  if (target.closest?.(toastRegion)) toastFocus = target;
+  else {
+    toastFocus = null;
+    beforeToast = target;
+  }
+}
+
 // The server renders every ancestor as a link. A trail with a button starts shortened, and the button shows the levels
 // in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
 // is shortened again by the attribute observer.
@@ -1250,6 +1318,7 @@ function onMutations(records) {
         visit(node, needsSetup, el => apply(el, changedPanels));
         visit(node, tabset, root => changedTabsets.add(root));
         visit(node, controlledOverlay, target => (changedOpen ??= new Set()).add(target));
+        if (supports.popover) visit(node, toastRegion, placeToastRegion);
       }
       if (openOverlays.size) noteRemovedOpeners(target, removedNodes);
       // A tab or a panel came or went.
@@ -1285,6 +1354,7 @@ function onMutations(records) {
     if (root?.isConnected) syncCombo(root);
   }
   flushTrees();
+  if (toastHomes.size) syncToasts();
 }
 
 const observer = new MutationObserver(onMutations);
@@ -1324,6 +1394,10 @@ function start() {
     document.addEventListener('keydown', onMenuKey);
     document.addEventListener('click', onMenuClick);
   }
+  if (supports.popover) {
+    document.addEventListener('toggle', onDialogToggle, true);
+    document.addEventListener('focusin', onToastFocus);
+  }
   document.addEventListener('click', onShellClick);
   document.addEventListener('click', onSkipLink);
   document.addEventListener('close', onShellClose, true);
@@ -1347,6 +1421,10 @@ function start() {
   visit(document.documentElement, needsSetup, apply);
   visit(document.documentElement, tabset, root => syncTabs(root));
   visit(document.documentElement, treeSelector, syncTree);
+  if (supports.popover) {
+    for (const dialog of document.querySelectorAll('dialog:modal')) modalDialogs.add(dialog);
+    visit(document.documentElement, toastRegion, placeToastRegion);
+  }
   reconcileOpen(document.querySelectorAll(controlledOverlay));
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
@@ -1380,6 +1458,7 @@ function afterWebStarted(blazor) {
     for (const tree of document.querySelectorAll(treeSelector)) syncTree(tree);
     syncOverlaysAfterEnhancedLoad();
     if (supports.popover) closeTips();
+    syncToasts();
   });
 }
 

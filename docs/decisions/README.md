@@ -11,5 +11,6 @@ A decision record is a short document that says what was decided, why, and what 
 | [0005](0005-table-scope.md) | Table scope and state ownership | Accepted |
 | [0006](0006-overlay-contract.md) | Overlay and focus-return contract | Accepted |
 | [0007](0007-menu-keys-and-checked-state.md) | The keys of a menu and who owns its checked state | Accepted |
+| [0008](0008-toasts.md) | Toasts: who owns them, how they are read, and where they are under a modal dialog | Accepted |
 
 A new record takes the next number. The [implementation plan](../planning/implementation-plan.md) is the larger context.

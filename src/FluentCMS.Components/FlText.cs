@@ -41,4 +41,5 @@ public enum FlText
     TreeEmpty,
     TreeRetry,
     TreeLoadFailed,
+    Notifications,
 }

@@ -49,6 +49,26 @@
     &[popover]:not(:popover-open) {
       display: none;
     }
+
+    /* The two lists of a region that a component renders: the errors, which are
+       read at once, and the rest. Each stacks its toasts as the region does. A
+       list with no toast takes back the gap of the region, so it takes no room. */
+    & > .fl-toast-region__list {
+      display: flex;
+      flex-direction: var(--fl-toast-region-flow);
+      gap: var(--fl-gap-s);
+      min-inline-size: 0;
+
+      &:not(:has(> .fl-toast)) {
+        margin-block-start: calc(-1 * var(--fl-gap-s));
+      }
+    }
+  }
+
+  /* The place of the region in the page. The script moves the region into a
+     modal dialog that is open, and back; this stays, and is no box of its own. */
+  .fl-toast-region-home {
+    display: contents;
   }
 
   .fl-toast {
