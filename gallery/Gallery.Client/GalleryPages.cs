@@ -19,6 +19,7 @@ public static class GalleryPages
         new("card", "Card"),
         new("alert", "Alert"),
         new("dialog", "Dialog"),
+        new("toast", "Toast"),
         new("empty-state", "Empty state"),
         new("progress", "Progress"),
         new("navigation", "Navigation"),

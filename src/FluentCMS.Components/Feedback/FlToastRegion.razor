@@ -1,0 +1,58 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+@using Microsoft.AspNetCore.Components.Web
+
+@if (Drawn)
+{
+    FlToastEntry[] toasts = _service is not null && _service.Shows(this) ? _service.Snapshot() : [];
+    <div class="fl-toast-region-home">
+        <div @attributes="HostAttributes" class="@CssClass" role="region" aria-label="@Name" popover="manual">
+            @foreach (bool assertive in Lists)
+            {
+                <div class="fl-toast-region__list" aria-live="@(assertive ? "assertive" : "polite")">
+                    @* The toast is the keyed element of this loop, not content of a fragment: a toast that leaves must
+                       not make the ones after it again, or they would be read a second time and lose focus. *@
+                    @foreach (FlToastEntry toast in toasts)
+                    {
+                        if (toast.Assertive != assertive)
+                        {
+                            continue;
+                        }
+
+                        <div class="@ToastClass(toast.Message.Tone)" @key="toast.Id"
+                             @onpointerenter="@Pointer(toast, true)" @onpointerleave="@Pointer(toast, false)"
+                             @onfocusin="@Focus(toast, true)" @onfocusout="@Focus(toast, false)">
+                            @if (ToneIcon(toast.Message.Tone) is { } icon)
+                            {
+                                <FlIcon Icon="icon" />
+                            }
+                            <div class="fl-toast__content">
+                                <p class="fl-toast__title">@toast.Message.Title</p>
+                                @if (toast.Message.Text is not null)
+                                {
+                                    <p class="fl-toast__text">@toast.Message.Text</p>
+                                    @if (toast.Message.ActionLabel is not null)
+                                    {
+                                        <div class="fl-toast__actions">
+                                            <FlButton Size="FlSize.Small" OnClick="@(() => _service!.ActAsync(toast.Id))">@toast.Message.ActionLabel</FlButton>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                            @if (toast.Message.Text is null && toast.Message.ActionLabel is not null)
+                            {
+                                <FlButton class="fl-toast__action" Size="FlSize.Small" OnClick="@(() => _service!.ActAsync(toast.Id))">@toast.Message.ActionLabel</FlButton>
+                            }
+                            @if (toast.Message.Dismissible)
+                            {
+                                <button class="fl-toast__close" type="button" aria-label="@CloseName" @onclick="@(() => Close(toast.Id))">
+                                    <FlIcon Icon="FlIcons.X" />
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}

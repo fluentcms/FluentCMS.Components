@@ -1,0 +1,320 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FluentCMS.Components.Tests.Feedback;
+
+public sealed class FlToastServiceTests
+{
+    private readonly ManualTimeProvider _clock = new();
+    private readonly object _receiver = new();
+
+    private FlToastService Service() => new(_clock);
+
+    private static FlToastMessage Saved => new() { Title = "Project saved", Tone = FlBadgeTone.Success };
+
+    private static FlToastMessage Failed => new() { Title = "The changes were not saved", Tone = FlBadgeTone.Danger };
+
+    private static string[] Titles(FlToastService service) => [.. service.Snapshot().Select(toast => toast.Message.Title)];
+
+    private FlToastMessage WithAction(Action action, string title = "Project deleted") =>
+        new() { Title = title, ActionLabel = "Undo", OnAction = EventCallback.Factory.Create(_receiver, action) };
+
+    [Fact]
+    public void TheServiceIsScopedSoTwoScopesShareNoToast()
+    {
+        var services = new ServiceCollection();
+        services.AddFluentCmsComponents();
+        Assert.Equal(ServiceLifetime.Scoped, Assert.Single(services, d => d.ServiceType == typeof(IFlToastService)).Lifetime);
+
+        using ServiceProvider provider = services.BuildServiceProvider(validateScopes: true);
+        using IServiceScope first = provider.CreateScope();
+        using IServiceScope second = provider.CreateScope();
+        var one = (FlToastService)first.ServiceProvider.GetRequiredService<IFlToastService>();
+        var two = (FlToastService)second.ServiceProvider.GetRequiredService<IFlToastService>();
+
+        Assert.NotSame(one, two);
+        Assert.Same(one, first.ServiceProvider.GetRequiredService<IFlToastService>());
+        int changes = 0;
+        two.Changed += () => changes++;
+        one.Show(Saved);
+        one.Show(Failed);
+
+        Assert.Equal(["Project saved", "The changes were not saved"], Titles(one));
+        Assert.Empty(two.Snapshot());
+        Assert.Equal(0, changes);
+        // No queue of the whole application: the root gives none.
+        Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IFlToastService>());
+    }
+
+    [Fact]
+    public void AScopeThatEndsStopsItsTimersAndTakesNoMoreToasts()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(_clock);
+        services.AddFluentCmsComponents();
+        using ServiceProvider provider = services.BuildServiceProvider();
+        IServiceScope scope = provider.CreateScope();
+        var service = (FlToastService)scope.ServiceProvider.GetRequiredService<IFlToastService>();
+        service.Show(Saved);
+        Assert.Equal(1, _clock.Running);
+
+        scope.Dispose();
+
+        Assert.Equal(0, _clock.Running);
+        Assert.Empty(service.Snapshot());
+        Assert.Equal(0, service.Show(Saved));
+        Assert.Empty(service.Snapshot());
+        Assert.False(service.Dismiss(1));
+    }
+
+    [Fact]
+    public void AHostServiceRegisteredFirstIsKept()
+    {
+        var services = new ServiceCollection();
+        var own = new HostService();
+        services.AddSingleton<IFlToastService>(own);
+        services.AddFluentCmsComponents();
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.Same(own, provider.GetRequiredService<IFlToastService>());
+    }
+
+    [Fact]
+    public void AToastLeavesAfterFiveSecondsAndAnErrorStays()
+    {
+        FlToastService service = Service();
+        int changes = 0;
+        service.Changed += () => changes++;
+        long saved = service.Show(Saved);
+        long failed = service.Show(Failed);
+        Assert.Equal([1L, 2L], [saved, failed]);
+        Assert.Equal(2, changes);
+        Assert.Equal([false, true], service.Snapshot().Select(toast => toast.Assertive));
+
+        _clock.Advance(TimeSpan.FromSeconds(4.9));
+        Assert.Equal(2, service.Snapshot().Length);
+
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
+        Assert.Equal(["The changes were not saved"], Titles(service));
+        Assert.Equal(3, changes);
+
+        _clock.Advance(TimeSpan.FromHours(8));
+        Assert.Equal(["The changes were not saved"], Titles(service));
+        Assert.Equal(0, _clock.Running);
+        Assert.True(service.Dismiss(failed));
+        Assert.Empty(service.Snapshot());
+    }
+
+    [Fact]
+    public void DurationSetsTheTimeAndAnEndlessOneStaysUntilDismissed()
+    {
+        FlToastService service = Service();
+        service.Show(new() { Title = "Draft saved", Duration = TimeSpan.FromSeconds(2) });
+        long export = service.Show(new() { Title = "The export is ready", Tone = FlBadgeTone.Info, Duration = Timeout.InfiniteTimeSpan });
+        service.Show(new() { Title = "Member removed", Duration = TimeSpan.FromSeconds(20) });
+
+        _clock.Advance(TimeSpan.FromSeconds(2));
+        Assert.Equal(["The export is ready", "Member removed"], Titles(service));
+        Assert.False(Assert.Single(service.Snapshot(), toast => toast.Id == export).Assertive);
+
+        _clock.Advance(TimeSpan.FromSeconds(18));
+        Assert.Equal(["The export is ready"], Titles(service));
+        _clock.Advance(TimeSpan.FromDays(1));
+        Assert.Equal(["The export is ready"], Titles(service));
+    }
+
+    [Fact]
+    public void TheTimeStopsWhileThePointerOrFocusHoldsTheToastAndStartsAgainInFull()
+    {
+        FlToastService service = Service();
+        long id = service.Show(Saved);
+
+        _clock.Advance(TimeSpan.FromSeconds(4));
+        service.Hold(id, FlToastHold.Pointer);
+        Assert.Equal(0, _clock.Running);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Single(service.Snapshot());
+
+        // Focus goes in before the pointer leaves: the toast is still held.
+        service.Hold(id, FlToastHold.Focus);
+        service.Release(id, FlToastHold.Pointer);
+        Assert.Equal(0, _clock.Running);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Single(service.Snapshot());
+
+        service.Release(id, FlToastHold.Focus);
+        Assert.Equal(1, _clock.Running);
+        _clock.Advance(TimeSpan.FromSeconds(4.9));
+        Assert.Single(service.Snapshot());
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
+        Assert.Empty(service.Snapshot());
+    }
+
+    [Fact]
+    public void AReleaseWithNoHoldDoesNotRestartTheTime()
+    {
+        FlToastService service = Service();
+        long id = service.Show(Saved);
+
+        _clock.Advance(TimeSpan.FromSeconds(4));
+        service.Release(id, FlToastHold.Focus);
+        _clock.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Empty(service.Snapshot());
+    }
+
+    [Fact]
+    public void ATimerThatFiredBeforeAHoldDoesNotEndTheToast()
+    {
+        FlToastService service = Service();
+        long id = service.Show(Saved);
+        ManualTimeProvider.ManualTimer first = Assert.Single(_clock.Timers);
+
+        service.Hold(id, FlToastHold.Pointer);
+        first.Fire();
+        Assert.Single(service.Snapshot());
+
+        service.Release(id, FlToastHold.Pointer);
+        first.Fire();
+        Assert.Single(service.Snapshot());
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        Assert.Empty(service.Snapshot());
+    }
+
+    [Fact]
+    public async Task TheActionRunsOnceAndTheToastLeavesBeforeItRuns()
+    {
+        FlToastService service = Service();
+        int runs = 0;
+        int left = -1;
+        long id = service.Show(WithAction(() =>
+        {
+            runs++;
+            left = service.Snapshot().Length;
+        }));
+
+        // From several threads at once, and once more afterwards.
+        await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(() => service.ActAsync(id), TestContext.Current.CancellationToken)));
+        await service.ActAsync(id);
+
+        Assert.Equal(1, runs);
+        Assert.Equal(0, left);
+        Assert.Equal(0, _clock.Running);
+        Assert.False(service.Dismiss(id));
+    }
+
+    [Fact]
+    public async Task AToastThatWasDismissedOrRanOutDoesNotRunItsAction()
+    {
+        FlToastService service = Service();
+        int runs = 0;
+        long dismissed = service.Show(WithAction(() => runs++));
+        long expired = service.Show(WithAction(() => runs++, "Member removed"));
+
+        Assert.True(service.Dismiss(dismissed));
+        Assert.False(service.Dismiss(dismissed));
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        await service.ActAsync(dismissed);
+        await service.ActAsync(expired);
+
+        Assert.Equal(0, runs);
+        Assert.Empty(service.Snapshot());
+    }
+
+    [Fact]
+    public async Task AnActionThatFailsStillTookItsToastAway()
+    {
+        FlToastService service = Service();
+        long id = service.Show(WithAction(() => throw new InvalidOperationException("No connection.")));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ActAsync(id));
+
+        Assert.Empty(service.Snapshot());
+    }
+
+    [Fact]
+    public void ARegionThatLeavesLosesNoToastAndTheNextOneDrawsThem()
+    {
+        FlToastService service = Service();
+        object first = new();
+        object second = new();
+        service.Attach(first);
+        service.Attach(second);
+        Assert.True(service.Shows(first));
+        Assert.False(service.Shows(second));
+        long held = service.Show(Saved);
+        service.Show(Failed);
+        service.Hold(held, FlToastHold.Pointer);
+        int changes = 0;
+        service.Changed += () => changes++;
+
+        service.Detach(second);
+        Assert.Equal(0, changes);
+        Assert.Equal(0, _clock.Running);
+
+        service.Attach(second);
+        service.Detach(first);
+        Assert.Equal(1, changes);
+        Assert.True(service.Shows(second));
+        Assert.Equal(["Project saved", "The changes were not saved"], Titles(service));
+
+        // The pointer that held the toast went with the region, so its time runs again, with or without a region.
+        service.Detach(second);
+        Assert.False(service.Shows(second));
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal(["The changes were not saved"], Titles(service));
+    }
+
+    [Theory]
+    [MemberData(nameof(Contradictions))]
+    public void AMessageThatContradictsItselfIsRefused(FlToastMessage message, string words)
+    {
+        FlToastService service = Service();
+
+        ArgumentException error = Assert.Throws<ArgumentException>(() => service.Show(message));
+
+        Assert.Contains(words, error.Message, StringComparison.Ordinal);
+        Assert.Empty(service.Snapshot());
+        Assert.Empty(_clock.Timers);
+    }
+
+    public static TheoryData<FlToastMessage, string> Contradictions()
+    {
+        EventCallback action = EventCallback.Factory.Create(new object(), () => { });
+        return new()
+        {
+            { new() { Title = " " }, "needs a Title" },
+            { new() { Title = "Saved", Text = "" }, "Text must contain text" },
+            { new() { Title = "Saved", Tone = FlBadgeTone.Accent }, "no Accent or Pending tone" },
+            { new() { Title = "Saved", Tone = FlBadgeTone.Pending }, "no Accent or Pending tone" },
+            { new() { Title = "Deleted", ActionLabel = "Undo" }, "go together" },
+            { new() { Title = "Deleted", OnAction = action }, "go together" },
+            { new() { Title = "Deleted", ActionLabel = " ", OnAction = action }, "go together" },
+            { new() { Title = "Saved", Duration = TimeSpan.Zero }, "more than zero" },
+            { new() { Title = "Saved", Duration = TimeSpan.FromSeconds(-2) }, "more than zero" },
+            { new() { Title = "Saved", Duration = TimeSpan.MaxValue }, "longer than a timer can count" },
+            { new() { Title = "Saved", Duration = TimeSpan.FromDays(50), Dismissible = false }, "longer than a timer can count" },
+            { new() { Title = "Not saved", Tone = FlBadgeTone.Danger, Duration = TimeSpan.FromSeconds(5) }, "takes no Duration" },
+            { new() { Title = "Not saved", Tone = FlBadgeTone.Danger, Dismissible = false }, "needs its close button" },
+            { new() { Title = "Ready", Duration = Timeout.InfiniteTimeSpan, Dismissible = false }, "needs its close button" },
+        };
+    }
+
+    [Fact]
+    public void AnErrorMayNameAnEndlessDurationAndANullMessageIsRefused()
+    {
+        FlToastService service = Service();
+
+        service.Show(new() { Title = "Not saved", Tone = FlBadgeTone.Danger, Duration = Timeout.InfiniteTimeSpan });
+
+        Assert.Null(Assert.Single(service.Snapshot()).Duration);
+        Assert.Throws<ArgumentNullException>(() => service.Show(null!));
+    }
+
+    private sealed class HostService : IFlToastService
+    {
+        public long Show(FlToastMessage message) => 0;
+
+        public bool Dismiss(long id) => false;
+    }
+}

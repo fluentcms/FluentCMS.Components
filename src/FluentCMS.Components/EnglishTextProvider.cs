@@ -45,6 +45,7 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.TreeEmpty => "No items",
         FlText.TreeRetry => "Could not load. Try again",
         FlText.TreeLoadFailed => "{0} could not be loaded",
+        FlText.Notifications => "Notifications",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

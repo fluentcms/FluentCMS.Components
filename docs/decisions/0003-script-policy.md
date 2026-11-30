@@ -239,3 +239,7 @@ No Apple hardware was at hand, so none of this was run. It joins the pass of the
 6. iOS and iPadOS Safari, on-screen keyboard: a popover that holds a text field, opened near the bottom of the view, stays against its button and inside the visible area while the keyboard is up, and its field is not covered.
 7. iOS and iPadOS Safari: the placements and their flips at the edges of the view, in both directions, and at 320 CSS pixels.
 8. Both: whether Safari has interest invokers by then. If it has, the fallback is not what runs there, and rows 1 to 5 describe the browser.
+
+## Update: the toasts
+
+[Record 0008](0008-toasts.md) settles the toast under a modal dialog and replaces the line for `FlToastRegion` in the table "What the script covers because no browser has it". The script shows the region as a manual popover and keeps it shown, moves it into the modal dialog that is open and back to its place when that dialog closes, and gives focus back when a toast that held it leaves. It does not time a toast: the time, and what stops it, are the service's in .NET.
