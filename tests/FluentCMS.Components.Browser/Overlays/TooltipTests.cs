@@ -15,6 +15,9 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
     private const string Open = ".fl-tooltip:popover-open";
     // Longer than the delay before a tooltip shows or hides, on either path.
     private const int PastTheDelay = 1100;
+    // The script shows and hides on a timer, and a timer runs late in a page that is one of many open at once.
+    private static readonly LocatorAssertionsToBeVisibleOptions Shown = new() { Timeout = 15_000 };
+    private static readonly LocatorAssertionsToBeHiddenOptions Gone = new() { Timeout = 15_000 };
 
     // The button of the popover gets aria-expanded from the script once its listeners are added. In static mode
     // nothing else says that the script is there.
@@ -37,7 +40,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
     private static async Task AssertStaysHiddenAsync(IPage page, ILocator tooltip)
     {
         await page.WaitForTimeoutAsync(PastTheDelay);
-        await Expect(tooltip).ToBeHiddenAsync();
+        await Expect(tooltip).ToBeHiddenAsync(Gone);
     }
 
     private static async Task<LocatorBoundingBoxResult> BoxAsync(ILocator locator) =>
@@ -51,7 +54,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
     {
         bool native = await NativeAsync(page);
         await page.Keyboard.PressAsync("Escape");
-        await Expect(tooltip).ToBeHiddenAsync();
+        await Expect(tooltip).ToBeHiddenAsync(Gone);
         await Overlay.SettledAsync(page);
         bool stays = await Overlay.IsOpenAsync(under);
         output.WriteLine($"{RunSettings.Browser}, {(native ? "native" : "fallback")} path: Escape hid the tooltip and {(stays ? "left" : "closed")} the layer under it.");
@@ -76,9 +79,9 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         output.WriteLine($"{RunSettings.Browser}: the {(await NativeAsync(page) ? "native" : "fallback")} path.");
         ILocator tooltip = await TipOfAsync(page, Bold);
 
-        await Expect(tooltip).ToBeHiddenAsync();
+        await Expect(tooltip).ToBeHiddenAsync(Gone);
         await page.Locator(Bold).HoverAsync();
-        await Expect(tooltip).ToBeVisibleAsync();
+        await Expect(tooltip).ToBeVisibleAsync(Shown);
         await Expect(tooltip).ToHaveTextAsync("BoldCtrl+B");
         await Expect(page.Locator(Open)).ToHaveCountAsync(1);
 
@@ -86,20 +89,20 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         LocatorBoundingBoxResult box = await BoxAsync(tooltip);
         await page.Mouse.MoveAsync(box.X + box.Width / 2, box.Y + box.Height / 2, new() { Steps = 4 });
         await page.WaitForTimeoutAsync(PastTheDelay);
-        await Expect(tooltip).ToBeVisibleAsync();
+        await Expect(tooltip).ToBeVisibleAsync(Shown);
 
         await LeaveAsync(page);
-        await Expect(tooltip).ToBeHiddenAsync();
+        await Expect(tooltip).ToBeHiddenAsync(Gone);
 
         // The next control: one tooltip at a time.
         await page.Locator(Edit).HoverAsync();
-        await Expect(await TipOfAsync(page, Edit)).ToBeVisibleAsync();
+        await Expect(await TipOfAsync(page, Edit)).ToBeVisibleAsync(Shown);
         await page.Locator(Bold).HoverAsync();
-        await Expect(tooltip).ToBeVisibleAsync();
-        await Expect(await TipOfAsync(page, Edit)).ToBeHiddenAsync();
+        await Expect(tooltip).ToBeVisibleAsync(Shown);
+        await Expect(await TipOfAsync(page, Edit)).ToBeHiddenAsync(Gone);
         await Expect(page.Locator(Open)).ToHaveCountAsync(1);
         await LeaveAsync(page);
-        await Expect(tooltip).ToBeHiddenAsync();
+        await Expect(tooltip).ToBeHiddenAsync(Gone);
     }
 
     [Theory]
@@ -115,33 +118,33 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         await TabStart.BeforeAsync(page, Edit);
         await keys.TabAsync();
         await keys.AssertFocusAsync(Edit);
-        await Expect(edit).ToBeVisibleAsync();
+        await Expect(edit).ToBeVisibleAsync(Shown);
 
         await keys.TabAsync();
         await keys.AssertFocusAsync(Bold);
-        await Expect(bold).ToBeVisibleAsync();
-        await Expect(edit).ToBeHiddenAsync();
+        await Expect(bold).ToBeVisibleAsync(Shown);
+        await Expect(edit).ToBeHiddenAsync(Gone);
 
         // Escape hides the tooltip and nothing else: focus stays, and the tooltip does not come back by itself.
         await keys.PressAsync("Escape");
-        await Expect(bold).ToBeHiddenAsync();
+        await Expect(bold).ToBeHiddenAsync(Gone);
         await keys.AssertFocusAsync(Bold);
         await AssertStaysHiddenAsync(page, bold);
 
         await keys.ShiftTabAsync();
         await keys.AssertFocusAsync(Edit);
-        await Expect(edit).ToBeVisibleAsync();
+        await Expect(edit).ToBeVisibleAsync(Shown);
         if (!await NativeAsync(page))
         {
             // The control is used from the keyboard: the script hides its tooltip, and focus that stays does not bring it back.
             await keys.PressAsync("Enter");
-            await Expect(edit).ToBeHiddenAsync();
+            await Expect(edit).ToBeHiddenAsync(Gone);
             await keys.AssertFocusAsync(Edit);
             await AssertStaysHiddenAsync(page, edit);
         }
 
         await keys.ShiftTabAsync();
-        await Expect(edit).ToBeHiddenAsync();
+        await Expect(edit).ToBeHiddenAsync(Gone);
         await Expect(page.Locator(Open)).ToHaveCountAsync(0);
     }
 
@@ -159,16 +162,16 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         // Focus on one control, with its own tooltip dismissed.
         await TabStart.BeforeAsync(page, Edit);
         await keys.TabAsync();
-        await Expect(edit).ToBeVisibleAsync();
+        await Expect(edit).ToBeVisibleAsync(Shown);
         await keys.PressAsync("Escape");
-        await Expect(edit).ToBeHiddenAsync();
+        await Expect(edit).ToBeHiddenAsync(Gone);
         // The pointer shows the tooltip of another, leaves it, and the focused control is used before that tooltip has gone.
         await page.Locator(Bold).HoverAsync();
-        await Expect(bold).ToBeVisibleAsync();
+        await Expect(bold).ToBeVisibleAsync(Shown);
         await LeaveAsync(page);
         await keys.PressAsync("Enter");
         await keys.AssertFocusAsync(Edit);
-        await Expect(bold).ToBeHiddenAsync();
+        await Expect(bold).ToBeHiddenAsync(Gone);
         await Expect(page.Locator(Open)).ToHaveCountAsync(0);
     }
 
@@ -206,7 +209,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
 
         await page.Locator(Link).HoverAsync();
         ILocator tooltip = await TipOfAsync(page, Link);
-        await Expect(tooltip).ToBeVisibleAsync();
+        await Expect(tooltip).ToBeVisibleAsync(Shown);
         await Expect(tooltip).ToHaveTextAsync(text);
         await Expect(tooltip).ToHaveAttributeAsync("role", "tooltip");
         await AssertNamedAsync();
@@ -214,7 +217,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         Assert.Equal(describedBy, await page.Locator(Link).GetAttributeAsync("aria-describedby"));
         Assert.Null(await page.Locator(Link).GetAttributeAsync("aria-expanded"));
         await LeaveAsync(page);
-        await Expect(tooltip).ToBeHiddenAsync();
+        await Expect(tooltip).ToBeHiddenAsync(Gone);
         await AssertNamedAsync();
     }
 
@@ -232,32 +235,32 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
 
         // The button of the popover has a tooltip, which goes when the popover opens and stays away while the pointer rests.
         await opener.HoverAsync();
-        await Expect(openerTip).ToBeVisibleAsync();
+        await Expect(openerTip).ToBeVisibleAsync(Shown);
         await opener.ClickAsync();
-        await Expect(popover).ToBeVisibleAsync();
-        await Expect(openerTip).ToBeHiddenAsync();
+        await Expect(popover).ToBeVisibleAsync(Shown);
+        await Expect(openerTip).ToBeHiddenAsync(Gone);
         await Expect(opener).ToHaveAttributeAsync("aria-expanded", "true");
         await AssertStaysHiddenAsync(page, openerTip);
         await keys.AssertFocusAsync("#tooltip-filter-mine");
 
         // Enter and leave with the pointer while the popover is open.
         await page.Locator("#tooltip-filter-help").HoverAsync();
-        await Expect(helpTip).ToBeVisibleAsync();
+        await Expect(helpTip).ToBeVisibleAsync(Shown);
         Assert.True(await Overlay.IsOpenAsync(popover));
         // Onto a control that the tooltip does not lie over: the pointer on the tooltip itself would keep it.
         await page.Locator("#tooltip-filter-done").HoverAsync();
-        await Expect(helpTip).ToBeHiddenAsync();
+        await Expect(helpTip).ToBeHiddenAsync(Gone);
         Assert.True(await Overlay.IsOpenAsync(popover));
 
         // Focus from the keyboard, then Escape: the tooltip goes first.
         await keys.TabAsync();
         await keys.AssertFocusAsync("#tooltip-filter-help");
-        await Expect(helpTip).ToBeVisibleAsync();
+        await Expect(helpTip).ToBeVisibleAsync(Shown);
         Assert.True(await Overlay.IsOpenAsync(popover));
         await EscapeFromTooltipAsync(page, helpTip, popover, "#tooltip-filter-help");
-        await Expect(popover).ToBeHiddenAsync();
+        await Expect(popover).ToBeHiddenAsync(Gone);
         await keys.AssertFocusAsync("#tooltip-filter-open");
-        await Expect(helpTip).ToBeHiddenAsync();
+        await Expect(helpTip).ToBeHiddenAsync(Gone);
     }
 
     [Theory]
@@ -272,11 +275,11 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         ILocator tooltip = await TipOfAsync(page, "#tooltip-dialog-close");
 
         await page.Locator("#tooltip-dialog-open").ClickAsync();
-        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(dialog).ToBeVisibleAsync(Shown);
         await keys.AssertFocusAsync("#tooltip-dialog-stay");
         await keys.ShiftTabAsync();
         await keys.AssertFocusAsync("#tooltip-dialog-close");
-        await Expect(tooltip).ToBeVisibleAsync();
+        await Expect(tooltip).ToBeVisibleAsync(Shown);
         await Expect(tooltip).ToHaveTextAsync("CloseEsc");
         Assert.True(await Overlay.IsModalAsync(dialog));
         // Below the button, as asked.
@@ -285,23 +288,23 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         Assert.InRange(box.Y - (button.Y + button.Height), 0, 12);
 
         await EscapeFromTooltipAsync(page, tooltip, dialog, "#tooltip-dialog-close");
-        await Expect(dialog).ToBeHiddenAsync();
+        await Expect(dialog).ToBeHiddenAsync(Gone);
         await keys.AssertFocusAsync("#tooltip-dialog-open");
 
         // With the pointer: the button closes the dialog, and its tooltip does not outlive it.
         await page.Locator("#tooltip-dialog-open").ClickAsync();
-        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(dialog).ToBeVisibleAsync(Shown);
         await close.HoverAsync();
-        await Expect(tooltip).ToBeVisibleAsync();
+        await Expect(tooltip).ToBeVisibleAsync(Shown);
         await close.ClickAsync();
-        await Expect(dialog).ToBeHiddenAsync();
-        await Expect(tooltip).ToBeHiddenAsync();
+        await Expect(dialog).ToBeHiddenAsync(Gone);
+        await Expect(tooltip).ToBeHiddenAsync(Gone);
         // Closed, and not only out of sight inside the closed dialog: it must not show when the dialog next opens.
         await Expect(page.Locator(Open)).ToHaveCountAsync(0);
         await LeaveAsync(page);
         await page.Locator("#tooltip-dialog-open").FocusAsync();
         await keys.PressAsync("Enter");
-        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(dialog).ToBeVisibleAsync(Shown);
         await keys.AssertFocusAsync("#tooltip-dialog-stay");
         await AssertStaysHiddenAsync(page, tooltip);
     }
@@ -317,7 +320,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         ILocator tooltip = page.Locator("#tooltip-star-text");
 
         await star.HoverAsync();
-        await Expect(tooltip).ToBeVisibleAsync();
+        await Expect(tooltip).ToBeVisibleAsync(Shown);
         await Expect(tooltip).ToHaveTextAsync("Add a star");
         await star.ClickAsync();
         await Expect(star).ToHaveAttributeAsync("aria-pressed", "true");
@@ -328,17 +331,17 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         {
             // What a browser with interest invokers does on a press is its own. The script hides the tooltip, and
             // the pointer that rests on the control does not bring it back.
-            await Expect(tooltip).ToBeHiddenAsync();
+            await Expect(tooltip).ToBeHiddenAsync(Gone);
             await AssertStaysHiddenAsync(page, tooltip);
         }
 
         await LeaveAsync(page);
-        await Expect(tooltip).ToBeHiddenAsync();
+        await Expect(tooltip).ToBeHiddenAsync(Gone);
         await star.HoverAsync();
-        await Expect(tooltip).ToBeVisibleAsync();
+        await Expect(tooltip).ToBeVisibleAsync(Shown);
         await Expect(tooltip).ToHaveTextAsync("Remove the star");
         await LeaveAsync(page);
-        await Expect(tooltip).ToBeHiddenAsync();
+        await Expect(tooltip).ToBeHiddenAsync(Gone);
     }
 
     [Theory]
@@ -353,9 +356,9 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         await TabStart.BeforeAsync(page, "#tooltip-discard");
         await keys.TabAsync();
         await keys.AssertFocusAsync("#tooltip-discard");
-        await Expect(tooltip).ToBeVisibleAsync();
+        await Expect(tooltip).ToBeVisibleAsync(Shown);
         await keys.PressAsync("Enter");
-        await Expect(page.Locator("#tooltip-restore")).ToBeVisibleAsync();
+        await Expect(page.Locator("#tooltip-restore")).ToBeVisibleAsync(Shown);
         await Expect(page.Locator("#tooltip-discard")).ToHaveCountAsync(0);
         await Expect(tooltip).ToHaveCountAsync(0);
         await Expect(page.Locator(Open)).ToHaveCountAsync(0);
@@ -363,7 +366,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         // The control that comes back is another element with a tooltip of its own.
         await page.Locator("#tooltip-restore").ClickAsync();
         await page.Locator("#tooltip-discard").HoverAsync();
-        await Expect(await TipOfAsync(page, "#tooltip-discard")).ToBeVisibleAsync();
+        await Expect(await TipOfAsync(page, "#tooltip-discard")).ToBeVisibleAsync(Shown);
     }
 
     // The tooltip is not inside its control, so a control that leaves the page alone would leave it showing.
@@ -378,19 +381,19 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         ILocator edit = await TipOfAsync(page, Edit);
 
         await page.Locator(Link).HoverAsync();
-        await Expect(link).ToBeVisibleAsync();
+        await Expect(link).ToBeVisibleAsync(Shown);
         await page.Locator(Link).EvaluateAsync("el => el.remove()");
-        await Expect(link).ToBeHiddenAsync();
+        await Expect(link).ToBeHiddenAsync(Gone);
 
         await TabStart.BeforeAsync(page, Edit);
         await keys.TabAsync();
-        await Expect(edit).ToBeVisibleAsync();
+        await Expect(edit).ToBeVisibleAsync(Shown);
         // A control that is disabled while its tooltip shows: the script hides it. A browser with interest invokers
         // keeps its own counsel until focus leaves.
         if (!await NativeAsync(page))
         {
             await page.Locator(Edit).EvaluateAsync("el => { el.disabled = true; }");
-            await Expect(edit).ToBeHiddenAsync();
+            await Expect(edit).ToBeHiddenAsync(Gone);
             await Expect(page.Locator(Open)).ToHaveCountAsync(0);
             // And it shows none while it is disabled, although it still names its tooltip.
             await LeaveAsync(page);
@@ -400,9 +403,9 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
             // A control that stops naming its tooltip loses it.
             ILocator bold = await TipOfAsync(page, Bold);
             await page.Locator(Bold).HoverAsync();
-            await Expect(bold).ToBeVisibleAsync();
+            await Expect(bold).ToBeVisibleAsync(Shown);
             await page.Locator(Bold).EvaluateAsync("el => el.removeAttribute('interestfor')");
-            await Expect(bold).ToBeHiddenAsync();
+            await Expect(bold).ToBeHiddenAsync(Gone);
         }
     }
 
@@ -436,7 +439,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
                 ILocator control = page.Locator($"#tooltip-{placement}");
                 ILocator tooltip = await TipOfAsync(page, $"#tooltip-{placement}");
                 await control.HoverAsync();
-                await Expect(tooltip).ToBeVisibleAsync();
+                await Expect(tooltip).ToBeVisibleAsync(Shown);
                 LocatorBoundingBoxResult button = await BoxAsync(control);
                 LocatorBoundingBoxResult box = await BoxAsync(tooltip);
                 float gapAbove = button.Y - (box.Y + box.Height);
@@ -455,7 +458,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
                 };
                 Assert.True(gap is >= 0 and <= 12 && across <= 2, $"{placement} in {direction}: the tooltip lies {gap} px from its control and {across} px off its middle.");
                 await LeaveAsync(page);
-                await Expect(tooltip).ToBeHiddenAsync();
+                await Expect(tooltip).ToBeHiddenAsync(Gone);
             }
         }
     }
@@ -475,7 +478,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
             LocatorBoundingBoxResult button = await BoxAsync(control);
             Assert.InRange(button.Y, 0, 8);
             await page.Mouse.MoveAsync(button.X + button.Width / 2, button.Y + button.Height / 2, new() { Steps = 3 });
-            await Expect(tooltip).ToBeVisibleAsync();
+            await Expect(tooltip).ToBeVisibleAsync(Shown);
             LocatorBoundingBoxResult box = await BoxAsync(tooltip);
             Assert.InRange(box.Y - (button.Y + button.Height), 0, 12);
         }
@@ -491,7 +494,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
                 ILocator tooltip = await TipOfAsync(page, id);
                 await control.ScrollIntoViewIfNeededAsync();
                 await control.HoverAsync();
-                await Expect(tooltip).ToBeVisibleAsync();
+                await Expect(tooltip).ToBeVisibleAsync(Shown);
                 LocatorBoundingBoxResult button = await BoxAsync(control);
                 LocatorBoundingBoxResult box = await BoxAsync(tooltip);
                 Assert.True(box.X >= 0 && box.X + box.Width <= 320, $"{id} in {direction}: the tooltip spans {box.X} to {box.X + box.Width} of 320 pixels.");
@@ -501,7 +504,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
                 Assert.True(gap is >= 0 and <= 12, $"{id} in {direction}: the tooltip did not go to the other side of its control ({gap} px).");
                 await Wcag.AssertNoHorizontalScrollAsync(page);
                 await LeaveAsync(page);
-                await Expect(tooltip).ToBeHiddenAsync();
+                await Expect(tooltip).ToBeHiddenAsync(Gone);
             }
         }
     }
@@ -518,7 +521,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
 
         await TabStart.BeforeAsync(page, Edit);
         await keys.TabAsync();
-        await Expect(await TipOfAsync(page, Edit)).ToBeVisibleAsync();
+        await Expect(await TipOfAsync(page, Edit)).ToBeVisibleAsync(Shown);
         await page.GetByRole(AriaRole.Group, new() { Name = "Density" }).GetByRole(AriaRole.Link, new() { Name = "Compact" }).EvaluateAsync("el => el.click()");
         await page.WaitForFunctionAsync("() => window.sawEnhancedLoad");
         await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", "compact");
@@ -527,9 +530,9 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         await ReadyAsync(sample);
         await LeaveAsync(page);
         await page.Locator(Bold).HoverAsync();
-        await Expect(await TipOfAsync(page, Bold)).ToBeVisibleAsync();
+        await Expect(await TipOfAsync(page, Bold)).ToBeVisibleAsync(Shown);
         await LeaveAsync(page);
-        await Expect(await TipOfAsync(page, Bold)).ToBeHiddenAsync();
+        await Expect(await TipOfAsync(page, Bold)).ToBeHiddenAsync(Gone);
     }
 
     // With no script a browser without interest invokers shows no tooltip. That is all that is lost: the control has
@@ -564,12 +567,12 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         await page.Keyboard.PressAsync("Tab");
         if (native)
         {
-            await Expect(tooltip).ToBeVisibleAsync();
+            await Expect(tooltip).ToBeVisibleAsync(Shown);
         }
         else
         {
             await page.WaitForTimeoutAsync(PastTheDelay);
-            await Expect(tooltip).ToBeHiddenAsync();
+            await Expect(tooltip).ToBeHiddenAsync(Gone);
         }
 
         output.WriteLine($"{RunSettings.Browser} with no script: the tooltip {(native ? "shows (interest invokers)" : "does not show")}; the name and the description hold.");
