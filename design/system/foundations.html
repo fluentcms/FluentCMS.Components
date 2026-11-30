@@ -293,8 +293,8 @@
 </section>
 
 <section class="docs-section" id="stack">
-<h2>Stack and cluster</h2>
-<p>Two layout classes that everything is composed with. A stack puts its children in a column with one gap; a cluster puts them in a row that wraps. Their default gaps follow the density.</p>
+<h2>Stack, cluster and columns</h2>
+<p>The layout classes that everything is composed with. A stack puts its children in a column with one gap; a cluster puts them in a row that wraps; columns put a main and a side column side by side. Their default gaps follow the density.</p>
 <h3>Stack</h3>
 <div class="docs-demo docs-demo--column">
   <div class="fl-stack"><div class="docs-block">One</div><div class="docs-block">Two</div><div class="docs-block">Three</div></div>
@@ -313,14 +313,19 @@
   <div class="fl-cluster fl-cluster--between"><span class="docs-block">between</span><button class="fl-button" type="button">Action</button></div>
   <div class="fl-cluster fl-cluster--end"><button class="fl-button" type="button">Cancel</button><button class="fl-button fl-button--primary" type="button">Save</button></div>
 </div>
+<h3>Columns</h3>
+<div class="docs-demo docs-demo--column">
+  <div class="fl-columns"><div class="fl-stack fl-columns__main"><div class="docs-block">Main, two parts</div><div class="docs-block">Main</div></div><div class="fl-stack fl-columns__side"><div class="docs-block">Side, one part</div></div></div>
+</div>
+<h4>Two to one. Where the side column would be narrower than a sidebar (16 rem), it goes under the main column and both take the whole width.</h4>
 <table class="docs-spec">
 <caption>Spec</caption>
 <tbody>
 <tr><th scope="row">Element</th><td>Any element. These are classes, not components.</td></tr>
 <tr><th scope="row">ARIA and keys</th><td>None: they add no meaning. A group that needs a name gets its own <code>role</code> and label.</td></tr>
 <tr><th scope="row">Level</th><td>Static</td></tr>
-<tr><th scope="row">Classes</th><td><ul><li><code>fl-stack</code>; <code>--gap-1</code>, <code>-2</code>, <code>-3</code>, <code>-4</code>, <code>-6</code>, <code>-8</code>; <code>--start</code>: children keep their own width</li><li><code>fl-cluster</code>; <code>--gap-1</code>, <code>-2</code>, <code>-3</code>, <code>-4</code>, <code>-6</code>; <code>--end</code>, <code>--between</code>, <code>--top</code>, <code>--nowrap</code></li></ul></td></tr>
-<tr><th scope="row">Tokens</th><td><code>--fl-gap-m</code> for a stack and <code>--fl-gap-s</code> for a cluster by default; <code>--fl-space-*</code> for the modifiers</td></tr>
+<tr><th scope="row">Classes</th><td><ul><li><code>fl-stack</code>; <code>--gap-1</code>, <code>-2</code>, <code>-3</code>, <code>-4</code>, <code>-6</code>, <code>-8</code>; <code>--start</code>: children keep their own width</li><li><code>fl-cluster</code>; <code>--gap-1</code>, <code>-2</code>, <code>-3</code>, <code>-4</code>, <code>-6</code>; <code>--end</code>, <code>--between</code>, <code>--top</code>, <code>--nowrap</code></li><li><code>fl-columns</code> with the parts <code>__main</code> and <code>__side</code></li></ul></td></tr>
+<tr><th scope="row">Tokens</th><td><code>--fl-gap-m</code> for a stack and columns, and <code>--fl-gap-s</code> for a cluster by default; <code>--fl-space-*</code> for the modifiers; <code>--fl-size-xs</code> for the basis of the side column, and twice it for the main column</td></tr>
 </tbody>
 </table>
 </section>

@@ -163,15 +163,15 @@
         </ol>
       </nav>
     </div>
-    <div class="fl-app-shell__center screen-search screen-wide" role="search">
+    <div class="fl-app-shell__center" role="search">
       <span class="fl-input fl-search-field fl-search-field--global"><svg class="fl-icon fl-input__icon" aria-hidden="true"><use href="../icons/lucide.svg#search"/></svg><input class="fl-input__control fl-search-field__control" type="search" placeholder="Search content, media, settings…" aria-label="Search content, media and settings" aria-keyshortcuts="Control+K"><button class="fl-input__action fl-search-field__clear" type="button" aria-label="Clear"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#x"/></svg></button><span class="fl-search-field__hint" aria-hidden="true"><kbd class="fl-kbd">Ctrl</kbd><kbd class="fl-kbd">K</kbd></span></span>
     </div>
     <div class="fl-app-shell__end">
-      <button class="fl-button fl-button--subtle fl-button--icon screen-narrow" type="button" popovertarget="search-popover" aria-haspopup="dialog" aria-expanded="false" aria-label="Search"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#search"/></svg></button>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__search" type="button" popovertarget="search-popover" aria-haspopup="dialog" aria-expanded="false" aria-label="Search"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#search"/></svg></button>
       <div class="fl-popover fl-popover--end" id="search-popover" popover role="dialog" aria-label="Search">
         <span class="fl-input fl-search-field fl-search-field--global"><svg class="fl-icon fl-input__icon" aria-hidden="true"><use href="../icons/lucide.svg#search"/></svg><input class="fl-input__control fl-search-field__control" type="search" placeholder="Search content, media, settings…" aria-label="Search content, media and settings" autofocus><button class="fl-input__action fl-search-field__clear" type="button" aria-label="Clear"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#x"/></svg></button></span>
       </div>
-      <button class="fl-button" type="button" popovertarget="locale-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Content locale: EN, English"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#globe"/></svg><span class="screen-wide">EN</span><svg class="fl-icon fl-icon--s screen-wide" aria-hidden="true"><use href="../icons/lucide.svg#chevron-down"/></svg></button>
+      <button class="fl-button" type="button" popovertarget="locale-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Content locale: EN, English"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#globe"/></svg><span class="fl-app-shell__detail">EN</span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="../icons/lucide.svg#chevron-down"/></svg></button>
       <div class="fl-menu fl-menu--end" id="locale-menu" popover role="menu" aria-labelledby="locale-menu-label">
         <div class="fl-menu__group" role="group" aria-labelledby="locale-menu-label">
           <div class="fl-menu__label" id="locale-menu-label">Content locale</div>
@@ -180,10 +180,10 @@
           <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="../icons/lucide.svg#check"/></svg><span class="fl-menu__text">Deutsch</span><span class="fl-badge fl-badge--square">DE</span></button>
         </div>
       </div>
-      <button class="fl-button fl-button--subtle" type="button" aria-label="Notifications, 2 new" interestfor="tip-notifications"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#bell"/></svg><span class="fl-badge fl-badge--danger fl-badge--square screen-wide" aria-hidden="true">2</span></button>
+      <button class="fl-button fl-button--subtle" type="button" aria-label="Notifications, 2 new" interestfor="tip-notifications"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#bell"/></svg><span class="fl-badge fl-badge--danger fl-badge--square fl-app-shell__detail" aria-hidden="true">2</span></button>
       <div class="fl-tooltip fl-tooltip--below" role="tooltip" id="tip-notifications" popover="hint">Notifications</div>
-      <span class="fl-divider fl-divider--vertical screen-wide" role="separator" aria-orientation="vertical"></span>
-      <button class="fl-button fl-button--subtle fl-button--l" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Elena Marsh, Super Admin. Open the user menu"><span class="fl-avatar fl-avatar--category-4" aria-hidden="true">EM</span><span class="screen-identity screen-wide"><span>Elena Marsh</span><small>Super Admin</small></span><svg class="fl-icon fl-icon--s screen-wide" aria-hidden="true"><use href="../icons/lucide.svg#chevron-down"/></svg></button>
+      <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
+      <button class="fl-button fl-button--subtle fl-button--l" type="button" popovertarget="user-menu" aria-haspopup="menu" aria-expanded="false" aria-label="Elena Marsh, Super Admin. Open the user menu"><span class="fl-avatar fl-avatar--category-4" aria-hidden="true">EM</span><span class="screen-identity fl-app-shell__detail"><span>Elena Marsh</span><small>Super Admin</small></span><svg class="fl-icon fl-icon--s fl-app-shell__detail" aria-hidden="true"><use href="../icons/lucide.svg#chevron-down"/></svg></button>
       <div class="fl-menu fl-menu--end" id="user-menu" popover role="menu" aria-label="Elena Marsh">
         <a class="fl-menu__item" role="menuitem" href="#"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#user"/></svg><span class="fl-menu__text">Elena Marsh<span class="fl-menu__description">Super Admin · elena@northwind.example</span></span></a>
         <hr class="fl-menu__separator">
@@ -204,7 +204,7 @@
          and what was changed must be in reach from any place in it. The page
          is drawn after a save that failed: one field is invalid, the alert
          says so, and the changes are still in the form. -->
-    <div class="screen-band screen-band--sticky screen-form">
+    <div class="fl-app-shell__band fl-app-shell__band--sticky">
       <header class="fl-page-header">
         <div class="fl-page-header__main">
           <div class="fl-page-header__heading"><h1 class="fl-page-header__title">Site settings</h1><span class="fl-page-header__state" data-screen="unsaved"><span class="fl-badge fl-badge--warning fl-badge--dot">Unsaved changes</span></span></div>
@@ -217,7 +217,7 @@
       </header>
     </div>
 
-    <nav class="fl-tabs screen-band screen-band--tabs screen-form" aria-label="Site settings">
+    <nav class="fl-tabs fl-app-shell__band" aria-label="Site settings">
       <div class="fl-tabs__list">
         <a class="fl-tabs__tab" href="settings.html" aria-current="page">General<span class="fl-tabs__dot fl-tabs__dot--warning" data-screen="unsaved"></span><span class="fl-visually-hidden" data-screen="unsaved">has changes that are not saved</span></a>
         <a class="fl-tabs__tab" href="#">Domains</a>
@@ -227,7 +227,7 @@
       </div>
     </nav>
 
-    <div class="fl-stack screen-page screen-form">
+    <div class="fl-stack fl-app-shell__page fl-app-shell__page--form">
       <div class="fl-alert fl-alert--danger" role="alert" data-screen="errors"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#circle-alert"/></svg><div class="fl-alert__content"><p class="fl-alert__title">The settings were not saved</p><p class="fl-alert__text">One field needs a correction: the number of items per page. Your other changes are still in the form.</p><div class="fl-alert__actions"><a class="fl-button fl-button--s" href="#set-page-size" data-screen="go-to-error">Go to the field</a></div></div></div>
 
       <form class="fl-stack" id="settings-form" novalidate data-toast="toast-saved">

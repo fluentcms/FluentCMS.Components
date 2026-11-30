@@ -7,7 +7,7 @@
    Every figure that names articles is counted from that sample, and its link opens the list that shows them. *@
 <ScreenShell Title="Dashboard" Trail="Trail">
     <ChildContent>
-        <div class="fl-stack gallery-screen-page">
+        <div class="fl-stack fl-app-shell__page">
             <header class="fl-page-header">
                 <div class="fl-page-header__main">
                     <div class="fl-page-header__heading"><h1 class="fl-page-header__title">Good morning, Elena</h1></div>
@@ -60,8 +60,8 @@
                 </a>
             </div>
 
-            <div class="gallery-screen-columns">
-                <div class="fl-stack gallery-screen-columns__main">
+            <div class="fl-columns">
+                <div class="fl-stack fl-columns__main">
                     <FlCard id="card-drafts" Title="Continue editing" Flush>
                         <Actions><a class="fl-link fl-link--standalone" href="@Screen("content-list", ("view", SampleContent.ViewDrafts))">All my drafts</a></Actions>
                         <ChildContent>
@@ -120,7 +120,7 @@
                     </FlCard>
                 </div>
 
-                <div class="fl-stack gallery-screen-columns__side">
+                <div class="fl-stack fl-columns__side">
                     <FlCard id="card-scheduled" Title="Scheduled">
                         <Actions><a class="fl-link fl-link--standalone" href="@Screen("content-list", ("view", SampleContent.ViewScheduled))">All scheduled</a></Actions>
                         <ChildContent>

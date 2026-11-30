@@ -155,7 +155,7 @@ Still open, with the owner of each:
 | --- | --- | --- |
 | Real Safari on macOS and iOS | Not run. Postponed to C6, before `1.0.0`. | [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) |
 | Screen readers | Not heard. Postponed to C6, before `1.0.0`. | [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99) |
-| The open design points and the layout rules of a host, above | Open. | [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170) for the layout, [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171) for the parts |
+| The open design points and the layout rules of a host, above | Open. The layout rules of the page were [replaced by the library](#replaced-by-the-library) in [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170). | [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171) for the parts |
 | Forced colours and reduced motion as a real system setting | Not checked: the tests and the baselines emulate both. | [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99), with the manual pass |
 | Pictures in Firefox and WebKit | None: the baselines are those of Chromium. The behaviour tests run in both every night. | The nightly workflow |
 
@@ -187,12 +187,7 @@ The screens need layout rules that the library does not have. They are in `galle
 
 | Gallery rule | Reference rule | Owner |
 | --- | --- | --- |
-| `gallery-screen-page`, `gallery-screen-form` | `screen-page`, `screen-form` | #170: a page container in the main region of the shell, with two measures. |
-| `gallery-screen-band`, `--sticky`, `--tabs` | `screen-band` and its modifiers | #170: a bar of the shell between the header and the main region, or a sticky form of the page header. |
-| `gallery-screen-bar`, `gallery-screen-from-m` | none | #170: the same bar at the foot of a narrow window. The reference keeps Save in the page header, which scrolls away below 48rem. |
-| `gallery-screen-columns` | `screen-columns` | #170: a main and side column layout in `base.css`. |
 | `gallery-screen-identity` | `screen-identity` | #171: a text part on the avatar. |
-| `gallery-screen-wide`, `gallery-screen-narrow` | `screen-wide`, `screen-narrow` | #170: a header whose search, locale button and user button fold by themselves. |
 | `gallery-screen-chart--pending`, `--warning` | `screen-chart--pending`, `--warning` | Tones for the chart of a stat tile. [Decided](css-patterns.md#open-design-points): they stay host CSS. |
 | `gallery-screen-facts` | `screen-facts` | An inline modifier of the description list. [Decided](css-patterns.md#open-design-points): it stays a Dashboard exception. |
 | `gallery-screen-badge-missing` | `screen-badge-missing` | #171: an outline variant of the badge. |
@@ -204,7 +199,20 @@ The screens need layout rules that the library does not have. They are in `galle
 | `gallery-settings-note` | none | None for now: the danger tone of a card is declined until a second screen needs it ([the plan](../planning/implementation-plan.md#declined-until-a-second-screen-needs-them)). |
 | `gallery-screen-about` | none | The gallery: its notes under a screen. |
 
-Not copied: `screen-search` and `screen-crumb-current`, since the trail gives way to the search without them; `screen-tabs-action`, `screen-tab-note` and `screen-tab-dot--neutral`, which need parts the tabs do not have; and `screen-editor`, the frame of the rich text editor.
+Not copied: `screen-crumb-current`, since the trail gives way to the search without it; `screen-tabs-action`, `screen-tab-note` and `screen-tab-dot--neutral`, which need parts the tabs do not have; and `screen-editor`, the frame of the rich text editor.
+
+### Replaced by the library
+
+[#170](https://github.com/fluentcms/FluentCMS.Components/issues/170) replaced the layout rules of the page with parts of the shell and a layout class, in the gallery and in the design references alike. The screens put them on their own markup, and neither stylesheet has a rule for them any more.
+
+| Was, in the gallery and in `screens.css` | Is now |
+| --- | --- |
+| `gallery-screen-page`, `gallery-screen-form`; `screen-page`, `screen-form` | `fl-app-shell__page`, with `--form` for the 50rem measure of a form. The bands of the region take the measure of the page. |
+| `gallery-screen-band` and its modifiers; `screen-band` and its modifiers | `fl-app-shell__band`, on a `div` around the page header or on `FlTabs`, and `--sticky`, which keeps the band at the top from 48rem. |
+| `gallery-screen-bar`, `gallery-screen-from-m` | `fl-app-shell__bar` at the end of the main region, drawn below 48rem, and `fl-app-shell__repeated` on the Save of the band, which leaves the band where the bar shows. The design reference of the entry editor draws the bar too. |
+| `gallery-screen-columns`; `screen-columns` | `fl-columns`, with `__main` and `__side`, in `base.css` beside the stack and the cluster. |
+| `gallery-screen-wide`, `gallery-screen-narrow`; `screen-wide`, `screen-narrow` | `fl-app-shell__detail` on the parts of the header controls that leave below 80rem, and `fl-app-shell__search` on the button that opens the search there. The search leaves the header by itself where that button is. |
+| `screen-search` | Nothing. A smaller basis for the search left the trail less room, not more: at 1280 pixels the current page of the editor kept 24 pixels with it and keeps 66 without it. |
 
 ## Comparison with the design reference
 
@@ -219,7 +227,7 @@ Measured on the actual pages over HTTP, in CSS pixels, at 1280 and at 320 wide, 
 | Content list, 320 | Page header 288 by 91, tabs 286 by 44, footer 286 by 137, pagination 254 by 64; neither the page nor the main region scrolls sideways. | Toolbar 218 against 178: the Search button takes a line of its own. |
 | Entry editor, 1280 | Header band 1009 by 76, tabs band 1009 by 44, page 961, columns of 630 and 315, the Title field 596 by 65 with an input of 40, the SEO card 422 and the Status card 444. | Content is 515 high against 680: a text area, where the reference draws a rich text editor with a toolbar. Sections 658 against 672 and Hero image 359 against 338. Version history 314 against 331 and Info 262 against 307: no View all link, no copy button and one fact fewer. Details is 405 against 430 where the page is interactive, with no help under Category, and 567 where the tags are checkboxes. |
 | Entry editor, blocks | The item of a block, its handle of 24 by 24 on the row of the summary, and the content of the block under the handle at the width of the block. | Each item ends in the two move buttons of `FlSortableList`, 28 by 28, where the reference has the menu of a block with Move up and Move down in it. A line under the list says the order. |
-| Entry editor, 320 | Tabs band 320 by 44, page and cards 288, the Title field 255 by 65. | Header band 134 against 174: Save draft is in the bar at the foot of the window (320 by 49), and there is no Preview. |
+| Entry editor, 320 | Header band 320 by 134, with Save draft in the bar at the foot of the window (320 by 49), as the reference draws it since [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170); tabs band 320 by 44, page and cards 288, the Title field 255 by 65. | There is no Preview in the header band. |
 | Settings, 1280 | Header band 1009 by 76, tabs band 44 high under it, page 800, first field 767 by 73, both comboboxes 495 by 32. | Identity is 495 as in the reference where the page is interactive, the logo field included (zone 495 by 181, area 119, row 54), and 434 where the zone is the plain file input. Language and region 490 against 503, Content 517 against 519, Access 410 against 418, Danger zone 163 against 154. |
 | Settings, 320 | Tabs band 320 by 44, page 288; where the page is interactive, Language and region 634 and the two comboboxes 255 by 57 and 255 by 32. | Header band 116 against 134: one line under the title, where the reference wraps three facts. Identity 675 against 651 where the page is interactive, with the drop zone 255 wide, and 613 where the zone is the plain file input. Content 685 against 708, Access 617 against 645, Danger zone 201 against 179. |
 

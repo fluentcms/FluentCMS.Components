@@ -340,7 +340,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
             await keys.AssertFocusAsync(card);
             // The band of the header stays in view, and the group it scrolled to starts under it.
             Assert.True(await page.EvaluateAsync<bool>("""
-                () => document.activeElement.getBoundingClientRect().top >= document.querySelector('.gallery-screen-band--sticky').getBoundingClientRect().bottom - 1
+                () => document.activeElement.getBoundingClientRect().top >= document.querySelector('.fl-app-shell__band--sticky').getBoundingClientRect().bottom - 1
                 """), $"{card} starts under the band of the page header.");
         }
 
@@ -500,10 +500,10 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
             {
                 await Accessibility.AssertNoViolationsAsync(page);
                 // The note of the bar changes when the field is left, which is when the press on Save arrives: the bar keeps its height.
-                double height = (await page.Locator(".gallery-screen-bar").BoundingBoxAsync())!.Height;
+                double height = (await page.Locator(".fl-app-shell__bar").BoundingBoxAsync())!.Height;
                 await page.Locator("#entry-hero-heading").FillAsync("Saved from the bar");
                 await page.Locator("#entry-save-bar").ClickAsync();
-                Assert.Equal(height, (await page.Locator(".gallery-screen-bar").BoundingBoxAsync())!.Height);
+                Assert.Equal(height, (await page.Locator(".fl-app-shell__bar").BoundingBoxAsync())!.Height);
                 await Expect(Result(page, mode, "Draft saved")).ToContainTextAsync("Version 15 of the English article.");
                 await Expect(page.Locator("#entry-hero-heading")).ToHaveValueAsync("Saved from the bar");
             }

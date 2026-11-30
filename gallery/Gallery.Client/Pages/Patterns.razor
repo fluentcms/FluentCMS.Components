@@ -37,6 +37,22 @@
         </Demo>
     </Section>
 
+    <Section Title="Columns" Id="columns">
+        <p>Use <code>fl-columns</code> with a <code>fl-columns__main</code> and a <code>fl-columns__side</code> child for a main column and a side column, two to one, as the dashboard and the entry editor do. Where the side column would be narrower than a sidebar, it goes under the main column.</p>
+        <Demo Column>
+            <div class="fl-columns">
+                <section class="fl-stack fl-columns__main" aria-labelledby="pattern-columns-main">
+                    <h3 id="pattern-columns-main">Content</h3>
+                    <span>The title, the body and the blocks of an entry.</span>
+                </section>
+                <section class="fl-stack fl-columns__side" aria-labelledby="pattern-columns-side">
+                    <h3 id="pattern-columns-side">Details</h3>
+                    <span>Status, schedule and tags.</span>
+                </section>
+            </div>
+        </Demo>
+    </Section>
+
     <Section Title="Page header" Id="page-header">
         <p>Use a <code>header.fl-page-header</code> for the heading, metadata and actions at the top of a view. Keep the real heading level. The editor uses a back action and a metadata list; the Articles list uses a count and subtitle instead.</p>
         <Demo Column>

@@ -13,7 +13,7 @@
     <ChildContent>
         @if (_entry is not { } entry || Draft is null)
         {
-            <div class="fl-stack gallery-screen-page">
+            <div class="fl-stack fl-app-shell__page">
                 <header class="fl-page-header">
                     <div class="fl-page-header__main"><div class="fl-page-header__heading"><h1 class="fl-page-header__title">Entry not found</h1></div></div>
                 </header>
@@ -26,7 +26,7 @@
         }
         else if (entry.Trashed)
         {
-            <div class="fl-stack gallery-screen-page">
+            <div class="fl-stack fl-app-shell__page">
                 <header class="fl-page-header">
                     <div class="fl-page-header__main">
                         <div class="fl-page-header__heading">
@@ -59,7 +59,7 @@
             entry.Schedules.TryGetValue(_locale.Code, out SampleSchedule? schedule);
             bool live = state is LocaleState.Published or LocaleState.Modified;
 
-            <div class="gallery-screen-band gallery-screen-band--sticky">
+            <div class="fl-app-shell__band fl-app-shell__band--sticky">
                 <header class="fl-page-header">
                     <FlButton id="entry-back" class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" Label="Back to Articles" Href="@Screen("content-list")" />
                     <div class="fl-page-header__main">
@@ -77,7 +77,7 @@
                     </div>
                     <div class="fl-page-header__actions">
                         @* The first submit button of the form, so Enter in a field saves the draft. Under 48rem the bar at the foot of the window shows Save instead. *@
-                        <FlButton id="entry-save" class="gallery-screen-from-m" Type="FlButtonType.Submit" form="entry-form" name="do" value="save" OnClick="@(() => Run("save"))">Save draft</FlButton>
+                        <FlButton id="entry-save" class="fl-app-shell__repeated" Type="FlButtonType.Submit" form="entry-form" name="do" value="save" OnClick="@(() => Run("save"))">Save draft</FlButton>
                         <FlSplitButton id="entry-publish" Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" Type="FlButtonType.Submit" ToggleLabel="More publishing actions"
                                        ActionAttributes="PublishAttributes" OnClick="@(() => Run("publish"))">
                             <ChildContent>Publish</ChildContent>
@@ -103,7 +103,7 @@
                 </header>
             </div>
 
-            <FlTabs id="entry-locales" Label="Locale of this entry" Value="@_locale.Code" class="gallery-screen-band gallery-screen-band--tabs">
+            <FlTabs id="entry-locales" Label="Locale of this entry" Value="@_locale.Code" class="fl-app-shell__band">
                 @foreach (SampleLocale locale in SampleEntry.Locales)
                 {
                     LocaleState other = entry.State(locale.Code);
@@ -113,7 +113,7 @@
                 }
             </FlTabs>
 
-            <div class="fl-stack gallery-screen-page gallery-editor">
+            <div class="fl-stack fl-app-shell__page gallery-editor">
                 @* The live regions are in the page before any message, and the alerts inside them have no role of their own. *@
                 <div class="gallery-live" id="entry-error-region" role="alert">
                     @if (_error is { } error)
@@ -138,8 +138,8 @@
 
                 <EditForm id="entry-form" EditContext="_editContext" FormName="entry" OnSubmit="Submit" novalidate>
                     <DataAnnotationsValidator />
-                    <div class="gallery-screen-columns">
-                        <div class="fl-stack gallery-screen-columns__main">
+                    <div class="fl-columns">
+                        <div class="fl-stack fl-columns__main">
                             <nav class="fl-cluster fl-cluster--gap-1" id="entry-groups" aria-label="Groups of fields">
                                 @* A link to a group moves focus to it. Left to the browser it does; the interactive router only scrolls, so the page moves focus there. *@
                                 <FlButton Size="FlSize.Small" Href="@Self("entry-content")" OnClick="@(() => FocusFieldAsync("entry-content"))" data-enhance-nav="false">Content</FlButton>
@@ -235,7 +235,7 @@
                             </FlCard>
                         </div>
 
-                        <div class="fl-stack gallery-screen-columns__side" id="entry-inspector" role="group" aria-label="Entry details">
+                        <div class="fl-stack fl-columns__side" id="entry-inspector" role="group" aria-label="Entry details">
                             <FlCard id="entry-status" Title="Status and schedule">
                                 <ChildContent>
                                     <div class="fl-stack fl-stack--gap-3">

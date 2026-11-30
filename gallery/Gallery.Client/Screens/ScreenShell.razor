@@ -63,14 +63,14 @@
     <HeaderCenter>
         @* From 80rem the search is in the header. Below, the header has no room for it beside its buttons, and a button opens it in a popover. *@
         @* The form goes to the page of results with no script. The shortcut it names opens the command palette. *@
-        <form role="search" method="get" action="search" id="screen-search" class="gallery-screen-wide" @onsubmit="SubmitSearch">
+        <form role="search" method="get" action="search" id="screen-search" @onsubmit="SubmitSearch">
             <FrameFields />
             <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" name="q" id="screen-search-input" @bind-Value="_search" Suffix="Ctrl K"
                          placeholder="Search articles and screens…" aria-label="Search articles and screens" aria-keyshortcuts="Control+K Meta+K" />
         </form>
     </HeaderCenter>
     <HeaderEnd>
-        <FlButton id="screen-search-open" class="gallery-screen-narrow" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Search" Label="Search"
+        <FlButton id="screen-search-open" class="fl-app-shell__search" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Search" Label="Search"
                   popovertarget="screen-search-panel" aria-haspopup="dialog" />
         <FlPopover id="screen-search-panel" Label="Search" Align="FlPopoverAlign.End">
             <form role="search" method="get" action="search" id="screen-search-narrow" @onsubmit="SubmitSearch">
@@ -81,8 +81,8 @@
         </FlPopover>
         <FlButton id="screen-locale" Icon="FlIcons.Globe" popovertarget="screen-locale-menu" aria-haspopup="menu"
                   aria-label="@($"Content locale: {_locale.Code.ToUpperInvariant()}, {_locale.Name}")">
-            <span class="gallery-screen-wide">@_locale.Code.ToUpperInvariant()</span>
-            <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="gallery-screen-wide" />
+            <span class="fl-app-shell__detail">@_locale.Code.ToUpperInvariant()</span>
+            <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="fl-app-shell__detail" />
         </FlButton>
         <FlMenu id="screen-locale-menu" Label="Content locale" Align="FlMenuAlign.End">
             <FlMenuGroup Label="Content locale" Value="@_locale.Code">
@@ -96,7 +96,7 @@
         <FlTooltip Text="Notifications" RepeatsName Placement="FlTooltipPlacement.Below" Context="tip">
             <FlButton id="screen-notifications" Variant="FlButtonVariant.Subtle" Icon="FlIcons.Bell" popovertarget="screen-notices" aria-haspopup="dialog"
                       aria-label="Notifications, 2 new" @attributes="tip.Attributes">
-                <FlBadge Tone="FlBadgeTone.Danger" Square class="gallery-screen-wide" aria-hidden="true">2</FlBadge>
+                <FlBadge Tone="FlBadgeTone.Danger" Square class="fl-app-shell__detail" aria-hidden="true">2</FlBadge>
             </FlButton>
         </FlTooltip>
         <FlPopover id="screen-notices" Title="Notifications" Align="FlPopoverAlign.End">
@@ -110,12 +110,12 @@
                 }
             </ol>
         </FlPopover>
-        <span class="fl-divider fl-divider--vertical gallery-screen-wide" role="separator" aria-orientation="vertical"></span>
+        <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
         <FlButton id="screen-user" Variant="FlButtonVariant.Subtle" Size="FlSize.Large" popovertarget="screen-user-menu" aria-haspopup="menu">
             <FlAvatar Initials="EM" Category="4" Decorative />
-            <span class="gallery-screen-identity gallery-screen-wide" aria-hidden="true"><span>Elena Marsh</span><small>Super Admin</small></span>
+            <span class="gallery-screen-identity fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Super Admin</small></span>
             <span class="fl-visually-hidden">Elena Marsh, Super Admin. Open the user menu</span>
-            <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="gallery-screen-wide" />
+            <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="fl-app-shell__detail" />
         </FlButton>
         <FlMenu id="screen-user-menu" Label="Elena Marsh" Align="FlMenuAlign.End">
             <FlMenuItem Href="@Frame("settings")" Icon="FlIcons.SlidersHorizontal">Preferences</FlMenuItem>
@@ -132,7 +132,7 @@
         </section>
         @if (Bar is not null)
         {
-            <div class="gallery-screen-bar">@Bar</div>
+            <div class="fl-app-shell__bar">@Bar</div>
         }
         <FlToastRegion />
         @* One palette for every screen. Where the page is not interactive it is a search form that goes to the page of results. *@

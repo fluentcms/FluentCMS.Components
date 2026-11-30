@@ -3,44 +3,6 @@
    missing pattern, part or variant: the comment above it names the screens
    that need it and the library piece that would make it unnecessary. */
 
-/* Every screen: the content of the main region, kept to a width that reads
-   on a wide monitor, with room at its end for the floating bar of the design
-   system. Unnecessary with a width limit in fl-app-shell__main, or a page
-   container in base.css; the room at the end belongs to docs.css. */
-.screen-page {
-  max-inline-size: var(--fl-size-3xl);
-  margin-inline: auto;
-  padding-block-end: var(--fl-space-24);
-}
-
-/* Frame: the header in a shell that has little room. From 80rem it shows the
-   search field, the code of the locale, the count of notifications and the
-   name beside the avatar; below, the search is a button that opens the field
-   in a popover, and the rest are icons. The shell keeps the field at every
-   width: beside three actions it has 35 px at 320 px, and between 48rem and
-   80rem it takes the room of the breadcrumb. Unnecessary with a search, a
-   locale button and a user button of the shell that fold by themselves. */
-@container fl-app-shell (inline-size < 80rem) {
-  .screen-wide {
-    display: none;
-  }
-}
-
-@container fl-app-shell (inline-size >= 80rem) {
-  .screen-narrow {
-    display: none;
-  }
-}
-
-/* Frame: the room of the global search. The shell gives it 30rem and lets
-   the breadcrumb shrink with it, so at 1280 px a trail of three levels is cut
-   while the search is 442 px wide. With 24rem the trail has its room.
-   Unnecessary if the start of the header kept the width of its content
-   before the center gives way, or with a smaller basis for the center. */
-.screen-search {
-  flex-basis: calc(var(--fl-size-s) * 1.2);
-}
-
 /* Frame (site switcher, user button) and dashboard (Agents and AI): a name
    over a second, quieter line, beside an avatar. It fills the row, and each
    line truncates. Unnecessary with a text part on fl-avatar (a name and a
@@ -65,25 +27,6 @@
     color: var(--fl-color-text-subtle);
     font-size: var(--fl-font-size-xs);
     font-weight: var(--fl-font-weight-regular);
-  }
-}
-
-/* Dashboard: a main column and a side column, two to one, which become one
-   column where the side would be narrower than a sidebar. Unnecessary with a
-   layout pattern for two columns in base.css, beside fl-stack and
-   fl-cluster. */
-.screen-columns {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--fl-gap-m);
-
-  & > .screen-columns__main {
-    flex: 2 1 calc(2 * var(--fl-size-xs));
-  }
-
-  & > .screen-columns__side {
-    flex: 1 1 var(--fl-size-xs);
   }
 }
 
@@ -136,72 +79,6 @@
    smallest. */
 .screen-crumb-current {
   flex-shrink: 99999;
-}
-
-/* Entry editor, settings: the page header and the tabs of a page that edits
-   one thing, as bands on the surface that span the main region. From 48rem
-   the band of the header stays at the top while the form scrolls, so that
-   Save is always in reach, and the region keeps what it scrolls to clear of
-   it. The main region of the shell has a padding and nothing above what it
-   scrolls, so a band takes the padding back with a negative margin, which
-   copies the inset of the shell at each width; its content keeps the measure
-   of the page under it. Unnecessary with a part of fl-app-shell between the
-   header and the main region, or with a modifier that makes fl-page-header
-   such a bar. */
-.screen-band {
-  --screen-inset: var(--fl-inset-m);
-  --screen-measure: var(--fl-size-3xl);
-
-  margin-inline: calc(-1 * var(--screen-inset));
-  padding-block: var(--fl-inset-s);
-  padding-inline: calc(var(--screen-inset) + max(0%, (100% - var(--screen-measure)) / 2));
-  border-block-end: var(--fl-border-width) solid var(--fl-color-border);
-  background-color: var(--fl-color-surface);
-
-  &:first-child {
-    margin-block-start: calc(-1 * var(--screen-inset));
-  }
-
-  /* The tabs bring their own line, and their list takes the inset. */
-  &.screen-band--tabs {
-    --fl-tabs-inset: max(var(--screen-inset), (100% - var(--screen-measure)) / 2);
-
-    padding: 0;
-    border-block-end-width: 0;
-  }
-
-  & ~ .screen-page {
-    margin-block-start: var(--fl-gap-m);
-  }
-}
-
-@container fl-app-shell (inline-size >= 48rem) {
-  .screen-band {
-    --screen-inset: var(--fl-inset-l);
-  }
-
-  /* The inset of a sticky box is measured from the padding of the region. */
-  .screen-band--sticky {
-    position: sticky;
-    inset-block-start: calc(-1 * var(--screen-inset));
-    z-index: var(--fl-z-sticky);
-  }
-
-  .fl-app-shell__main:has(> .screen-band--sticky) {
-    scroll-padding-block-start: var(--fl-space-24);
-  }
-}
-
-/* Settings: a form reads best in a column of 50rem, so the page and its
-   bands take that measure in place of the 90rem of the other screens.
-   Unnecessary with the page container that screen-page stands for, in two
-   widths. */
-.screen-form {
-  --screen-measure: var(--fl-size-xl);
-
-  &.screen-page {
-    max-inline-size: var(--screen-measure);
-  }
 }
 
 /* Entry editor: the tab of a locale says the state of that locale in a
