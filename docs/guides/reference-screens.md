@@ -33,7 +33,7 @@ Run the gallery and put a render mode in front of a route: `/static/dashboard`, 
 Try these:
 
 1. `/static/content-list?view=translation&sort=title:asc` shows the 18 articles that lack a translation, by title. A click on a sort header loads the ordered list; where the page is interactive, Shift adds a second key.
-2. Choose a status and an author and activate **Apply filters**. With a search that matches nothing the table shows its empty state, whose **Reset filters** returns to the view.
+2. Choose a status and an author and activate **Apply filters**. With a search that matches nothing the table shows its empty state, whose **Reset filters** takes the filters out and keeps the view, the order and the size of a page.
 3. Check two rows. The bar of the checked articles appears; **Publish** changes them and the alert above the card names them. **Delete…** opens a native disclosure that asks first.
 4. `/server/content-list?delay=1500` shows the loading rows before the articles, and again on each page.
 
@@ -44,8 +44,10 @@ An action changes the copy of the sample that the page holds, until the page is 
 The list follows [decision 0005](../decisions/0005-table-scope.md), and decides nothing about the component:
 
 - The page owns the sort keys and reads them from the address. `SortHref` gives each header a real destination; `SortChanged` goes to the same address without a new document.
-- The page owns the selection. Here it is the checked rows of the page in view: a row that leaves the page, through another page, filter or view, leaves the selection, and a row that only moves in a sort stays selected. The header checkbox selects the visible page.
+- The page owns the selection. Here it is the checked rows of the page in view: a row that leaves the page, through another page, order, filter or view, leaves the selection, and a row that only moves within the page in a sort stays selected. The header checkbox selects the visible page.
 - In a page that is not interactive the checkboxes are native fields of a form, and the pressed button says which action is asked for.
+- Enter in a checkbox presses the first enabled submit button of its form, which would be **Publish**. The form of the list therefore starts with a hidden button that submits nowhere.
+- **Reset filters** takes its own link away. Where the page is not interactive it loads a new document; where it is, focus goes to the heading of the page.
 - Pagination is `FlPagination` with links. Its size is a native select of the filter form, or a request in place where the page is interactive.
 
 ## Remaining fallbacks and their owners
@@ -97,10 +99,11 @@ Measured on the actual pages over HTTP, in CSS pixels, at 1280 and at 320 wide. 
 
 | Screen | Same as the reference | Differs |
 | --- | --- | --- |
+| Every screen | The frame, as the table of fallbacks says. | The arrow of an icon button and the icon of the rail toggle do not turn in right to left: `FlButton` has no directional icon, where the reference marks them `fl-icon--directional`. |
 | Dashboard, 1280 | Sidebar 256, main region 1024, page 961, heading, four tiles of 228 by 123, columns of 630 and 315, the width of every card, timeline rows of 60, the height of five of the seven cards. | Shell header 56 against 57. Continue editing is 249 high against 219: `FlTable` shows its header row (36), where the reference hides it, and its body rows are 53 to 56 against 56 to 57. Recent activity is 415 against 427, with one badge fewer. |
-| Dashboard, 320 | Page and cards 288, tiles stacked at 288 by 123, timeline rows of 98, no sideways scroll. | The same two cards. |
+| Dashboard, 320 | Page and cards 288, tiles stacked at 288 by 123, timeline rows of 98; neither the page nor the main region scrolls sideways. | The same two cards. |
 | Content list, 1280 | Page and card 961, tabs 959 by 44, toolbar 959 by 57, footer 53, pagination 602 by 28. | Table header 36 against 37. Rows 49 to 51 against 57: a title is text here and a link there, and a row has one action in place of two. |
-| Content list, 320 | Tabs 287 by 44, footer 137, pagination 255 by 64, no sideways scroll. | Toolbar 217 against 177: three native selects take a line each, where the menu buttons share lines. |
+| Content list, 320 | Tabs 287 by 44, footer 137, pagination 255 by 64; neither the page nor the main region scrolls sideways. | Toolbar 217 against 177: three native selects take a line each, where the menu buttons share lines. |
 | Settings, 1280 | Header band 1009 by 76, tabs band 44 high under it, page 800 at 360, first field 767 by 73. | As the [settings reference](settings-reference.md#relevant-reference-workarounds) lists. |
 | Settings, 320 | Tabs band 320 by 44, page 288. | Header band 116 against 134: one line under the title, where the reference wraps three facts. |
 

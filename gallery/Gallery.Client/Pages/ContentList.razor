@@ -7,13 +7,13 @@
 @* The content list reference screen. The address holds the view, the filters, the order, the page and its size, so a
    link, the native filter form and an interactive handler all ask for the same list. The table follows decision 0005:
    this page owns the order and the selection, and the header checkbox selects the visible page. *@
-<ScreenShell Title="Articles" Trail="_trail" Search="@Q">
+<ScreenShell Title="Articles" Trail="_trail" Search="@Q" Articles="_articles.Count">
     <ChildContent>
         <div class="fl-stack gallery-screen-page gallery-list">
             <header class="fl-page-header">
                 <div class="fl-page-header__main">
                     <div class="fl-page-header__heading">
-                        <h1 class="fl-page-header__title">Articles</h1>
+                        <h1 class="fl-page-header__title" tabindex="-1" @ref="_heading">Articles</h1>
                         <span class="fl-page-header__count" id="list-count">@_articles.Count<span class="fl-visually-hidden"> articles</span></span>
                     </div>
                     <p class="fl-page-header__subtitle">Collection · Localized in EN, FR and DE</p>
@@ -54,7 +54,8 @@
                         <div class="fl-toolbar__end">
                             @if (HasFilters)
                             {
-                                <FlButton id="list-reset" Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" Href="@ResetUrl">Reset filters</FlButton>
+                                @* The link is gone once the filters are. A new document starts focus again; where the page stays, focus goes to its heading. *@
+                                <FlButton id="list-reset" Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" Href="@ResetUrl" OnClick="FocusHeadingAsync" data-enhance-nav="false">Reset filters</FlButton>
                             }
                             <FlButton id="list-apply" Type="FlButtonType.Submit">Apply filters</FlButton>
                         </div>
@@ -62,6 +63,9 @@
 
                     <form id="list-actions" method="post" @formname="article-actions" @onsubmit="ApplyPosted">
                         <AntiforgeryToken />
+                        @* Enter in a checkbox presses the first enabled submit button of its form, which would be Publish. This one
+                           submits nowhere: its method is dialog, and there is no dialog around the form. *@
+                        <button type="submit" formmethod="dialog" hidden></button>
                         <div class="gallery-list-selection">
                             <div class="fl-toolbar fl-toolbar--selection" role="group" aria-label="Selection">
                                 <span class="fl-toolbar__count" id="list-selected">@(RendererInfo.IsInteractive ? $"{_selection.Count} selected" : "Checked articles")</span>
@@ -87,12 +91,12 @@
                         </div>
 
                         <FlTable id="list-table" Label="Article results" Columns="_columns" Rows="_rows" RowId="@(article => article.Id)" Flush Loading="_loading"
-                                 SelectionName="selected" RowLabel="@(article => article.Title)" SelectedIds="_selection" SelectedIdsChanged="SetSelection"
+                                 SelectionName="selected" RowLabel="@(article => article.Title)" @bind-SelectedIds="_selection"
                                  Sort="_sort" SortChanged="SetSort" SortHref="SortUrl">
                             <EmptyContent>
                                 <FlEmptyState id="list-empty" Size="FlSize.Small" Icon="FlIcons.Search" Title="No articles match"
                                               Text="Change the search or the filters, or start again with every article of this view.">
-                                    <Actions><FlButton id="list-empty-reset" Href="@ResetUrl">Reset filters</FlButton></Actions>
+                                    <Actions><FlButton id="list-empty-reset" Href="@ResetUrl" OnClick="FocusHeadingAsync" data-enhance-nav="false">Reset filters</FlButton></Actions>
                                 </FlEmptyState>
                             </EmptyContent>
                         </FlTable>
@@ -107,7 +111,7 @@
                         <FlBadge Square Tone="FlBadgeTone.Danger">Unpublished</FlBadge>
                         <FlBadge Square class="gallery-screen-badge-missing">No translation</FlBadge>
                     </div>
-                    <FlPagination id="list-pages" Label="Pages of articles" Page="_page" PageSize="_size" TotalItems="_total" Href="PageUrl"
+                    <FlPagination id="list-pages" Label="Pages of articles" Page="_page" PageSize="_size" TotalItems="_total" Href="PageUrl" ShowRange="_loaded"
                                   PageSizes="SampleContent.PageSizes" PageSizeForm="@(RendererInfo.IsInteractive ? null : "list-filters")"
                                   PageSizeChanged="@(RendererInfo.IsInteractive ? EventCallback.Factory.Create<int>(this, SetSize) : default)" />
                 </Footer>
@@ -141,9 +145,12 @@
     private IReadOnlyList<FlBreadcrumbItem> _trail = [];
     private IReadOnlyList<FlColumn<Article>> _columns = [];
     private IReadOnlyList<Article> _rows = [];
-    private IReadOnlyList<FlSortKey> _sort = [];
+    private IReadOnlyList<FlSortKey> _sort = DefaultSort;
     private IReadOnlyList<string> _selection = [];
     private ActionResult? _result;
+    private ElementReference _heading;
+    // The filters of the list in view. The four fields after them are what the form shows, which differs until it is applied.
+    private (string? Search, string? Status, string? Author, string? Category) _applied;
     private string? _view;
     private string? _search;
     private string? _status;
@@ -155,6 +162,7 @@
     private int _total;
     private int _request;
     private bool _loading;
+    private bool _loaded;
 
     // An appearance link changes the address without replacing this page; taking the context draws its links again.
     [CascadingParameter] private GalleryContext Context { get; set; } = default!;
@@ -176,9 +184,9 @@
     [SupplyParameterFromForm(FormName = "article-actions", Name = "action")] private string? PostedAction { get; set; }
     [SupplyParameterFromForm(FormName = "article-actions", Name = "row")] private string? PostedRow { get; set; }
 
-    private bool HasFilters => !string.IsNullOrEmpty(_search) || _status is not null || _author is not null || _category is not null;
+    private bool HasFilters => _applied != default;
 
-    private string ResetUrl => ScreenUrl.Frame(Location.Uri, Route, ("view", _view));
+    private string ResetUrl => ScreenUrl.With(Location.Uri, Route, ("q", null), ("status", null), ("author", null), ("category", null), ("page", null));
 
     // What the filter form sends beside its own fields, so that applying a filter keeps the view, the order and the frame.
     private IEnumerable<(string Key, string Value)> Carried
@@ -209,13 +217,14 @@
     protected override async Task OnParametersSetAsync()
     {
         _view = ViewQuery is SampleContent.ViewDrafts or SampleContent.ViewScheduled or SampleContent.ViewTranslation ? ViewQuery : null;
-        _search = string.IsNullOrWhiteSpace(Q) ? null : Q.Trim();
-        _status = Statuses.FirstOrDefault(option => option.Value == StatusQuery)?.Value;
-        _author = Authors.FirstOrDefault(option => option.Value == AuthorQuery)?.Value;
-        _category = Categories.FirstOrDefault(option => option.Value == CategoryQuery)?.Value;
+        _applied = (string.IsNullOrWhiteSpace(Q) ? null : Q.Trim(), Statuses.FirstOrDefault(option => option.Value == StatusQuery)?.Value,
+            Authors.FirstOrDefault(option => option.Value == AuthorQuery)?.Value, Categories.FirstOrDefault(option => option.Value == CategoryQuery)?.Value);
+        (_search, _status, _author, _category) = _applied;
+        // The answer to an action belongs to the list it was given on.
+        _result = null;
         _size = int.TryParse(SizeQuery, NumberStyles.None, CultureInfo.InvariantCulture, out int size) && SampleContent.PageSizes.Contains(size) ? size : 10;
         _page = int.TryParse(PageQuery, NumberStyles.None, CultureInfo.InvariantCulture, out int page) && page > 0 ? page : 1;
-        if (_sortText != SortQuery || _sort.Count == 0 && SortQuery is null)
+        if (_sortText != SortQuery)
         {
             // No order in the address is the order of the reference, newest first. An empty one is the order of the store.
             _sortText = SortQuery;
@@ -239,8 +248,9 @@
 
     private void Load()
     {
-        ArticlePage result = SampleContent.Query(_articles, new(_search, _view, _status, _author, _category,
+        ArticlePage result = SampleContent.Query(_articles, new(_applied.Search, _view, _applied.Status, _applied.Author, _applied.Category,
             [.. _sort.Select(key => (key.Key, key.Descending))], _page, _size));
+        _loaded = true;
         _rows = result.Rows;
         _total = result.Total;
         _page = result.Page;
@@ -267,7 +277,7 @@
     private void SetSize(int size) => Location.NavigateTo(ScreenUrl.With(Location.Uri, Route,
         ("size", size == 10 ? null : size.ToString(CultureInfo.InvariantCulture)), ("page", null)));
 
-    private void SetSelection(IReadOnlyList<string> selection) => _selection = selection;
+    private async Task FocusHeadingAsync() => await _heading.FocusAsync();
 
     // Blazor cancels the native submission where this handler runs, so the filters keep the circuit or the client.
     private void ApplyFilters() => Location.NavigateTo(ScreenUrl.With(Location.Uri, Route, ("q", string.IsNullOrWhiteSpace(_search) ? null : _search.Trim()),
