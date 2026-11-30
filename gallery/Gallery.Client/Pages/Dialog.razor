@@ -1,0 +1,426 @@
+@page "/dialog"
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Dialog" Level="ComponentLevel.Native">
+    <Lede>A task or a question over the page, which waits for an answer. A button opens it as a modal: the browser holds focus inside, closes it and gives focus back, with no script and no circuit. A confirmation is an alert dialog, and only its own button runs the action.</Lede>
+
+    <Section Title="Sizes" Id="sizes">
+        <p>A button names the dialog with <code>command="show-modal"</code> and <code>commandfor</code>. The dialog opens on the control with <code>autofocus</code>. Escape, the close button, a button with <code>command="close"</code> or a press on the backdrop closes it, and focus goes back to the button that opened it. A form in the body with <code>method="dialog"</code> closes it when it is sent; its button sits in the footer and names the form.</p>
+        <Demo>
+            <FlButton id="dialog-rename-open" Icon="FlIcons.Pencil" command="show-modal" commandfor="dialog-rename">Rename project</FlButton>
+            <FlButton id="dialog-invite-open" Icon="FlIcons.User" command="show-modal" commandfor="dialog-invite">Invite a member</FlButton>
+            <FlButton id="dialog-files-open" Icon="FlIcons.Paperclip" command="show-modal" commandfor="dialog-files">Choose files</FlButton>
+            <FlDialog id="dialog-rename" Title="Rename project" Size="FlSize.Small">
+                <ChildContent>
+                    <form id="dialog-rename-form" method="dialog">
+                        <FlField Label="Name">
+                            <FlTextInput id="dialog-rename-name" name="name" autofocus @bind-Value="_projectName" />
+                        </FlField>
+                    </form>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="dialog-rename-cancel" command="close" commandfor="dialog-rename">Cancel</FlButton>
+                    <FlButton id="dialog-rename-save" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="dialog-rename-form">Rename</FlButton>
+                </Footer>
+            </FlDialog>
+            <FlDialog id="dialog-invite" Title="Invite a member">
+                <ChildContent>
+                    <form class="fl-stack" id="dialog-invite-form" method="dialog">
+                        <FlField Label="Email" Required Help="The invitation is sent to this address.">
+                            <FlTextInput id="dialog-invite-email" name="email" Type="FlTextInputType.Email" placeholder="name@example.com" autofocus @bind-Value="_email" />
+                        </FlField>
+                        <FlField Label="Name">
+                            <FlTextInput id="dialog-invite-name" name="member" @bind-Value="_member" />
+                        </FlField>
+                        <FlField Label="Team" Help="A member sees the projects of the team.">
+                            <FlTextInput id="dialog-invite-team" name="team" @bind-Value="_team" />
+                        </FlField>
+                        <FlField Label="Note" Help="Shown in the email, above the link.">
+                            <FlTextInput id="dialog-invite-note" name="note" placeholder="A line for the invitation" @bind-Value="_note" />
+                        </FlField>
+                    </form>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="dialog-invite-cancel" command="close" commandfor="dialog-invite">Cancel</FlButton>
+                    <FlButton id="dialog-invite-send" Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" Type="FlButtonType.Submit" form="dialog-invite-form">Send invitation</FlButton>
+                </Footer>
+            </FlDialog>
+            <FlDialog id="dialog-files" Title="Choose files" Size="FlSize.Large">
+                <ChildContent>
+                    <div class="fl-stack">
+                        <FlTextInput id="dialog-files-search" name="files" Icon="FlIcons.Search" placeholder="Search files"
+                                     aria-label="Search files" autofocus @bind-Value="_fileSearch" />
+                        <FlCheckbox id="dialog-files-budget" name="budget" Label="Budget 2027.xlsx" @bind-Value="_budget" />
+                        <FlCheckbox id="dialog-files-plan" name="plan" Label="Launch plan.docx" @bind-Value="_plan" />
+                        <FlCheckbox id="dialog-files-logo" name="logo" Label="Logo, full colour.svg" @bind-Value="_logo" />
+                    </div>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="dialog-files-cancel" command="close" commandfor="dialog-files">Cancel</FlButton>
+                    <FlButton id="dialog-files-add" Variant="FlButtonVariant.Primary" command="close" commandfor="dialog-files">Add files</FlButton>
+                </Footer>
+            </FlDialog>
+        </Demo>
+        <Example Code="@BasicCode" />
+    </Section>
+
+    <Section Title="Confirmation" Id="confirmation">
+        <p>Set <code>Alert</code> for a question that must be answered before a thing is lost. The dialog is then an alert dialog that its <code>Description</code> describes, and a press on the backdrop does not close it. Put <code>autofocus</code> on the button that changes nothing. Cancel, the close button and Escape only close the dialog. The action is a button of its own: here it sends a form, so it also works where no code runs in the browser, and in an interactive mode the same form calls .NET. This sample deletes nothing: the project is a line on this page.</p>
+        <Demo Column>
+            <div class="fl-cluster" id="dialog-project" role="group" aria-label="Sample project" tabindex="-1">
+                @if (!_projectDeleted)
+                {
+                    <span>Quarterly report, a sample project with 24 files</span>
+                    <FlButton id="dialog-delete-open" Danger Icon="FlIcons.Trash2" command="show-modal" commandfor="dialog-delete">Delete project…</FlButton>
+                }
+                else
+                {
+                    <span id="dialog-project-gone">The sample project was deleted. Nothing is stored.</span>
+                    @if (RendererInfo.IsInteractive)
+                    {
+                        <FlButton id="dialog-project-restore" OnClick="@(() => _projectDeleted = false)">Put the sample back</FlButton>
+                    }
+                    else
+                    {
+                        <PageLink Page="dialog">Put the sample back</PageLink>
+                    }
+                }
+            </div>
+            <FlDialog id="dialog-delete" Alert Size="FlSize.Small" Title="Delete this project?"
+                      Description="Quarterly report and its 24 files are deleted for every member. This cannot be undone."
+                      @bind-Open="_deleteOpen" OnClose="@(() => _deleteDismissed++)">
+                <Footer>
+                    <FlButton id="dialog-delete-cancel" autofocus command="close" commandfor="dialog-delete">Cancel</FlButton>
+                    <form method="post" @formname="dialog-delete-project" @onsubmit="DeleteProject">
+                        <AntiforgeryToken />
+                        <FlButton id="dialog-delete-confirm" Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Type="FlButtonType.Submit">Delete project</FlButton>
+                    </form>
+                </Footer>
+            </FlDialog>
+            <p id="dialog-delete-model" role="status">Project @(_projectDeleted ? "deleted" : "kept") · Closed without an answer: @_deleteDismissed</p>
+        </Demo>
+        <Example Code="@ConfirmCode" />
+    </Section>
+
+    <Section Title="Typed confirmation" Id="typed">
+        <p>For an action that cannot be undone, the reader types a name first. The field has <code>autofocus</code>, so the dialog opens on it. It is <code>required</code> and has a <code>pattern</code>, so the browser holds back the form until the name matches, with no script. The host checks the name again when the form arrives, since a page can be changed. The sample site is a line on this page, and nothing is deleted.</p>
+        <Demo Column>
+            <div class="fl-cluster" id="dialog-site" role="group" aria-label="Sample site" tabindex="-1">
+                @if (!_siteDeleted)
+                {
+                    <span>@SiteName, a sample site</span>
+                    <FlButton id="dialog-site-open" Danger Icon="FlIcons.Trash2" command="show-modal" commandfor="dialog-site-delete">Delete the site…</FlButton>
+                }
+                else
+                {
+                    <span id="dialog-site-gone">The sample site was deleted. Nothing is stored.</span>
+                    @if (RendererInfo.IsInteractive)
+                    {
+                        <FlButton id="dialog-site-restore" OnClick="@RestoreSite">Put the sample back</FlButton>
+                    }
+                    else
+                    {
+                        <PageLink Page="dialog">Put the sample back</PageLink>
+                    }
+                }
+            </div>
+            <FlDialog id="dialog-site-delete" Alert Size="FlSize.Small" Title="@($"Delete {SiteName}?")"
+                      Description="The site is deleted with its 210 entries, its media and every version. This cannot be undone."
+                      @bind-Open="_siteOpen" OnClose="@(() => Site!.Name = null)">
+                <ChildContent>
+                    <EditForm id="dialog-site-form" FormName="dialog-delete-site" EditContext="_siteContext" OnSubmit="DeleteSite">
+                        <FlField Label="Type the name of the site to confirm">
+                            <FlTextInput id="dialog-site-name" @bind-Value="Site!.Name" required pattern="@SiteName" title="@($"Type {SiteName}")"
+                                         placeholder="@SiteName" autocomplete="off" spellcheck="false" autofocus />
+                        </FlField>
+                    </EditForm>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="dialog-site-cancel" command="close" commandfor="dialog-site-delete">Cancel</FlButton>
+                    <FlButton id="dialog-site-confirm" Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Type="FlButtonType.Submit" form="dialog-site-form">Delete the site</FlButton>
+                </Footer>
+            </FlDialog>
+            <p id="dialog-site-model" role="status">@_siteStatus</p>
+        </Demo>
+        <Example Code="@TypedCode" />
+    </Section>
+
+    <Section Title="State that .NET owns" Id="controlled">
+        <p>In an interactive mode <code>@@bind-Open</code> keeps a value of the host in step with the dialog, and the host opens and closes the dialog by setting it. A host that takes <code>OpenChanged</code> itself and keeps its value refuses the change: with the checkbox set, the dialog shows again. <code>OnClose</code> is called when the page closed the dialog, and not when .NET did. Keep the button an invoker where one opens the dialog; in static mode only that button works.</p>
+        <Demo>
+            <FlButton id="dialog-publish-open" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _publishOpen = true)">Open from .NET</FlButton>
+            <FlButton id="dialog-publish-native" command="show-modal" commandfor="dialog-publish">Open with the browser</FlButton>
+            <FlDialog id="dialog-publish" Size="FlSize.Small" Title="Publish settings" Open="@_publishOpen" OpenChanged="@OnPublishOpenChanged"
+                      OnClose="@(() => _publishDismissed++)">
+                <ChildContent>
+                    <FlCheckbox id="dialog-publish-keep" name="keep" Label="Keep this dialog open" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_keep" />
+                </ChildContent>
+                <Footer>
+                    <FlButton id="dialog-publish-cancel" command="close" commandfor="dialog-publish">Cancel</FlButton>
+                    <FlButton id="dialog-publish-save" Variant="FlButtonVariant.Primary" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@SavePublish">Save from .NET</FlButton>
+                </Footer>
+            </FlDialog>
+        </Demo>
+        <p id="dialog-publish-model" role="status">Dialog @(_publishOpen ? "open" : "closed") · Changes heard: @_publishChanges · Closed by the page: @_publishDismissed · Saved: @_publishSaved</p>
+        <Example Code="@BoundCode" />
+    </Section>
+
+    <Section Title="Long content" Id="long">
+        <p>The body is the part that scrolls. The header and the footer stay in view, the footer wraps its buttons, and every size keeps a gutter to the edges of a narrow view.</p>
+        <Demo>
+            <FlButton id="dialog-terms-open" command="show-modal" commandfor="dialog-terms">Read the terms</FlButton>
+            <FlDialog id="dialog-terms" Title="Terms of the shared workspace, as they hold from the first of January">
+                <ChildContent>
+                    @foreach (string term in Terms)
+                    {
+                        <p>@term</p>
+                    }
+                </ChildContent>
+                <Footer>
+                    <FlButton id="dialog-terms-later" autofocus command="close" commandfor="dialog-terms">Read them later</FlButton>
+                    <FlButton id="dialog-terms-decline" command="close" commandfor="dialog-terms">Decline the terms</FlButton>
+                    <FlButton id="dialog-terms-accept" Variant="FlButtonVariant.Primary" command="close" commandfor="dialog-terms">Accept the terms</FlButton>
+                </Footer>
+            </FlDialog>
+        </Demo>
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="id" Type="string" Default="Required">An attribute, not a parameter. The buttons that open and close the dialog name it. The title gets <code>id-title</code> and the description <code>id-description</code>.</ParameterRow>
+            <ParameterRow Name="Title" Type="string" Default="Required">The name of the dialog, in its header. A confirmation asks its question here, with the verb of the action.</ParameterRow>
+            <ParameterRow Name="Description" Type="string?" Default="null">A text that describes the dialog, first in the body. An alert dialog needs it, or an <code>aria-describedby</code> of the host.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The body. With a description the body is a stack: the description, then each element of the content.</ParameterRow>
+            <ParameterRow Name="Footer" Type="RenderFragment?" Default="null">The actions, at the end, with the main one last.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, 480 px at most; Medium, 640 px; Large, 800 px.</ParameterRow>
+            <ParameterRow Name="Alert" Type="bool" Default="false">Makes it an alert dialog, which a press on the backdrop does not close.</ParameterRow>
+            <ParameterRow Name="Open" Type="bool" Default="false">The state that .NET asks for. With <code>@@bind-Open</code> it follows the dialog; alone, a change of it opens or closes the dialog.</ParameterRow>
+            <ParameterRow Name="OpenChanged" Type="EventCallback&lt;bool&gt;" Default="None">Called for each toggle of the page, in an interactive mode. Keep <code>Open</code> as it is to refuse.</ParameterRow>
+            <ParameterRow Name="OnClose" Type="EventCallback" Default="None">Called when the page closed the dialog: Escape, the close button, a button with <code>command="close"</code>, a form with <code>method="dialog"</code> or the backdrop. It does not say which, and it is not a confirmation. It is also called when a host that takes <code>OpenChanged</code> keeps the dialog open.</ParameterRow>
+            <ParameterRow Name="CloseLabel" Type="string?" Default="null">The name of the close button in place of the text <code>FlText.Close</code>.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the dialog element. Your classes are added to its own, and your <code>aria-describedby</code> follows the description.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element"><code>dialog</code> with a <code>header</code> that holds the title in an <code>h2</code> and the close button, a body and an optional <code>footer</code>. It is opened as a modal, never with the <code>open</code> attribute.</SpecRow>
+            <SpecRow Name="ARIA">The title names it with <code>aria-labelledby</code>. A description is tied to it with <code>aria-describedby</code>. An alert dialog has <code>role="alertdialog"</code>.</SpecRow>
+            <SpecRow Name="Keyboard">Enter or Space on the button opens it. Focus starts on the control with <code>autofocus</code>, or on the close button. Tab and Shift+Tab stay inside. Escape closes it, and focus goes back to the button that opened it; if that button is gone, to the nearest region around its place that takes focus.</SpecRow>
+            <SpecRow Name="Level">Native. Opening, closing, modality and focus are the browser's and work with no script. <code>Open</code>, <code>OpenChanged</code> and <code>OnClose</code> need an interactive mode, apart from an <code>Open</code> that the server renders, which the script of the library carries out when the page loads.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-dialog</code>, <code>--s</code>, <code>--l</code>; parts <code>__header</code>, <code>__title</code>, <code>__close</code>, <code>__body</code>, <code>__footer</code>.</SpecRow>
+            <SpecRow Name="Tokens">Raised surface, border, text, muted text and backdrop colours; the sizes <code>--fl-size-m</code>, <code>-l</code> and <code>-xl</code>; inset, gap, radius, shadow and motion tokens. It fades and rises by 8 px, and does neither under reduced motion.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private const string SiteName = "Northwind Journal";
+
+    private static readonly string[] Terms =
+    [
+        "These terms hold for every member of the shared workspace, from the day the member accepts them.",
+        "A member keeps the files that the member adds. The workspace may show them to the other members of the same project, and to nobody else.",
+        "A project has one owner at least. The owner invites members, removes them, and decides what a member may change.",
+        "A file that is deleted stays in the bin of the project for thirty days. After that it is removed for good, with every version.",
+        "The workspace keeps a record of who changed a file and when. The owner of the project can read the record of that project.",
+        "A member may leave a project at any time. The files that the member added stay with the project.",
+        "The workspace is closed for maintenance on the first Sunday of a month, between two and four in the morning.",
+        "A member who shares a link to a file is answerable for who receives the link.",
+        "The limits of storage follow the plan of the workspace. A project that passes its limit can still be read and cannot take new files.",
+        "These terms may change. A member is told of a change thirty days before it holds, and may leave the workspace before then.",
+    ];
+
+    [SupplyParameterFromForm(FormName = "dialog-delete-site")]
+    private SiteConfirmation? Site { get; set; }
+
+    private string? _projectName = "Quarterly report";
+    private string? _email;
+    private string? _member = "Ada Lindqvist";
+    private string? _team = "Finance";
+    private string? _note;
+    private string? _fileSearch;
+    private bool _budget = true;
+    private bool _plan;
+    private bool _logo;
+    private bool _deleteOpen;
+    private int _deleteDismissed;
+    private bool _projectDeleted;
+    private EditContext _siteContext = default!;
+    private bool _siteOpen;
+    private bool _siteDeleted;
+    private string _siteStatus = "Site kept";
+    private bool _publishOpen;
+    private bool _keep;
+    private int _publishChanges;
+    private int _publishDismissed;
+    private int _publishSaved;
+
+    protected override void OnInitialized()
+    {
+        Site ??= new SiteConfirmation();
+        // The field keeps the name it posts under when the page becomes interactive.
+        _siteContext = new EditContext(Site) { ShouldUseFieldIdentifiers = true };
+    }
+
+    // Runs for the form of the dialog alone: no way of closing the dialog leads here.
+    private void DeleteProject()
+    {
+        _projectDeleted = true;
+        _deleteOpen = false;
+    }
+
+    private void DeleteSite()
+    {
+        // The browser holds back a name that does not match the pattern. A page can be changed, so the name is checked here again.
+        if (string.Equals(Site!.Name, SiteName, StringComparison.Ordinal))
+        {
+            _siteDeleted = true;
+            _siteStatus = "Site deleted";
+        }
+        else
+        {
+            _siteStatus = "Site kept: the name did not match";
+        }
+        Site.Name = null;
+        _siteOpen = false;
+    }
+
+    private void RestoreSite()
+    {
+        _siteDeleted = false;
+        _siteStatus = "Site kept";
+    }
+
+    private void OnPublishOpenChanged(bool open)
+    {
+        _publishChanges++;
+        if (open || !_keep)
+        {
+            _publishOpen = open;
+        }
+    }
+
+    private void SavePublish()
+    {
+        _publishSaved++;
+        _publishOpen = false;
+    }
+
+    private sealed class SiteConfirmation
+    {
+        public string? Name { get; set; }
+    }
+
+    private const string BasicCode = """
+        <FlButton command="show-modal" commandfor="rename">Rename project</FlButton>
+
+        <FlDialog id="rename" Title="Rename project" Size="FlSize.Small">
+            <ChildContent>
+                <form id="rename-form" method="dialog">
+                    <FlField Label="Name">
+                        <FlTextInput name="name" autofocus @bind-Value="_name" />
+                    </FlField>
+                </form>
+            </ChildContent>
+            <Footer>
+                <FlButton command="close" commandfor="rename">Cancel</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="rename-form">Rename</FlButton>
+            </Footer>
+        </FlDialog>
+        """;
+
+    private const string ConfirmCode = """
+        <FlButton Danger command="show-modal" commandfor="delete">Delete project…</FlButton>
+
+        <FlDialog id="delete" Alert Size="FlSize.Small" Title="Delete this project?"
+                  Description="Quarterly report and its 24 files are deleted for every member. This cannot be undone."
+                  @bind-Open="_open">
+            <Footer>
+                <FlButton autofocus command="close" commandfor="delete">Cancel</FlButton>
+                <form method="post" @formname="delete-project" @onsubmit="Delete">
+                    <AntiforgeryToken />
+                    <FlButton Variant="FlButtonVariant.Primary" Danger Type="FlButtonType.Submit">Delete project</FlButton>
+                </form>
+            </Footer>
+        </FlDialog>
+
+        @code {
+            private bool _open;
+
+            // Only the form calls this. In an interactive mode the same render closes the dialog.
+            private void Delete()
+            {
+                …
+                _open = false;
+            }
+        }
+        """;
+
+    private const string TypedCode = """
+        <FlDialog id="delete-site" Alert Size="FlSize.Small" Title="Delete Northwind Journal?"
+                  Description="The site is deleted with its 210 entries. This cannot be undone."
+                  @bind-Open="_open" OnClose="@(() => Site!.Name = null)">
+            <ChildContent>
+                <EditForm id="delete-site-form" FormName="delete-site" EditContext="_context" OnSubmit="Delete">
+                    <FlField Label="Type the name of the site to confirm">
+                        <FlTextInput @bind-Value="Site!.Name" required pattern="Northwind Journal"
+                                     autocomplete="off" spellcheck="false" autofocus />
+                    </FlField>
+                </EditForm>
+            </ChildContent>
+            <Footer>
+                <FlButton command="close" commandfor="delete-site">Cancel</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Danger Type="FlButtonType.Submit" form="delete-site-form">Delete the site</FlButton>
+            </Footer>
+        </FlDialog>
+
+        @code {
+            [SupplyParameterFromForm(FormName = "delete-site")]
+            private Confirmation? Site { get; set; }
+
+            private EditContext _context = default!;
+
+            protected override void OnInitialized()
+            {
+                Site ??= new Confirmation();
+                _context = new EditContext(Site) { ShouldUseFieldIdentifiers = true };
+            }
+
+            private void Delete()
+            {
+                if (Site!.Name == "Northwind Journal")   // checked again: the pattern is only the browser's word
+                {
+                    …
+                }
+                _open = false;
+            }
+        }
+        """;
+
+    private const string BoundCode = """
+        <FlButton OnClick="@(() => _open = true)">Open from .NET</FlButton>
+
+        <FlDialog id="publish" Title="Publish settings" Open="@_open" OpenChanged="@OnOpenChanged" OnClose="@OnDismissed">
+            …
+            <Footer>
+                <FlButton command="close" commandfor="publish">Cancel</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="@Save">Save</FlButton>
+            </Footer>
+        </FlDialog>
+
+        @code {
+            private bool _open;
+
+            // Leave _open as it is to refuse: the dialog then shows again.
+            private void OnOpenChanged(bool open) => _open = open;
+
+            private void Save()
+            {
+                …
+                _open = false;
+            }
+        }
+        """;
+}
