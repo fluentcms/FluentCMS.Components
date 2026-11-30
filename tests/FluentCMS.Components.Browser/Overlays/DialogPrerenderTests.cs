@@ -78,7 +78,7 @@ public sealed class DialogPrerenderTests(GalleryFixture gallery)
         await page.WaitForFunctionAsync("() => !!window.firstInteractiveDialogs", null, new() { Timeout = 10_000 });
         Assert.True(await page.EvaluateAsync<bool>("() => window.firstInteractiveDialogs.replaced"));
         string[] after = await page.EvaluateAsync<string[]>("() => window.firstInteractiveDialogs.markup");
-        Assert.Equal(14, before.Length);
+        Assert.Equal(16, before.Length);
         Assert.Contains(before, markup => markup.Contains("id=\"dialog-delete-title\"", StringComparison.Ordinal)
             && markup.Contains("aria-describedby=\"dialog-delete-description\"", StringComparison.Ordinal));
         Assert.Equal(before, after);
