@@ -875,3 +875,25 @@ body.gallery {
 .gallery-shell-switches {
   margin-block-end: var(--fl-space-4);
 }
+
+/* The results of the sample search: a link and what it leads to, one result on a line. */
+.gallery-results {
+  display: grid;
+  gap: var(--fl-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--fl-space-1) var(--fl-space-3);
+    min-block-size: var(--fl-target-min);
+  }
+
+  & > li > span {
+    color: var(--fl-color-text-muted);
+    font-size: var(--fl-font-size-s);
+  }
+}

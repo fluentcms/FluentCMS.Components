@@ -1,0 +1,76 @@
+@namespace FluentCMS.Components
+@typeparam TItem
+@using FluentCMS.Components.SortableEvents
+@using Microsoft.AspNetCore.Components.Web
+
+@if (IsLive)
+{
+    IReadOnlyList<Entry> shown = Shown;
+    int place = PlaceAt;
+    <ol @attributes="HostAttributes" class="@CssClass" aria-label="@Label" data-fl-sortable="" @onflsortablerequest="OnRequestAsync"
+        @onflsortablerequest:stopPropagation="@RendererInfo.IsInteractive">
+        @for (int index = 0; index < shown.Count; index++)
+        {
+            Entry entry = shown[index];
+            string id = entry.Id;
+            if (place == index && _target < _origin)
+            {
+                <li class="fl-sortable-list__place" aria-hidden="true" @key="PlaceKey"></li>
+            }
+            <li class="fl-sortable-list__item" data-fl-sortable-item="@id" @key="id">
+                @if (Draggable)
+                {
+                    <button class="fl-sortable-list__handle" type="button" aria-pressed="@(_lifted == id ? "true" : "false")"
+                            aria-label="@Services.GetText(FlText.SortableReorder, entry.Label)" aria-describedby="@HelpId" disabled="@Disabled"
+                            @onclick="() => OnHandleAsync(id)"><FlIcon Icon="FlIcons.GripVertical" /></button>
+                }
+                <div class="fl-sortable-list__content">@Content(entry)</div>
+                <span class="fl-sortable-list__actions">
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.ArrowUp"
+                              Label="@Services.GetText(FlText.SortableMoveUp, entry.Label)" Disabled="@(Disabled || index == 0)"
+                              OnClick="() => MoveByAsync(id, -1)" />
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.ArrowDown"
+                              Label="@Services.GetText(FlText.SortableMoveDown, entry.Label)" Disabled="@(Disabled || index == shown.Count - 1)"
+                              OnClick="() => MoveByAsync(id, 1)" />
+                </span>
+            </li>
+            if (place == index && _target > _origin)
+            {
+                <li class="fl-sortable-list__place" aria-hidden="true" @key="PlaceKey"></li>
+            }
+        }
+    </ol>
+    @if (Draggable)
+    {
+        <p class="fl-visually-hidden" id="@HelpId">@Services.GetText(FlText.SortableHelp)</p>
+    }
+    <p class="fl-visually-hidden" role="status" id="@StatusId">@_status</p>
+}
+else
+{
+    // Where no code runs there is no handle: nothing could answer it. A move is a submit button of the host's form.
+    <ol @attributes="HostAttributes" class="@CssClass" aria-label="@Label">
+        @for (int index = 0; index < _entries.Count; index++)
+        {
+            Entry entry = _entries[index];
+            <li class="fl-sortable-list__item">
+                <div class="fl-sortable-list__content">@Content(entry)</div>
+                @if (!string.IsNullOrWhiteSpace(Name))
+                {
+                    <span class="fl-sortable-list__actions">
+                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.ArrowUp" Type="FlButtonType.Submit"
+                                  Label="@Services.GetText(FlText.SortableMoveUp, entry.Label)" Disabled="@(Disabled || index == 0)"
+                                  name="@Name" value="@Posted(entry, index, index - 1)" />
+                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.ArrowDown" Type="FlButtonType.Submit"
+                                  Label="@Services.GetText(FlText.SortableMoveDown, entry.Label)" Disabled="@(Disabled || index == _entries.Count - 1)"
+                                  name="@Name" value="@Posted(entry, index, index + 1)" />
+                    </span>
+                }
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    private RenderFragment<Entry> Content => entry => ItemTemplate is null ? @<text>@entry.Label</text> : ItemTemplate(entry.Item);
+}

@@ -113,7 +113,10 @@
       padding-inline: var(--fl-space-3);
       border: var(--fl-border-width) solid transparent;
       border-radius: var(--fl-radius-s);
+      /* An option that goes somewhere is a link, and looks like any other option. */
+      color: inherit;
       font-size: var(--fl-font-size-s);
+      text-decoration: none;
       cursor: pointer;
 
       & > .fl-icon {
@@ -131,6 +134,8 @@
       /* Where the result lives, after its name. It is isolated from the
          direction of the name, so it stays after it in right-to-left. */
       & .fl-command-palette__meta {
+        /* A box of its own, so that the name of the option is read with a space between the label and this. */
+        display: inline-block;
         margin-inline-start: var(--fl-space-2);
         color: var(--fl-command-palette-option-meta);
         font-size: var(--fl-font-size-xs);
