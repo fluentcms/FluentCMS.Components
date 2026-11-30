@@ -3,8 +3,8 @@
 @using Microsoft.AspNetCore.Components.Web
 
 <div @attributes="HostAttributes" class="@CssClass" id="@_id" popover role="dialog" aria-labelledby="@LabelledBy" aria-label="@NameLabel"
-     data-fl-overlay-open="@ControlledState" @onfloverlaytoggle="ToggleHandler"
-     @onfloverlaytoggle:stopPropagation="@IsControlledInteractive">
+     data-fl-overlay-open="@State" @onfloverlaytoggle="OnToggleAsync"
+     @onfloverlaytoggle:stopPropagation="@RendererInfo.IsInteractive">
     @if (HasTitle)
     {
         <div class="fl-popover__header">

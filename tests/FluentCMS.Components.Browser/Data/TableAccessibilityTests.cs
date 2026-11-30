@@ -43,6 +43,8 @@ public sealed class TableAccessibilityTests(GalleryFixture gallery)
         await row.ScrollIntoViewIfNeededAsync();
         KeyboardDriver keys = page.Keys();
         // Beside the table: each page added to the header of the gallery is one more stop on the way from the top.
+        // The script makes the row a stop, and the walk from the top used to give it the time.
+        await Expect(row).ToHaveAttributeAsync("tabindex", "0");
         await TabStart.BeforeAsync(page, "#table-reviews");
         await keys.TabToAsync("#table-reviews [data-fl-table-row='rv-42']");
         await Expect(row).ToHaveCSSAsync("outline-style", "solid");

@@ -249,7 +249,8 @@ public sealed class PopoverTests(GalleryFixture gallery)
         IPage page = await ReadyAsync(sample);
         ILocator popover = page.Locator(Bound);
 
-        await Expect(popover).ToHaveAttributeAsync("data-fl-overlay-open", "0:0");
+        // Closed, it carries no state: an update of the document must not close what the reader opened.
+        Assert.Null(await popover.GetAttributeAsync("data-fl-overlay-open"));
         await PressOnAsync(page, BoundOpen);
         await Expect(popover).ToBeVisibleAsync();
         await page.Locator("#popover-bound-cancel").ClickAsync();

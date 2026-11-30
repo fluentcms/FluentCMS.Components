@@ -4,7 +4,7 @@ namespace FluentCMS.Components;
 
 // A named panel that is not modal, on the markup of decision record 0006: an element with the popover attribute that a
 // button of the host names with popovertarget. The browser opens it, closes it, places it by that button and gives focus
-// back. With a bound Open the script carries out the state of the model and reports each toggle of the page.
+// back. The script carries out the state of the model and reports each toggle of the page, as for FlDialog.
 public sealed partial class FlPopover
 {
     [Parameter] public bool Open { get; set; }
@@ -23,14 +23,15 @@ public sealed partial class FlPopover
     };
 
     private string _id = "";
-    private bool _wasControlled;
-    private long _receivedSequence;
-    private long _acknowledgedSequence;
+    private bool _open;
+    private bool _openParameter;
+    private long _received;
+    private long _answered;
     private Task _notifications = Task.CompletedTask;
 
     private bool HasTitle => !string.IsNullOrWhiteSpace(Title);
     private bool HasLabel => !string.IsNullOrWhiteSpace(Label);
-    private string TitleId => _id + "__title";
+    private string TitleId => _id + "-title";
     // The host's own aria-labelledby or aria-label names the panel only where the component has no name to give.
     private bool HostNames => !HasTitle && !HasLabel;
     private string? LabelledBy => HasTitle ? TitleId : HostNames ? HostName("aria-labelledby") : null;
@@ -39,13 +40,12 @@ public sealed partial class FlPopover
 
     private string CssClass => FlFieldBinding.WithHostClass(Align == FlPopoverAlign.End ? "fl-popover fl-popover--end" : "fl-popover", AdditionalAttributes);
 
-    private bool IsControlledInteractive => OpenChanged.HasDelegate && RendererInfo.IsInteractive;
-    private string? ControlledState => OpenChanged.HasDelegate
-        ? FormattableString.Invariant($"{(Open ? 1 : 0)}:{_acknowledgedSequence}")
-        : null;
-    private EventCallback<ChangeEventArgs> ToggleHandler => OpenChanged.HasDelegate
-        ? EventCallback.Factory.Create<ChangeEventArgs>(this, OnNativeToggleAsync)
-        : default;
+    // The state of the model and the number of the last toggle of the page that it has answered. In static rendering a
+    // closed popover carries none and is the browser's alone: the script brings an overlay with a state back to the
+    // server's markup after each update of the document, and would close one that the reader had opened.
+    private string? State => !_open && !RendererInfo.IsInteractive && AssignedRenderMode is null
+        ? null
+        : FormattableString.Invariant($"{(_open ? 1 : 0)}:{_answered}");
 
     protected override void OnParametersSet()
     {
@@ -67,45 +67,43 @@ public sealed partial class FlPopover
         {
             throw new InvalidOperationException("Actions stand beside the Title in the header; supply a Title.");
         }
-        // The page opens and closes a popover by itself. Only a bound state hears of it, so a one-way Open would go stale.
-        if (Open && !OpenChanged.HasDelegate)
-        {
-            throw new InvalidOperationException("Open needs OpenChanged, since the page also opens and closes the popover: use @bind-Open.");
-        }
 
-        bool controlled = OpenChanged.HasDelegate;
-        if (_wasControlled && !controlled)
+        // A bound popover shows what its host holds, so a host that keeps its value refuses a toggle. With no binding
+        // the last toggle of the page holds until the host changes the parameter.
+        if (OpenChanged.HasDelegate || Open != _openParameter)
         {
-            // A new binding starts after all requests received by the previous one.
-            _acknowledgedSequence = _receivedSequence;
+            _open = Open;
         }
-        _wasControlled = controlled;
+        _openParameter = Open;
     }
 
     private string? HostName(string attribute) =>
         FlFieldBinding.HostValue(AdditionalAttributes, attribute)?.ToString() is { } name && !string.IsNullOrWhiteSpace(name) ? name : null;
 
-    private Task OnNativeToggleAsync(ChangeEventArgs args)
+    private Task OnToggleAsync(ChangeEventArgs args)
     {
-        if (!OpenChanged.HasDelegate || !DisclosureRequest.TryRead(args, out long sequence, out bool open) || sequence <= _receivedSequence)
+        if (!DisclosureRequest.TryRead(args, out long sequence, out bool open) || sequence <= _received)
         {
             return Task.CompletedTask;
         }
 
-        _receivedSequence = sequence;
+        _received = sequence;
         return _notifications = NotifyInOrderAsync(_notifications, sequence, open);
     }
 
     private async Task NotifyInOrderAsync(Task previous, long sequence, bool open)
     {
-        // Keep asynchronous callers in browser order; Open may still hold an older request's value.
-        // A notification that failed has reported that to its own toggle, and must not fail the ones after it.
+        // Keep asynchronous callers in the order of the page. A notification that failed has reported that to its own
+        // toggle, and must not fail the ones after it.
         await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-        if (sequence <= _acknowledgedSequence || !OpenChanged.HasDelegate)
+        if (OpenChanged.HasDelegate)
         {
-            return;
+            await OpenChanged.InvokeAsync(open);
         }
-        await OpenChanged.InvokeAsync(open);
-        _acknowledgedSequence = Math.Max(_acknowledgedSequence, sequence);
+        else
+        {
+            _open = open;
+        }
+        _answered = Math.Max(_answered, sequence);
     }
 }
