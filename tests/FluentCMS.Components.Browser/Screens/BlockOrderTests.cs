@@ -107,6 +107,10 @@ public sealed class BlockOrderTests(GalleryFixture gallery)
 
         // No handle: nothing could answer one. The two buttons of a block are submit buttons of the form of the entry.
         await Expect(page.Locator($"{Blocks} .fl-sortable-list__handle")).ToHaveCountAsync(0);
+        // With no handle to go back under, the fields of the open block stay inside their item.
+        var item = await page.Locator($"{Blocks} > li").First.BoundingBoxAsync() ?? throw new InvalidOperationException("The block has no box.");
+        var field = await page.Locator("#entry-hero-heading").BoundingBoxAsync() ?? throw new InvalidOperationException("The field has no box.");
+        Assert.True(field.X >= item.X && field.X + field.Width <= item.X + item.Width, $"The Hero heading spans {field.X} to {field.X + field.Width}, its block {item.X} to {item.X + item.Width}.");
         await Expect(page.Locator($"{Blocks} > li")).ToHaveCountAsync(3);
         await Expect(Move(page, "Hero", "up")).ToBeDisabledAsync();
         ILocator down = Move(page, "Hero", "down");

@@ -331,8 +331,14 @@ body.gallery {
     margin-block: calc((var(--fl-control-height-m) - var(--fl-control-height-s)) / 2);
   }
 
-  & .fl-disclosure__content {
-    margin-inline: calc(-1 * (var(--fl-target-min) + var(--fl-gap-s))) calc(-1 * (2 * var(--fl-control-height-s) + var(--fl-space-0-5) + var(--fl-gap-s)));
+  /* Under the move buttons, where the item has them. */
+  & > .fl-sortable-list__item:has(> .fl-sortable-list__actions) .fl-disclosure__content {
+    margin-inline-end: calc(-1 * (2 * var(--fl-control-height-s) + var(--fl-space-0-5) + var(--fl-gap-s)));
+  }
+
+  /* Under the handle, which a page that is not interactive does not have. */
+  & > .fl-sortable-list__item:has(> .fl-sortable-list__handle) .fl-disclosure__content {
+    margin-inline-start: calc(-1 * (var(--fl-target-min) + var(--fl-gap-s)));
     padding-inline-start: calc(var(--fl-space-2) + var(--fl-inset-s) - var(--fl-space-1-5));
   }
 }

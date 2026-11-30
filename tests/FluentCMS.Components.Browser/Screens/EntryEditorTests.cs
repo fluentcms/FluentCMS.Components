@@ -35,7 +35,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await Expect(page.Locator("#entry-search-preview")).ToContainTextAsync("journal.northwind.example › articles › whats-new-spring-release");
 
         // The blocks are an ordered list of disclosures, in the order of the sample; the first is open.
-        ILocator blocks = page.GetByRole(AriaRole.List, new() { Name = "Blocks, in their order" }).Locator("> li details");
+        ILocator blocks = page.GetByRole(AriaRole.List, new() { Name = "Blocks, in their order" }).Locator("> li > .fl-sortable-list__content > details");
         await Expect(page.Locator("#entry-block-order")).ToHaveTextAsync("Hero, Quote, Gallery");
         await Expect(blocks).ToHaveCountAsync(3);
         await Expect(blocks.First).ToHaveAttributeAsync("open", "");

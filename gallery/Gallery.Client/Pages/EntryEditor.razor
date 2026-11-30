@@ -212,7 +212,7 @@
                                             }
                                         </ItemTemplate>
                                     </FlSortableList>
-                                    <p class="gallery-editor-order">On the page, in this order: <output id="entry-block-order">@string.Join(", ", SampleEntry.BlockOrder(Draft!.Blocks).Select(block => block.Name))</output></p>
+                                    <p class="gallery-editor-order">On the page, in this order: <span id="entry-block-order">@string.Join(", ", SampleEntry.BlockOrder(Draft!.Blocks).Select(block => block.Name))</span></p>
                                 </ChildContent>
                             </FlCard>
 
@@ -381,7 +381,7 @@
         <ul>
             <li>Where the page is interactive an action answers with a toast, and Publish, Unpublish, the schedule and the trash can be undone from it. Where it is not, the form is posted and the answer is an alert in the page.</li>
             <li>The body is plain text. A rich text editor, with its toolbar, is not part of the library.</li>
-            <li>The blocks are a <code>FlSortableList</code> whose items hold a disclosure each. Their order is a value of the draft: a move marks the entry as changed, Save draft keeps the order and Discard puts it back. Where the page is not interactive a move is a submit button of the form, and the page that comes back shows the order it was sent. The sample has three fixed blocks, so adding, duplicating and removing a block are left out.</li>
+            <li>The blocks are a <code>FlSortableList</code> whose items hold a disclosure each. Their order is a value of the draft: a move marks the entry as changed and Save draft keeps the order. Where the page is interactive, Discard puts the saved order back and a block that was open stays open when it moves. Where it is not, a move is a submit button of the form: the page that comes back shows the order it was sent, and Discard changes then resets the form to that page, so the entry is opened again to start from the saved order. The sample has three fixed blocks, so adding, duplicating and removing a block are left out.</li>
             <li>The picture is fixed. Replacing it needs a media library, which is outside this sample.</li>
             <li>The content locale of the header chooses the locale this screen opens in; the tabs change it for this entry.</li>
         </ul>

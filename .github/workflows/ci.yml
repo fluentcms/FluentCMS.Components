@@ -58,12 +58,13 @@ jobs:
           - name: server
             mode: server
           # The WebAssembly rows take the longest, so they run as two jobs: one job for all of them ran into the limit.
-          - name: wasm, forms and screens
+          # The data components are with the forms and the screens since the second job came within half a minute of it.
+          - name: wasm, forms, data and screens
             mode: wasm
-            filter: --filter-namespace FluentCMS.Components.Browser.Forms --filter-namespace FluentCMS.Components.Browser.Screens
+            filter: --filter-namespace FluentCMS.Components.Browser.Forms --filter-namespace FluentCMS.Components.Browser.Data --filter-namespace FluentCMS.Components.Browser.Screens
           - name: wasm, components
             mode: wasm
-            filter: --filter-not-namespace FluentCMS.Components.Browser.Forms --filter-not-namespace FluentCMS.Components.Browser.Screens
+            filter: --filter-not-namespace FluentCMS.Components.Browser.Forms --filter-not-namespace FluentCMS.Components.Browser.Data --filter-not-namespace FluentCMS.Components.Browser.Screens
     steps:
       - *checkout
       - uses: ./.github/actions/browser-tests

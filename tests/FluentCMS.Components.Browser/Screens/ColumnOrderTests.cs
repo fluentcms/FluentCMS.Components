@@ -145,6 +145,29 @@ public sealed class ColumnOrderTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task APostedMoveThatDoesNotFitTheOrderInTheAddressChangesNothing(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "content-list");
+        IPage page = sample.Page;
+        await ReadyAsync(page, mode);
+        foreach (string posted in new[] { "1:0:author", "2:9:author", "author", "" })
+        {
+            await page.Locator("#list-columns").ClickAsync();
+            await page.Locator("#list-order-item").ClickAsync();
+            ILocator up = Move(page, "Author", "up");
+            await Expect(up).ToHaveAttributeAsync("value", "2:1:author");
+            // As a page would send it that was drawn before another move: Author is no longer where the value says.
+            await up.EvaluateAsync("(button, value) => { button.value = value; }", posted);
+            IResponse answer = await page.RunAndWaitForResponseAsync(() => up.ClickAsync(), response => response.Request.IsNavigationRequest && response.Request.Method == "POST");
+            Assert.True(answer.Ok, $"The post of '{posted}' was answered with {answer.Status}.");
+            await Expect(page).Not.ToHaveURLAsync(new Regex("cols="));
+            await Expect(Headers(page)).ToHaveTextAsync([new Regex("^Title"), new Regex("^Status"), new Regex("^Author"), new Regex("^Category"), new Regex("^Updated"), new Regex("^Actions")]);
+            await FormsPage.ScriptReadyAsync(page);
+        }
+    }
+
+    [Theory]
     [ModeData(RenderMode.Static, RenderMode.Server)]
     public async Task TheOpenDialogOfTheOrderPassesAxeAndFitsAt320(RenderMode mode)
     {

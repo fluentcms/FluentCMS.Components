@@ -163,7 +163,7 @@ public sealed class FrameTests(GalleryFixture gallery)
         await keys.PressAsync("Enter");
         await Expect(page).ToHaveURLAsync(Address(mode, "search?dir=rtl&q=spring"));
         await Expect(page.Locator("#search-articles .gallery-results a")).ToHaveCountAsync(1);
-        await Expect(page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Search");
+        await ScreenChecks.AssertResultsFrameAsync(page, mode);
     }
 
     [Theory]

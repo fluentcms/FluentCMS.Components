@@ -33,6 +33,19 @@ internal static class ScreenChecks
         await Expect(page.GetByRole(AriaRole.Search)).ToHaveCountAsync(await page.Locator("#screen-search:visible").CountAsync());
     }
 
+    // The page of results is a screen of the frame that no link of the navigation stands for. It has the search of the
+    // header, where the header shows it, and its own form to search again.
+    public static async Task AssertResultsFrameAsync(IPage page, RenderMode mode)
+    {
+        await Expect(page.Locator("#screen.fl-app-shell")).ToHaveAttributeAsync("data-render-mode", mode.Segment());
+        await Expect(page.GetByRole(AriaRole.Main)).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Search");
+        await Expect(page.Locator("nav#screen-nav[aria-label=Main] [aria-current=page]")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#screen-search:visible, #screen-search-open:visible")).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Search)).ToHaveCountAsync(1 + await page.Locator("#screen-search:visible").CountAsync());
+        await Expect(page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Search)).ToHaveAccessibleNameAsync("Search again");
+    }
+
     // Opens the menu or the popover of a button with a key. The script of the package gives such a button its
     // aria-expanded; a key that is sent before the script has started opens the popover and finds nothing that moves focus
     // into it, which a page that is not interactive has no other sign of.
@@ -117,9 +130,11 @@ internal static class ScreenChecks
           }
           let top = Math.max(box.top, 0);
           let bottom = Math.min(box.bottom, innerHeight);
-          // A control that is higher than the main region cannot be in view as a whole. A text field that takes focus
-          // from below keeps its last lines in view, where its caret is, and the browser scrolls no further. So of such a
-          // control the part that the region shows is what must be clear, and it must be as high as a target.
+          // A control that is higher than the main region cannot be in view as a whole. The case is the Body field of the
+          // editor at 320 by 500: a text field that takes focus from below keeps its last lines in view, where its caret
+          // is, and the browser scrolls no further. Of such a control the part inside the region must be as high as a
+          // target, and the middle of that part is the point that must not be covered. A control that fits is judged by
+          // the middle of what the window shows of it, as before.
           const view = el.closest('.fl-app-shell__main')?.getBoundingClientRect();
           if (view && box.height > view.height) {
             top = Math.max(top, view.top);

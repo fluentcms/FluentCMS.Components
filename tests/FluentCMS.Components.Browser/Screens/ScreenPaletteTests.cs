@@ -51,7 +51,7 @@ public sealed class ScreenPaletteTests(GalleryFixture gallery)
             ILocator dialog = page.Locator(Palette);
             await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync(heading);
             // The search of the header names the shortcut, and is a form that goes to the page of results.
-            await Expect(page.Locator("#screen-search-input")).ToHaveAttributeAsync("aria-keyshortcuts", "Control+K");
+            await Expect(page.Locator("#screen-search-input")).ToHaveAttributeAsync("aria-keyshortcuts", "Control+K Meta+K");
             await Expect(page.Locator("#screen-search")).ToHaveAttributeAsync("action", "search");
 
             await page.Locator("#screen-user").FocusAsync();
@@ -223,8 +223,7 @@ public sealed class ScreenPaletteTests(GalleryFixture gallery)
         await Expect(page).ToHaveURLAsync(new Regex("/static/search[?]q=settings&dir=rtl$"));
         await Expect(page.Locator("#search-places").GetByRole(AriaRole.Link, new() { Name = "Site settings" })).ToBeVisibleAsync();
         // The page of results is drawn in the frame of the screens, with the search it came from in its header.
-        await Expect(page.Locator("#screen.fl-app-shell")).ToHaveAttributeAsync("data-render-mode", mode.Segment());
-        await Expect(page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Search");
+        await ScreenChecks.AssertResultsFrameAsync(page, mode);
         await Expect(page.Locator("#screen-search-input")).ToHaveValueAsync("settings");
     }
 

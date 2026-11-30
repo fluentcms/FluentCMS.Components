@@ -14,5 +14,8 @@
 @code {
     private System.Collections.Specialized.NameValueCollection _query = [];
 
+    // The context is new whenever the address is, which draws these fields again.
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
     protected override void OnParametersSet() => _query = HttpUtility.ParseQueryString(new Uri(Location.Uri).Query);
 }
