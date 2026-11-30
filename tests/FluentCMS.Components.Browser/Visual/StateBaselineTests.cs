@@ -55,6 +55,9 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
         await state.Open(page);
         ILocator overlay = page.Locator(state.Overlay);
         await Expect(overlay).ToBeVisibleAsync(new() { Timeout = 15_000 });
+        // An overlay opens with focus on a field. Its caret is hidden in a capture, except in forced colours,
+        // where the browser gives the caret its colour back: there it is kept from blinking.
+        await page.EvaluateAsync("() => document.activeElement?.style.setProperty('caret-animation', 'manual')");
         await VisualPage.SettleAsync(page);
 
         byte[] capture = state.Anchor is null

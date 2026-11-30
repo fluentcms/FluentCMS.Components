@@ -21,10 +21,12 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
 
     private Snapshots Updating() => new(gallery, new Snapshots.Folders(Baselines, Output, Updates: true));
 
-    private async Task<byte[]> ShootAsync(string ink, string paper = "#ffffff", int width = 200)
+    // A box with a rule along its top and, on request, a black square of some pixels inside it.
+    private async Task<byte[]> ShootAsync(string ink, int width = 200, int mark = 0)
     {
         await using GalleryPage page = await gallery.OpenBlankAsync(
-            $"<!doctype html><body style='margin:0;background:{paper}'><div id='box' style='width:{width}px;height:60px;border-top:4px solid {ink}'></div>");
+            $"<!doctype html><body style='margin:0;background:#ffffff'><div id='box' style='width:{width}px;height:60px;border-top:4px solid {ink}'>"
+            + $"<div style='width:{mark}px;height:{mark}px;margin:20px;background:#000000'></div></div>");
         return await page.Page.Locator("#box").ScreenshotAsync(VisualPage.OfElement);
     }
 
@@ -68,6 +70,23 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
     }
 
     [Fact]
+    public async Task AFewPixelsPassAndAPatchFails()
+    {
+        await TakeBaselineAsync("sample/box", await ShootAsync("#1d4ed8"));
+
+        await using Snapshots few = Comparing();
+        await few.CheckAsync("sample/box", await ShootAsync("#1d4ed8", mark: 5));
+        few.AssertAll();
+
+        await using Snapshots patch = Comparing();
+        await patch.CheckAsync("sample/box", await ShootAsync("#1d4ed8", mark: 6));
+        XunitException failure = Assert.ThrowsAny<XunitException>(patch.AssertAll);
+
+        Assert.True(5 * 5 <= VisualRun.AllowedPixels && 6 * 6 > VisualRun.AllowedPixels);
+        Assert.Contains("sample/box: 36 pixels differ, the furthest by 255 of 255", failure.Message);
+    }
+
+    [Fact]
     public async Task ACaptureOfAnotherSizeFails()
     {
         await TakeBaselineAsync("sample/box", await ShootAsync("#1d4ed8"));
@@ -76,7 +95,6 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         await snapshots.CheckAsync("sample/box", await ShootAsync("#1d4ed8", width: 210));
         XunitException failure = Assert.ThrowsAny<XunitException>(snapshots.AssertAll);
 
-        Assert.Contains("640 pixels differ", failure.Message);
         Assert.Contains("in 210 by 64, where the baseline is 200 by 64", failure.Message);
     }
 

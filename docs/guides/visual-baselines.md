@@ -75,11 +75,11 @@ Every capture is taken in three appearances:
 - **The environment is recorded.** `Baselines/environment.json` holds the system, the build of the browser and the fonts the browser found for the two font stacks. `InventoryTests.BaselinesWereTakenInThisEnvironment` fails with both records when a run is in another environment, so a changed runner is told apart from a changed component.
 - **The window** is fixed, at a device pixel ratio of 1, with the locale `en-US`.
 - **The sample data** is fixed: `SampleContent.Now` is a constant, and no page reads the clock.
-- **Focus** is nowhere: where the page is interactive the capture waits for the router to give focus to the heading, and takes it away. The caret is hidden.
+- **Focus** is nowhere: where the page is interactive the capture waits for the router to give focus to the heading, and takes it away. The caret is hidden. In forced colours the browser gives the caret its colour back, so an overlay that opens on a field is captured with a caret that does not blink.
 - **Readiness** is checked before anything is compared: the response, the render mode and, where the page is interactive, that it has become so; the heading of the route; the theme, density, direction, forced colours and width asked for; the fonts and the images loaded. Then the window is captured until two captures in a row are the same.
 - **A capture of one flat colour is refused** when a baseline is made, so an empty frame cannot become a baseline.
 
-A pixel differs when one of its channels is more than 4 of 255 from the baseline, and one pixel that differs fails the capture. Two runners of CI draw the same commit one or two levels apart at a few edges, in about one capture of thirty; a step of four cannot be seen, and no token is that close to another.
+A pixel differs when one of its channels is more than 4 of 255 from the baseline, and a capture fails when more than 30 of its pixels differ or when its size changed. Both numbers come from what two runners of CI did with the same commit: about one capture of thirty was a level or two apart at a few edges, and in the 320 pixel window, where edges lie at fractions of a pixel, a few captures had up to ten pixels at a rounded corner that were further apart. A step of four cannot be seen, and thirty pixels are a square of five by six: a change of a token or of a rule moves hundreds. The job log names the processor of the run.
 
 ## Running
 

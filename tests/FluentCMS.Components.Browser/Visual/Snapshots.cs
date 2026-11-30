@@ -67,7 +67,7 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
         }
 
         Comparison result = await CompareAsync(expected, actual);
-        if (result.Different == 0)
+        if (result.Different <= VisualRun.AllowedPixels && result.Width == result.ExpectedWidth && result.Height == result.ExpectedHeight)
         {
             return;
         }

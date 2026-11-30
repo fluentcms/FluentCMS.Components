@@ -79,6 +79,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - *checkout
+      # Two processors draw an edge a little differently, so the log says which one a run had.
+      - name: Record the processor
+        run: lscpu | grep -E 'Model name|^CPU\(s\)'
       - uses: ./.github/actions/browser-tests
         with:
           browser: chromium

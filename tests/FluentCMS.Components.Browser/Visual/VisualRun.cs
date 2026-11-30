@@ -16,6 +16,10 @@ public static class VisualRun
     // runners of CI draw a few edges one or two levels apart, and a change of four cannot be seen.
     public const int ChannelTolerance = 4;
 
+    // A capture fails when more pixels than this differ. An edge that lies at a fraction of a pixel is
+    // drawn a little differently by two runners, in a few pixels of a capture and never in a patch.
+    public const int AllowedPixels = 30;
+
     // Text without subpixel colour or hinting, and a rasterizer that does not pick its code by the
     // processor, so that two runners draw the same page the same way.
     public static readonly string[] BrowserArguments = ["--disable-lcd-text", "--font-render-hinting=none", "--disable-skia-runtime-opts"];
