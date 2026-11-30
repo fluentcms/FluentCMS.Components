@@ -31,7 +31,8 @@ internal static class RouteCapture
         switch (route.Framing)
         {
             case Framing.Demos:
-                await DemosAsync(page, snapshots, demo => VisualPage.Name(route, demo, mode, appearance), tablesOnly: appearance == Appearance.ForcedStates);
+                await DemosAsync(page, snapshots, demo => VisualPage.Name(route, demo, mode, appearance),
+                    tablesOnly: appearance == Appearance.ForcedStates, wide: appearance.Width > Appearance.Forced320.Width);
                 break;
             case Framing.Main:
                 await VisualPage.SnapAsync(page.Locator("main"));
@@ -45,7 +46,7 @@ internal static class RouteCapture
         snapshots.AssertAll();
     }
 
-    private static async Task DemosAsync(IPage page, Snapshots snapshots, Func<string, string> nameOf, bool tablesOnly)
+    private static async Task DemosAsync(IPage page, Snapshots snapshots, Func<string, string> nameOf, bool tablesOnly, bool wide)
     {
         // A demo is named by its section and its place in it, so a new demo renames only those after it in that section.
         // A name that starts with "!" is a demo with nothing drawn in it.
@@ -87,6 +88,19 @@ internal static class RouteCapture
 
             await VisualPage.SnapAsync(demos.Nth(i));
             await snapshots.CheckAsync(nameOf(demo), await demos.Nth(i).ScreenshotAsync(VisualPage.OfElement));
+
+            // A state table that is wider than its frame even in the wide window is captured a second time
+            // from its other end, so that its last columns are in a baseline too.
+            if (wide && await demos.Nth(i).EvaluateAsync<bool>("""
+                demo => {
+                  if (!demo.querySelector('.gallery-matrix') || demo.scrollWidth <= demo.clientWidth) return false;
+                  demo.scrollLeft = (getComputedStyle(demo).direction === 'rtl' ? -1 : 1) * demo.scrollWidth;
+                  return true;
+                }
+                """))
+            {
+                await snapshots.CheckAsync(nameOf(demo + "-end"), await demos.Nth(i).ScreenshotAsync(VisualPage.OfElement));
+            }
         }
     }
 

@@ -26,7 +26,7 @@ Left out, with the reason:
 
 ### States
 
-The states that a pointer or a key gives a control (hover, focus, pressed, selected, disabled, busy) are in the state tables of the gallery pages. The gallery forces them with `data-force` and its own script, which is not in the package, and the captures of the demos hold them. A state table scrolls sideways in the 320 pixel window and shows its first column only, so every state table is captured in forced colours a second time, in the wide window (`forced-states`).
+The states that a pointer or a key gives a control (hover, focus, pressed, selected, disabled, busy) are in the state tables of the gallery pages. The gallery forces them with `data-force` and its own script, which is not in the package, and the captures of the demos hold them. A state table scrolls sideways in the 320 pixel window and shows its first column only, so every state table is captured in forced colours a second time, in the wide window (`forced-states`). A table that is wider than its frame even there, such as the one of the text input, has a second capture from its other end, named with `-end`.
 
 What a page shows only after it is used is opened by `StateBaselineTests`, on the specimen and the way a person opens it:
 
