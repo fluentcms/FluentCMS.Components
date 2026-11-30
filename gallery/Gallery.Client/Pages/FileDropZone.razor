@@ -44,7 +44,8 @@
                     {
                         string id = $"fdz-state-{state.ToLowerInvariant().Replace(' ', '-')}";
                         <td>
-                            <FlFileDropZone id="@id" name="@id" Value="_none" ValueExpression="() => _none" Multiple class="gallery-medium" aria-label="@state"
+                            <FlFileDropZone id="@id" name="@id" Value="@Cell(state)" ValueChanged="@(files => _cells[state] = files)" ValueExpression="() => _none"
+                                            Multiple class="gallery-medium" aria-label="@state"
                                             Hint="@(Live ? "PNG, JPG or PDF, up to 10 MB each" : null)" Disabled="@(state == "Disabled")"
                                             aria-invalid="@(state == "Invalid" ? "true" : null)" data-force="@Force(state)" />
                         </td>
@@ -57,10 +58,10 @@
             : "The plain file input of static rendering: its button is drawn as a button of the library, and the browser writes the names of the files beside it.")</p>
         <Demo Column Narrow>
             <FlField Label="Contract" Required Error="Add the signed contract.">
-                <FlFileDropZone id="fdz-contract" name="contract" Value="_none" ValueExpression="() => _none" Accept=".pdf" Hint="One PDF, up to 10 MB" />
+                <FlFileDropZone id="fdz-contract" name="contract" @bind-Value="_contract" Accept=".pdf" Hint="One PDF, up to 10 MB" />
             </FlField>
             <FlField Label="Sent files" Help="A file in every status: waiting, being sent, sent, failed and refused.">
-                <FlFileDropZone id="fdz-statuses" name="statuses" Value="Statuses" ValueExpression="() => _none" Multiple OnRetry="Nothing" />
+                <FlFileDropZone id="fdz-statuses" name="statuses" @bind-Value="_statuses" Multiple OnRetry="Nothing" />
             </FlField>
         </Demo>
         <p>The mark of a row changes shape as well as colour. A file that is being sent carries <code>aria-busy</code> and a progress bar named after it; without a <code>Progress</code> the bar says only that the file is on its way. In static rendering the list has no buttons: it shows what the host says it holds.</p>
@@ -104,7 +105,7 @@
         <ParameterTable>
             <ParameterRow Name="Value / ValueChanged / ValueExpression" Type="IReadOnlyList<FlFile>">Use <code>@@bind-Value</code>. The files the zone holds, in the order they came. The zone adds a file for each one the user chooses and takes one out when it is removed; the host changes the status of a file and renders again.</ParameterRow>
             <ParameterRow Name="Multiple" Type="bool" Default="false">Several files. Without it a new choice takes the place of the file held.</ParameterRow>
-            <ParameterRow Name="Accept" Type="string?" Default="null">The <code>accept</code> of the input: extensions, media types or a family such as <code>image/*</code>, separated by commas. A drop is not filtered by the browser, so the zone refuses a file that does not match.</ParameterRow>
+            <ParameterRow Name="Accept" Type="string?" Default="null">The <code>accept</code> of the input: extensions, media types or a family such as <code>image/*</code>, separated by commas. A drop is not filtered by the browser, so the zone refuses a file that does not match: an extension by the end of the name, a media type by the type the browser reports. That type can be another one than the dialog filtered by, or none, so extensions are the more reliable.</ParameterRow>
             <ParameterRow Name="MaxSize" Type="long?" Default="null">The largest file, in bytes. A larger one is listed as refused.</ParameterRow>
             <ParameterRow Name="MaxFiles" Type="int?" Default="null">How many files the zone holds, with <code>Multiple</code>. Further ones are listed as refused; refused files do not count.</ParameterRow>
             <ParameterRow Name="Title" Type="string?" Default="Drop files here, or browse">The words in the area.</ParameterRow>
@@ -151,6 +152,10 @@
     private readonly HashSet<string> _refused = [];
     private readonly List<string> _log = [];
     private readonly IReadOnlyList<FlFile> _none = [];
+    // The specimens keep what is done to them, each in a list of its own.
+    private readonly Dictionary<string, IReadOnlyList<FlFile>> _cells = [];
+    private IReadOnlyList<FlFile> _contract = [];
+    private IReadOnlyList<FlFile> _statuses = Statuses;
     private IReadOnlyList<FlFile> _attachments = [];
     private IReadOnlyList<FlFile> _logo = [];
     private TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -167,6 +172,8 @@
     private string? StaticAddress => GalleryMode.FromBase(Navigation.BaseUri) is null
         ? null
         : $"../{GalleryMode.Static.Segment}/{Context.Href("file-drop-zone", "form")}";
+
+    private IReadOnlyList<FlFile> Cell(string state) => _cells.GetValueOrDefault(state, _none);
 
     private static string? Force(string state) => state switch
     {
@@ -258,6 +265,13 @@
         catch (OperationCanceledException)
         {
             return;
+        }
+        catch (Exception error) when (error is IOException or JSException or InvalidOperationException)
+        {
+            // The browser could not give the file: it was changed or taken away since it was chosen.
+            file.Status = FlFileStatus.Failed;
+            file.Error = "The file could not be read. Choose it again.";
+            _log.Add($"unreadable {file.Name}");
         }
         if (_sending.Remove(file.Id))
         {

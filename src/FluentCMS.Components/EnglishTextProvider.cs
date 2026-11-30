@@ -60,7 +60,7 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.FileSizeKilobytes => "{0:N0} KB",
         FlText.FileSizeMegabytes => "{0:0.#} MB",
         FlText.FileTooLarge => "Larger than {0}.",
-        FlText.FileTooMany => "No more than {0:N0} files.",
+        FlText.FileTooMany => "Too many: the limit is {0:N0}.",
         FlText.FileTypeRejected => "This type of file is not accepted.",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };

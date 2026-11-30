@@ -73,7 +73,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
 
         await Expect(Names(zone)).ToHaveTextAsync(["large.pdf", "tool.exe", "one.txt", "two.txt", "three.txt", "four.txt"]);
         await Expect(zone.Locator(".fl-file-drop-zone__file--failed > .fl-file-drop-zone__error"))
-            .ToHaveTextAsync(["Larger than 1 MB.", "This type of file is not accepted.", "No more than 3 files."]);
+            .ToHaveTextAsync(["Larger than 1 MB.", "This type of file is not accepted.", "Too many: the limit is 3."]);
         await Expect(page.Locator("#fdz-attachments-value"))
             .ToHaveTextAsync("large.pdf Rejected, tool.exe Rejected, one.txt Done, two.txt Done, three.txt Done, four.txt Rejected");
         ILocator log = page.Locator("#fdz-log");
@@ -363,6 +363,13 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
         response = await page.RunAndWaitForResponseAsync(() => page.Locator("#fdz-upload").ClickAsync(), IsUploadCheck);
         Assert.Equal(400, response.Status);
         await Expect(page.Locator("#upload-files")).ToHaveCountAsync(0);
+
+        // It was the size and not the token: the same page posts a body that fits once more, and is answered.
+        await page.GoBackAsync();
+        await page.Locator("#fdz-form-files").SetInputFilesAsync([File("fits-again.txt", new byte[1024])]);
+        response = await page.RunAndWaitForResponseAsync(() => page.Locator("#fdz-upload").ClickAsync(), IsUploadCheck);
+        Assert.True(response.Ok);
+        await Expect(page.Locator("#upload-files > li")).ToHaveTextAsync(["documents: fits-again.txt, 1024 bytes"]);
 
         var address = new Uri(gallery.BaseAddress, $"{mode.Segment()}/upload-check");
         IAPIResponse bare = await context.APIRequest.PostAsync(address.AbsoluteUri, new()

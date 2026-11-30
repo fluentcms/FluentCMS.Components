@@ -1163,10 +1163,12 @@ function onFileDrag({ type, target, relatedTarget, dataTransfer }) {
   } else if (type === 'drop' || !relatedTarget || !area.contains(relatedTarget)) area.removeAttribute('data-fl-dragover');
 }
 
+const fileIndex = (zone, row) => (row ? [...zone.querySelectorAll(dropFiles)].indexOf(row) : -1);
+
 function onFileFocusIn({ target }) {
   const zone = target.closest?.(dropZone);
   const row = zone && target.closest('.fl-file-drop-zone__file');
-  dropFocus = zone ? { zone, target, index: row ? [...zone.querySelectorAll(dropFiles)].indexOf(row) : -1 } : null;
+  dropFocus = zone ? { zone, target, row, index: fileIndex(zone, row) } : null;
 }
 
 function onFileFocusOut({ target, relatedTarget }) {
@@ -1183,8 +1185,13 @@ function onFileFocusOut({ target, relatedTarget }) {
 }
 
 function recoverFileFocus() {
-  const { zone, target, index } = dropFocus;
-  if (zone.isConnected && target.isConnected && !target.matches(':disabled, [hidden]')) return;
+  const { zone, target, row } = dropFocus;
+  if (zone.isConnected && target.isConnected && !target.matches(':disabled, [hidden]')) {
+    // A file above may have come or gone while focus stayed where it is.
+    dropFocus.index = fileIndex(zone, row);
+    return;
+  }
+  const { index } = dropFocus;
   dropFocus = null;
   // A browser may still name the retired input as the active element until it next draws the page.
   const active = document.activeElement;

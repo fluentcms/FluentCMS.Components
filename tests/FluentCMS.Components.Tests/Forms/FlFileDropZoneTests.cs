@@ -141,8 +141,13 @@ public sealed class FlFileDropZoneTests : IDisposable
     {
         var cut = _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Multiple, true).AddUnmatched("id", "files").AddUnmatched("name", "attachments"));
         InputFile first = cut.FindComponent<InputFile>().Instance;
+        IReadOnlyList<FlFile> before = _model.Files;
 
         Choose(cut, File("a.txt", 1), File("b.txt", 1));
+        // A host that stores the new list late renders once more with the old one. The choice is not forgotten for that.
+        cut.Render(p => p.Add(z => z.Value, before));
+        Assert.Equal(2, cut.FindAll("input[type=file]").Count);
+        cut.Render(p => p.Add(z => z.Value, _model.Files));
 
         IReadOnlyList<IElement> inputs = cut.FindAll(".fl-file-drop-zone__area > input[type=file]");
         Assert.Equal(2, inputs.Count);
@@ -158,8 +163,10 @@ public sealed class FlFileDropZoneTests : IDisposable
         Assert.Same(first, cut.FindComponents<InputFile>()[0].Instance);
 
         cut.Find("button[aria-label='Remove a.txt']").Click();
+        cut.Render(p => p.Add(z => z.Value, _model.Files));
         Assert.Equal(2, cut.FindAll("input[type=file]").Count);
         cut.Find("button[aria-label='Remove b.txt']").Click();
+        cut.Render(p => p.Add(z => z.Value, _model.Files));
         Assert.Equal("files", Assert.Single(cut.FindAll("input[type=file]")).Id);
         Assert.NotSame(first, cut.FindComponent<InputFile>().Instance);
     }
@@ -176,7 +183,7 @@ public sealed class FlFileDropZoneTests : IDisposable
         Assert.Equal(
             [FlFileStatus.Added, FlFileStatus.Rejected, FlFileStatus.Rejected, FlFileStatus.Added, FlFileStatus.Added, FlFileStatus.Rejected],
             _model.Files.Select(file => file.Status));
-        Assert.Equal(["Larger than 2 KB.", "This type of file is not accepted.", "No more than 3 files."], cut.FindAll("p.fl-file-drop-zone__error").Select(error => error.TextContent));
+        Assert.Equal(["Larger than 2 KB.", "This type of file is not accepted.", "Too many: the limit is 3."], cut.FindAll("p.fl-file-drop-zone__error").Select(error => error.TextContent));
         Assert.Equal(["added ok.TXT, photo.png, doc.bin"], _heard);
         Assert.Equal(3, cut.FindAll("li.fl-file-drop-zone__file--failed").Count);
         // A refused file can only be taken out of the list, and the host hears nothing of it.

@@ -409,25 +409,38 @@
     private async Task<string?> SendLogoAsync()
     {
         FlFile? logo = _logo.FirstOrDefault(file => file.Status != FlFileStatus.Rejected);
-        bool changed = !ReferenceEquals(logo, _acceptedLogo);
         _logo = logo is null ? [] : [logo];
-        _acceptedLogo = logo;
-        if (logo is not { Status: FlFileStatus.Added, BrowserFile: { } inBrowser })
+        if (logo is not { Status: FlFileStatus.Added or FlFileStatus.Failed, BrowserFile: { } inBrowser })
         {
-            return changed ? "The logo was removed." : null;
+            bool removed = !ReferenceEquals(logo, _acceptedLogo);
+            _acceptedLogo = logo;
+            return removed ? "The logo was removed." : null;
         }
-        long read = 0;
-        await using (Stream stream = inBrowser.OpenReadStream(LogoLimit))
+        try
         {
-            byte[] buffer = new byte[16384];
-            int count;
-            while ((count = await stream.ReadAsync(buffer)) > 0)
+            long read = 0;
+            await using (Stream stream = inBrowser.OpenReadStream(LogoLimit))
             {
-                read += count;
+                byte[] buffer = new byte[16384];
+                int count;
+                while ((count = await stream.ReadAsync(buffer)) > 0)
+                {
+                    read += count;
+                }
             }
+            logo.Status = FlFileStatus.Done;
+            logo.Error = null;
+            _acceptedLogo = logo;
+            return $"Logo {logo.Name}: {read} bytes read, nothing stored.";
         }
-        logo.Status = FlFileStatus.Done;
-        return $"Logo {logo.Name}: {read} bytes read, nothing stored.";
+        catch (Exception error) when (error is IOException or JSException or InvalidOperationException)
+        {
+            // The browser could not give the file: it was changed or taken away since it was chosen. The logo in use stays,
+            // and the file waits in the zone for another Save.
+            logo.Status = FlFileStatus.Failed;
+            logo.Error = "The logo could not be read. Choose it again.";
+            return "The logo could not be read and was not changed.";
+        }
     }
 
     private void NotSaved()

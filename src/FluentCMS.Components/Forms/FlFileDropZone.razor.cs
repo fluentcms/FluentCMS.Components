@@ -39,7 +39,7 @@ public sealed partial class FlFileDropZone : IFlFieldControl
     private readonly FlFieldBinding _binding;
     // A browser forgets the files of an input when the input takes new ones. So each choice retires its input and a new
     // one takes its place; a retired input stays in the page, unseen, for as long as the zone holds a file it brought.
-    private readonly List<(int Generation, IReadOnlyList<IBrowserFile> Files)> _choices = [];
+    private readonly List<Choice> _choices = [];
     private int _generation;
 
     public FlFileDropZone() => _binding = new FlFieldBinding(this);
@@ -139,15 +139,19 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         {
             throw new InvalidOperationException("The files of a FlFileDropZone must have unique ids.");
         }
-        ForgetChoices();
+        // A choice leaves once the host has held one of its files and holds none any more. Until the host has passed the
+        // list that came of a choice, an older list says nothing about it: a host may store the new one after an await.
+        _choices.RemoveAll(choice =>
+        {
+            bool held = Files.Any(file => file.BrowserFile is { } inBrowser && choice.Files.Contains(inBrowser));
+            choice.Seen |= held;
+            return choice.Seen && !held;
+        });
 
         string? ariaLabel = FlFieldBinding.HostValue(AdditionalAttributes, "aria-label")?.ToString();
         string? labelledBy = FlFieldBinding.HostValue(AdditionalAttributes, "aria-labelledby")?.ToString();
         _binding.Update(Field, FieldIdentifier, AdditionalAttributes, Services, !string.IsNullOrWhiteSpace(ariaLabel) ? ariaLabel : labelledBy);
     }
-
-    private void ForgetChoices() =>
-        _choices.RemoveAll(choice => !Files.Any(file => file.BrowserFile is { } held && choice.Files.Contains(held)));
 
     private async Task OnChosenAsync(InputFileChangeEventArgs args)
     {
@@ -190,9 +194,8 @@ public sealed partial class FlFileDropZone : IFlFieldControl
             files.Add(file);
         }
 
-        _choices.Add((_generation++, chosen));
+        _choices.Add(new Choice(_generation++, chosen));
         CurrentValue = files;
-        ForgetChoices();
         foreach (FlFile file in replaced.Where(file => file.Status != FlFileStatus.Rejected))
         {
             await OnRemove.InvokeAsync(file);
@@ -233,7 +236,6 @@ public sealed partial class FlFileDropZone : IFlFieldControl
             return;
         }
         CurrentValue = [.. Files.Where(other => !ReferenceEquals(other, file))];
-        ForgetChoices();
         if (file.Status != FlFileStatus.Rejected)
         {
             await OnRemove.InvokeAsync(file);
@@ -252,5 +254,12 @@ public sealed partial class FlFileDropZone : IFlFieldControl
             _binding.Dispose(Services);
         }
         base.Dispose(disposing);
+    }
+
+    private sealed class Choice(int generation, IReadOnlyList<IBrowserFile> files)
+    {
+        public int Generation { get; } = generation;
+        public IReadOnlyList<IBrowserFile> Files { get; } = files;
+        public bool Seen { get; set; }
     }
 }
