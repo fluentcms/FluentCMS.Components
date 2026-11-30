@@ -530,6 +530,29 @@ FluentCMS.Components.FlPagination.ShowRange.get -> bool
 FluentCMS.Components.FlPagination.ShowRange.set -> void
 FluentCMS.Components.FlPagination.TotalItems.get -> int
 FluentCMS.Components.FlPagination.TotalItems.set -> void
+FluentCMS.Components.FlPopover
+FluentCMS.Components.FlPopover.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlPopover.Actions.set -> void
+FluentCMS.Components.FlPopover.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlPopover.AdditionalAttributes.set -> void
+FluentCMS.Components.FlPopover.Align.get -> FluentCMS.Components.FlPopoverAlign
+FluentCMS.Components.FlPopover.Align.set -> void
+FluentCMS.Components.FlPopover.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlPopover.ChildContent.set -> void
+FluentCMS.Components.FlPopover.FlPopover() -> void
+FluentCMS.Components.FlPopover.Footer.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlPopover.Footer.set -> void
+FluentCMS.Components.FlPopover.Label.get -> string?
+FluentCMS.Components.FlPopover.Label.set -> void
+FluentCMS.Components.FlPopover.Open.get -> bool
+FluentCMS.Components.FlPopover.Open.set -> void
+FluentCMS.Components.FlPopover.OpenChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlPopover.OpenChanged.set -> void
+FluentCMS.Components.FlPopover.Title.get -> string?
+FluentCMS.Components.FlPopover.Title.set -> void
+FluentCMS.Components.FlPopoverAlign
+FluentCMS.Components.FlPopoverAlign.End = 1 -> FluentCMS.Components.FlPopoverAlign
+FluentCMS.Components.FlPopoverAlign.Start = 0 -> FluentCMS.Components.FlPopoverAlign
 FluentCMS.Components.FlProgress
 FluentCMS.Components.FlProgress.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlProgress.AdditionalAttributes.set -> void
@@ -863,6 +886,29 @@ FluentCMS.Components.FlTimeInput<TValue>.Size.get -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlTimeInput<TValue>.Size.set -> void
 FluentCMS.Components.FlTimeInput<TValue>.Step.get -> int?
 FluentCMS.Components.FlTimeInput<TValue>.Step.set -> void
+FluentCMS.Components.FlTooltip
+FluentCMS.Components.FlTooltip.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlTooltip.AdditionalAttributes.set -> void
+FluentCMS.Components.FlTooltip.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment<FluentCMS.Components.FlTooltipTrigger!>?
+FluentCMS.Components.FlTooltip.ChildContent.set -> void
+FluentCMS.Components.FlTooltip.Dispose() -> void
+FluentCMS.Components.FlTooltip.FlTooltip() -> void
+FluentCMS.Components.FlTooltip.Placement.get -> FluentCMS.Components.FlTooltipPlacement
+FluentCMS.Components.FlTooltip.Placement.set -> void
+FluentCMS.Components.FlTooltip.RepeatsName.get -> bool
+FluentCMS.Components.FlTooltip.RepeatsName.set -> void
+FluentCMS.Components.FlTooltip.Shortcut.get -> string?
+FluentCMS.Components.FlTooltip.Shortcut.set -> void
+FluentCMS.Components.FlTooltip.Text.get -> string!
+FluentCMS.Components.FlTooltip.Text.set -> void
+FluentCMS.Components.FlTooltipPlacement
+FluentCMS.Components.FlTooltipPlacement.Above = 0 -> FluentCMS.Components.FlTooltipPlacement
+FluentCMS.Components.FlTooltipPlacement.Below = 1 -> FluentCMS.Components.FlTooltipPlacement
+FluentCMS.Components.FlTooltipPlacement.End = 3 -> FluentCMS.Components.FlTooltipPlacement
+FluentCMS.Components.FlTooltipPlacement.Start = 2 -> FluentCMS.Components.FlTooltipPlacement
+FluentCMS.Components.FlTooltipTrigger
+FluentCMS.Components.FlTooltipTrigger.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>!
+FluentCMS.Components.FlTooltipTrigger.TooltipId.get -> string!
 FluentCMS.Components.FlTree
 FluentCMS.Components.FlTree.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlTree.AdditionalAttributes.set -> void

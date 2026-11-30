@@ -1,0 +1,20 @@
+@namespace FluentCMS.Components
+@using FluentCMS.Components.OverlayEvents
+@using Microsoft.AspNetCore.Components.Web
+
+<div @attributes="HostAttributes" class="@CssClass" id="@_id" popover role="dialog" aria-labelledby="@LabelledBy" aria-label="@NameLabel"
+     data-fl-overlay-open="@ControlledState" @onfloverlaytoggle="ToggleHandler"
+     @onfloverlaytoggle:stopPropagation="@IsControlledInteractive">
+    @if (HasTitle)
+    {
+        <div class="fl-popover__header">
+            <h2 class="fl-popover__title" id="@TitleId">@Title</h2>
+            @Actions
+        </div>
+    }
+    <div class="fl-popover__body">@ChildContent</div>
+    @if (Footer is not null)
+    {
+        <div class="fl-popover__footer">@Footer</div>
+    }
+</div>

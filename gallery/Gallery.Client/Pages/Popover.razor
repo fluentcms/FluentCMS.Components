@@ -1,0 +1,225 @@
+@page "/popover"
+@using FluentCMS.Components
+
+<GalleryPage Title="Popover" Level="ComponentLevel.Native">
+    <Lede>A small panel that opens from a button and stays beside it: a set of filters, a form of one or two fields, a note with a link. It has a name and does not block the page. A press outside or Escape closes it. A thing that must be answered is a dialog, and a list of actions is a menu.</Lede>
+
+    <Section Title="Content" Id="content">
+        <p>The button of the host names the popover with <code>popovertarget</code>, and the browser does the rest: it opens the panel under the button, along its start edge, moves focus to the control with <code>autofocus</code>, and gives focus back when the panel closes. A button inside closes it with <code>popovertargetaction="hide"</code>. The last popover is at the end of the row and opens along the end edge of its button.</p>
+        <Demo>
+            <FlButton id="popover-filter-open" Icon="FlIcons.Funnel" IconEnd="FlIcons.ChevronDown" popovertarget="popover-filter" aria-haspopup="dialog">Filter</FlButton>
+            <FlPopover id="popover-filter" Title="Filters">
+                <Actions>
+                    <button class="fl-link fl-link--standalone" type="button" id="popover-filter-reset" disabled="@(!RendererInfo.IsInteractive)" @onclick="ResetFilters">Reset</button>
+                </Actions>
+                <ChildContent>
+                    <FlField Label="Status">
+                        <FlCheckbox id="popover-filter-active" name="status-active" Label="Active" autofocus @bind-Value="_active" />
+                        <FlCheckbox id="popover-filter-hold" name="status-hold" Label="On hold" @bind-Value="_onHold" />
+                        <FlCheckbox id="popover-filter-archived" name="status-archived" Label="Archived" @bind-Value="_archived" />
+                    </FlField>
+                    <FlField Label="Owner">
+                        <FlTextInput id="popover-filter-owner" name="owner" Icon="FlIcons.User" placeholder="Anyone" @bind-Value="_owner" />
+                    </FlField>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="popover-filter-cancel" popovertarget="popover-filter" popovertargetaction="hide">Cancel</FlButton>
+                    <FlButton id="popover-filter-apply" Variant="FlButtonVariant.Primary" popovertarget="popover-filter" popovertargetaction="hide">Apply</FlButton>
+                </Footer>
+            </FlPopover>
+            <FlButton id="popover-rename-open" Icon="FlIcons.Pencil" popovertarget="popover-rename" aria-haspopup="dialog">Rename</FlButton>
+            <FlPopover id="popover-rename" Label="Rename">
+                <ChildContent>
+                    <FlField Label="Name">
+                        <FlTextInput id="popover-rename-name" name="name" autofocus @bind-Value="_name" />
+                    </FlField>
+                </ChildContent>
+                <Footer>
+                    <FlButton popovertarget="popover-rename" popovertargetaction="hide">Cancel</FlButton>
+                    <FlButton Variant="FlButtonVariant.Primary" popovertarget="popover-rename" popovertargetaction="hide">Rename</FlButton>
+                </Footer>
+            </FlPopover>
+            <FlButton id="popover-roles-open" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.CircleQuestionMark" Label="About roles"
+                      popovertarget="popover-roles" aria-haspopup="dialog" />
+            <FlPopover id="popover-roles" Title="Roles">
+                <p>An owner manages members and billing. An editor changes projects. A viewer reads them.</p>
+                <p><PageLink Page="popover" Fragment="contract">Read what the popover does</PageLink></p>
+            </FlPopover>
+            <span class="gallery-end">
+                <FlButton id="popover-view-open" Icon="FlIcons.SlidersHorizontal" IconEnd="FlIcons.ChevronDown" popovertarget="popover-view" aria-haspopup="dialog">View</FlButton>
+            </span>
+            <FlPopover id="popover-view" Title="View" Align="FlPopoverAlign.End">
+                <ChildContent>
+                    <FlCheckbox id="popover-view-archived" name="view-archived" Label="Show archived projects" autofocus @bind-Value="_showArchived" />
+                    <FlCheckbox id="popover-view-compact" name="view-compact" Label="Compact rows" @bind-Value="_compactRows" />
+                </ChildContent>
+                <Footer>
+                    <FlButton Variant="FlButtonVariant.Primary" popovertarget="popover-view" popovertargetaction="hide">Done</FlButton>
+                </Footer>
+            </FlPopover>
+        </Demo>
+        <p id="popover-filter-model" role="status">Status: @StatusText · Owner: @(string.IsNullOrWhiteSpace(_owner) ? "anyone" : _owner)</p>
+        <Example Code="@ContentCode" />
+    </Section>
+
+    <Section Title="Bound state" Id="bound">
+        <p>With <code>@@bind-Open</code> the model of the host is the state. The browser still opens and closes the popover from its button, Escape and a press outside, and the host hears each of those as a change. The first button changes the model alone. With the checkbox set, the host keeps its value when the page closes the popover, and the popover shows again. In static rendering only the button of the browser works.</p>
+        <Demo>
+            <FlButton id="popover-bound-dotnet" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _share = true)">Open from .NET</FlButton>
+            <FlButton id="popover-bound-open" Icon="FlIcons.Link" popovertarget="popover-bound" aria-haspopup="dialog">Share</FlButton>
+            <FlPopover id="popover-bound" Title="Share this project" Open="_share" OpenChanged="OnShareChanged">
+                <ChildContent>
+                    <p>Anyone in the workspace who has the link can open the project.</p>
+                    <FlCheckbox id="popover-bound-keep" name="keep" Label="Keep this open" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_keep" />
+                </ChildContent>
+                <Footer>
+                    <FlButton id="popover-bound-cancel" popovertarget="popover-bound" popovertargetaction="hide">Cancel</FlButton>
+                    <FlButton id="popover-bound-copy" Variant="FlButtonVariant.Primary" Disabled="@(!RendererInfo.IsInteractive)" OnClick="CopyLink">Copy link</FlButton>
+                </Footer>
+            </FlPopover>
+        </Demo>
+        <p id="popover-bound-model" role="status">Popover @(_share ? "open" : "closed") · Changes heard: @_heard · Links copied: @_copied</p>
+        <Example Code="@BoundCode" />
+    </Section>
+
+    <Section Title="Inside a dialog" Id="dialog">
+        <p>A popover that opens from a control of a modal dialog lies over the dialog and leaves it open. Escape closes the popover first and gives focus back to its button; the next Escape closes the dialog.</p>
+        <Demo>
+            <FlButton id="popover-dialog-open" command="show-modal" commandfor="popover-dialog">Export the project…</FlButton>
+            <dialog class="fl-dialog fl-dialog--s" id="popover-dialog" closedby="any" aria-labelledby="popover-dialog-title">
+                <header class="fl-dialog__header">
+                    <h2 class="fl-dialog__title" id="popover-dialog-title">Export the project</h2>
+                    <FlButton class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
+                              command="close" commandfor="popover-dialog" />
+                </header>
+                <div class="fl-dialog__body">
+                    <div class="fl-cluster">
+                        <span>The export holds every file of the project.</span>
+                        <FlButton id="popover-dialog-note-open" Size="FlSize.Small" Icon="FlIcons.CircleQuestionMark" autofocus
+                                  popovertarget="popover-dialog-note" aria-haspopup="dialog">What is left out</FlButton>
+                        <FlPopover id="popover-dialog-note" Label="What is left out">
+                            <ChildContent>
+                                <p>Comments and the history of each file stay in the workspace.</p>
+                            </ChildContent>
+                            <Footer>
+                                <FlButton id="popover-dialog-note-close" popovertarget="popover-dialog-note" popovertargetaction="hide">Got it</FlButton>
+                            </Footer>
+                        </FlPopover>
+                    </div>
+                </div>
+                <footer class="fl-dialog__footer">
+                    <FlButton command="close" commandfor="popover-dialog">Cancel</FlButton>
+                    <FlButton Variant="FlButtonVariant.Primary" command="close" commandfor="popover-dialog">Export</FlButton>
+                </footer>
+            </dialog>
+        </Demo>
+    </Section>
+
+    <Section Title="Parameters" Id="parameters">
+        <ParameterTable>
+            <ParameterRow Name="id" Type="string">Required, as an attribute. The button that opens the popover names it with <code>popovertarget</code>, and a button inside closes it with <code>popovertargetaction="hide"</code>.</ParameterRow>
+            <ParameterRow Name="Title" Type="string?">The heading of the panel, and its name.</ParameterRow>
+            <ParameterRow Name="Label" Type="string?">The name of a panel that has no title. A popover needs one of the two, or an <code>aria-labelledby</code> of the host.</ParameterRow>
+            <ParameterRow Name="Align" Type="FlPopoverAlign" Default="Start">The edge of the button that the panel opens along. <code>End</code> is for a button at the end of a row.</ParameterRow>
+            <ParameterRow Name="Open" Type="bool" Default="false">The state of the model. It needs <code>OpenChanged</code>, since the page also opens and closes the popover: use <code>@@bind-Open</code>.</ParameterRow>
+            <ParameterRow Name="OpenChanged" Type="EventCallback&lt;bool&gt;">Called once for each time the page opened or closed the popover. A host that keeps its value refuses the change.</ParameterRow>
+            <ParameterRow Name="Actions" Type="RenderFragment?">What stands beside the title, such as a link that resets a set of filters. It needs a <code>Title</code>.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?">The body.</ParameterRow>
+            <ParameterRow Name="Footer" Type="RenderFragment?">The buttons at the end of the panel.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="What the popover does" Id="contract">
+        <SpecTable>
+            <SpecRow Name="Element"><code>&lt;div class="fl-popover" popover role="dialog"&gt;</code> with the <code>id</code> of the host. The opener is a <code>&lt;button&gt;</code> of the host with <code>popovertarget</code> and <code>aria-haspopup="dialog"</code>; several buttons may open one popover.</SpecRow>
+            <SpecRow Name="ARIA and keys">A dialog that is not modal, named by its title or its label. Enter or Space on the button opens and closes it. Focus goes to the control with <code>autofocus</code>; without one it stays on the button, and Tab moves into the popover next. Escape closes it and gives focus back to the button. Tab leaves it after its last control. The script keeps <code>aria-expanded</code> on the button.</SpecRow>
+            <SpecRow Name="Placement">CSS anchor positioning against the button that opened it: below the button along its start edge, or along its end edge with <code>Align="End"</code>. A popover that has no room below opens above, and one that has no room along its edge takes the other. The edges follow the direction of the text.</SpecRow>
+            <SpecRow Name="Level">Native. Opening, closing, the place and focus back are the browser's and work with no script. The script adds <code>aria-expanded</code>, focus back where the browser loses it, and the bound state, as the <PageLink Page="overlays">overlay contract</PageLink> says.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-popover</code>; <code>fl-popover--end</code>; parts <code>fl-popover__header</code>, <code>__title</code>, <code>__body</code>, <code>__footer</code></SpecRow>
+            <SpecRow Name="Tokens"><code>--fl-popover-area</code>, <code>--fl-popover-width</code></SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private bool _active = true;
+    private bool _onHold = true;
+    private bool _archived;
+    private string? _owner;
+    private string? _name = "Quarterly report";
+    private bool _showArchived;
+    private bool _compactRows;
+    private bool _share;
+    private bool _keep;
+    private int _heard;
+    private int _copied;
+
+    private string StatusText
+    {
+        get
+        {
+            string[] chosen = [.. new[] { (_active, "Active"), (_onHold, "On hold"), (_archived, "Archived") }.Where(status => status.Item1).Select(status => status.Item2)];
+            return chosen.Length == 0 ? "none" : string.Join(", ", chosen);
+        }
+    }
+
+    private void ResetFilters()
+    {
+        _active = _onHold = true;
+        _archived = false;
+        _owner = null;
+    }
+
+    private void OnShareChanged(bool open)
+    {
+        _heard++;
+        if (open || !_keep)
+        {
+            _share = open;
+        }
+    }
+
+    // A button that runs .NET first sets the model closed in the same render.
+    private void CopyLink()
+    {
+        _copied++;
+        _share = false;
+    }
+
+    private const string ContentCode = """
+        <FlButton Icon="FlIcons.Funnel" popovertarget="filters" aria-haspopup="dialog">Filter</FlButton>
+        <FlPopover id="filters" Title="Filters">
+            <ChildContent>
+                <FlField Label="Owner">
+                    <FlTextInput name="owner" autofocus @bind-Value="_owner" />
+                </FlField>
+            </ChildContent>
+            <Footer>
+                <FlButton popovertarget="filters" popovertargetaction="hide">Cancel</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" popovertarget="filters" popovertargetaction="hide">Apply</FlButton>
+            </Footer>
+        </FlPopover>
+        """;
+
+    private const string BoundCode = """
+        <FlButton popovertarget="share" aria-haspopup="dialog">Share</FlButton>
+        <FlPopover id="share" Title="Share this project" @bind-Open="_share">
+            <ChildContent>…</ChildContent>
+            <Footer>
+                <FlButton popovertarget="share" popovertargetaction="hide">Cancel</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="CopyLink">Copy link</FlButton>
+            </Footer>
+        </FlPopover>
+
+        @code {
+            private bool _share;
+
+            // A button that runs .NET first closes the popover through the model.
+            private void CopyLink()
+            {
+                …
+                _share = false;
+            }
+        }
+        """;
+}

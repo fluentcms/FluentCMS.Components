@@ -559,7 +559,7 @@ body.gallery {
   inline-size: 16rem;
 }
 
-/* Puts a button at the end of the row of a demo, where its menu has to open along the end edge. */
+/* Puts a control at the end of the row of a demo, where a menu or a popover has to open along its end edge. */
 
 .gallery-end {
   margin-inline-start: auto;
