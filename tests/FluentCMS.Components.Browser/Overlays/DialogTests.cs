@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentCMS.Components.Browser.Forms;
 using FluentCMS.Components.Browser.Harness;
 using Microsoft.Playwright;
@@ -331,6 +332,72 @@ public sealed class DialogTests(GalleryFixture gallery)
         await keys.AssertFocusAsync("#dialog-publish-open");
     }
 
+    // No page of the gallery renders a dialog open, so the response of the server is changed on its way.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task AnOpenStateThatTheServerRendersIsCarriedOutWhenThePageLoads(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenBlankAsync("");
+        IPage page = sample.Page;
+        Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/dialog");
+        bool changed = false;
+        await page.RouteAsync(address.AbsoluteUri, async route =>
+        {
+            IAPIResponse response = await route.FetchAsync();
+            // What the component renders for Open in static mode; a closed dialog carries no state there.
+            string body = Regex.Replace(await response.TextAsync(), """<dialog(?![^>]*data-fl-overlay-open)([^>]*id="dialog-publish"[^>]*)>""", tag =>
+            {
+                changed = true;
+                return $"<dialog{tag.Groups[1].Value} data-fl-overlay-open=\"1:0\">";
+            });
+            await route.FulfillAsync(new() { Response = response, Body = body });
+        });
+        await page.GotoAsync(address.AbsoluteUri);
+        Assert.True(changed, "The response of the server held no dialog to change.");
+        ILocator dialog = page.Locator(Publish);
+
+        await Expect(dialog).ToBeVisibleAsync();
+        Assert.True(await Overlay.IsModalAsync(dialog));
+        Assert.True(await Overlay.IsInertAsync(page.Locator("#dialog-publish-native")));
+        await page.Keyboard.PressAsync("Escape");
+        await Expect(dialog).ToBeHiddenAsync();
+        Assert.False(await Overlay.IsInertAsync(page.Locator("#dialog-publish-native")));
+    }
+
+    // A trimmed WebAssembly publish with no server behind it. It needs the published site (CONTRIBUTING.md).
+    [Fact(Explicit = true)]
+    public async Task PublishedStandaloneConfirmsOnlyWithTheTypedNameAndHearsTheDialog()
+    {
+        string address = Environment.GetEnvironmentVariable("FLUENTCMS_PUBLISHED_URL")
+            ?? throw new InvalidOperationException("Set FLUENTCMS_PUBLISHED_URL to the served standalone wwwroot.");
+        await using GalleryPage sample = await gallery.OpenBlankAsync("");
+        IPage page = sample.Page;
+        await page.GotoAsync(address);
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Pages" }).GetByRole(AriaRole.Link, new() { Name = "Dialog", Exact = true }).ClickAsync();
+        KeyboardDriver keys = page.Keys();
+        ILocator publish = page.Locator(Publish);
+        ILocator model = page.Locator(PublishModel);
+
+        await page.Locator("#dialog-publish-open").ClickAsync();
+        await Expect(publish).ToBeVisibleAsync();
+        Assert.True(await Overlay.IsModalAsync(publish));
+        await keys.PressAsync("Escape");
+        await Expect(model).ToHaveTextAsync("Dialog closed · Changes heard: 1 · Closed by the page: 1 · Saved: 0");
+
+        await PressOnAsync(page, SiteOpen);
+        await keys.AssertFocusAsync(SiteName);
+        await keys.TypeAsync("Northwind");
+        await keys.PressAsync("Enter");
+        await Overlay.SettledAsync(page);
+        await Expect(page.Locator(Site)).ToBeVisibleAsync();
+        await Expect(page.Locator("#dialog-site-model")).ToHaveTextAsync("Site kept");
+        await keys.TypeAsync(" Journal");
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#dialog-site-gone")).ToBeVisibleAsync();
+        await Expect(page.Locator("#dialog-site-model")).ToHaveTextAsync("Site deleted");
+        await keys.AssertFocusAsync("#dialog-site");
+    }
+
     // The path with no circuit and no script at all: the commands, the modality, the first focus and the form are native.
     [Theory]
     [ModeData(RenderMode.Static)]
@@ -355,7 +422,10 @@ public sealed class DialogTests(GalleryFixture gallery)
         Assert.True(await dialog.EvaluateAsync<bool>("el => el.matches(':modal')"));
         await Expect(page.Locator("#dialog-delete-cancel")).ToBeFocusedAsync();
         await page.Mouse.ClickAsync(4, 4);
+        // A dialog that closed would still fade for a moment, so the wait comes before the question.
+        await page.WaitForTimeoutAsync(400);
         await Expect(dialog).ToBeVisibleAsync();
+        Assert.True(await dialog.EvaluateAsync<bool>("el => el.matches(':modal')"));
         await keys.PressAsync("Escape");
         await Expect(dialog).ToBeHiddenAsync();
         await Expect(page.Locator(DeleteOpen)).ToBeFocusedAsync();

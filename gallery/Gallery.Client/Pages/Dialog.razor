@@ -104,7 +104,7 @@
     </Section>
 
     <Section Title="Typed confirmation" Id="typed">
-        <p>For an action that cannot be undone, the reader types a name first. The field is the first control, so the dialog opens on it. It is <code>required</code> and has a <code>pattern</code>, so the browser holds back the form until the name matches, with no script. The host checks the name again when the form arrives, since a page can be changed. The sample site is a line on this page, and nothing is deleted.</p>
+        <p>For an action that cannot be undone, the reader types a name first. The field has <code>autofocus</code>, so the dialog opens on it. It is <code>required</code> and has a <code>pattern</code>, so the browser holds back the form until the name matches, with no script. The host checks the name again when the form arrives, since a page can be changed. The sample site is a line on this page, and nothing is deleted.</p>
         <Demo Column>
             <div class="fl-cluster" id="dialog-site" role="group" aria-label="Sample site" tabindex="-1">
                 @if (!_siteDeleted)
@@ -197,7 +197,7 @@
             <ParameterRow Name="Alert" Type="bool" Default="false">Makes it an alert dialog, which a press on the backdrop does not close.</ParameterRow>
             <ParameterRow Name="Open" Type="bool" Default="false">The state that .NET asks for. With <code>@@bind-Open</code> it follows the dialog; alone, a change of it opens or closes the dialog.</ParameterRow>
             <ParameterRow Name="OpenChanged" Type="EventCallback&lt;bool&gt;" Default="None">Called for each toggle of the page, in an interactive mode. Keep <code>Open</code> as it is to refuse.</ParameterRow>
-            <ParameterRow Name="OnClose" Type="EventCallback" Default="None">Called when the page closed the dialog: Escape, the close button, a button with <code>command="close"</code>, a form with <code>method="dialog"</code> or the backdrop. It does not say which, and it is not a confirmation.</ParameterRow>
+            <ParameterRow Name="OnClose" Type="EventCallback" Default="None">Called when the page closed the dialog: Escape, the close button, a button with <code>command="close"</code>, a form with <code>method="dialog"</code> or the backdrop. It does not say which, and it is not a confirmation. It is also called when a host that takes <code>OpenChanged</code> keeps the dialog open.</ParameterRow>
             <ParameterRow Name="CloseLabel" Type="string?" Default="null">The name of the close button in place of the text <code>FlText.Close</code>.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the dialog element. Your classes are added to its own, and your <code>aria-describedby</code> follows the description.</ParameterRow>
         </ParameterTable>
@@ -380,8 +380,13 @@
             [SupplyParameterFromForm(FormName = "delete-site")]
             private Confirmation? Site { get; set; }
 
-            // new EditContext(Site) { ShouldUseFieldIdentifiers = true }, made in OnInitialized
             private EditContext _context = default!;
+
+            protected override void OnInitialized()
+            {
+                Site ??= new Confirmation();
+                _context = new EditContext(Site) { ShouldUseFieldIdentifiers = true };
+            }
 
             private void Delete()
             {

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Components.Tests.Overlays;
@@ -25,7 +26,7 @@ public sealed class FlDialogTests : IDisposable
         Assert.Equal("invite", dialog.Id);
         Assert.Equal("invite-title", dialog.GetAttribute("aria-labelledby"));
         Assert.Equal("any", dialog.GetAttribute("closedby"));
-        Assert.Equal("0:0", dialog.GetAttribute("data-fl-overlay-open"));
+        Assert.False(dialog.HasAttribute("data-fl-overlay-open"));
         Assert.False(dialog.HasAttribute("role"));
         Assert.False(dialog.HasAttribute("open"));
         Assert.False(dialog.HasAttribute("aria-describedby"));
@@ -106,7 +107,7 @@ public sealed class FlDialogTests : IDisposable
         Assert.Equal("fl-dialog extra", dialog.ClassName);
         Assert.Equal("alertdialog", dialog.GetAttribute("role"));
         Assert.Equal("files-title", dialog.GetAttribute("aria-labelledby"));
-        Assert.Equal("0:0", dialog.GetAttribute("data-fl-overlay-open"));
+        Assert.False(dialog.HasAttribute("data-fl-overlay-open"));
         Assert.False(dialog.HasAttribute("open"));
         Assert.False(dialog.HasAttribute("closedby"));
         Assert.False(dialog.HasAttribute("aria-label"));
@@ -169,6 +170,33 @@ public sealed class FlDialogTests : IDisposable
         var dialog = cut.Find("dialog");
         Assert.Equal("1:0", dialog.GetAttribute("data-fl-overlay-open"));
         Assert.False(dialog.HasAttribute("open"));
+    }
+
+    // A prerender for an interactive mode is the markup that the first interactive render repeats.
+    [Fact]
+    public void AClosedDialogCarriesAStateOnlyWhereDotNetCanHearIt()
+    {
+        Static();
+        var prerendered = _context.Render<FlDialog>(p => p.Add(c => c.Title, "Files").Add(c => c.AdditionalAttributes, Id("files"))
+            .AddChildContent("Body").SetAssignedRenderMode(RenderMode.InteractiveServer));
+
+        Assert.Equal("0:0", prerendered.Find("dialog").GetAttribute("data-fl-overlay-open"));
+    }
+
+    [Fact]
+    public async Task ABoundHostThatKeepsItsValueRefusesAnOpening()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        int closed = 0;
+        var cut = _context.Render<FlDialog>(p => p.Add(c => c.Title, "Files").Add(c => c.OpenChanged, _ => { })
+            .Add(c => c.OnClose, () => closed++).Add(c => c.AdditionalAttributes, Id("files")).AddChildContent("Body"));
+        var dialog = cut.Find("dialog");
+
+        Assert.Equal("0:0", dialog.GetAttribute("data-fl-overlay-open"));
+        await dialog.TriggerEventAsync("onfloverlaytoggle", Request(1, true));
+
+        Assert.Equal("0:1", dialog.GetAttribute("data-fl-overlay-open"));
+        Assert.Equal(0, closed);
     }
 
     [Fact]

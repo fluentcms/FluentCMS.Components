@@ -54,8 +54,12 @@ public sealed partial class FlDialog
 
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes);
 
-    // The state of the model and the number of the last toggle of the page that it has answered.
-    private string State => FormattableString.Invariant($"{(_open ? 1 : 0)}:{_answered}");
+    // The state of the model and the number of the last toggle of the page that it has answered. In static rendering a
+    // closed dialog carries none and is the browser's alone: the script brings a dialog with a state back to the
+    // server's markup after each update of the document, and would close one that the reader had opened.
+    private string? State => !_open && !RendererInfo.IsInteractive && AssignedRenderMode is null
+        ? null
+        : FormattableString.Invariant($"{(_open ? 1 : 0)}:{_answered}");
 
     protected override void OnParametersSet()
     {
