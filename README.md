@@ -2,7 +2,18 @@
 
 An opinionated, minimal Blazor component library: the user interface layer of the [FluentCMS](https://github.com/fluentcms/FluentCMS) admin, usable with or without the CMS.
 
-> **State.** `FlIcon` and `FlButton` are implemented. The [component implementation guide](docs/guides/implementing-a-blazor-component.md) walks through the button. The [implementation plan](docs/planning/implementation-plan.md) sets the order of work; the choices made so far are in [docs/decisions](docs/decisions/README.md).
+> **State.** A preview in development: no package is published yet, and the library is used from a checkout. The components built so far each have a page in the gallery. The [implementation plan](docs/planning/implementation-plan.md) sets the order of work; the choices made so far are in [docs/decisions](docs/decisions/README.md).
+
+## Using it in an application
+
+Four guides take an application from a new project to working pages:
+
+- [Set up a host application](docs/guides/setting-up-a-host.md): the package, the stylesheet, the services, the library's own words and the supported browsers.
+- [Theme a host application](docs/guides/theming.md): theme, density and direction, for the whole application and for one region, and the accent of the host.
+- [Choose render modes](docs/guides/render-modes.md): the three modes, what each component does where no code runs, and what happens when a prerendered page becomes interactive.
+- [Build forms](docs/guides/forms.md): with and without an `EditForm`, a form that posts with no script, field names and messages.
+
+To add or change a component of the library itself, start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [component implementation guide](docs/guides/implementing-a-blazor-component.md), which walks through the button.
 
 ## Icons
 
