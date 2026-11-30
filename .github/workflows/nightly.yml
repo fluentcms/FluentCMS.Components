@@ -10,21 +10,35 @@ permissions:
 
 jobs:
   browser:
-    name: Browser tests (${{ matrix.name }})
+    name: Browser tests (${{ matrix.engine.name }}, ${{ matrix.part.name }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
+        engine:
           - name: Firefox
             browser: firefox
           - name: WebKit
             browser: webkit
+        # The parts of ci.yml: one job for all three modes of an engine ran into the limit.
+        part:
+          - name: static
+            mode: static
+          - name: server
+            mode: server
+          - name: wasm, forms, data and screens
+            mode: wasm
+            filter: --filter-namespace FluentCMS.Components.Browser.Forms --filter-namespace FluentCMS.Components.Browser.Data --filter-namespace FluentCMS.Components.Browser.Screens
+          - name: wasm, components
+            mode: wasm
+            filter: --filter-not-namespace FluentCMS.Components.Browser.Forms --filter-not-namespace FluentCMS.Components.Browser.Data --filter-not-namespace FluentCMS.Components.Browser.Screens
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/browser-tests
         with:
-          browser: ${{ matrix.browser }}
+          browser: ${{ matrix.engine.browser }}
+          modes: ${{ matrix.part.mode }}
+          filter: ${{ matrix.part.filter }}
