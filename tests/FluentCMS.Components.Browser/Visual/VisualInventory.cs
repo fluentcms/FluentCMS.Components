@@ -46,6 +46,9 @@ public static class VisualInventory
     // A component declared Interactive draws other markup where the page is interactive.
     private static readonly RenderMode[] StaticAndServer = [RenderMode.Static, RenderMode.Server];
 
+    // A screen is used where the page is interactive, and its static rendering is the fallback.
+    private static readonly RenderMode[] ServerAndStatic = [RenderMode.Server, RenderMode.Static];
+
     public static readonly IReadOnlyList<VisualRoute> Routes =
     [
         new(VisualGroup.Foundations, "icon", "Icon", Framing.Demos, Static),
@@ -58,6 +61,7 @@ public static class VisualInventory
         new(VisualGroup.Content, "card", "Card", Framing.Demos, Static),
         new(VisualGroup.Content, "alert", "Alert", Framing.Demos, Static),
         new(VisualGroup.Overlays, "dialog", "Dialog", Framing.Demos, Static),
+        new(VisualGroup.Overlays, "command-palette", "Command palette", Framing.Demos, StaticAndServer),
         new(VisualGroup.Content, "toast", "Toast", Framing.Demos, StaticAndServer),
         new(VisualGroup.Content, "empty-state", "Empty state", Framing.Demos, Static),
         new(VisualGroup.Content, "progress", "Progress", Framing.Demos, Static),
@@ -68,6 +72,7 @@ public static class VisualInventory
         new(VisualGroup.Content, "table", "Table", Framing.Demos, StaticAndServer),
         new(VisualGroup.Content, "pagination", "Pagination", Framing.Demos, Static),
         new(VisualGroup.Content, "tree", "Tree", Framing.Demos, StaticAndServer),
+        new(VisualGroup.Content, "sortable-list", "Sortable list", Framing.Demos, StaticAndServer),
         new(VisualGroup.Layout, "tabs", "Tabs", Framing.Demos, Static),
         new(VisualGroup.Forms, "field", "Field", Framing.Demos, Static),
         new(VisualGroup.Forms, "text-input", "Text input", Framing.Demos, Static),
@@ -80,7 +85,11 @@ public static class VisualInventory
         new(VisualGroup.Forms, "segmented", "Segmented", Framing.Demos, Static),
         new(VisualGroup.Forms, "date-time", "Date and time", Framing.Demos, Static),
         new(VisualGroup.Forms, "form-post", "Form submission", Framing.Demos, Static),
-        new(VisualGroup.Screens, "dashboard", "Good morning, Elena", Framing.Screen, RenderMode.Server, RenderMode.Static),
+        new(VisualGroup.Screens, "dashboard", "Good morning, Elena", Framing.Screen, ServerAndStatic),
+        new(VisualGroup.Screens, "content-list", "Articles", Framing.Screen, ServerAndStatic),
+        new(VisualGroup.Screens, "content-list/entry", "What's new in the spring release", Framing.Screen, ServerAndStatic),
+        new(VisualGroup.Screens, "settings", "Site settings", Framing.Screen, ServerAndStatic),
+        new(VisualGroup.Screens, "search", "Search", Framing.Screen, ServerAndStatic),
         new(VisualGroup.Foundations, "tokens", "Tokens", Framing.Main, Static),
         new(VisualGroup.Foundations, "theme-provider", "Theme provider", Framing.Demos, Static),
         new(VisualGroup.Foundations, "patterns", "CSS patterns", Framing.Demos, Static),
@@ -96,9 +105,6 @@ public static class VisualInventory
     {
         [""] = "The start page is prose and links, with no specimen.",
         ["texts"] = "The texts page is a table of words, with no specimen.",
-        ["content-list"] = "Its final baseline waits for the command palette and the sortable list of #96.",
-        ["content-list/entry"] = "Its final baseline waits for the command palette and the sortable list of #96.",
-        ["settings"] = "Its final baseline waits for the command palette of #96, which is in the frame of every screen.",
     };
 
     public static VisualRoute Route(string path) => Routes.Single(route => route.Path == path);

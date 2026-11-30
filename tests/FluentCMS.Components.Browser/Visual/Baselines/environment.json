@@ -1,6 +1,0 @@
-{
-  "platform": "linux",
-  "browser": "chromium 156.0.8078.4",
-  "textFont": "DejaVu Sans",
-  "codeFont": "Liberation Mono"
-}

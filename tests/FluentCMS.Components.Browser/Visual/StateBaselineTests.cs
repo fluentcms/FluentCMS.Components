@@ -15,7 +15,7 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
     // the overlay opens. Without one it is the overlay alone, since a modal one has the whole page behind it.
     // Expands names a button whose aria-expanded the script of the library keeps: "false" once the script
     // listens, which nothing else says where no code runs, and "true" once it has heard the overlay open.
-    private sealed record State(string Route, string Name, RenderMode Mode, Func<IPage, Task> Open, string Overlay, string? Anchor = null, string? Expands = null, string? Listens = null);
+    private sealed record State(string Route, string Name, RenderMode Mode, Func<IPage, Task> Open, string Overlay, string? Anchor = null, string? Expands = null, string? Listens = null, bool Backdrop = false);
 
     private static readonly State[] States =
     [
@@ -34,7 +34,8 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
         }, ".fl-tooltip:popover-open", "#tooltip-bold", Listens: "#tooltip-filter-open"),
         // The list and the toasts need code: without it the combobox is a native select and no toast is raised.
         new("combobox", "open", RenderMode.Server, Press("#combo-assignee"), ".fl-combobox:has(#combo-assignee) .fl-combobox__popover", ".fl-combobox:has(#combo-assignee)"),
-        new("toast", "shown", RenderMode.Server, Press("#toast-all"), "#toast-region"),
+        new("toast", "shown", RenderMode.Server, Press("#toast-all"), "#toast-region", Backdrop: true),
+        new("command-palette", "open", RenderMode.Server, Press("#palette-open"), "#palette"),
     ];
 
     public static IEnumerable<ITheoryDataRow> Rows() =>
@@ -58,6 +59,11 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
             await Expect(page.Locator(button)).ToHaveAttributeAsync("aria-expanded", "false");
         }
 
+        if (state.Anchor is not null)
+        {
+            await VisualPage.SnapAsync(page.Locator(state.Anchor));
+        }
+
         await state.Open(page);
         ILocator overlay = page.Locator(state.Overlay);
         await Expect(overlay).ToBeVisibleAsync(new() { Timeout = 15_000 });
@@ -69,6 +75,16 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
         // The pointer rests on the control that was pressed, and an overlay may open under it. When the
         // browser then moves the hover is a matter of timing, so the pointer goes to the corner of the window.
         await page.Mouse.MoveAsync(0, 0);
+        if (state.Backdrop)
+        {
+            // The toasts lie over the page with gaps between them. The backdrop of their layer is painted, so
+            // that the capture holds the toasts and not the page that shows through.
+            await overlay.EvaluateAsync("""
+                region => [...document.styleSheets].find(sheet => sheet.ownerNode?.matches('link[href*="gallery"]'))
+                  .insertRule(`#${region.id}::backdrop { background: Canvas; }`)
+                """);
+        }
+
         // An overlay opens with focus on a field. Its caret is hidden in a capture, except in forced colours,
         // where the browser gives the caret its colour back: there it is kept from blinking.
         await page.EvaluateAsync("() => document.activeElement?.style.setProperty('caret-animation', 'manual')");

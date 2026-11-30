@@ -98,6 +98,35 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         Assert.Contains("in 210 by 64, where the baseline is 200 by 64", failure.Message);
     }
 
+    // A box under a strip whose height ends in a fraction of a pixel, as a demo is under lines of text.
+    private async Task<byte[]> ShootUnderAsync(string strip, bool snap)
+    {
+        await using GalleryPage page = await gallery.OpenBlankAsync(
+            $"<!doctype html><body style='margin:0;background:#ffffff'><main><div style='height:{strip}'></div>"
+            + "<div id='box' style='width:200px;padding:7.3px;border:1px solid #1d4ed8;border-radius:50%'><div style='height:20.6px;background:#111111'></div></div></main>");
+        if (snap)
+        {
+            await VisualPage.SnapAsync(page.Page.Locator("#box"));
+        }
+
+        return await page.Page.Locator("#box").ScreenshotAsync(VisualPage.OfElement);
+    }
+
+    [Fact]
+    public async Task ACaptureDoesNotChangeWithAFractionOfAPixelAboveIt()
+    {
+        byte[] whole = await ShootUnderAsync("40px", snap: true);
+
+        // Without the snap the same box is drawn differently, which is the fault the snap is there for.
+        byte[] loose = await ShootUnderAsync("40.5px", snap: false);
+        Assert.False(whole.SequenceEqual(loose));
+        foreach (string strip in new[] { "40.25px", "40.5px", "40.75px", "41px" })
+        {
+            byte[] snapped = await ShootUnderAsync(strip, snap: true);
+            Assert.True(whole.SequenceEqual(snapped), $"The capture under {strip} differs.");
+        }
+    }
+
     [Fact]
     public async Task ACaptureWithNoBaselineFails()
     {

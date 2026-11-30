@@ -34,6 +34,7 @@ internal static class RouteCapture
                 await DemosAsync(page, snapshots, demo => VisualPage.Name(route, demo, mode, appearance));
                 break;
             case Framing.Main:
+                await VisualPage.SnapAsync(page.Locator("main"));
                 await snapshots.CheckAsync(VisualPage.Name(route, "main", mode, appearance), await page.Locator("main").ScreenshotAsync(VisualPage.OfElement));
                 break;
             case Framing.Screen:
@@ -74,6 +75,7 @@ internal static class RouteCapture
                 continue;
             }
 
+            await VisualPage.SnapAsync(demos.Nth(i));
             await snapshots.CheckAsync(nameOf(demo), await demos.Nth(i).ScreenshotAsync(VisualPage.OfElement));
         }
     }
@@ -90,6 +92,7 @@ internal static class RouteCapture
             }
             """);
         Assert.True(box[3] > 100, $"{page.Url}: the page of the screen is {box[3]} pixels high above its notes.");
+        Assert.True(box[0] == MathF.Floor(box[0]) && box[1] == MathF.Floor(box[1]), $"{page.Url}: the main region starts at {box[0]}, {box[1]}, not on a whole pixel.");
         PageScreenshotOptions options = VisualPage.OfWindow;
         options.Clip = new Clip { X = box[0], Y = box[1], Width = box[2], Height = box[3] };
         return await page.ScreenshotAsync(options);

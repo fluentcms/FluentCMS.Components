@@ -119,6 +119,30 @@ internal static class VisualPage
         }
     }
 
+    // Puts the corner of an element on a whole pixel, by moving the main region by the fraction that is
+    // left. Text above a demo wraps by fractions of a pixel, and the browser draws an edge that starts at
+    // a fraction differently, so without this a capture would change with every line added above it.
+    public static async Task SnapAsync(ILocator element)
+    {
+        bool snapped = await element.EvaluateAsync<bool>("""
+            element => {
+              const main = document.querySelector('main');
+              const fraction = value => value - Math.floor(value);
+              for (let pass = 0; pass < 2; pass++) {
+                const box = element.getBoundingClientRect();
+                if (fraction(box.left) === 0 && fraction(box.top) === 0) return true;
+                const style = getComputedStyle(main);
+                if (style.position === 'static') main.style.position = 'relative';
+                main.style.left = `${(parseFloat(style.left) || 0) - fraction(box.left)}px`;
+                main.style.top = `${(parseFloat(style.top) || 0) - fraction(box.top)}px`;
+              }
+              const box = element.getBoundingClientRect();
+              return fraction(box.left) === 0 && fraction(box.top) === 0;
+            }
+            """);
+        Assert.True(snapped, $"{element} could not be put on a whole pixel.");
+    }
+
     // Waits until two captures of the window in a row are the same.
     public static async Task SettleAsync(IPage page)
     {
