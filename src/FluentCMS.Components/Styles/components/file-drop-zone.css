@@ -58,10 +58,10 @@
         font-size: var(--fl-font-size-xs);
       }
 
-      /* The area holds two icons and two titles: one pair at rest, and one
-         for files held over it. A pair shows in place of the other. */
+      /* An area may hold a second icon and a second title, for files held
+         over it, each after the one it stands in for. One of the two shows. */
       &:not([data-fl-dragover]) > :is(.fl-file-drop-zone__icon--over, .fl-file-drop-zone__title--over),
-      &[data-fl-dragover] > :is(.fl-file-drop-zone__icon, .fl-file-drop-zone__title):not(.fl-file-drop-zone__icon--over, .fl-file-drop-zone__title--over) {
+      &[data-fl-dragover] > :has(+ :is(.fl-file-drop-zone__icon--over, .fl-file-drop-zone__title--over)) {
         display: none;
       }
 
