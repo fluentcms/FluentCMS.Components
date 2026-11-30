@@ -190,3 +190,52 @@ Issue 42 settled the two points of this record that touch the stylesheet.
 ## Update: the checked state of a menu
 
 [Record 0007](0007-menu-keys-and-checked-state.md) replaces one line of the table "What the script covers because no browser has it". For `FlMenu` the script does not set `aria-checked`: whoever rendered the attribute owns it, which is the host in an interactive mode and the server in static rendering. The menu still stays open after a press on a checkbox or radio item that is a plain button. The same record holds the keys of the menu and the rule for a disabled first item.
+
+## Update: the tooltip and the popover
+
+Issue 90 built `FlPopover` and `FlTooltip` on this record and on [record 0006](0006-overlay-contract.md). The popover needed no new script: `aria-expanded`, focus back and a bound state were there. The tooltip is the first component whose code path depends on a feature, and this is what was seen of each path, on Windows 11.
+
+| Engine | Build | Path |
+| --- | --- | --- |
+| Chromium | 156.0.8078.4 (Playwright 1.64.1) and Chrome 158.0.8127.38 | Native: interest invokers |
+| Firefox | 157.0 (Playwright 1.64.1) | Fallback: the script |
+| WebKit | The build for Windows that reports Safari 27.2. It is not Safari. | Fallback: the script |
+
+### What holds on both paths
+
+- The control names the tooltip with `interestfor` and lists it in `aria-describedby`. Both are in the markup that .NET renders, and the script writes no attribute on the control, so the description is the same before the script runs, with no script, and whether the tooltip shows or not. Chromium adds no description of its own for `interestfor`: a control whose tooltip only repeats its name leaves `aria-describedby` out and has no description in the accessibility tree.
+- The tooltip shows about half a second after the control is pointed at, and when the control takes focus from the keyboard. It hides when the pointer leaves, and stays while the pointer is on the tooltip itself. It hides when focus leaves.
+- A tooltip is a `popover="hint"`. It lies over an open popover or a modal dialog and leaves it open; a popover that opens closes it, so the tooltip on the button of a popover goes when the popover opens. One tooltip shows at a time. A disabled control shows none.
+- The stylesheet places it. The script shows it with `showPopover({ source })`, which gives the same implicit anchor as `interestfor`, so each placement and its flip at the edge of the view measure the same on both paths, in both directions.
+- A tooltip goes when its control leaves the page.
+
+### Where the paths differ
+
+| Case | Native (Chromium 156, Chrome 158) | Fallback (the script) |
+| --- | --- | --- |
+| Escape while a tooltip shows over a popover or a dialog | The tooltip and the layer under it close with the one key. The browser takes its interest back at the key, and the key still reaches the layer. | The tooltip is the popover on top, and the browser closes it alone. The layer stays for the next Escape. |
+| The control is used | The tooltip stays until the pointer or the focus leaves. | The tooltip hides, as the table above says, and does not come back while the pointer rests on the control. |
+| The control is disabled while its tooltip shows | The tooltip stays until focus leaves. | The tooltip hides. |
+| A touch | Not seen. | No tooltip: the script ignores a pointer of the touch kind. |
+
+The script holds no code for Escape on either path. It is the browser's in every engine, and the first row is therefore two behaviours of browsers and not a fault of the fallback. If the one-key close is not wanted in a dialog, the place to change it is a decision of its own, since it means handling a key that the browser handles.
+
+### What the script adds beyond the first table
+
+- **A layer that closes closes the tooltips inside it**, on both paths. A dialog that closes takes a tooltip inside it out of sight at once, but a tooltip that Chromium showed itself stayed open there and showed again, unasked, when the dialog next opened. This was seen with the tooltip on the close button of a dialog.
+- **An enhanced navigation closes every tooltip**, on both paths, since it keeps the nodes and a tooltip would stay over a page that changed.
+- **The same controls on both paths.** The fallback serves a `<button>`, an `<a>` and an `<area>` that carry `interestfor`, which are the elements an interest invoker may be. Any other element with the attribute shows no tooltip on either path.
+- **The delay.** The fallback waits 500 ms before it shows a tooltip for the pointer and before it hides one, which is what Chromium does with no `interest-delay` set. Keyboard focus shows it at once.
+
+### Still owed in real Safari
+
+No Apple hardware was at hand, so none of this was run. It joins the pass of the consequences above (issue 93):
+
+1. macOS Safari, pointer: a tooltip shows on hover and hides on leave, and stays while the pointer is on it.
+2. macOS Safari, keyboard: with "Press Tab to highlight each item" on, a tooltip shows when its button takes focus and hides on blur and on Escape.
+3. macOS Safari: Escape with a tooltip over a popover and over a dialog closes the tooltip alone.
+4. iOS and iPadOS Safari, touch: a tap on a button with a tooltip runs the button and shows no tooltip that stays; a long press shows none and brings up no callout that hides the button's action.
+5. iOS and iPadOS Safari with a hardware keyboard: focus shows the tooltip.
+6. iOS and iPadOS Safari, on-screen keyboard: a popover that holds a text field, opened near the bottom of the view, stays against its button and inside the visible area while the keyboard is up, and its field is not covered.
+7. iOS and iPadOS Safari: the placements and their flips at the edges of the view, in both directions, and at 320 CSS pixels.
+8. Both: whether Safari has interest invokers by then. If it has, the fallback is not what runs there, and rows 1 to 5 describe the browser.

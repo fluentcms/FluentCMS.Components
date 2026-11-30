@@ -1,0 +1,168 @@
+@page "/tooltip"
+@using FluentCMS.Components
+
+<GalleryPage Title="Tooltip" Level="ComponentLevel.Native">
+    <Lede>A short text for a control that already has a name, shown when the control is pointed at or takes focus from the keyboard. A touch cannot point, so a tooltip is never the only way to learn something. It is not the name of a button, not a menu and not a dialog: it holds text only, and focus never enters it.</Lede>
+
+    <Section Title="On an icon-only button" Id="names">
+        <p>The button keeps the name that its <code>Label</code> gives it; the tooltip does not replace it. A tooltip that only repeats that name is marked <code>RepeatsName</code>, so that the button does not list it as a description and a screen reader says the name once. A shortcut is shown after the text, and the button tells it to assistive technology in <code>aria-keyshortcuts</code>.</p>
+        <Demo>
+            <FlTooltip Text="Edit" RepeatsName Context="trigger">
+                <FlButton id="tooltip-edit" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Pencil" Label="Edit" @attributes="trigger.Attributes" />
+            </FlTooltip>
+            <FlTooltip Text="Bold" Shortcut="Ctrl+B" RepeatsName Context="trigger">
+                <FlButton id="tooltip-bold" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Bold" Label="Bold" aria-keyshortcuts="Control+B" @attributes="trigger.Attributes" />
+            </FlTooltip>
+            <FlTooltip Text="Notifications" RepeatsName Context="trigger">
+                <FlButton id="tooltip-notifications" IconOnly Icon="FlIcons.Bell" Label="Notifications" @attributes="trigger.Attributes" />
+            </FlTooltip>
+            <FlTooltip Text="Delete" RepeatsName Context="trigger">
+                <FlButton id="tooltip-delete" Variant="FlButtonVariant.Subtle" Danger IconOnly Icon="FlIcons.Trash2" Label="Delete" @attributes="trigger.Attributes" />
+            </FlTooltip>
+        </Demo>
+        <Example Code="@NameCode" />
+    </Section>
+
+    <Section Title="A description" Id="description">
+        <p>A tooltip that adds something is the description of its control. The control lists it in <code>aria-describedby</code> from the first render, whether the tooltip shows or not, so the description does not depend on the script. The text wraps at 256 pixels, which is as long as a tooltip gets; anything longer belongs in the page or in a popover.</p>
+        <Demo>
+            <FlTooltip Text="Copy a link to this project that every member of the workspace can open" Context="trigger">
+                <FlButton id="tooltip-link" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Link" Label="Copy link" @attributes="trigger.Attributes" />
+            </FlTooltip>
+            <FlTooltip Text="The page is public at once" Shortcut="Ctrl+Enter" Context="trigger">
+                <FlButton id="tooltip-publish" Variant="FlButtonVariant.Primary" aria-keyshortcuts="Control+Enter" @attributes="trigger.Attributes">Publish</FlButton>
+            </FlTooltip>
+        </Demo>
+        <Example Code="@DescriptionCode" />
+    </Section>
+
+    <Section Title="Placement" Id="placement">
+        <p>Above the control by default and centred on it; then below, at the inline start and at the inline end, which follow the direction of the text. A tooltip that has no room on its side goes to the other side: the two buttons at the edges of the second row ask for the side that has none in a narrow window.</p>
+        <Demo>
+            <FlTooltip Text="Above the button" Context="trigger">
+                <FlButton id="tooltip-above" @attributes="trigger.Attributes">Above</FlButton>
+            </FlTooltip>
+            <FlTooltip Text="Below the button" Placement="FlTooltipPlacement.Below" Context="trigger">
+                <FlButton id="tooltip-below" @attributes="trigger.Attributes">Below</FlButton>
+            </FlTooltip>
+            <FlTooltip Text="At the start" Placement="FlTooltipPlacement.Start" Context="trigger">
+                <FlButton id="tooltip-start" @attributes="trigger.Attributes">Start</FlButton>
+            </FlTooltip>
+            <FlTooltip Text="At the end" Placement="FlTooltipPlacement.End" Context="trigger">
+                <FlButton id="tooltip-end" @attributes="trigger.Attributes">End</FlButton>
+            </FlTooltip>
+        </Demo>
+        <Demo>
+            <FlTooltip Text="Goes to the page before this one" Placement="FlTooltipPlacement.Start" Context="trigger">
+                <FlButton id="tooltip-edge-start" @attributes="trigger.Attributes">Previous</FlButton>
+            </FlTooltip>
+            <div class="gallery-end">
+                <FlTooltip Text="Goes to the page after this one" Placement="FlTooltipPlacement.End" Context="trigger">
+                    <FlButton id="tooltip-edge-end" @attributes="trigger.Attributes">Next</FlButton>
+                </FlTooltip>
+            </div>
+        </Demo>
+    </Section>
+
+    <Section Title="With other overlays" Id="overlays">
+        <p>A tooltip lies over an open popover or dialog and leaves it open while the pointer or the focus comes and goes. The button of the popover has a tooltip of its own, which hides when the popover opens. Escape hides the tooltip. Where the script of the library shows the tooltip, the popover or dialog under it stays open for the next Escape. Chrome and Edge show the tooltip themselves, and close what is under it with the same Escape (seen in versions 156 and 158).</p>
+        <Demo>
+            <FlTooltip Text="Filter" RepeatsName Context="trigger">
+                <FlButton id="tooltip-filter-open" IconOnly Icon="FlIcons.Funnel" Label="Filter" popovertarget="tooltip-filter" aria-haspopup="dialog" @attributes="trigger.Attributes" />
+            </FlTooltip>
+            <FlPopover id="tooltip-filter" Title="Filters">
+                <ChildContent>
+                    <div class="fl-cluster">
+                        <FlCheckbox id="tooltip-filter-mine" name="mine" Label="Only my projects" autofocus @bind-Value="_mine" />
+                        <FlTooltip Text="A filter applies to every view of this list" Context="trigger">
+                            <FlButton id="tooltip-filter-help" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.CircleQuestionMark" Label="About filters" @attributes="trigger.Attributes" />
+                        </FlTooltip>
+                    </div>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="tooltip-filter-done" Variant="FlButtonVariant.Primary" popovertarget="tooltip-filter" popovertargetaction="hide">Done</FlButton>
+                </Footer>
+            </FlPopover>
+            <FlButton id="tooltip-dialog-open" command="show-modal" commandfor="tooltip-dialog">Session notice…</FlButton>
+            <dialog class="fl-dialog fl-dialog--s" id="tooltip-dialog" closedby="any" aria-labelledby="tooltip-dialog-title">
+                <header class="fl-dialog__header">
+                    <h2 class="fl-dialog__title" id="tooltip-dialog-title">Session notice</h2>
+                    <FlTooltip Text="Close" Shortcut="Esc" RepeatsName Placement="FlTooltipPlacement.Below" Context="trigger">
+                        <FlButton id="tooltip-dialog-close" class="fl-dialog__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="Close"
+                                  command="close" commandfor="tooltip-dialog" @attributes="trigger.Attributes" />
+                    </FlTooltip>
+                </header>
+                <div class="fl-dialog__body">
+                    <p>You will be signed out in five minutes.</p>
+                </div>
+                <footer class="fl-dialog__footer">
+                    <FlButton id="tooltip-dialog-stay" autofocus command="close" commandfor="tooltip-dialog">Stay signed in</FlButton>
+                </footer>
+            </dialog>
+        </Demo>
+    </Section>
+
+    <Section Title="A control that changes or leaves" Id="changes">
+        <p>A tooltip follows its control. The first button changes its name and its tooltip when it is pressed. The second is taken out of the page by its own action, and its tooltip goes with it. A disabled button shows none. Both actions need .NET and do nothing in static rendering.</p>
+        <Demo>
+            <FlTooltip Text="@(_starred ? "Remove the star" : "Add a star")" id="tooltip-star-text" RepeatsName Context="trigger">
+                <FlButton id="tooltip-star" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Star" Label="@(_starred ? "Remove the star" : "Add a star")"
+                          Pressed="_starred" OnClick="@(() => _starred = !_starred)" @attributes="trigger.Attributes" />
+            </FlTooltip>
+            @if (_draft)
+            {
+                <FlTooltip Text="The draft cannot be brought back" Context="trigger">
+                    <FlButton id="tooltip-discard" Icon="FlIcons.Trash2" OnClick="@(() => _draft = false)" @attributes="trigger.Attributes">Discard draft</FlButton>
+                </FlTooltip>
+            }
+            else
+            {
+                <FlButton id="tooltip-restore" OnClick="@(() => _draft = true)">Write it again</FlButton>
+            }
+            <FlTooltip Text="Nothing to undo" Context="trigger">
+                <FlButton id="tooltip-undo" Icon="FlIcons.Undo2" Disabled @attributes="trigger.Attributes">Undo</FlButton>
+            </FlTooltip>
+        </Demo>
+    </Section>
+
+    <Section Title="Parameters" Id="parameters">
+        <ParameterTable>
+            <ParameterRow Name="Text" Type="string">Required. Text only: no link and no button, since focus cannot enter a tooltip.</ParameterRow>
+            <ParameterRow Name="Shortcut" Type="string?">A shortcut, shown after the text as a key. The control tells it to assistive technology with <code>aria-keyshortcuts</code>.</ParameterRow>
+            <ParameterRow Name="Placement" Type="FlTooltipPlacement" Default="Above"><code>Above</code>, <code>Below</code>, <code>Start</code> or <code>End</code>. The browser takes the other side where the asked one has no room.</ParameterRow>
+            <ParameterRow Name="RepeatsName" Type="bool" Default="false">Set it when the text is the name of the control. The control then does not list the tooltip in <code>aria-describedby</code>.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment&lt;FlTooltipTrigger&gt;">Required. The control the tooltip belongs to: a button or a link, which is what <code>interestfor</code> works on. It takes the attributes of the context with <code>@@attributes="trigger.Attributes"</code>: <code>interestfor</code> and, unless the text repeats the name, <code>aria-describedby</code>. A control that has references of its own writes <code>trigger.TooltipId</code> into them.</ParameterRow>
+            <ParameterRow Name="id" Type="string">Optional, as an attribute. Without one the id comes from the text, with a number for a text that is used again. Tooltips with the same text in separately rendered parts of one page, such as two interactive islands, cannot be told apart and each need an id.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="What the tooltip does" Id="contract">
+        <SpecTable>
+            <SpecRow Name="Element"><code>&lt;div class="fl-tooltip" role="tooltip" popover="hint"&gt;</code>, after its control. The control is a <code>&lt;button&gt;</code> or an <code>&lt;a&gt;</code> and names it with <code>interestfor</code>. A shortcut inside is a <code>&lt;kbd&gt;</code>. Nothing wraps the two, and the tooltip is a block element, so the pair belongs where a <code>&lt;div&gt;</code> may stand: a toolbar, a header or a cell, not the middle of a paragraph.</SpecRow>
+            <SpecRow Name="ARIA and keys">The tooltip pattern. The control has a name of its own and lists the tooltip in <code>aria-describedby</code>. Shown after a short delay when the control is pointed at, and when it takes focus from the keyboard. Hidden when the pointer leaves, when focus leaves and on Escape, which is the browser's in every engine. It stays while the pointer is on the tooltip itself, so a magnified view can reach it.</SpecRow>
+            <SpecRow Name="Level">Native, through interest invokers. A browser that has them shows and hides the tooltip with no script. In a browser without them the script of the library does it, found by the feature and never by the name of the browser, and it also hides the tooltip when the control is used. The script shows the tooltip as a popover with its control as the source, so the stylesheet places it in every browser.</SpecRow>
+            <SpecRow Name="With no script">In a browser without interest invokers no tooltip appears. The control keeps its name and its description, which are in the markup. A shortcut that only the tooltip shows is not seen, so the control also carries it in <code>aria-keyshortcuts</code>.</SpecRow>
+            <SpecRow Name="Touch">A touch does not point. The script shows nothing for a touch, and what a browser with interest invokers does on a long press is its own.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-tooltip</code>; <code>fl-tooltip--below</code>, <code>--start</code>, <code>--end</code>; part <code>fl-tooltip__shortcut</code></SpecRow>
+            <SpecRow Name="Tokens"><code>--fl-tooltip-area</code></SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private bool _mine;
+    private bool _starred;
+    private bool _draft = true;
+
+    private const string NameCode = """
+        <FlTooltip Text="Bold" Shortcut="Ctrl+B" RepeatsName Context="trigger">
+            <FlButton IconOnly Icon="FlIcons.Bold" Label="Bold" aria-keyshortcuts="Control+B" @attributes="trigger.Attributes" />
+        </FlTooltip>
+        """;
+
+    private const string DescriptionCode = """
+        <FlTooltip Text="Copy a link to this project that every member of the workspace can open" Context="trigger">
+            <FlButton IconOnly Icon="FlIcons.Link" Label="Copy link" @attributes="trigger.Attributes" />
+        </FlTooltip>
+        """;
+}

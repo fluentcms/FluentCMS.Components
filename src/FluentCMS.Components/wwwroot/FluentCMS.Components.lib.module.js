@@ -1082,6 +1082,104 @@ function onCrumbMore({ target }) {
   nav.querySelector('[data-fl-overflow] a.fl-breadcrumb__link')?.focus();
 }
 
+// Tooltip. A control names its tooltip with interestfor, and a browser with interest invokers shows and hides the hint
+// by itself: the listeners below are not added there. Elsewhere the hint shows when the control is pointed at, after the
+// delay those browsers use, or takes focus from the keyboard. It hides when the pointer has left the control and the
+// hint, on blur, when the control is used, and when the control leaves the page, is disabled or stops naming it. Esc, a
+// press elsewhere, a popover that opens and the place of the hint are the browser's in every engine, since the hint is a
+// popover that is shown with its control as the source. The description of the control is in the markup and not here.
+const nativeInterest = 'interestForElement' in HTMLButtonElement.prototype;
+// The elements that an interest invoker may be, so that a control shows a tooltip on both paths or on neither.
+const tipControl = ':is(button, a, area)[interestfor]';
+const tooltip = '.fl-tooltip[popover]';
+const tipDelay = 500;
+// The control whose hint shows, the hint, and the control under the pointer, which may be another or none.
+const tip = { control: null, hint: null, pointed: null, timer: 0 };
+
+function hideTip() {
+  clearTimeout(tip.timer);
+  const { hint } = tip;
+  tip.control = tip.hint = null;
+  if (hint?.isConnected && hint.matches(':popover-open')) hint.hidePopover();
+}
+
+const tipOf = control =>
+  (control.isConnected && control.matches(`${tipControl}:not(:disabled)`) ? document.getElementById(control.getAttribute('interestfor')) : null);
+
+function showTip(control) {
+  clearTimeout(tip.timer);
+  if (tip.control === control) return;
+  // A control that has no hint to show leaves the hint of another control as it is.
+  const hint = tipOf(control);
+  if (!hint?.matches(tooltip)) return;
+  hideTip();
+  tip.control = control;
+  tip.hint = hint;
+  if (!hint.matches(':popover-open')) hint.showPopover({ source: control });
+}
+
+// The pointer is on the control, or on its hint, which keeps the hint for a magnified view that has to reach it.
+function pointTip(control) {
+  if (control === tip.pointed) return;
+  tip.pointed = control;
+  clearTimeout(tip.timer);
+  if (control) tip.timer = setTimeout(showTip, tipDelay, control);
+  // The hint of a control that holds keyboard focus stays until the focus leaves.
+  else if (tip.control && !(tip.control === document.activeElement && tip.control.matches(':focus-visible'))) tip.timer = setTimeout(hideTip, tipDelay);
+}
+
+function onTipPointerOver({ target, pointerType }) {
+  // A touch points at nothing. What a touch user has is the name of the control.
+  if (pointerType !== 'touch') pointTip(target.closest?.(tipControl) ?? (tip.hint?.contains(target) ? tip.control : null));
+}
+
+function onTipPointerOut({ relatedTarget, pointerType }) {
+  if (!relatedTarget && pointerType !== 'touch') pointTip(null);
+}
+
+function onTipFocusIn({ target }) {
+  if (target.matches?.(tipControl) && target.matches(':focus-visible')) showTip(target);
+}
+
+function onTipFocusOut({ target }) {
+  if (target === tip.control) hideTip();
+}
+
+// A control that is used has said what it does. The pointer is still on it, so the hint waits for the next visit.
+// The use of a control that neither shows a hint nor is pointed at changes nothing: the timer is not its own.
+function onTipUse({ target }) {
+  const control = target.closest?.(tipControl);
+  if (control && (control === tip.control || control === tip.pointed)) hideTip();
+}
+
+// The browser closed the hint: Esc, a press elsewhere, or a popover that opened.
+function onTipToggle({ target }) {
+  if (target !== tip.hint || target.matches(':popover-open')) return;
+  clearTimeout(tip.timer);
+  tip.control = tip.hint = null;
+}
+
+// After a change of the page: the control under the pointer may be gone, which is the pointer leaving it, and the
+// control whose hint shows may be gone, disabled, or naming another hint or none.
+function syncTip() {
+  if (tip.pointed && !tip.pointed.isConnected) pointTip(null);
+  if (tip.control && tipOf(tip.control) !== tip.hint) hideTip();
+}
+
+// A dialog or a popover that closes takes the hints inside it out of sight at once, but a hint that the browser showed
+// itself stays open in it, and would show again when the layer next opens. So a layer that closes closes its hints.
+function onTipLayerToggle({ target }) {
+  if (!target.matches?.(overlay) || isOpen(target)) return;
+  for (const hint of target.querySelectorAll(`${tooltip}:popover-open`)) hint.hidePopover();
+}
+
+// A navigation that keeps the document leaves no hint behind, whoever showed it.
+function closeTips() {
+  hideTip();
+  tip.pointed = null;
+  for (const hint of document.querySelectorAll(`${tooltip}:popover-open`)) hint.hidePopover();
+}
+
 function apply(element, changedPanels) {
   if (element.matches(crumb) && !element.getAttribute(crumbState)) {
     element.setAttribute(crumbState, 'collapsed');
@@ -1167,6 +1265,7 @@ function onMutations(records) {
     if (!target.isConnected) returnFocus(target);
   }
   if (focusedTable && !focusedTable.isConnected) focusedTable = null;
+  syncTip();
   for (const table of changedTables ?? []) {
     if (table.isConnected) {
       syncTableRows(table, table === recoverTable);
@@ -1230,6 +1329,15 @@ function start() {
   document.addEventListener('close', onShellClose, true);
   document.addEventListener('fl-navigation-expand', onNavigationExpand);
   document.addEventListener('reset', onReset, true);
+  if (supports.popover) document.addEventListener('toggle', onTipLayerToggle, true);
+  if (supports.popover && !nativeInterest) {
+    document.addEventListener('pointerover', onTipPointerOver);
+    document.addEventListener('pointerout', onTipPointerOut);
+    document.addEventListener('focusin', onTipFocusIn);
+    document.addEventListener('focusout', onTipFocusOut);
+    document.addEventListener('click', onTipUse, true);
+    document.addEventListener('toggle', onTipToggle, true);
+  }
   if (supports.steps) {
     document.addEventListener('click', onStep);
     for (const type of ['input', 'change']) {
@@ -1242,7 +1350,7 @@ function start() {
   reconcileOpen(document.querySelectorAll(controlledOverlay));
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, overlayState, comboQuery, 'popovertarget', 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
+    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, overlayState, comboQuery, 'popovertarget', 'interestfor', 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
   });
 }
 
@@ -1271,6 +1379,7 @@ function afterWebStarted(blazor) {
     for (const root of document.querySelectorAll(tabset)) syncTabs(root, true);
     for (const tree of document.querySelectorAll(treeSelector)) syncTree(tree);
     syncOverlaysAfterEnhancedLoad();
+    if (supports.popover) closeTips();
   });
 }
 

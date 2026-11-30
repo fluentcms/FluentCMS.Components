@@ -1,0 +1,5 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+
+@ChildContent!(_trigger!)
+<div @attributes="HostAttributes" class="@CssClass" id="@_trigger!.TooltipId" role="tooltip" popover="hint">@(Text)@if (!string.IsNullOrWhiteSpace(Shortcut)) {<kbd class="fl-tooltip__shortcut">@Shortcut</kbd>}</div>
