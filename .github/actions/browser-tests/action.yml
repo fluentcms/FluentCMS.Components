@@ -10,6 +10,9 @@ inputs:
   filter:
     description: Filter arguments for the test run, to run a part of the suite (for example --filter-namespace <name>).
     default: ""
+  visual:
+    description: What the run does with the visual baselines (compare or update). Empty skips their rows.
+    default: ""
 runs:
   using: composite
   steps:
@@ -41,4 +44,5 @@ runs:
         FLUENTCMS_BROWSER: ${{ inputs.browser }}
         FLUENTCMS_MODES: ${{ inputs.modes }}
         FLUENTCMS_FILTER: ${{ inputs.filter }}
+        FLUENTCMS_VISUAL: ${{ inputs.visual }}
       run: dotnet test --project tests/FluentCMS.Components.Browser --no-build $FLUENTCMS_FILTER

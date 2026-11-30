@@ -1,0 +1,52 @@
+using System.Reflection;
+using FluentCMS.Components.Browser.Harness;
+
+namespace FluentCMS.Components.Browser.Visual;
+
+// What a run does with the committed baselines, from the environment. With FLUENTCMS_VISUAL unset the
+// visual rows are skipped: a baseline holds only on the platform it was taken on, which is the one CI
+// compares on, so a plain run on a developer's machine has nothing to compare with.
+public static class VisualRun
+{
+    public const string Variable = "FLUENTCMS_VISUAL";
+    public const string BaselinesVariable = "FLUENTCMS_VISUAL_BASELINES";
+    public const string OutputVariable = "FLUENTCMS_VISUAL_OUTPUT";
+
+    // A pixel differs when one of its channels is further than this from the baseline, of 255. The
+    // rasterizer picks its code by the processor, so two runners differ by a level at a few edges.
+    public const int ChannelTolerance = 2;
+
+    // Text without subpixel colour or hinting, and a rasterizer that does not pick its code by the
+    // processor, so that two runners draw the same page the same way.
+    public static readonly string[] BrowserArguments = ["--disable-lcd-text", "--font-render-hinting=none", "--disable-skia-runtime-opts"];
+
+    public static bool Compares { get; } = Mode == "compare";
+
+    public static bool Updates { get; } = Mode == "update";
+
+    // Why a visual row does not run, or null when it does.
+    public static string? Skip { get; } =
+        !Compares && !Updates ? $"Set {Variable} to compare or update to run the visual baselines (docs/guides/visual-baselines.md)."
+        : RunSettings.Browser != "chromium" ? "The visual baselines are those of Chromium."
+        : null;
+
+    public static string Baselines { get; } = Environment.GetEnvironmentVariable(BaselinesVariable) is { Length: > 0 } folder
+        ? Path.GetFullPath(folder)
+        : Metadata("VisualBaselinesPath");
+
+    public static string Output { get; } = Environment.GetEnvironmentVariable(OutputVariable) is { Length: > 0 } folder
+        ? Path.GetFullPath(folder)
+        : Metadata("VisualOutputPath");
+
+    private static string Mode => (Environment.GetEnvironmentVariable(Variable) ?? "").Trim().ToLowerInvariant() switch
+    {
+        "" => "",
+        "compare" => "compare",
+        "update" => "update",
+        string other => throw new InvalidOperationException($"{Variable} is '{other}'. Use compare or update."),
+    };
+
+    private static string Metadata(string key) => Path.GetFullPath(typeof(VisualRun).Assembly
+        .GetCustomAttributes<AssemblyMetadataAttribute>()
+        .Single(attribute => attribute.Key == key).Value!);
+}

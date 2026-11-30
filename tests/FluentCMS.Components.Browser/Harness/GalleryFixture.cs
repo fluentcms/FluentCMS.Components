@@ -31,7 +31,12 @@ public sealed class GalleryFixture : IAsyncLifetime
         {
             BaseAddress = await StartGalleryAsync();
             _playwright = await Playwright.CreateAsync();
-            Browser = await RunSettings.BrowserType(_playwright).LaunchAsync(new BrowserTypeLaunchOptions { ExecutablePath = RunSettings.BrowserPath });
+            Browser = await RunSettings.BrowserType(_playwright).LaunchAsync(new BrowserTypeLaunchOptions
+            {
+                ExecutablePath = RunSettings.BrowserPath,
+                // Only a run that compares the visual baselines changes how the browser draws.
+                Args = Visual.VisualRun.Skip is null ? Visual.VisualRun.BrowserArguments : null,
+            });
         }
         catch
         {
