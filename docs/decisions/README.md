@@ -16,5 +16,6 @@ A decision record is a short document that says what was decided, why, and what 
 | [0010](0010-command-palette-and-sortable-list.md) | The command palette and the sortable list: who owns what, and what a move is | Accepted |
 | [0011](0011-pagination-64-bit.md) | Pagination with 64-bit totals, and lists with no total | Accepted |
 | [0013](0013-dialogs-that-require-an-action.md) | Dialogs and drawers that close only by an action | Accepted |
+| [0014](0014-picker-completion.md) | How a picker answers after its dialog closes | Accepted |
 
 A new record takes the next number. The [implementation plan](../planning/implementation-plan.md) is the larger context.

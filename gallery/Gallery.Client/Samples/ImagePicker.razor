@@ -1,0 +1,114 @@
+@namespace Gallery.Client.Samples
+@using FluentCMS.Components
+@implements IDisposable
+
+@* The picker of the Dialog and Drawer pages. Each opening is one request, answered once, when the model keeps the
+   dialog closed. The answer reaches the caller after the render that closes the dialog. *@
+<FlDialog id="@Id" Size="FlSize.Small" Title="Choose an image" Description="The image is read before the dialog closes."
+          Open="@_open" OpenChanged="@OnOpenChangedAsync" OnClose="@(() => OnHeard.InvokeAsync("OnClose"))">
+    <ChildContent>
+        <div class="fl-cluster" role="group" aria-label="Images">
+            @foreach ((string image, string name) in Images)
+            {
+                <FlButton id="@($"{Id}-{image}")" OnClick="@(() => ChooseAsync(image))">@name</FlButton>
+            }
+        </div>
+        <FlCheckbox id="@($"{Id}-slow")" name="slow" Label="Take a second to read the image" @bind-Value="_slow" />
+        <FlCheckbox id="@($"{Id}-refuse")" name="refuse" Label="Refuse Escape and Cancel" @bind-Value="_refuse" />
+        @if (OnRemove.HasDelegate)
+        {
+            <FlButton id="@($"{Id}-remove")" OnClick="@OnRemove">Take the picker out of the page</FlButton>
+        }
+        <p id="@($"{Id}-status")" role="status">@(_reading is null ? "Choose an image." : $"Reading {NameOf(_reading)}…")</p>
+    </ChildContent>
+    <Footer>
+        <FlButton id="@($"{Id}-cancel")" command="close" commandfor="@Id">Cancel</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private static readonly (string Id, string Name)[] Images = [("harbour", "Harbour at dawn"), ("forest", "Forest path"), ("city", "City at night")];
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    // The callbacks of the dialog as they come, so that the page can show their order.
+    [Parameter] public EventCallback<string> OnHeard { get; set; }
+
+    [Parameter] public EventCallback OnRemove { get; set; }
+
+    private sealed class Request
+    {
+        // The caller goes on after this picker has rendered the close, not inside the call that answers it.
+        public TaskCompletionSource<string?> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public bool Reading { get; set; }
+    }
+
+    private Request? _request;
+    private bool _open;
+    private bool _slow;
+    private bool _refuse;
+    private string? _reading;
+
+    public static string NameOf(string id) => Images.First(image => image.Id == id).Name;
+
+    // One request at a time: a call while one is open waits for the same answer.
+    public Task<string?> PickAsync()
+    {
+        if (_request is null)
+        {
+            _request = new Request();
+            _open = true;
+            StateHasChanged();
+        }
+        return _request.Answer.Task;
+    }
+
+    private async Task OnOpenChangedAsync(bool open)
+    {
+        await OnHeard.InvokeAsync($"OpenChanged({open.ToString().ToLowerInvariant()})");
+        if (open)
+        {
+            _request ??= new Request();
+            _open = true;
+        }
+        else if (!_refuse)
+        {
+            Close(null);
+        }
+    }
+
+    private async Task ChooseAsync(string image)
+    {
+        // A second press, or a press after the request was decided, does nothing.
+        if (_request is not { Reading: false } request)
+        {
+            return;
+        }
+
+        request.Reading = true;
+        _reading = image;
+        await Task.Delay(_slow ? 1000 : 50);
+        // Escape, Cancel or another opening came while the image was read: this answer belongs to no open request.
+        if (_request != request)
+        {
+            return;
+        }
+        Close(image);
+    }
+
+    // The model decides here: the dialog closes and the request is answered, once.
+    private void Close(string? answer)
+    {
+        if (_request is null)
+        {
+            return;
+        }
+        _request.Answer.TrySetResult(answer);
+        _request = null;
+        _reading = null;
+        _open = false;
+    }
+
+    // Taken out of the page while open: no close is reported, so an open request is answered as cancelled.
+    public void Dispose() => _request?.Answer.TrySetResult(null);
+}
