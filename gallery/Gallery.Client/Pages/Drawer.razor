@@ -96,7 +96,7 @@
             <ParameterRow Name="Footer" Type="RenderFragment?" Default="null">The actions under the body. Without it the drawer has no footer.</ParameterRow>
             <ParameterRow Name="Side" Type="FlDrawerSide" Default="End">The logical side the drawer comes from: <code>End</code> or <code>Start</code>.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">The width: 20, 30 or 40 rem.</ParameterRow>
-            <ParameterRow Name="Open" Type="bool" Default="false">Whether the drawer is open. The script of the package carries it out, so it needs no interactive mode to start open.</ParameterRow>
+            <ParameterRow Name="Open" Type="bool" Default="false">Whether the drawer is open. The script of the package carries it out, so a page can start with it open in static rendering too.</ParameterRow>
             <ParameterRow Name="OpenChanged" Type="EventCallback&lt;bool&gt;" Default="None">Tells an interactive host that the page opened or closed the drawer. Keep <code>Open</code> unchanged to refuse.</ParameterRow>
             <ParameterRow Name="OnClose" Type="EventCallback" Default="None">Called in an interactive mode each time the page closes the drawer: Escape, the backdrop or a close button. A change the host made itself is not reported.</ParameterRow>
             <ParameterRow Name="CloseLabel" Type="string?" Default="null">The name of the close button. By default the text of <code>FlText.Close</code>.</ParameterRow>

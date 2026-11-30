@@ -56,6 +56,8 @@ public sealed class FlAppShellTests : IDisposable
         Assert.False(dialog.HasAttribute("aria-label"));
         Assert.Equal("any", dialog.GetAttribute("closedby"));
         Assert.False(dialog.HasAttribute("open"));
+        // Static rendering: the drawer is the browser's alone.
+        Assert.False(dialog.HasAttribute("data-fl-overlay-open"));
         Assert.Equal("Main", dialog.QuerySelector(".fl-drawer__body > nav")!.GetAttribute("aria-label"));
         Assert.Null(dialog.QuerySelector(".fl-drawer__footer"));
 

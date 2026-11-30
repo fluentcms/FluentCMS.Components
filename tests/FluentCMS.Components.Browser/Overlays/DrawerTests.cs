@@ -327,6 +327,8 @@ public sealed class DrawerTests(GalleryFixture gallery)
         KeyboardDriver keys = page.Keys();
 
         await Expect(page.Locator("#drawer-bound-set")).ToBeDisabledAsync();
+        // A closed drawer has no state here, so an update of the document does not close one that the reader opened.
+        Assert.Equal(0, await page.Locator("dialog.fl-drawer[data-fl-overlay-open]").CountAsync());
         await PressOnAsync(page, "#drawer-bound-open");
         await Expect(page.Locator(Bound)).ToBeVisibleAsync();
         await Expect(page.Locator("#drawer-bound-save")).ToBeDisabledAsync();

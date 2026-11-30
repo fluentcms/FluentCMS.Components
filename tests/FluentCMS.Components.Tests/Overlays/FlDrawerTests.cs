@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Components.Tests.Overlays;
@@ -58,6 +59,23 @@ public sealed class FlDrawerTests : IDisposable
         Assert.False(close.HasAttribute("autofocus"));
 
         Assert.Equal("Body", cut.Find("dialog > div.fl-drawer__body > p").TextContent);
+    }
+
+    [Fact]
+    public void InStaticRenderingAClosedDrawerCarriesNoStateAndAnOpenOneOrAPrerenderDoes()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+
+        var closed = _context.Render<FlDrawer>(p => p.AddUnmatched("id", "a").Add(d => d.Title, "A"));
+        Assert.False(closed.Find("dialog").HasAttribute("data-fl-overlay-open"));
+
+        var open = _context.Render<FlDrawer>(p => p.AddUnmatched("id", "b").Add(d => d.Title, "B").Add(d => d.Open, true));
+        Assert.Equal("1:0", open.Find("dialog").GetAttribute("data-fl-overlay-open"));
+        Assert.False(open.Find("dialog").HasAttribute("open"));
+
+        // The prerender of an interactive page is what the first interactive render replaces: the same markup.
+        var prerendered = _context.Render<FlDrawer>(p => p.AddUnmatched("id", "c").Add(d => d.Title, "C").SetAssignedRenderMode(RenderMode.InteractiveServer));
+        Assert.Equal("0:0", prerendered.Find("dialog").GetAttribute("data-fl-overlay-open"));
     }
 
     [Fact]

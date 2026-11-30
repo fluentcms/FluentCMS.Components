@@ -34,7 +34,13 @@ public sealed partial class FlDrawer
 
     private string TitleId => HostId + "-title";
     private string CloseText => string.IsNullOrWhiteSpace(CloseLabel) ? Services.GetText(FlText.Close) : CloseLabel;
-    private string State => FormattableString.Invariant($"{(_open ? 1 : 0)}:{_acknowledgedSequence}");
+
+    // In static rendering a closed drawer carries no state and is the browser's alone, as a closed FlDialog is: the
+    // script brings an overlay with a state back to the server's markup after each update of the document, and would
+    // close one that the reader had opened.
+    private string? State => !_open && !RendererInfo.IsInteractive && AssignedRenderMode is null
+        ? null
+        : FormattableString.Invariant($"{(_open ? 1 : 0)}:{_acknowledgedSequence}");
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => AdditionalAttributes?.Where(a => !Owned.Contains(a.Key));
 
     private string CssClass
