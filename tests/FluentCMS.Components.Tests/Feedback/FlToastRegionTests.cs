@@ -327,6 +327,79 @@ public sealed class FlToastRegionTests : IDisposable
         third.WaitForAssertion(() => Assert.Equal(["Not saved"], Titles(third.Find(".fl-toast-region"))));
     }
 
+    [Fact]
+    public void AnAnnouncementIsHiddenTextInTheLiveListOfItsPolitenessWithNoToast()
+    {
+        IFlToastService toasts = Interactive();
+        var cut = _context.Render<FlToastRegion>();
+
+        toasts.Show(new() { Title = "Project saved", Tone = FlBadgeTone.Success });
+        Assert.True(toasts.Announce("Import half done"));
+        Assert.True(toasts.Announce("Import stopped", assertive: true));
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fl-toast-region__list > *").Count));
+        IElement polite = cut.Find("[aria-live=polite]");
+        IElement assertive = cut.Find("[aria-live=assertive]");
+        Assert.Equal(["fl-toast", "fl-toast-region__announcement"], polite.Children.Select(child => child.ClassList[0]));
+        IElement announced = polite.Children[1];
+        Assert.Equal("p", announced.LocalName);
+        Assert.Equal("fl-toast-region__announcement fl-visually-hidden", announced.ClassName);
+        Assert.Equal("Import half done", announced.TextContent);
+        Assert.Equal("Import stopped", Assert.Single(assertive.Children).TextContent);
+        // Only the toast is drawn: the announcements have no role, no live attribute and nothing to press.
+        Assert.Single(cut.FindAll(".fl-toast"));
+        Assert.All(cut.FindAll(".fl-toast-region__announcement"), element =>
+        {
+            Assert.False(element.HasAttribute("role") || element.HasAttribute("aria-live"));
+            Assert.Equal(0, element.ChildElementCount);
+        });
+
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".fl-toast-region__list > *")));
+    }
+
+    // The elements are kept across renders by their key; the browser test checks that they are the same nodes.
+    [Fact]
+    public void AnAnnouncementLeavesByItsOwnTimeAndARenderDoesNotBringItBack()
+    {
+        IFlToastService toasts = Interactive();
+        var cut = _context.Render<FlToastRegion>();
+        toasts.Announce("Import half done");
+        _clock.Advance(TimeSpan.FromSeconds(2));
+        toasts.Announce("Import done");
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fl-toast-region__announcement").Count));
+
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        cut.Render(p => p.Add(r => r.Position, FlToastPosition.TopEnd));
+
+        cut.WaitForAssertion(() => Assert.Equal("Import done", Assert.Single(cut.FindAll(".fl-toast-region__announcement")).TextContent));
+    }
+
+    [Fact]
+    public void WithNothingInteractiveAnAnnouncementIsRefusedAndNothingIsDrawn()
+    {
+        _context.Services.AddFluentCmsComponents();
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        var cut = _context.Render<FlToastRegion>(p => p.SetAssignedRenderMode(RenderMode.InteractiveServer));
+
+        Assert.False(_context.Services.GetRequiredService<IFlToastService>().Announce("Import half done"));
+
+        Assert.Empty(cut.FindAll(".fl-toast-region__list > *"));
+    }
+
+    [Fact]
+    public void ASecondRegionDrawsNoAnnouncementSoNothingIsReadTwice()
+    {
+        IFlToastService toasts = Interactive();
+        var first = _context.Render<FlToastRegion>();
+        var second = _context.Render<FlToastRegion>();
+
+        toasts.Announce("Import half done");
+
+        first.WaitForAssertion(() => Assert.Single(first.FindAll(".fl-toast-region__announcement")));
+        Assert.Empty(second.FindAll(".fl-toast-region__list > *"));
+    }
+
     public void Dispose() => _context.Dispose();
 
     private sealed class HostService : IFlToastService
@@ -334,6 +407,8 @@ public sealed class FlToastRegionTests : IDisposable
         public long Show(FlToastMessage message) => 0;
 
         public bool Dismiss(long id) => false;
+
+        public bool Announce(string message, bool assertive = false) => false;
     }
 
     private sealed class French : IFlTextProvider

@@ -8,7 +8,7 @@ internal enum FlToastHold
     Focus = 2,
 }
 
-internal sealed class FlToastEntry(long id, FlToastMessage message, TimeSpan? duration)
+internal sealed class FlToastEntry(long id, FlToastMessage message, TimeSpan? duration, bool assertive, bool announcement = false)
 {
     internal long Id { get; } = id;
     internal FlToastMessage Message { get; } = message;
@@ -16,7 +16,10 @@ internal sealed class FlToastEntry(long id, FlToastMessage message, TimeSpan? du
     // No duration: the toast stays until it is dismissed.
     internal TimeSpan? Duration { get; } = duration;
 
-    internal bool Assertive => Message.Tone == FlBadgeTone.Danger;
+    internal bool Assertive { get; } = assertive;
+
+    // Words for the live regions alone, with no toast drawn (Announce).
+    internal bool Announcement { get; } = announcement;
     internal FlToastHold Holds { get; set; }
     internal ITimer? Timer { get; set; }
     internal object? Run { get; set; }
@@ -28,6 +31,10 @@ internal sealed class FlToastEntry(long id, FlToastMessage message, TimeSpan? du
 internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisposable
 {
     internal static readonly TimeSpan DefaultDuration = TimeSpan.FromSeconds(5);
+
+    // An announcement is read when it is added; it stays a while only so that a region that moves into a dialog
+    // carries little old text with it.
+    internal static readonly TimeSpan AnnouncementLifetime = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan MaxDuration = TimeSpan.FromMilliseconds(uint.MaxValue - 1);
 
     private readonly Lock _gate = new();
@@ -52,13 +59,38 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
             }
 
             bool stays = message.Tone == FlBadgeTone.Danger || message.Duration == Timeout.InfiniteTimeSpan;
-            entry = new FlToastEntry(++_lastId, message, stays ? null : message.Duration ?? DefaultDuration);
+            entry = new FlToastEntry(++_lastId, message, stays ? null : message.Duration ?? DefaultDuration, message.Tone == FlBadgeTone.Danger);
             _toasts.Add(entry);
             Start(entry);
         }
 
         Changed?.Invoke();
         return entry.Id;
+    }
+
+    // The same two live regions as the toasts, so that a host that announces and a toast never speak through two
+    // pairs. False when no region is there to read it: the host then says it in the page.
+    public bool Announce(string message, bool assertive = false)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            throw new ArgumentException("An announcement needs words.", nameof(message));
+        }
+
+        lock (_gate)
+        {
+            if (_disposed || _regions.Count == 0)
+            {
+                return false;
+            }
+
+            FlToastEntry entry = new(++_lastId, new FlToastMessage { Title = message }, AnnouncementLifetime, assertive, announcement: true);
+            _toasts.Add(entry);
+            Start(entry);
+        }
+
+        Changed?.Invoke();
+        return true;
     }
 
     public bool Dismiss(long id)
@@ -197,7 +229,7 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
 
     private bool IsFirst(object region) => _regions.Count > 0 && ReferenceEquals(_regions[0], region);
 
-    private FlToastEntry? Find(long id) => _toasts.Find(entry => entry.Id == id);
+    private FlToastEntry? Find(long id) => _toasts.Find(entry => entry.Id == id && !entry.Announcement);
 
     private void Remove(FlToastEntry entry)
     {

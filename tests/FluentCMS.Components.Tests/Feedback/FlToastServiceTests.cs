@@ -311,10 +311,83 @@ public sealed class FlToastServiceTests
         Assert.Throws<ArgumentNullException>(() => service.Show(null!));
     }
 
+    [Fact]
+    public void AnAnnouncementWithNoRegionIsRefusedSoTheHostSaysItInThePage()
+    {
+        FlToastService service = Service();
+        int changes = 0;
+        service.Changed += () => changes++;
+
+        Assert.False(service.Announce("Import half done"));
+
+        Assert.Empty(service.Snapshot());
+        Assert.Equal(0, changes);
+        Assert.Throws<ArgumentException>(() => service.Announce(" "));
+    }
+
+    [Fact]
+    public void AnAnnouncementJoinsTheListOfItsPolitenessInOrderAndLeavesAfterItsTime()
+    {
+        FlToastService service = Service();
+        object region = new();
+        service.Attach(region);
+        int changes = 0;
+        service.Changed += () => changes++;
+
+        service.Show(Saved);
+        Assert.True(service.Announce("Import half done"));
+        Assert.True(service.Announce("Import stopped", assertive: true));
+
+        FlToastEntry[] entries = service.Snapshot();
+        Assert.Equal(["Project saved", "Import half done", "Import stopped"], Titles(service));
+        Assert.Equal([false, true, true], entries.Select(entry => entry.Announcement));
+        Assert.Equal([false, false, true], entries.Select(entry => entry.Assertive));
+        Assert.Equal(3, changes);
+
+        // Not a toast: it has no number, so Dismiss and a hold find nothing.
+        Assert.False(service.Dismiss(entries[1].Id));
+        service.Hold(entries[1].Id, FlToastHold.Focus);
+
+        _clock.Advance(FlToastService.AnnouncementLifetime);
+        Assert.Empty(service.Snapshot());
+        Assert.Equal(6, changes);
+    }
+
+    // Each call is a new entry, so the same words twice are read twice. A host that does not want that keeps its own
+    // last message.
+    [Fact]
+    public void TheSameWordsTwiceAreTwoAnnouncements()
+    {
+        FlToastService service = Service();
+        service.Attach(new object());
+
+        service.Announce("Saved");
+        service.Announce("Saved");
+
+        FlToastEntry[] entries = service.Snapshot();
+        Assert.Equal(2, entries.Length);
+        Assert.NotEqual(entries[0].Id, entries[1].Id);
+    }
+
+    [Fact]
+    public void AScopeThatEndsTakesNoMoreAnnouncements()
+    {
+        FlToastService service = Service();
+        service.Attach(new object());
+        service.Announce("Import half done");
+
+        service.Dispose();
+
+        Assert.False(service.Announce("Import done"));
+        Assert.Empty(service.Snapshot());
+    }
+
     private sealed class HostService : IFlToastService
     {
         public long Show(FlToastMessage message) => 0;
 
         public bool Dismiss(long id) => false;
+
+        public bool Announce(string message, bool assertive = false) => false;
     }
 }

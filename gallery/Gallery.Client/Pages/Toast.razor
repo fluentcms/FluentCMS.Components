@@ -62,6 +62,32 @@
         <Example Code="@RegionCode" />
     </Section>
 
+    <Section Title="Announce without a toast" Id="announce">
+        <p>Each result has one owner of what is read. A toast owns its words: raise it, and say nothing else. A result that needs no toast, such as a step of a long task, goes through <code>Announce</code>, which puts the words, unseen, in the same live region as the toasts: polite by default, assertive when asked. So there is one pair of live regions on the page, and nothing is read twice. The page still shows the step in its own words, which are no live region. <code>Announce</code> returns false where no region is there to read it, as in a static page or with the region taken off the page above; the host then shows the words in the page.</p>
+        <Demo>
+            <FlButton id="announce-save" Icon="FlIcons.Save" Disabled="@Idle" OnClick="@SavePage">Save the page</FlButton>
+            <FlButton id="announce-progress" Icon="FlIcons.Upload" Disabled="@Idle" OnClick="@ImportHalf">Import, halfway</FlButton>
+            <FlButton id="announce-fail" Disabled="@Idle" OnClick="@PublishFailed">Publish without a connection</FlButton>
+            <FlButton id="announce-dialog-open" Icon="FlIcons.Settings" command="show-modal" commandfor="announce-dialog">The same in a dialog</FlButton>
+            <FlDialog id="announce-dialog" Title="Import pages" Size="FlSize.Small" @bind-Open="_announceDialogOpen">
+                <ChildContent>
+                    <p id="announce-dialog-model">@_importState</p>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="announce-dialog-progress" Disabled="@Idle" OnClick="@ImportHalf">Import, halfway</FlButton>
+                    <FlButton id="announce-dialog-fail" Disabled="@Idle" OnClick="@PublishFailed">Publish</FlButton>
+                    <FlButton id="announce-dialog-save" Variant="FlButtonVariant.Primary" Disabled="@Idle" OnClick="@SavePage">Save</FlButton>
+                </Footer>
+            </FlDialog>
+        </Demo>
+        <p id="announce-model">@_importState · Try again ran @_published times</p>
+        @if (_inline is not null)
+        {
+            <FlAlert id="announce-inline" Tone="FlBadgeTone.Info">@_inline</FlAlert>
+        }
+        <Example Code="@AnnounceCode" />
+    </Section>
+
     <Section Title="Static result" Id="static">
         <p>Where nothing runs in the browser there is no toast. The page that comes back after the form was sent carries the same words in an <PageLink Page="alert">alert</PageLink>. In an interactive mode this same form raises a toast. A host tells the two apart with <code>RendererInfo.IsInteractive</code>. A toast that is raised while a page is prerendered is dropped with its request, so a page says in its own markup what it learned while loading.</p>
         <Demo Column>
@@ -94,7 +120,7 @@
             <ParameterRow Name="Duration" Type="TimeSpan?" Default="null">How long the toast stays: five seconds by default, and <code>Timeout.InfiniteTimeSpan</code> for one that stays until it is closed. An error takes none, and a timer counts 49 days at most.</ParameterRow>
             <ParameterRow Name="Dismissible" Type="bool" Default="true">Whether the toast has a close button. A toast that stays always has one.</ParameterRow>
         </ParameterTable>
-        <p><code>IFlToastService</code> has two methods. <code>long Show(FlToastMessage)</code> raises the toast and returns its number; a message that contradicts itself throws an <code>ArgumentException</code>, and after the scope has ended it does nothing and returns 0. <code>bool Dismiss(long)</code> takes a toast away before its time without running its action, and returns false when the toast has left already.</p>
+        <p><code>IFlToastService</code> has three methods. <code>long Show(FlToastMessage)</code> raises the toast and returns its number; a message that contradicts itself throws an <code>ArgumentException</code>, and after the scope has ended it does nothing and returns 0. <code>bool Dismiss(long)</code> takes a toast away before its time without running its action, and returns false when the toast has left already. <code>bool Announce(string, bool assertive = false)</code> puts the words, unseen, in the polite or the assertive list of the region, with no toast, for five seconds; it returns false, and adds nothing, where no region is drawn. Decision record 0011 has the rules.</p>
     </Section>
 
     <Section Title="Spec">
@@ -102,9 +128,10 @@
             <SpecRow Name="Element">The region is a <code>div</code> with <code>role="region"</code>, a name and <code>popover="manual"</code>, which the script of the package keeps shown, so that it lies in the top layer. It holds two lists, each a live region that is in the page before a toast is. A toast is a <code>div</code> with its icon, its title in a <code>p</code>, an optional second <code>p</code>, an optional small <code>FlButton</code> for the action and a <code>button</code> that closes it. Around the region is a <code>div</code> that is no box and keeps the place of the region in the page.</SpecRow>
             <SpecRow Name="ARIA and keys">The list of errors has <code>aria-live="assertive"</code> and the other <code>aria-live="polite"</code>, so a toast is read once, when it is added, and nothing is read when it leaves. A toast has no role of its own. Focus does not move to a toast. Tab reaches the action and the close button of each toast in the order of the page, where the region stands; inside a modal dialog they come after its last control. Enter and Space press them. The close button is named Close. When a toast that had focus leaves, focus goes back to the control that had it before.</SpecRow>
             <SpecRow Name="Level">Interactive: a toast is raised by code while the page lives. Where nothing is interactive the region renders nothing, and the result is an alert in the page that comes back.</SpecRow>
+            <SpecRow Name="Announcements">An announcement is a <code>p</code> with <code>fl-toast-region__announcement</code> and <code>fl-visually-hidden</code> in the list of its politeness. It has no role and nothing to press, and is read once, when it is added. The same words announced twice are read twice. Whether a screen reader says it is checked by hand (issue 99) and in real Safari (issue 142), not by the browser tests.</SpecRow>
             <SpecRow Name="Modal dialogs">While a modal dialog is open the region is a child of that dialog, the topmost if there are several, so that it is neither inert nor behind the backdrop. It returns to its place when the dialog closes or is removed. Decision record 0008 has the reasons.</SpecRow>
             <SpecRow Name="Motion">A toast fades in and rises by 8 pixels. It leaves at once. Under reduced motion it appears in place.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-toast-region</code> with <code>--top</code> and <code>--start</code>, its part <code>__list</code>, and <code>fl-toast-region-home</code> around it. <code>fl-toast</code> with <code>--info</code>, <code>--success</code>, <code>--warning</code> and <code>--danger</code>; parts <code>__content</code>, <code>__title</code>, <code>__text</code>, <code>__actions</code> under the text, <code>__action</code> beside it and <code>__close</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-toast-region</code> with <code>--top</code> and <code>--start</code>, its parts <code>__list</code> and <code>__announcement</code>, and <code>fl-toast-region-home</code> around it. <code>fl-toast</code> with <code>--info</code>, <code>--success</code>, <code>--warning</code> and <code>--danger</code>; parts <code>__content</code>, <code>__title</code>, <code>__text</code>, <code>__actions</code> under the text, <code>__action</code> beside it and <code>__close</code>.</SpecRow>
             <SpecRow Name="Tokens">Raised surface, border and text colours, the text colour of each tone, the medium shadow, the large radius and the normal duration. Own: <code>--fl-toast-region-width</code>, <code>-margin</code>, <code>-block-start</code>, <code>-block-end</code>, <code>-inline-start</code>, <code>-inline-end</code> and <code>-flow</code>; <code>--fl-toast-icon</code> and <code>--fl-toast-rise</code>.</SpecRow>
             <SpecRow Name="Not here">No list of past notifications, no sound, no logging and no delivery to another user or device. A toast lives in one scope and is gone when it leaves.</SpecRow>
         </SpecTable>
@@ -134,6 +161,10 @@
     private int _retried;
     private int _members = 4;
     private int _restored;
+    private bool _announceDialogOpen;
+    private string _importState = "Nothing imported yet";
+    private string? _inline;
+    private int _published;
 
     // Before the page is interactive a button that calls .NET does nothing.
     private bool Idle => !RendererInfo.IsInteractive;
@@ -207,6 +238,24 @@
         Show(new() { Title = "Team saved", Tone = FlBadgeTone.Success });
     }
 
+    private void SavePage() => Show(new() { Title = "Page saved", Tone = FlBadgeTone.Success });
+
+    private void ImportHalf()
+    {
+        const string step = "Import half done: 5 of 10 pages";
+        _importState = "5 of 10 pages imported";
+        _inline = Toasts.Announce(step) ? null : step;
+    }
+
+    private void PublishFailed() => Show(new()
+    {
+        Title = "The page was not published",
+        Text = "The connection was lost. The page is still a draft.",
+        Tone = FlBadgeTone.Danger,
+        ActionLabel = "Try again",
+        OnAction = EventCallback.Factory.Create(this, () => _published++),
+    });
+
     private void SaveProject()
     {
         if (RendererInfo.IsInteractive)
@@ -278,6 +327,38 @@
         @* The layout, inside what is interactive. One region for the application. *@
         <FlAppShell>…</FlAppShell>
         <FlToastRegion Position="FlToastPosition.BottomEnd" />
+        """;
+
+    private const string AnnounceCode = """
+        @inject IFlToastService Toasts
+
+        <p>@_state</p>
+        @if (_inline is not null)
+        {
+            <FlAlert Tone="FlBadgeTone.Info">@_inline</FlAlert>
+        }
+
+        @code {
+            // The toast owns what is read: nothing else announces the save.
+            private void Saved() => Toasts.Show(new FlToastMessage { Title = "Page saved", Tone = FlBadgeTone.Success });
+
+            // A step with no toast. The page shows it, and the region of the toasts reads it once.
+            private void Halfway()
+            {
+                _state = "5 of 10 pages imported";
+                const string step = "Import half done: 5 of 10 pages";
+                _inline = Toasts.Announce(step) ? null : step;
+            }
+
+            // An error: read at once, and it stays with its action until it is closed.
+            private void Failed() => Toasts.Show(new FlToastMessage
+            {
+                Title = "The page was not published",
+                Tone = FlBadgeTone.Danger,
+                ActionLabel = "Try again",
+                OnAction = EventCallback.Factory.Create(this, Publish),
+            });
+        }
         """;
 
     private const string StaticCode = """
