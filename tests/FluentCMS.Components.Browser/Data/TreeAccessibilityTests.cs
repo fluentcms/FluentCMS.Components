@@ -108,8 +108,9 @@ public sealed class TreeAccessibilityTests(GalleryFixture gallery)
         await keys.TabAsync();
         await Expect(brief).ToBeFocusedAsync();
 
-        // Focus is an outline on the row, and the selected row keeps one when focus has left it.
+        // Focus is the ring on the row, also on the selected row, whose own outline is thinner and stays when focus has left it.
         await Expect(brief.Locator("> .fl-tree__row")).ToHaveCSSAsync("outline-style", "solid");
+        await Expect(brief.Locator("> .fl-tree__row")).ToHaveCSSAsync("outline-width", "2px");
         // Focus goes to the branch first: the browser may scroll it into view, at once, and that is not the branch moving.
         await keys.PressAsync("ArrowDown");
         await Expect(wireframes).ToBeFocusedAsync();
@@ -125,7 +126,9 @@ public sealed class TreeAccessibilityTests(GalleryFixture gallery)
             await Expect(wireframes).ToHaveAttributeAsync("aria-expanded", "false");
         });
         await Expect(wireframes).ToBeFocusedAsync();
+        await Expect(wireframes.Locator("> .fl-tree__row")).ToHaveCSSAsync("outline-width", "2px");
         await Expect(brief.Locator("> .fl-tree__row")).ToHaveCSSAsync("outline-style", "solid");
+        await Expect(brief.Locator("> .fl-tree__row")).ToHaveCSSAsync("outline-width", "1px");
         await Expect(page.Locator("#tree-files [data-fl-tree-item='budget'] > .fl-tree__row")).ToHaveCSSAsync("outline-style", "none");
         // The spinner of a branch that loads stands still.
         Assert.Equal("none", await page.Locator("#tree-states .fl-tree__toggle > .fl-icon--spin").EvaluateAsync<string>("el => getComputedStyle(el).animationName"));

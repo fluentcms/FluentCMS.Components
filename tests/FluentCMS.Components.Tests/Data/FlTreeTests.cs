@@ -360,6 +360,9 @@ public sealed class FlTreeTests : IDisposable
         Assert.False(loads[1].Cancelled.IsCancellationRequested);
 
         loads[0].Answer.SetResult([new("late", "Late.pdf")]);
+        await cut.InvokeAsync(() => { });
+        Assert.Empty(cut.FindAll("[data-fl-tree-item=late]"));
+        Assert.Equal("true", Item(cut, "archive").GetAttribute("aria-busy"));
         loads[1].Answer.SetResult([new("fresh", "Fresh.pdf")]);
         cut.WaitForAssertion(() => Assert.NotNull(Item(cut, "fresh")));
         Assert.Empty(cut.FindAll("[data-fl-tree-item=late]"));
@@ -384,7 +387,33 @@ public sealed class FlTreeTests : IDisposable
         cut.WaitForAssertion(() => Assert.Equal(5, loads.Count));
         cut.Instance.Dispose();
         Assert.True(loads[4].Cancelled.IsCancellationRequested);
+        int renders = cut.RenderCount;
         loads[4].Answer.SetResult([]);
+        await cut.InvokeAsync(() => { });
+        Assert.Equal(renders, cut.RenderCount);
+    }
+
+    [Fact]
+    public async Task LoadedItemsWithAnIdTheTreeHoldsAreRefusedAndTheBranchIsLeftAsFailed()
+    {
+        Interactive();
+        var answer = new TaskCompletionSource<IReadOnlyList<FlTreeItem>>();
+        var cut = _context.Render<FlTree>(p => p.Add(c => c.Label, "Files").Add(c => c.Items, Files()).Add(c => c.Expanded, ["projects", "archive"])
+            .Add(c => c.LoadChildren, (_, _) => answer.Task));
+        var archive = Item(cut, "archive");
+        var brief = Item(cut, "brief");
+        Assert.Equal("true", archive.GetAttribute("aria-busy"));
+
+        answer.SetResult([new("old", "Old.pdf"), new("brief", "Brief again.pdf")]);
+        Exception error = await _context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.IsType<InvalidOperationException>(error);
+        Assert.Contains("'brief'", error.Message, StringComparison.Ordinal);
+
+        // The tree that is left holds none of the refused items and can be asked again.
+        Assert.False(archive.HasAttribute("aria-busy"));
+        Assert.NotNull(archive.QuerySelector("[data-fl-tree-retry=archive]"));
+        Assert.Null(archive.QuerySelector("[data-fl-tree-item]"));
+        Assert.Equal("Brief.pdf", brief.TextContent);
     }
 
     [Fact]
@@ -437,6 +466,12 @@ public sealed class FlTreeTests : IDisposable
         Interactive();
         Assert.Contains("Label", Assert.Throws<InvalidOperationException>(() =>
             _context.Render<FlTree>(p => p.Add(c => c.Label, " ").Add(c => c.Items, Files()))).Message, StringComparison.Ordinal);
+        using (var nameless = new BunitContext())
+        {
+            nameless.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+            Assert.Contains("Items", Assert.Throws<InvalidOperationException>(() =>
+                nameless.Render<FlTree>(p => p.Add(c => c.Label, "Files").Add(c => c.Items, null!))).Message, StringComparison.Ordinal);
+        }
 
         foreach (IReadOnlyList<FlTreeItem> items in new IReadOnlyList<FlTreeItem>[]
         {

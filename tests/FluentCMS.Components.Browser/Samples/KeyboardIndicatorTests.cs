@@ -52,8 +52,9 @@ public sealed class KeyboardIndicatorTests(GalleryFixture gallery)
     {
         await using GalleryPage page = await gallery.OpenAsync(mode, "tokens");
         KeyboardDriver keys = page.Page.Keys();
-        await keys.StartAtTopAsync();
         const string input = ".fl-input__control[aria-label='Sample']";
+        // Beside the specimen: the stops before it grow with every page the header lists.
+        await Data.TabStart.BeforeAsync(page.Page, $".fl-input:has(> {input})");
         await keys.TabToAndAssertPaintChangeAsync(input, xFromLeft: 0, indicator: page.Page.Locator($".fl-input:has(> {input})"));
     }
 }

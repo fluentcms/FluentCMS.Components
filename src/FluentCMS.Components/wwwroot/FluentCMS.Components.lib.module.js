@@ -727,6 +727,12 @@ function onTreeFocusIn({ target }) {
     treeFocus = null;
     return;
   }
+  // A press can leave focus on the link of a row. The item is what the keys answer, so it takes the focus, with no
+  // scroll: the page must not move under a pointer that is still down.
+  if (target !== item && target.matches('a.fl-tree__row')) {
+    item.focus({ preventScroll: true });
+    return;
+  }
   const trail = [];
   for (let node = item; node && treeOf(node) === tree; node = treeParent(node)) trail.push([node, node.getAttribute('data-fl-tree-item')]);
   treeFocus = { tree, target, trail };
@@ -769,7 +775,7 @@ function onTreeClick(event) {
   } else if (!row.matches('a[href]')) {
     activateTreeItem(item);
   }
-  item.focus();
+  item.focus({ preventScroll: true });
 }
 
 function onTreeKey(event) {
@@ -1003,6 +1009,7 @@ function afterWebStarted(blazor) {
   blazor.addEventListener('enhancedload', () => {
     visit(document.documentElement, afterEnhancedLoad, apply);
     for (const root of document.querySelectorAll(tabset)) syncTabs(root, true);
+    for (const tree of document.querySelectorAll(treeSelector)) syncTree(tree);
   });
 }
 

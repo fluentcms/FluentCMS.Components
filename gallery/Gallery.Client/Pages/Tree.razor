@@ -17,11 +17,12 @@
             <FlTree id="tree-files" Label="Files" Items="_files" Selected="@_selected" SelectedChanged="SetSelected"
                     Expanded="_expanded" ExpandedChanged="SetExpanded" Current="@(Live ? null : FileQuery)" LoadChildren="LoadArchiveAsync" />
         </Demo>
-        <p>Selected in .NET: <output id="tree-selected">@_selected</output>. Open in .NET: <output id="tree-expanded">@string.Join(", ", _expanded)</output>. Requests: <output id="tree-requests">@_requests</output>. Loads of Archive: <output id="tree-archive-loads">@_archiveLoads</output>.</p>
+        <p>Selected in .NET: <output id="tree-selected">@_selected</output>. Open in .NET: <output id="tree-expanded">@string.Join(", ", _expanded)</output>. Requests: <output id="tree-requests">@_requests</output>. Loads of Archive: <output id="tree-archive-loads">@_archiveLoads</output>. Refreshes: <output id="tree-refreshes">@_refreshes</output>.</p>
         <div class="fl-cluster">
             <FlButton id="tree-refuse" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_refuse" OnClick="@(() => _refuse = !_refuse)">Refuse changes</FlButton>
             <FlButton id="tree-close" Disabled="@(!RendererInfo.IsInteractive)" OnClick="CloseWebsite">Close Website redesign from the host</FlButton>
             <FlButton id="tree-remove" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_withoutWebsite" OnClick="ToggleWebsite">Leave out Website redesign</FlButton>
+            <FlButton id="tree-move" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_briefMoved" OnClick="MoveBrief">Keep Brief.pdf in Billing migration</FlButton>
             <FlButton id="tree-refresh" Disabled="@(!RendererInfo.IsInteractive)" OnClick="Refresh">Refresh the items</FlButton>
         </div>
         <Example Code="@FilesCode" />
@@ -32,7 +33,7 @@
         <Demo Column Narrow>
             <FlTree id="tree-shares" Label="Shares" Items="Shares" Expanded="SharesOpen" LoadChildren="LoadShareAsync" />
         </Demo>
-        <p>Loads started: <output id="tree-loads-started">@_shareLoads</output>. Held: <output id="tree-loads-held">@_held.Count</output>.</p>
+        <p>Loads started: <output id="tree-loads-started">@_shareLoads</output>. Answered: <output id="tree-loads-answered">@_shareAnswers</output>. Held: <output id="tree-loads-held">@_held.Count</output>.</p>
         <div class="fl-cluster">
             <FlButton id="tree-hold" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_hold" OnClick="@(() => _hold = !_hold)">Hold each load</FlButton>
             <FlButton id="tree-release" Disabled="@(!RendererInfo.IsInteractive)" OnClick="Release">Answer the oldest held load</FlButton>
@@ -152,10 +153,13 @@
     private IReadOnlyList<FlTreeItem> _files = [];
     private IReadOnlyList<FlTreeItem> _pages = [];
     private IReadOnlyList<string> _expanded = ["projects", "website"];
-    private (bool, bool, string?, string) _built;
+    private (bool, bool, bool, string?, string) _built;
     private string? _selected = "brief";
     private bool _refuse;
     private bool _withoutWebsite;
+    private bool _briefMoved;
+    private int _refreshes;
+    private int _shareAnswers;
     private bool _hold;
     private bool _fail;
     private int _requests;
@@ -172,7 +176,7 @@
     protected override void OnParametersSet()
     {
         // The items are data: the same instances until what they are built from changes.
-        var key = (Live, _withoutWebsite, Live ? null : OpenQuery, Context.Settings.Query);
+        var key = (Live, _withoutWebsite, _briefMoved, Live ? null : OpenQuery, Context.Settings.Query);
         if (_built == key && _files.Count > 0)
         {
             return;
@@ -193,13 +197,13 @@
 
     private IReadOnlyList<FlTreeItem> Files()
     {
-        FlTreeItem website = Folder("website", "Website redesign", 14,
-        [
-            Leaf("brief", "Brief.pdf", FlIcons.FileText),
-            Folder("wireframes", "Wireframes", 12, [Leaf("home", "Home.png", FlIcons.Image), Leaf("checkout", "Checkout.png", FlIcons.Image)]),
-            Leaf("budget", "Budget.xlsx", FlIcons.File),
-        ]);
-        FlTreeItem billing = Folder("billing", "Billing migration", 6, [Leaf("plan", "Plan.pdf", FlIcons.FileText)]);
+        // The same item under another branch: the same id, in another place.
+        FlTreeItem brief = Leaf("brief", "Brief.pdf", FlIcons.FileText);
+        FlTreeItem wireframes = Folder("wireframes", "Wireframes", 12, [Leaf("home", "Home.png", FlIcons.Image), Leaf("checkout", "Checkout.png", FlIcons.Image)]);
+        FlTreeItem budget = Leaf("budget", "Budget.xlsx", FlIcons.File);
+        FlTreeItem plan = Leaf("plan", "Plan.pdf", FlIcons.FileText);
+        FlTreeItem website = Folder("website", "Website redesign", 14, _briefMoved ? [wireframes, budget] : [brief, wireframes, budget]);
+        FlTreeItem billing = Folder("billing", "Billing migration", 6, _briefMoved ? [plan, brief] : [plan]);
         // Where no code runs, the page that the row of Archive links to lists its children.
         var archive = new FlTreeItem("archive", "Archive")
         {
@@ -287,9 +291,16 @@
         OnParametersSet();
     }
 
+    private void MoveBrief()
+    {
+        _briefMoved = !_briefMoved;
+        OnParametersSet();
+    }
+
     // The same items in another instance: the tree takes it for other data.
     private void Refresh()
     {
+        _refreshes++;
         _built = default;
         OnParametersSet();
     }
@@ -326,6 +337,8 @@
             await Task.Delay(300, cancellation);
         }
 
+        _shareAnswers++;
+        StateHasChanged();
         if (_fail)
         {
             throw new InvalidOperationException("The share did not answer.");

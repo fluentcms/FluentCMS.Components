@@ -172,6 +172,13 @@
         color: Highlight;
       }
 
+      /* The outline of a selected row does not stand in for the focus ring. */
+      & .fl-tree__item:focus-visible > .fl-tree__row,
+      & .fl-tree__row:focus-visible {
+        outline: var(--fl-focus-ring);
+        outline-offset: calc(-1 * var(--fl-focus-ring-width));
+      }
+
       & .fl-tree__item[aria-disabled="true"] > .fl-tree__row,
       & .fl-tree__row[aria-disabled="true"] {
         color: GrayText;

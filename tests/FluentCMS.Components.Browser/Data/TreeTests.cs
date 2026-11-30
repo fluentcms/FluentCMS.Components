@@ -103,6 +103,33 @@ public sealed class TreeTests(GalleryFixture gallery)
         await Expect(Item(page, "tree-files", "website")).ToBeFocusedAsync();
     }
 
+    // The page is reached from another one, with no new document: the script meets the tree as added markup.
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task ATreeReachedByNavigationIsOneTabStopAndAnswersTheKeys(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        await page.EvaluateAsync("() => { window.sameDocument = true; }");
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Pages" }).GetByRole(AriaRole.Link, new() { Name = "Tree", Exact = true }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Tree", Level = 1 })).ToBeVisibleAsync();
+        Assert.True(await page.EvaluateAsync<bool>("() => window.sameDocument === true"));
+
+        KeyboardDriver keys = page.Keys();
+        await Expect(page.Locator("#tree-files [tabindex='0']")).ToHaveAttributeAsync("data-fl-tree-item", "brief");
+        await TabStart.BeforeAsync(page, "#tree-files");
+        await keys.TabAsync();
+        await Expect(Item(page, "tree-files", "brief")).ToBeFocusedAsync();
+        await keys.PressAsync("ArrowDown");
+        await keys.PressAsync("ArrowRight");
+        await Expect(Item(page, "tree-files", "wireframes")).ToHaveAttributeAsync("aria-expanded", "true");
+        await keys.PressAsync("ArrowRight");
+        await Expect(Item(page, "tree-files", "home")).ToBeFocusedAsync();
+        await keys.PressAsync("Space");
+        await Expect(page.Locator("#tree-selected")).ToHaveTextAsync("home");
+        await Expect(page.Locator("#tree-files [tabindex='0']")).ToHaveCountAsync(1);
+    }
+
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task ArrowKeysFollowTheReadingDirection(RenderMode mode)
@@ -205,14 +232,30 @@ public sealed class TreeTests(GalleryFixture gallery)
         await Expect(stops).ToHaveCountAsync(1);
         await Expect(website).ToHaveAttributeAsync("tabindex", "0");
 
-        // A refresh that makes the same item again leaves focus on it.
+        // A refresh that makes the same items again leaves focus where it is.
         await keys.PressAsync("ArrowRight");
         await Expect(website).ToHaveAttributeAsync("aria-expanded", "true");
         await keys.PressAsync("ArrowRight");
         await Expect(brief).ToBeFocusedAsync();
         await page.Locator("#tree-refresh").DispatchEventAsync("click");
-        await Expect(page.Locator("#tree-files [data-fl-tree-item]")).ToHaveCountAsync(10);
+        await Expect(page.Locator("#tree-refreshes")).ToHaveTextAsync("1");
         await Expect(brief).ToBeFocusedAsync();
+
+        // A refresh that puts the item in another branch makes another node for it: focus follows the item, there and back.
+        ILocator billing = Item(page, "tree-files", "billing");
+        await billing.FocusAsync();
+        await keys.PressAsync("ArrowRight");
+        await Expect(billing).ToHaveAttributeAsync("aria-expanded", "true");
+        await brief.FocusAsync();
+        await brief.EvaluateAsync("el => { window.briefBefore = el; }");
+        await page.Locator("#tree-move").DispatchEventAsync("click");
+        await Expect(billing.Locator("[data-fl-tree-item='brief']")).ToBeFocusedAsync();
+        await Expect(website.Locator("[data-fl-tree-item='brief']")).ToHaveCountAsync(0);
+        Assert.False(await brief.EvaluateAsync<bool>("el => el === window.briefBefore"));
+        await Expect(stops).ToHaveCountAsync(1);
+        await Expect(brief).ToHaveAttributeAsync("tabindex", "0");
+        await page.Locator("#tree-move").DispatchEventAsync("click");
+        await Expect(website.Locator("[data-fl-tree-item='brief']")).ToBeFocusedAsync();
 
         // A refresh without the branch: focus goes to the nearest item above that is left.
         await page.Locator("#tree-remove").DispatchEventAsync("click");
@@ -269,12 +312,16 @@ public sealed class TreeTests(GalleryFixture gallery)
         await keys.PressAsync("ArrowRight");
         await Expect(held).ToHaveTextAsync("2");
         await Expect(started).ToHaveTextAsync("3");
+        ILocator answered = page.Locator("#tree-loads-answered");
         await page.Locator("#tree-release").DispatchEventAsync("click");
+        await Expect(answered).ToHaveTextAsync("2");
         await Expect(held).ToHaveTextAsync("1");
         await Expect(archive).ToHaveAttributeAsync("aria-busy", "true");
         await Expect(archive.Locator("[role='treeitem']")).ToHaveCountAsync(0);
         await page.Locator("#tree-release").DispatchEventAsync("click");
+        await Expect(answered).ToHaveTextAsync("3");
         await Expect(Item(page, "tree-shares", "archive-answer")).ToHaveTextAsync("Answer 3.txt");
+        await Expect(page.Locator("#tree-shares").GetByText("Answer 2.txt")).ToHaveCountAsync(0);
         await Expect(archive).Not.ToHaveAttributeAsync("aria-busy", "true");
         await Expect(status).ToBeEmptyAsync();
         await Expect(archive).ToBeFocusedAsync();
@@ -370,10 +417,10 @@ public sealed class TreeTests(GalleryFixture gallery)
         await Expect(page).ToHaveURLAsync(new Regex($"/{mode.Segment()}/table\\?theme=dark$"));
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Table", Level = 1 })).ToBeVisibleAsync();
 
-        // So does a press on the row.
-        await page.GoBackAsync();
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Tree", Level = 1 })).ToBeVisibleAsync();
-        await Item(page, "tree-pages", "pagination").Locator("> a.fl-tree__row").ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex($"/{mode.Segment()}/pagination\\?theme=dark$"));
+        // So does a press on the row, on a page of its own: how a browser comes back to a page is not what is tested.
+        await using GalleryPage again = await gallery.OpenAsync(mode, "tree", new GalleryOptions { Theme = "dark" });
+        await Item(again.Page, "tree-pages", "pagination").Locator("> a.fl-tree__row").ClickAsync();
+        await Expect(again.Page).ToHaveURLAsync(new Regex($"/{mode.Segment()}/pagination\\?theme=dark$"));
+        await Expect(again.Page.GetByRole(AriaRole.Heading, new() { Name = "Pagination", Level = 1 })).ToBeVisibleAsync();
     }
 }

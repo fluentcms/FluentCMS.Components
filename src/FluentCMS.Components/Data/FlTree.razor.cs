@@ -128,9 +128,9 @@ public sealed partial class FlTree
 
     protected override void OnParametersSet()
     {
-        if (string.IsNullOrWhiteSpace(Label))
+        if (string.IsNullOrWhiteSpace(Label) || Items is null)
         {
-            throw new InvalidOperationException("A tree needs a Label: it is the name of the tree.");
+            throw new InvalidOperationException("A tree needs a Label, which is its name, and its Items.");
         }
 
         // Without a callback the tree keeps what the user opened and selected, until the host passes another value.
@@ -276,7 +276,20 @@ public sealed partial class FlTree
         else
         {
             load.Children = children;
-            Index();
+            try
+            {
+                Index();
+            }
+            catch (InvalidOperationException)
+            {
+                // Items the tree cannot hold are the host's fault to see, and the branch is left as one that failed.
+                load.Children = null;
+                load.Failed = true;
+                _failed = item;
+                Index();
+                StateHasChanged();
+                throw;
+            }
         }
         StateHasChanged();
     }
