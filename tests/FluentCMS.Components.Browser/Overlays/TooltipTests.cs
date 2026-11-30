@@ -244,7 +244,8 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         await page.Locator("#tooltip-filter-help").HoverAsync();
         await Expect(helpTip).ToBeVisibleAsync();
         Assert.True(await Overlay.IsOpenAsync(popover));
-        await page.Locator("#tooltip-filter .fl-popover__title").HoverAsync();
+        // Onto a control that the tooltip does not lie over: the pointer on the tooltip itself would keep it.
+        await page.Locator("#tooltip-filter-done").HoverAsync();
         await Expect(helpTip).ToBeHiddenAsync();
         Assert.True(await Overlay.IsOpenAsync(popover));
 
