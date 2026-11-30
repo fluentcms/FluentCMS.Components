@@ -129,6 +129,17 @@
         <Example Code="@UnsavedCode" />
     </Section>
 
+    <Section Title="Picker in a drawer" Id="picker">
+        <p>The picker of the <PageLink Page="dialog">dialog page</PageLink>, inside a drawer. Its dialog opens over the drawer, and when it closes focus goes back to the button in the drawer, which stays open. A choice takes that button away, and the field puts focus on the chosen image. The drawer does not take a close of the dialog inside it for its own: its <code>OnClose</code> counts only the drawer.</p>
+        <Demo>
+            <FlButton id="drawer-post-open" Icon="FlIcons.Pencil" command="show-modal" commandfor="drawer-post">Edit the post</FlButton>
+            <FlDrawer id="drawer-post" Title="Edit the post" OnClose="@(() => _postClosed++)">
+                <ImageField Id="drawer-cover" Label="Cover image" />
+            </FlDrawer>
+        </Demo>
+        <p id="drawer-post-model" role="status">Drawer closed: @_postClosed</p>
+    </Section>
+
     <Section Title="Parameters">
         <ParameterTable>
             <ParameterRow Name="id" Type="string (attribute)" Default="required">The button that opens the drawer names it, and the title takes its id from it.</ParameterRow>
@@ -175,6 +186,7 @@
     private bool _discardOpen;
     private int _entrySaves;
     private int _entryDiscards;
+    private int _postClosed;
 
     private void OnOpenChanged(bool open)
     {

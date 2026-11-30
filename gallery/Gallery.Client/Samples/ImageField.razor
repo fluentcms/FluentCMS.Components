@@ -1,0 +1,81 @@
+@namespace Gallery.Client.Samples
+@using FluentCMS.Components
+
+@* The caller of the picker: it awaits one answer, and moves focus to the result in its next render. *@
+<div class="fl-stack" id="@($"{Id}-field")" role="group" aria-label="@Label" tabindex="-1">
+    @if (_image is null)
+    {
+        <p>No image is chosen.</p>
+        <div class="fl-cluster">
+            <FlButton id="@($"{Id}-open")" Disabled="@(!RendererInfo.IsInteractive || !_pickerShown)" OnClick="@ChooseAsync">Choose an image</FlButton>
+        </div>
+    }
+    else
+    {
+        <p id="@($"{Id}-chosen")" tabindex="-1" @ref="_chosen">@Label: @ImagePicker.NameOf(_image)</p>
+        <div class="fl-cluster">
+            <FlButton id="@($"{Id}-change")" Disabled="@(!_pickerShown)" OnClick="@ChooseAsync">Change the image</FlButton>
+        </div>
+    }
+    @if (_pickerShown)
+    {
+        <ImagePicker @ref="_picker" Id="@($"{Id}-dialog")" OnHeard="@(heard => _heard.Add(heard))"
+                     OnRemove="@(AllowRemoval ? EventCallback.Factory.Create(this, () => _pickerShown = false) : default)" />
+    }
+    else
+    {
+        <div class="fl-cluster">
+            <FlButton id="@($"{Id}-restore")" OnClick="@(() => _pickerShown = true)">Put the picker back</FlButton>
+        </div>
+    }
+    <p id="@($"{Id}-model")" role="status">Requests: @_requests · Answers: @_answers · Last answer: @(_last ?? "none")</p>
+    <p id="@($"{Id}-heard")">Heard: @string.Join(" → ", _heard)</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool AllowRemoval { get; set; }
+
+    private ImagePicker? _picker;
+    private ElementReference _chosen;
+    private bool _pickerShown = true;
+    private string? _image;
+    private string? _last;
+    private int _requests;
+    private int _answers;
+    private bool _focusChosen;
+    private readonly List<string> _heard = [];
+
+    private async Task ChooseAsync()
+    {
+        if (_picker is null)
+        {
+            return;
+        }
+
+        _requests++;
+        _heard.Clear();
+        string? image = await _picker.PickAsync();
+        _answers++;
+        _last = image ?? "cancelled";
+        _heard.Add($"answer: {_last}");
+        // A cancellation leaves focus where the browser gave it back: on the button that opened the picker.
+        if (image is not null)
+        {
+            _image = image;
+            _focusChosen = true;
+        }
+    }
+
+    // After the answer, in a render of its own: the render that closed the dialog has reached the page, and the browser
+    // has closed it and given focus back. Focus moved before that would be refused by the modal dialog.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusChosen)
+        {
+            _focusChosen = false;
+            await _chosen.FocusAsync();
+        }
+    }
+}
