@@ -5,6 +5,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace FluentCMS.Components.Browser.Forms;
 
+// The keyboard, the reading of a file and the focus after a removal run in both interactive modes, since each mode reads
+// a file its own way. What is the same .NET code or the same script in both runs on the server alone.
 public sealed class FileDropZoneTests(GalleryFixture gallery)
 {
     private const string Path = "file-drop-zone";
@@ -54,7 +56,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task AFileThatIsTooLargeOfAnotherTypeOrOneTooManyIsRefusedAndNeverReachesTheHost(RenderMode mode)
     {
         await using GalleryPage sample = await OpenAsync(mode);
@@ -145,7 +147,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task AFileOfAnEarlierChoiceCanStillBeReadAfterALaterChoiceAndAHeldOneCanBeReleased(RenderMode mode)
     {
         await using GalleryPage sample = await OpenAsync(mode);
@@ -173,7 +175,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task OneFileIsReplacedByANewChoiceAndWaitsForTheHost(RenderMode mode)
     {
         await using GalleryPage sample = await OpenAsync(mode);
@@ -193,7 +195,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task FilesHeldOverTheAreaChangeItsLookAndADropHandsThemOver(RenderMode mode)
     {
         await using GalleryPage sample = await OpenAsync(mode);
@@ -252,7 +254,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task ARealDropOfAFileFromDiskReachesTheHost(RenderMode mode)
     {
         Assert.SkipUnless(RunSettings.Browser == "chromium", "Only Chromium's protocol can perform a drop of files from disk.");
@@ -313,7 +315,9 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
         await Expect(page.Locator("#fdz-form")).ToHaveAttributeAsync("enctype", "multipart/form-data");
         await FieldIdentity.AssertAsync(page);
 
-        await input.FocusAsync();
+        // Reached with Tab from the control before it, as a keyboard user reaches it.
+        await page.Locator("#fdz-statuses").FocusAsync();
+        await keys.TabToAsync("#fdz-form-files", 5);
         await keys.AssertFocusNameAsync("Documents");
         IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(() => keys.PressAsync("Enter"));
         Assert.True(chooser.IsMultiple);
@@ -409,7 +413,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, Path);
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task AZoneThatHoldsFilesInEveryStatusPassesAxe(RenderMode mode)
     {
         await using GalleryPage sample = await OpenAsync(mode, new() { Theme = "dark", Direction = "rtl" });
@@ -441,7 +445,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task KeyboardFocusShowsInForcedColorsAndNothingMovesUnderReducedMotion(RenderMode mode)
     {
         await using GalleryPage sample = await OpenAsync(mode, new() { ReducedMotion = true });
@@ -480,7 +484,7 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task WithMotionAllowedTheBarOfAFileWhoseEndIsNotKnownTravels(RenderMode mode)
     {
         await using GalleryPage sample = await OpenAsync(mode);

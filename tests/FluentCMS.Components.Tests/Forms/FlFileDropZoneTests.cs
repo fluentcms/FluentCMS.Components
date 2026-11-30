@@ -241,7 +241,8 @@ public sealed class FlFileDropZoneTests : IDisposable
         Assert.Equal("0.64", bar.GetAttribute("value"));
         Assert.Equal("1", bar.GetAttribute("max"));
         IElement figure = rows[1].QuerySelector(".fl-file-drop-zone__meta > span")!;
-        Assert.Equal("64%", figure.TextContent);
+        // The figure follows the UI culture, as the one of FlProgress does.
+        Assert.Equal(0.64.ToString("P0", System.Globalization.CultureInfo.GetCultureInfo(System.Globalization.CultureInfo.CurrentUICulture.Name)), figure.TextContent);
         Assert.Equal("true", figure.GetAttribute("aria-hidden"));
         // Without a Progress the bar has no value, and the size stands where the figure would.
         IElement running = rows[2].QuerySelector("progress")!;
