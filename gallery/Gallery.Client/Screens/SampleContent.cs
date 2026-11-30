@@ -23,8 +23,13 @@ public sealed record Article(string Id, string Title, LocaleState En, LocaleStat
     public bool NeedsTranslation => Fr == LocaleState.Missing || De == LocaleState.Missing;
 }
 
+// Author and Category hold the keys that are chosen, separated by commas: an article matches when it has one of them.
 public sealed record ArticleQuery(string? Search, string? View, string? Status, string? Author, string? Category,
-    IReadOnlyList<(string Key, bool Descending)> Sort, int Page, int PageSize);
+    IReadOnlyList<(string Key, bool Descending)> Sort, int Page, int PageSize)
+{
+    // The filters of the Add filter menu: SampleContent.FilterScheduled and FilterAgent.
+    public IReadOnlyList<string> More { get; init; } = [];
+}
 
 public sealed record ArticlePage(IReadOnlyList<Article> Rows, int Total, int Page);
 
@@ -35,6 +40,8 @@ public static class SampleContent
     public const string ViewDrafts = "drafts";
     public const string ViewScheduled = "scheduled";
     public const string ViewTranslation = "translation";
+    public const string FilterScheduled = "scheduled";
+    public const string FilterAgent = "mcp";
 
     // The moment the screens are drawn at, so that "12 min ago" is the same text in every run.
     public static readonly DateTime Now = new(2026, 11, 26, 9, 0, 0);
@@ -83,13 +90,21 @@ public static class SampleContent
         {
             rows = rows.Where(article => article.En == status);
         }
-        if (!string.IsNullOrEmpty(query.Author))
+        if (Keys(query.Author) is { Length: > 0 } authors)
         {
-            rows = rows.Where(article => article.Author.Key == query.Author);
+            rows = rows.Where(article => authors.Contains(article.Author.Key));
         }
-        if (!string.IsNullOrEmpty(query.Category))
+        if (Keys(query.Category) is { Length: > 0 } categories)
         {
-            rows = rows.Where(article => article.Category.Equals(query.Category, StringComparison.OrdinalIgnoreCase));
+            rows = rows.Where(article => categories.Contains(article.Category, StringComparer.OrdinalIgnoreCase));
+        }
+        if (query.More.Contains(FilterScheduled))
+        {
+            rows = rows.Where(article => article.Schedule is not null);
+        }
+        if (query.More.Contains(FilterAgent))
+        {
+            rows = rows.Where(article => article.Author == Agent);
         }
         if (query.Sort.Count > 0)
         {
@@ -101,6 +116,9 @@ public static class SampleContent
         int page = Math.Clamp(query.Page, 1, pages);
         return new ArticlePage([.. matches.Skip((page - 1) * query.PageSize).Take(query.PageSize)], matches.Length, page);
     }
+
+    // The values of a query key that holds several, in the order they were chosen.
+    public static string[] Keys(string? text) => (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     public static string UpdatedText(DateTime updated)
     {

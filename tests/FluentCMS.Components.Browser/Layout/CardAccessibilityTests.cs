@@ -99,8 +99,9 @@ public sealed class CardAccessibilityTests(GalleryFixture gallery)
             }
             finally
             {
-                // Release away from the card: a release over it is a click and would navigate mid-observation.
-                await page.Mouse.MoveAsync(1, 1);
+                // Release away from the card: a release over it is a click and would navigate mid-observation. Not at an
+                // edge of the window either: a press that is dragged there scrolls a page that has room to scroll.
+                await page.Mouse.MoveAsync(resting.X / 2, resting.Y + resting.Height / 2);
                 await page.Mouse.UpAsync();
             }
         });

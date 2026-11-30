@@ -7,6 +7,9 @@ inputs:
   modes:
     description: Render modes to run, separated by commas (static, server, wasm).
     default: static,server,wasm
+  filter:
+    description: Filter arguments for the test run, to run a part of the suite (for example --filter-namespace <name>).
+    default: ""
 runs:
   using: composite
   steps:
@@ -37,4 +40,5 @@ runs:
       env:
         FLUENTCMS_BROWSER: ${{ inputs.browser }}
         FLUENTCMS_MODES: ${{ inputs.modes }}
-      run: dotnet test --project tests/FluentCMS.Components.Browser --no-build
+        FLUENTCMS_FILTER: ${{ inputs.filter }}
+      run: dotnet test --project tests/FluentCMS.Components.Browser --no-build $FLUENTCMS_FILTER

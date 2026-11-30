@@ -29,7 +29,7 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
             Assert.True((await page.GotoAsync(address.AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit }))?.Ok);
             await intercepted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             await Expect(main).ToHaveAttributeAsync("data-interactive", "false");
-            await Expect(page.Locator("#settings-preview-trigger")).ToBeAttachedAsync();
+            await Expect(page.Locator("#settings-delete-open")).ToBeAttachedAsync();
             await FieldIdentity.AssertAsync(page);
             before = await main.EvaluateAsync<string[]>("""
                 main => {

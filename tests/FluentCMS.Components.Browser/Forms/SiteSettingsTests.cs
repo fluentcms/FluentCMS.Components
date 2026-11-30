@@ -17,12 +17,12 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
     private static readonly (string Name, string Value)[] PostedSettings =
     [
         ("Settings.SiteName", Name), ("Settings.Description", Description), ("Settings.Locale", "fr"),
-        ("Settings.English", "true"), ("Settings.French", "true"), ("Settings.TimeZone", "Europe/Lisbon"),
+        ("Settings.TimeZone", "Europe/Lisbon"),
         ("Settings.DateFormat", "iso"), ("Settings.PublishTime", "10:15"), ("Settings.AiAssist", "true"),
         ("Settings.DraftComments", "true"), ("Settings.Signup", "domain"), ("Settings.MailSignup", "true"),
         ("Settings.MailApiKey", "true"), ("Settings.Maintenance", "true"),
     ];
-    private static readonly string[] OmittedSettings = ["Settings.German", "Settings.ScheduledPublishing", "Settings.MailFailure", "locked_versions"];
+    private static readonly string[] OmittedSettings = ["Settings.ScheduledPublishing", "Settings.MailFailure", "locked_versions"];
 
     [Theory]
     [ModeData(RenderMode.Static)]
@@ -55,7 +55,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData(RenderMode.Static)]
-    public async Task NativeDiscardAndHarmlessDeletePreviewWorkWithoutJavaScript(RenderMode mode)
+    public async Task NativeDiscardAndTypedDeleteConfirmationWorkWithoutJavaScript(RenderMode mode)
     {
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
         IPage page = await OpenStaticAsync(context, mode);
@@ -72,12 +72,46 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page).ToHaveURLAsync(address.AbsoluteUri);
         await Expect(page.Locator("#settings-saved")).ToHaveCountAsync(0);
 
-        await keys.TabToAsync("#settings-preview-trigger", maxPresses: 120);
-        await keys.AssertFocusNameAsync("Preview deleting the site");
-        await keys.PressAsync("Space");
-        await Expect(page.Locator("#settings-delete-preview[open]")).ToBeVisibleAsync();
-        await Expect(page.Locator("#settings-preview-result")).ToHaveTextAsync("Preview only. Nothing has been deleted.");
-        await Expect(page).ToHaveURLAsync(address.AbsoluteUri);
+        // The dialog opens through its invoker command. Closing it sends nothing.
+        int posts = 0;
+        page.Request += (_, request) =>
+        {
+            if (request.Method == "POST")
+            {
+                Interlocked.Increment(ref posts);
+            }
+        };
+        ILocator dialog = page.GetByRole(AriaRole.Alertdialog, new() { Name = "Delete Northwind Journal?" });
+        await keys.TabToAsync("#settings-delete-open", maxPresses: 140);
+        await keys.AssertFocusNameAsync("Delete the site…");
+        await keys.PressAsync("Enter");
+        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(page.Locator("#settings-delete-name")).ToBeFocusedAsync();
+        await page.Locator("#settings-delete-cancel").ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+        await Expect(page.Locator("#settings-delete-open")).ToBeFocusedAsync();
+
+        // The browser holds the form back until the name matches, with no script.
+        await keys.PressAsync("Enter");
+        await page.Locator("#settings-delete-name").FillAsync("Northwind");
+        Assert.True(await page.Locator("#settings-delete-name").EvaluateAsync<bool>("input => input.validity.patternMismatch"));
+        await page.Locator("#settings-delete-confirm").ClickAsync();
+        await Expect(dialog).ToBeVisibleAsync();
+        Assert.Equal(0, Volatile.Read(ref posts));
+
+        await page.Locator("#settings-delete-name").FillAsync("Northwind Journal");
+        IResponse response = await page.RunAndWaitForResponseAsync(() => page.Locator("#settings-delete-confirm").ClickAsync(), r => r.Request.Method == "POST");
+        var posted = HttpUtility.ParseQueryString(response.Request.PostData ?? "");
+        Assert.Equal(("settings-delete", "Northwind Journal"), (posted["_handler"], posted["Confirm.Name"]));
+        Assert.Null(posted["Settings.SiteName"]);
+        await Expect(page.Locator("#settings-deleted")).ToContainTextAsync("Northwind Journal was deleted");
+        await Expect(page.Locator("#settings-deleted-state")).ToHaveTextAsync("Deleted");
+        await Expect(page.Locator("#settings-form")).ToHaveCountAsync(0);
+        await ScreenChecks.AssertFrameAsync(page, mode, "Site settings", "Site settings");
+
+        await page.Locator("#settings-restore").ClickAsync();
+        await Expect(page.Locator("#settings-form")).ToBeVisibleAsync();
+        await Expect(page.Locator("#set-name")).ToHaveValueAsync("Northwind Journal");
     }
 
     [Theory]
@@ -183,7 +217,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await keys.TabToAsync("#settings-discard");
         await keys.AssertFocusNameAsync("Discard changes");
         await keys.PressAsync("Enter");
-        await Expect(page.Locator("#settings-discarded")).ToHaveTextAsync("Changes discarded.");
+        await Expect(page.Locator(".fl-toast", new() { HasText = "Changes discarded" })).ToContainTextAsync("The form shows the last saved settings.");
         await Expect(page.Locator("#settings-error")).ToHaveCountAsync(0);
         await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
         await AssertEditedSettingsAsync(page, "45");
@@ -191,6 +225,108 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await page.Locator("#settings-save").ClickAsync();
         await AssertSavedAsync(page);
         await FieldIdentity.AssertAsync(page);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task InteractiveChoicesAreSearchedAndTheirValuesReachTheModel(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+
+        // Several choices: typing narrows the list, Enter takes the first match, Backspace in the empty field takes the last choice out.
+        ILocator locales = page.GetByRole(AriaRole.Combobox, new() { Name = "Locales" });
+        await locales.FocusAsync();
+        await keys.TypeAsync("sv");
+        await Expect(page.GetByRole(AriaRole.Option, new() { Name = "Svenska" })).ToBeVisibleAsync();
+        await Expect(page.Locator("#set-locales__list [role=option]")).ToHaveCountAsync(1);
+        await page.AssertActiveOptionAsync("#set-locales__list", "Svenska");
+        await keys.PressAsync("Enter");
+        await AssertLocalesAsync(page, "en", "fr", "de", "sv");
+        await keys.PressAsync("Escape");
+        await keys.PressAsync("Backspace");
+        await AssertLocalesAsync(page, "en", "fr", "de");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Remove Français" }).ClickAsync();
+        await AssertLocalesAsync(page, "en", "de");
+        await Expect(page.Locator("#settings-unsaved")).ToHaveTextAsync("Unsaved changes");
+
+        // One choice: the field shows the choice, and a search that matches nothing says so.
+        ILocator zone = page.GetByRole(AriaRole.Combobox, new() { Name = "Time zone" });
+        await Expect(zone).ToHaveValueAsync("Europe/Berlin");
+        await zone.FillAsync("Atlantis");
+        await Expect(page.GetByText("No city matches.")).ToBeVisibleAsync();
+        await zone.FillAsync("tok");
+        await page.AssertActiveOptionAsync("#set-zone__list", "Asia/Tokyo");
+        await keys.PressAsync("Enter");
+        await Expect(zone).ToHaveValueAsync("Asia/Tokyo");
+
+        await page.Locator("#settings-save").ClickAsync();
+        ILocator toast = page.Locator(".fl-toast", new() { HasText = "Settings saved" });
+        await Expect(toast).ToContainTextAsync("locales en, de; time zone Asia/Tokyo");
+        await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#settings-saved")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task InteractiveDeleteAsksForTheNameAndGivesFocusBackWhenItIsCancelled(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator dialog = page.GetByRole(AriaRole.Alertdialog, new() { Name = "Delete Northwind Journal?" });
+        ILocator name = page.Locator("#settings-delete-name");
+
+        await page.Locator("#settings-delete-open").FocusAsync();
+        await keys.PressAsync("Enter");
+        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(dialog).ToHaveAccessibleDescriptionAsync(new System.Text.RegularExpressions.Regex("cannot be undone"));
+        await Expect(name).ToBeFocusedAsync();
+        Assert.True(await Overlay.IsModalAsync(page.Locator("#settings-delete")));
+        await Overlay.AssertTabStaysInsideAsync(page, "#settings-delete");
+        await Accessibility.AssertNoViolationsAsync(page);
+
+        // Escape closes the dialog, deletes nothing, clears what was typed and gives focus back to the button that opened it.
+        await Expect(page.Locator("#settings-delete")).ToHaveAttributeAsync("data-fl-overlay-open", new System.Text.RegularExpressions.Regex("^1:[1-9]"));
+        await name.FillAsync("Northwind");
+        await keys.PressAsync("Escape");
+        await Expect(dialog).ToBeHiddenAsync();
+        await keys.AssertFocusAsync("#settings-delete-open");
+        await Expect(page.Locator("#settings-form")).ToBeVisibleAsync();
+
+        // The close button of the dialog does the same.
+        await keys.PressAsync("Enter");
+        await Expect(dialog).ToBeVisibleAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+        await keys.AssertFocusAsync("#settings-delete-open");
+
+        // The name is held back by the browser until it matches; Enter in the field then sends the form of the dialog.
+        await keys.PressAsync("Enter");
+        await Expect(dialog).ToBeVisibleAsync();
+        await page.HeardOpenAsync("#settings-delete", mode);
+        await Expect(name).ToHaveValueAsync("");
+        await name.FillAsync("Northwind");
+        await name.PressAsync("Enter");
+        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(page.Locator("#settings-form")).ToBeVisibleAsync();
+        await name.FillAsync("Northwind Journal");
+        await name.PressAsync("Enter");
+        await Expect(page.Locator("#settings-deleted")).ToContainTextAsync("Northwind Journal was deleted");
+        await Expect(dialog).ToHaveCountAsync(0);
+        await Expect(page.Locator("#settings-form")).ToHaveCountAsync(0);
+        // The button that opened the dialog went with the form, so focus is on the region around it: the main region of the shell.
+        await keys.AssertFocusAsync("#screen-main");
+        Assert.False(await Overlay.IsInertAsync(page.Locator("#settings-restore")));
+        await Expect(page.Locator(".fl-toast", new() { HasText = "Northwind Journal was deleted" })).ToBeVisibleAsync();
+
+        // Putting the sample back takes its own button away; the heading of the form has focus.
+        await page.Locator("#settings-restore").FocusAsync();
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#set-name")).ToHaveValueAsync("Northwind Journal");
+        await Expect(page.Locator("#settings-deleted")).ToHaveCountAsync(0);
+        await keys.AssertFocusAsync("#settings-title");
     }
 
     [Theory]
@@ -236,7 +372,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(tabs.Locator("[aria-disabled=true]")).ToHaveCountAsync(4);
 
         // The band of the header stays while the form scrolls under it.
-        await page.Locator("#settings-preview-trigger").ScrollIntoViewIfNeededAsync();
+        await page.Locator("#settings-delete-open").ScrollIntoViewIfNeededAsync();
         await Expect(page.Locator("#settings-save")).ToBeInViewportAsync();
         await Expect(page.Locator("#settings-identity-title")).Not.ToBeInViewportAsync();
 
@@ -288,19 +424,19 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData]
-    public async Task KeyboardPreviewDoesNotMoveThroughIntermediateFrames(RenderMode mode)
+    public async Task DeleteDialogOpensAndClosesWithoutMotionWhenMotionIsReduced(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { ReducedMotion = true });
         IPage page = sample.Page;
         var keys = page.Keys();
-        await keys.StartAtTopAsync();
-        await keys.TabToAsync("#settings-preview-trigger", maxPresses: 120);
-        await keys.AssertFocusNameAsync("Preview deleting the site");
+        await page.Locator("#settings-delete-open").FocusAsync();
         await Wcag.AssertNoMotionAsync(page, async () =>
         {
-            await keys.PressAsync("Space");
-            await Expect(page.Locator("#settings-preview-result")).ToBeVisibleAsync();
-            await keys.AssertFocusAsync("#settings-preview-trigger");
+            await keys.PressAsync("Enter");
+            await Expect(page.GetByRole(AriaRole.Alertdialog)).ToBeVisibleAsync();
+            await keys.PressAsync("Escape");
+            await Expect(page.GetByRole(AriaRole.Alertdialog)).ToBeHiddenAsync();
+            await keys.AssertFocusAsync("#settings-delete-open");
         });
     }
 
@@ -318,8 +454,21 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await page.Locator("#set-name").FillAsync(Name);
         await page.Locator("#set-description").FillAsync(Description);
         await page.Locator("#set-locale").SelectOptionAsync("fr");
-        await page.Locator("#set-locale-de").UncheckAsync();
-        await page.Locator("#set-zone").SelectOptionAsync("Europe/Lisbon");
+        if (await IsInteractiveAsync(page))
+        {
+            // The searchable choices: a tag is taken out with its button, and a typed text finds a city.
+            await page.GetByRole(AriaRole.Button, new() { Name = "Remove Deutsch" }).ClickAsync();
+            await page.Locator("#set-zone").FillAsync("lis");
+            await page.AssertActiveOptionAsync("#set-zone__list", "Europe/Lisbon");
+            await page.Locator("#set-zone").PressAsync("Enter");
+            await Expect(page.Locator("#set-zone")).ToHaveValueAsync("Europe/Lisbon");
+        }
+        else
+        {
+            // The same choices where nothing runs in the browser: checkboxes with one name, and a select.
+            await page.Locator("#set-locales input[value=de]").UncheckAsync();
+            await page.Locator("#set-zone").SelectOptionAsync("Europe/Lisbon");
+        }
         await RadioGroup(page, "Date format").Locator("input[value=iso]").CheckAsync();
         await page.Locator("#set-page-size").FillAsync("500");
         await page.Locator("#set-publish-time").FillAsync("10:15");
@@ -339,7 +488,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page.Locator("#set-name")).ToHaveValueAsync(Name);
         await Expect(page.Locator("#set-description")).ToHaveValueAsync(Description);
         await Expect(page.Locator("#set-locale")).ToHaveValueAsync("fr");
-        await Expect(page.Locator("#set-locale-de")).Not.ToBeCheckedAsync();
+        await AssertLocalesAsync(page, "en", "fr");
         await Expect(page.Locator("#set-zone")).ToHaveValueAsync("Europe/Lisbon");
         await Expect(page.Locator("#set-page-size")).ToHaveValueAsync(size);
         await Expect(page.Locator("#set-publish-time")).ToHaveValueAsync("10:15");
@@ -349,6 +498,16 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page.Locator("#set-mail-failure")).Not.ToBeCheckedAsync();
         await Expect(page.Locator("#set-mail-key")).ToBeCheckedAsync();
         await AssertChoiceGroupsAsync(page);
+    }
+
+    private static async Task<bool> IsInteractiveAsync(IPage page) => await page.Locator("#screen").GetAttributeAsync("data-interactive") == "true";
+
+    // The locales the form would send: the checked boxes of the static form, or the hidden fields of the combobox.
+    private static async Task AssertLocalesAsync(IPage page, params string[] expected)
+    {
+        ILocator fields = page.Locator("[name='Settings.Locales']:is([type=hidden], :checked)");
+        await Expect(fields).ToHaveCountAsync(expected.Length);
+        Assert.Equal(expected, await fields.EvaluateAllAsync<string[]>("fields => fields.map(field => field.value)"));
     }
 
     private static ILocator RadioGroup(IPage page, string name) => page.GetByRole(AriaRole.Radiogroup, new() { Name = name, Exact = true });
@@ -368,10 +527,14 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(domain).ToBeCheckedAsync();
         await Expect(domain).ToHaveAccessibleDescriptionAsync("They join as authors once the address is confirmed.");
         await Expect(page.Locator(".gallery-settings [role=radiogroup]")).ToHaveCountAsync(2);
-        foreach (string name in new[] { "Locales", "For editors", "Email the owners when" })
+        foreach (string name in new[] { "For editors", "Email the owners when" })
         {
             await Expect(page.GetByRole(AriaRole.Group, new() { Name = name, Exact = true })).ToHaveCountAsync(1);
         }
+        // The locales are a group of checkboxes where nothing runs in the browser, and one combobox where the page is interactive.
+        bool interactive = await IsInteractiveAsync(page);
+        await Expect(page.GetByRole(AriaRole.Group, new() { Name = "Locales", Exact = true })).ToHaveCountAsync(interactive ? 0 : 1);
+        await Expect(page.GetByRole(AriaRole.Combobox, new() { Name = "Locales", Exact = true })).ToHaveCountAsync(interactive ? 1 : 0);
     }
 
     private static async Task<NameValueCollection> PostAsync(IPage page, string submitter)
@@ -393,6 +556,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
             Assert.Equal(value, Assert.Single(values.GetValues(name) ?? []));
         }
         Assert.Equal(size, Assert.Single(values.GetValues("Settings.ItemsPerPage") ?? []));
+        Assert.Equal(["en", "fr"], values.GetValues("Settings.Locales") ?? []);
         Assert.All(OmittedSettings, name => Assert.Null(values[name]));
         Assert.DoesNotContain(values.AllKeys, name => name?.Contains("logo", StringComparison.OrdinalIgnoreCase) == true);
     }
@@ -433,13 +597,26 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page.Locator("#set-page-size")).ToBeFocusedAsync();
     }
 
+    // What .NET received: in the toast where the page is interactive, in the alert of the page that a native submission returns.
     private static async Task AssertSavedAsync(IPage page)
     {
-        await Expect(page.GetByRole(AriaRole.Status, new() { Name = "Save status" })).ToContainTextAsync("Settings saved");
-        await Expect(page.Locator("#settings-saved-name")).ToHaveTextAsync(Name);
-        await Expect(page.Locator("#settings-saved-size")).ToHaveTextAsync("45");
-        await Expect(page.Locator("#settings-saved-locale")).ToHaveTextAsync("fr");
-        await Expect(page.Locator("#settings-saved-time")).ToHaveTextAsync("10:15");
+        if (await IsInteractiveAsync(page))
+        {
+            await Expect(page.Locator(".fl-toast", new() { HasText = "Settings saved" }).Last).ToContainTextAsync(
+                $"{Name}: 45 items per page. Default locale fr; locales en, fr; time zone Europe/Lisbon; publication time 10:15.");
+            await Expect(page.Locator("#settings-saved")).ToHaveCountAsync(0);
+        }
+        else
+        {
+            await Expect(page.GetByRole(AriaRole.Status, new() { Name = "Save status" })).ToContainTextAsync("Settings saved");
+            await Expect(page.Locator("#settings-saved-name")).ToHaveTextAsync(Name);
+            await Expect(page.Locator("#settings-saved-size")).ToHaveTextAsync("45");
+            await Expect(page.Locator("#settings-saved-locale")).ToHaveTextAsync("fr");
+            await Expect(page.Locator("#settings-saved-locales")).ToHaveTextAsync("en, fr");
+            await Expect(page.Locator("#settings-saved-zone")).ToHaveTextAsync("Europe/Lisbon");
+            await Expect(page.Locator("#settings-saved-time")).ToHaveTextAsync("10:15");
+            await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(0);
+        }
         await Expect(page.Locator("#settings-error")).ToHaveCountAsync(0);
         await Expect(page.Locator("#settings-unsaved")).ToHaveCountAsync(0);
     }
