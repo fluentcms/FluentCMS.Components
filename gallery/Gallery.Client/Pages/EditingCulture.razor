@@ -1,0 +1,223 @@
+@page "/editing-culture"
+@using System.Globalization
+@using FluentCMS.Components
+@using Gallery.Client.Recipes
+@using Microsoft.AspNetCore.Components.Forms
+@implements IDisposable
+
+<GalleryPage Title="Editing culture" Level="ComponentLevel.Static">
+    <Lede>The native date, time and number inputs show the formats of the browser, and send invariant values. A person may choose other formats for their account. This recipe edits in those formats with <code>FlField</code> and <code>FlTextInput</code>, and the host parses and formats the text.</Lede>
+
+    <Section Title="Formats of the account" Id="formats">
+        <p>The page takes the formats from <code>?formats=</code>, which stands in for the setting of an account; the language of the page stays English. Type 31/12/2026, 14:05 and 1234,5 with the French formats, then switch to English (United States): the same text is refused, not read another way. 01/02/2026 is 1 February in French and 2 January in English; the help under the field says how the text was read.</p>
+        <nav class="fl-cluster" aria-label="Editing formats" id="culture-switch">
+            @foreach ((string name, string label) in Choices)
+            {
+                <a class="fl-link" href="@FormatsHref(name)" aria-current="@(name == _formatsName ? "true" : null)">@label</a>
+            }
+        </nav>
+        @if (_status is not null)
+        {
+            <p class="gallery-note" role="status" id="culture-status">@_status</p>
+        }
+        <Demo Column Narrow>
+            <EditForm EditContext="_edit" FormName="editing-culture" OnSubmit="Save" class="fl-stack" lang="@_formats.Culture.Name">
+                <FlField Label="Publish on" Hint="@($"e.g. {_formats.DateExample}")" Help="@DateHelp">
+                    <FlTextInput id="culture-date" @bind-Value="Draft!.Date" name="Draft.Date" inputmode="numeric" autocomplete="off" Clearable />
+                </FlField>
+                <FlField Label="At" Hint="@($"e.g. {_formats.TimeExample}")" Help="@TimeHelp">
+                    <FlTextInput id="culture-time" @bind-Value="Draft!.Time" name="Draft.Time" autocomplete="off" Clearable />
+                </FlField>
+                <FlField Label="Price" Required Hint="@($"e.g. {_formats.NumberExample}")">
+                    <FlTextInput id="culture-amount" @bind-Value="Draft!.Amount" name="Draft.Amount" inputmode="decimal" autocomplete="off" Suffix="EUR" />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="culture-save" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <p>The last values that were read. Invalid text leaves them as they were.</p>
+        <div class="fl-table-scroll" role="region" aria-label="Values read" tabindex="0">
+        <table class="fl-table" id="culture-values">
+            <thead><tr><th scope="col">Value</th><th scope="col">Typed in .NET</th><th scope="col">Sent to storage</th><th scope="col">Shown read-only</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">Publish on</th><td id="culture-typed-date">@(_date is { } typedDate ? $"DateOnly({typedDate.Year}, {typedDate.Month}, {typedDate.Day})" : "null")</td><td id="culture-wire-date">@(_date is { } d ? EditingFormats.Invariant(d) : "null")</td><td id="culture-shown-date" lang="@_formats.Culture.Name">@(_date?.ToString("D", _formats.Culture) ?? "—")</td></tr>
+                <tr><th scope="row">At</th><td id="culture-typed-time">@(_time is { } typedTime ? $"TimeOnly({typedTime.Hour}, {typedTime.Minute})" : "null")</td><td id="culture-wire-time">@(_time is { } t ? EditingFormats.Invariant(t) : "null")</td><td id="culture-shown-time" lang="@_formats.Culture.Name">@(_time?.ToString("t", _formats.Culture) ?? "—")</td></tr>
+                <tr><th scope="row">Price</th><td id="culture-typed-amount">@(_amount.ToString(CultureInfo.InvariantCulture))m</td><td id="culture-wire-amount">@EditingFormats.Invariant(_amount)</td><td id="culture-shown-amount" lang="@_formats.Culture.Name">@(_amount.ToString("N2", _formats.Culture)) EUR</td></tr>
+            </tbody>
+        </table>
+        </div>
+        <Example Code="@RecipeCode" />
+    </Section>
+
+    <Section Title="What the native inputs leave to the browser" Id="native">
+        <p><code>FlDateInput</code>, <code>FlTimeInput</code> and <code>FlNumberInput</code> stay the default. Their value on the wire is invariant (<code>2026-12-31</code>, <code>14:05</code>, <code>1234.5</code>), and the browser draws them in the formats of its own language and region. Neither <code>lang</code> on the page nor the culture of .NET changes the order of the day and month, the 12- or 24-hour clock or the decimal mark that a browser shows there. An application whose accounts choose their own formats edits those values as text, as above, and keeps the native inputs where the browser's formats are acceptable.</p>
+    </Section>
+
+    <Section Title="Rules of the recipe" Id="rules">
+        <SpecTable>
+            <SpecRow Name="Three values">The text the person typed stays in the input until it reads. The typed value in .NET (<code>DateOnly</code>, <code>TimeOnly</code>, <code>decimal</code>) changes only when a text reads. Storage and APIs get the invariant form.</SpecRow>
+            <SpecRow Name="One culture">Every parse names the culture of the account and one pattern per kind, with two-digit days and months and four-digit years. Nothing falls back to the culture of the browser or of the server, and a group separator in a number is refused, since it is the decimal mark elsewhere.</SpecRow>
+            <SpecRow Name="Errors">A text that does not read gets the field's error and keeps its place in the input; the last value that read is unchanged. An optional value cleared becomes <code>null</code>. A required value cleared is an error.</SpecRow>
+            <SpecRow Name="Static form">The form posts the text. The server reads it in the culture it knows for the account, here from the address, and answers with the same messages.</SpecRow>
+            <SpecRow Name="Interactive">In Server and WebAssembly the text is read when it changes and again on Save. WebAssembly needs the culture data of the account's culture: a host whose accounts may choose formats outside the browser's language loads all of it with <code>BlazorWebAssemblyLoadAllGlobalizationData</code>.</SpecRow>
+            <SpecRow Name="Time zone">A date and a local time are kept as typed, with no time zone. Which zone the account is in, and what a missing or repeated hour means, are the application's rules.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "formats")] private string? Formats { get; set; }
+    [SupplyParameterFromForm(FormName = "editing-culture")] private CultureDraft? Draft { get; set; }
+
+    private static readonly (string Name, string Label)[] Choices = [("fr-FR", "French (France)"), ("en-US", "English (United States)"), ("de-DE", "German (Germany)")];
+
+    private EditingFormats _formats = default!;
+    private string _formatsName = "";
+    private EditContext _edit = default!;
+    private ValidationMessageStore _messages = default!;
+    private DateOnly? _date = new DateOnly(2026, 3, 14);
+    private TimeOnly? _time = new TimeOnly(9, 30);
+    private decimal _amount = 19.9m;
+    private string? _status;
+
+    private string? DateHelp => _date is { } date ? $"Read as {date.ToString("D", _formats.Culture)}." : null;
+    private string? TimeHelp => _time is { } time ? $"Read as {time.ToString("t", _formats.Culture)}." : null;
+
+    protected override void OnInitialized()
+    {
+        UseFormats();
+        bool posted = Draft is not null;
+        Draft ??= new();
+        if (!posted)
+        {
+            Reformat();
+        }
+        _edit = new EditContext(Draft) { ShouldUseFieldIdentifiers = true };
+        _messages = new ValidationMessageStore(_edit);
+        _edit.OnFieldChanged += OnFieldChanged;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_formatsName != Name(Formats))
+        {
+            UseFormats();
+            _messages.Clear();
+            _status = null;
+            Reformat();
+            _edit.NotifyValidationStateChanged();
+        }
+    }
+
+    private static string Name(string? requested) => EditingFormats.TryGet(requested, out EditingFormats? formats) ? formats.Culture.Name : "fr-FR";
+
+    private void UseFormats()
+    {
+        _formatsName = Name(Formats);
+        _formats = new EditingFormats(CultureInfo.GetCultureInfo(_formatsName));
+    }
+
+    private void Reformat()
+    {
+        Draft!.Date = _date is { } date ? _formats.FormatDate(date) : null;
+        Draft.Time = _time is { } time ? _formats.FormatTime(time) : null;
+        Draft.Amount = _formats.FormatNumber(_amount);
+    }
+
+    private void OnFieldChanged(object? sender, FieldChangedEventArgs e)
+    {
+        Read(e.FieldIdentifier.FieldName);
+        _status = null;
+        _edit.NotifyValidationStateChanged();
+    }
+
+    private void Save()
+    {
+        bool valid = Read(nameof(CultureDraft.Date)) & Read(nameof(CultureDraft.Time)) & Read(nameof(CultureDraft.Amount));
+        _edit.NotifyValidationStateChanged();
+        _status = valid
+            ? $"Saved {(_date is { } d ? EditingFormats.Invariant(d) : "no date")}, {(_time is { } t ? EditingFormats.Invariant(t) : "no time")} and {EditingFormats.Invariant(_amount)}."
+            : "Not saved: correct the fields with an error.";
+    }
+
+    // Reads one field in the account's formats. Only a text that reads changes the typed value.
+    private bool Read(string field)
+    {
+        FieldIdentifier id = _edit.Field(field);
+        _messages.Clear(id);
+        string? text = field switch
+        {
+            nameof(CultureDraft.Date) => Draft!.Date,
+            nameof(CultureDraft.Time) => Draft!.Time,
+            _ => Draft!.Amount,
+        };
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            switch (field)
+            {
+                case nameof(CultureDraft.Date): _date = null; return true;
+                case nameof(CultureDraft.Time): _time = null; return true;
+                default: _messages.Add(id, "Enter a price."); return false;
+            }
+        }
+        switch (field)
+        {
+            case nameof(CultureDraft.Date) when _formats.TryParseDate(text, out DateOnly date):
+                _date = date;
+                return true;
+            case nameof(CultureDraft.Time) when _formats.TryParseTime(text, out TimeOnly time):
+                _time = time;
+                return true;
+            case nameof(CultureDraft.Amount) when _formats.TryParseNumber(text, out decimal amount):
+                _amount = amount;
+                return true;
+        }
+        _messages.Add(id, field switch
+        {
+            nameof(CultureDraft.Date) => $"Enter a date as {_formats.DateExample}.",
+            nameof(CultureDraft.Time) => $"Enter a time as {_formats.TimeExample}.",
+            _ => $"Enter a price as {_formats.NumberExample}, with no thousands separator.",
+        });
+        return false;
+    }
+
+    private string FormatsHref(string name)
+    {
+        string href = Context.Href("editing-culture");
+        return href + (href.Contains('?') ? "&" : "?") + "formats=" + name;
+    }
+
+    public void Dispose() => _edit.OnFieldChanged -= OnFieldChanged;
+
+    public sealed class CultureDraft
+    {
+        public string? Date { get; set; }
+        public string? Time { get; set; }
+        public string? Amount { get; set; }
+    }
+
+    private const string RecipeCode = """
+        <EditForm EditContext="edit" FormName="schedule" OnSubmit="Save">
+            <FlField Label="Publish on" Hint="@($"e.g. {formats.DateExample}")">
+                <FlTextInput @bind-Value="Draft!.Date" inputmode="numeric" autocomplete="off" />
+            </FlField>
+            <FlButton Type="FlButtonType.Submit">Save</FlButton>
+        </EditForm>
+
+        @code {
+            // From the account, on the server and in the browser alike; never from the browser's language.
+            private EditingFormats formats = new(CultureInfo.GetCultureInfo(account.Formats));
+
+            private void Read()
+            {
+                messages.Clear(edit.Field(nameof(Draft.Date)));
+                if (string.IsNullOrWhiteSpace(Draft!.Date)) publishOn = null;
+                else if (formats.TryParseDate(Draft.Date, out DateOnly date)) publishOn = date;
+                else messages.Add(edit.Field(nameof(Draft.Date)), $"Enter a date as {formats.DateExample}.");
+                edit.NotifyValidationStateChanged();
+            }
+        }
+        """;
+}

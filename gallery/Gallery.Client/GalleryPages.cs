@@ -44,6 +44,7 @@ public static class GalleryPages
         new("date-time", "Date and time"),
         new("form-post", "Form submission"),
         new("focus", "Focus"),
+        new("editing-culture", "Editing culture"),
         new("dashboard", "Dashboard", Bare: true),
         new("content-list", "Content list", Bare: true),
         new("content-list/entry", "Entry editor", Bare: true),

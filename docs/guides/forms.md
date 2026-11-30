@@ -368,6 +368,22 @@ The `id` of a control does not depend on its name. Inside an `FlField` it is you
 
 The framework also puts the classes `valid`, `modified` and `invalid` on each control. The library gives them no style. The Blazor template's `app.css` does, and the setup guide says [what to remove](setting-up-a-host.md#what-the-template-brings).
 
+## Dates, times and numbers in the formats of an account
+
+`FlDateInput`, `FlTimeInput` and `FlNumberInput` render the browser's native controls and stay the default. Their value on the wire is invariant (`2026-12-31`, `14:05`, `1234.5`); the browser draws them in the formats of its own language and region. Neither `lang` nor the culture of .NET changes the order of day and month, the 12- or 24-hour clock or the decimal mark a browser shows there, and the library cannot configure them.
+
+When a person chooses formats for their account that differ from their browser and from the language of the interface, edit those values as text: an `FlField` with an `FlTextInput`, a hint with an unambiguous example, and parsing that the host owns. The Editing culture page of the gallery (`editing-culture`, [source](../../gallery/Gallery.Client/Pages/EditingCulture.razor)) is the working recipe, and [`EditingFormats`](../../gallery/Gallery.Client/Recipes/EditingFormats.cs) is a class to copy, with its tests in `tests/FluentCMS.Components.Tests/Recipes`.
+
+- **Keep three values apart.** The text the person typed stays in the input until it reads. The typed value in .NET (`DateOnly`, `TimeOnly`, `decimal`) changes only when a text reads, so an invalid or partial text keeps the last good value. Storage and APIs get the invariant form.
+- **Read in one named culture, with one pattern per kind.** Pass the account's `CultureInfo` to every parse and never fall back to the browser's or the server's. Write dates with two-digit days and months and four-digit years, and show an example such as 31/12/2026, whose day cannot be a month. Refuse a group separator in a number: "1,5" is one and a half in French and fifteen in English, so it is an error, never a guess. Say how a date was read, for example "Read as dimanche 1 février 2026", in the help of the field.
+- **Report errors through the field.** Add a message to a `ValidationMessageStore` for the field and the input keeps the text to correct. An optional value cleared becomes `null`; a required one is the browser's `required` check before a post, and an error when it changes.
+- **Static forms post the text.** The server reads it in the culture it knows for the account (a claim, a cookie or the stored setting) and answers with the same messages. In the interactive modes the same code runs on change and on submit.
+- **WebAssembly needs the culture's data.** The runtime loads the culture data that matches the browser's language. A host whose accounts may choose formats outside it sets `<BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>` in the client project.
+- **Formatting for reading is another job.** A read-only date or price uses the culture's long or grouped formats (`"D"`, `"N2"`), which are not what a person types.
+- **Time zones stay the application's.** A date and a local time are kept as typed. Which zone an account is in and what a missing or repeated hour means are not decided by a text field.
+
+No library API was added: the recipe is short, each kind has its own pattern and message, and a field that edits in one culture differs from one that edits in another only in the `EditingFormats` it is given.
+
 ## Moving focus to a control
 
 `FlTextInput`, `FlTextArea`, `FlSelect`, `FlCheckbox`, `FlDateInput`, `FlTimeInput`, `FlNumberInput`, `FlCombobox` and `FlButton` have `ValueTask<bool> FocusAsync(bool preventScroll = false)`. It focuses the native element a person types into or presses: the input, not its label, its box or its clear and show actions; the input of a number, not its step buttons; the input of an interactive combobox, not its list or its tags; the link of a button with `Href`. Hold the component with `@ref`; the application never queries the document for it.
@@ -451,6 +467,7 @@ The gallery has the working forms. Run it from a checkout with `dotnet run --pro
 | Route | What it shows | Source |
 | --- | --- | --- |
 | `field` | Binding, updating while typing with a keyboard save and an advisory limit, a form with validation, a `name` of your own, and the default names in each mode. | [Field.razor](../../gallery/Gallery.Client/Pages/Field.razor) |
+| `editing-culture` | Dates, times and a price typed in the formats of the account, with a contrasting culture, in a static post and interactively. | [EditingCulture.razor](../../gallery/Gallery.Client/Pages/EditingCulture.razor) |
 | `focus` | Focus moved by the host: a field on another tab, each control, and a survivor when an action leaves. | [Focus.razor](../../gallery/Gallery.Client/Pages/Focus.razor) |
 | `form-post` | Most of the inputs in one posted form, with nested and indexed names. | [FormPost.razor](../../gallery/Gallery.Client/Pages/FormPost.razor) |
 | `file-drop-zone` | Files that a stand-in host reads, with progress, a failure and Try again; and a static form that posts its files. | [FileDropZone.razor](../../gallery/Gallery.Client/Pages/FileDropZone.razor) |
