@@ -46,6 +46,7 @@ public static class GalleryPages
         new("texts", "Texts"),
         new("render-modes", "Render modes"),
         new("overlays", "Overlays"),
+        new("drawer", "Drawer"),
         new("script", "Script"),
     ];
 }

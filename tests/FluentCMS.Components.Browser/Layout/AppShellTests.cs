@@ -180,7 +180,7 @@ public sealed class AppShellTests(GalleryFixture gallery)
 
         await keys.PressAsync("Enter");
         Assert.True(await IsModalAsync(page));
-        await page.Locator(".fl-app-shell__close").ClickAsync();
+        await page.Locator("#shell-drawer .fl-drawer__close").ClickAsync();
         Assert.False(await IsOpenAsync(page));
         await keys.AssertFocusAsync(".fl-app-shell__menu");
 
@@ -263,7 +263,7 @@ public sealed class AppShellTests(GalleryFixture gallery)
 
         await page.Locator(".fl-app-shell__menu").FocusAsync();
         await keys.PressAsync("Enter");
-        await page.Locator(".fl-app-shell__close").FocusAsync();
+        await page.Locator("#shell-drawer .fl-drawer__close").FocusAsync();
         // The close event comes a task after the release. Focus must have its place before it, not from it.
         await page.EvaluateAsync("() => window.addEventListener('close', () => { window.focusedBeforeClose = document.activeElement !== document.body; }, { capture: true, once: true })");
         await SetWidthAsync(page, 1280);

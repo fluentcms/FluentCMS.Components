@@ -3,7 +3,9 @@
    grid, and the navigation opens as a drawer from the menu button of the
    header. The sidebar and the drawer are one <dialog> that holds the
    navigation once: closed and wide, it is drawn as the sidebar; opened as a
-   modal below 48rem, it is the drawer. */
+   modal below 48rem, it is the drawer. In the component that dialog is the
+   drawer of drawer.css at the inline start, which brings the header, the
+   slide and the backdrop; the rules here give it its place in the shell. */
 
 @layer fl.components {
   .fl-app-shell {
@@ -146,8 +148,20 @@
       box-shadow: var(--fl-shadow-l);
       overflow: hidden;
 
-      &::backdrop {
+      /* The drawer of drawer.css fades its own backdrop. */
+      &:not(.fl-drawer)::backdrop {
         background-color: var(--fl-color-backdrop);
+      }
+
+      /* Closed, this dialog is also the sidebar. A slide out would run as well when the shell narrows through the
+         breakpoint and the sidebar leaves, so it closes at once. */
+      &:not([open]) {
+        transition: none;
+      }
+
+      /* The navigation has its own insets and scrolls in itself. */
+      & > .fl-drawer__body {
+        padding: 0;
       }
 
       /* Lies over the end of the brand row of the navigation. */
@@ -187,9 +201,15 @@
           border: 0;
           background-color: transparent;
           box-shadow: none;
+          translate: none;
 
-          & > .fl-app-shell__close {
+          & > .fl-app-shell__close,
+          & > .fl-drawer__header {
             display: none;
+          }
+
+          & > .fl-drawer__body {
+            display: contents;
           }
         }
       }

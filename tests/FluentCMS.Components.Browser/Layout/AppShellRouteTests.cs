@@ -28,7 +28,8 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
         await Expect(page.Locator("main")).ToHaveCountAsync(1);
         await Expect(page.Locator("main")).ToHaveIdAsync("shell-main");
         await Expect(page.GetByRole(AriaRole.Banner)).ToHaveCountAsync(1);
-        await Expect(page.Locator("header")).ToHaveCountAsync(1);
+        // The header of the drawer is a part of its dialog, not a header of the page.
+        await Expect(page.Locator("header:not(.fl-drawer__header)")).ToHaveCountAsync(1);
         await Expect(page.Locator("[data-render-mode]")).ToHaveCountAsync(1);
         await Expect(page.Locator(".gallery-header, .gallery-layout, .gallery-main, .gallery-toc")).ToHaveCountAsync(0);
         await Expect(page.Locator("nav[aria-label='Gallery pages']")).ToHaveCountAsync(1);
@@ -62,8 +63,8 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
         var drawer = await page.Locator("#shell-drawer").BoundingBoxAsync();
         Assert.NotNull(drawer);
         Assert.InRange(drawer.Width, 200, 272);
-        await Expect(page.Locator(".fl-app-shell__close")).ToBeVisibleAsync();
-        var close = await page.Locator(".fl-app-shell__close").BoundingBoxAsync();
+        await Expect(page.Locator("#shell-drawer .fl-drawer__close")).ToBeVisibleAsync();
+        var close = await page.Locator("#shell-drawer .fl-drawer__close").BoundingBoxAsync();
         Assert.NotNull(close);
         Assert.True(close.Width >= 24 && close.Height >= 24, $"The close button is {close.Width} x {close.Height}.");
         // A pointer outside the drawer reaches its backdrop (which belongs to the dialog) and not a control of the page behind.
@@ -82,7 +83,7 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
         await page.Locator(".fl-app-shell__menu").FocusAsync();
         await keys.PressAsync("Enter");
         await page.SetViewportSizeAsync(1280, 700);
-        await page.Locator(".fl-app-shell__close").ClickAsync();
+        await page.Locator("#shell-drawer .fl-drawer__close").ClickAsync();
         Assert.False(await IsModalAsync(page));
         await AssertLinkReachableAsync(page, "Card");
 
