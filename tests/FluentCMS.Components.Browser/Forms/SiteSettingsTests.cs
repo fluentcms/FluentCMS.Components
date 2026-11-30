@@ -295,9 +295,17 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await keys.AssertFocusAsync("#settings-delete-open");
         await Expect(page.Locator("#settings-form")).ToBeVisibleAsync();
 
+        // The close button of the dialog does the same.
+        await keys.PressAsync("Enter");
+        await Expect(dialog).ToBeVisibleAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+        await keys.AssertFocusAsync("#settings-delete-open");
+
         // The name is held back by the browser until it matches; Enter in the field then sends the form of the dialog.
         await keys.PressAsync("Enter");
         await Expect(dialog).ToBeVisibleAsync();
+        await page.HeardOpenAsync("#settings-delete", mode);
         await Expect(name).ToHaveValueAsync("");
         await name.FillAsync("Northwind");
         await name.PressAsync("Enter");
@@ -308,14 +316,17 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await Expect(page.Locator("#settings-deleted")).ToContainTextAsync("Northwind Journal was deleted");
         await Expect(dialog).ToHaveCountAsync(0);
         await Expect(page.Locator("#settings-form")).ToHaveCountAsync(0);
-        // The button that opened the dialog went with the form, so focus is on the region around it and not lost on the page.
-        Assert.NotEqual("BODY", await page.EvaluateAsync<string>("document.activeElement.tagName"));
+        // The button that opened the dialog went with the form, so focus is on the region around it: the main region of the shell.
+        await keys.AssertFocusAsync("#screen-main");
         Assert.False(await Overlay.IsInertAsync(page.Locator("#settings-restore")));
+        await Expect(page.Locator(".fl-toast", new() { HasText = "Northwind Journal was deleted" })).ToBeVisibleAsync();
 
+        // Putting the sample back takes its own button away; the heading of the form has focus.
         await page.Locator("#settings-restore").FocusAsync();
         await keys.PressAsync("Enter");
         await Expect(page.Locator("#set-name")).ToHaveValueAsync("Northwind Journal");
         await Expect(page.Locator("#settings-deleted")).ToHaveCountAsync(0);
+        await keys.AssertFocusAsync("#settings-title");
     }
 
     [Theory]

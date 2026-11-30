@@ -44,6 +44,12 @@ internal static class ScreenChecks
         await page.Keyboard.PressAsync(key);
     }
 
+    // Where .NET keeps the open state of an overlay, it hears of an opening a moment after the page shows it. An action
+    // inside the overlay that closes it sooner can be overtaken by that report, which opens the overlay again (record 0006).
+    public static Task HeardOpenAsync(this IPage page, string overlay, RenderMode mode) => mode.IsInteractive()
+        ? Expect(page.Locator(overlay)).ToHaveAttributeAsync("data-fl-overlay-open", new System.Text.RegularExpressions.Regex("^1:"))
+        : Task.CompletedTask;
+
     // Waits until the option a typed text asks for is the active one, so that Enter takes it and not the option before it.
     public static Task AssertActiveOptionAsync(this IPage page, string list, string text) =>
         Expect(page.Locator($"{list} [role=option][data-fl-active]")).ToContainTextAsync(text);

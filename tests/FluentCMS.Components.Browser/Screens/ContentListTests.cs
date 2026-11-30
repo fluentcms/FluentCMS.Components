@@ -348,6 +348,7 @@ public sealed class ContentListTests(GalleryFixture gallery)
 
         await keys.PressAsync("Enter");
         await Expect(page.Locator("#list-delete-cancel")).ToBeFocusedAsync();
+        await page.HeardOpenAsync("#list-delete-dialog", mode);
         await keys.TabAsync();
         await keys.AssertFocusAsync("#list-delete-confirm");
         await keys.PressAsync("Enter");
@@ -401,6 +402,7 @@ public sealed class ContentListTests(GalleryFixture gallery)
         await keys.PressAsync("End");
         await keys.PressAsync("Enter");
         await Expect(page.Locator("#list-delete-cancel")).ToBeFocusedAsync();
+        await page.HeardOpenAsync("#list-delete-dialog", mode);
         await keys.TabAsync();
         await keys.PressAsync("Enter");
         await Expect(page.Locator(".fl-toast", new() { HasText = "Deleted 1 article" })).ToContainTextAsync("Designing a content model that lasts");
@@ -410,7 +412,36 @@ public sealed class ContentListTests(GalleryFixture gallery)
         await Expect(page.Locator("#list-selected")).ToHaveTextAsync("2 selected");
         await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Select Release notes 1.0" })).ToBeCheckedAsync();
         // The button of the row went with it; focus is on a region around its place, not lost on the page.
-        Assert.NotEqual("BODY", await page.EvaluateAsync<string>("document.activeElement.tagName"));
+        await Expect(page.Locator("body")).Not.ToBeFocusedAsync();
+        Assert.True(await page.EvaluateAsync<bool>("document.querySelector('#screen-main').contains(document.activeElement)"), "Focus left the main region.");
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task OverlaysOfTheListOpenAndCloseWithoutMotionWhenMotionIsReduced(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { ReducedMotion = true });
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Select Release notes 1.0" }).CheckAsync();
+        await Expect(page.Locator("#list-status")).ToHaveAttributeAsync("aria-expanded", "false");
+
+        foreach ((string opener, string overlay) in new[]
+        {
+            ("#list-status", "#list-status-menu"), ("#list-schedule", "#list-schedule-dialog"), ("#list-delete", "#list-delete-dialog"),
+            ($"#list-open-{ContentModel}", $"#list-panel-{ContentModel}"), ("#screen-user", "#screen-user-menu"), ("#screen-notifications", "#screen-notices"),
+        })
+        {
+            await page.Locator(opener).FocusAsync();
+            await Wcag.AssertNoMotionAsync(page, async () =>
+            {
+                await keys.PressAsync("Enter");
+                await Expect(page.Locator(overlay)).ToBeVisibleAsync();
+                await keys.PressAsync("Escape");
+                await Expect(page.Locator(overlay)).ToBeHiddenAsync();
+                await keys.AssertFocusAsync(opener);
+            });
+        }
     }
 
     [Theory]
@@ -441,6 +472,7 @@ public sealed class ContentListTests(GalleryFixture gallery)
         // Saving sets the schedule of the checked articles.
         await keys.PressAsync("Enter");
         await Expect(dialog).ToBeVisibleAsync();
+        await page.HeardOpenAsync("#list-schedule-dialog", mode);
         await page.Locator("#list-schedule-at").FillAsync("2026-12-24T08:30");
         await dialog.GetByRole(AriaRole.Radio, new() { Name = "Unpublish" }).CheckAsync();
         await page.Locator("#list-schedule-save").FocusAsync();
@@ -558,7 +590,7 @@ public sealed class ContentListTests(GalleryFixture gallery)
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task EveryMatchCanBeSelectedAndASlowActionShowsItsProgress(RenderMode mode)
     {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, "content-list?status=modified&delay=600");
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "content-list?status=modified&delay=2400");
         IPage page = sample.Page;
         await Expect(page.Range()).ToHaveTextAsync("1 to 10 of 12");
         await Expect(page.Locator("#list-select-all")).ToHaveCountAsync(0);
@@ -571,17 +603,19 @@ public sealed class ContentListTests(GalleryFixture gallery)
         await page.Keyboard.PressAsync("Enter");
         await Expect(page.Locator("#list-selected")).ToHaveTextAsync("All 12 selected");
         await Expect(page.Locator("#list-select-all")).ToHaveCountAsync(0);
+        // The button that was pressed is gone; the count that now says so has focus.
+        await Expect(page.Locator("#list-selected")).ToBeFocusedAsync();
 
         // The sample store takes its time, so the bar shows how far the action is.
         await page.Locator("#list-publish").FocusAsync();
         await page.Keyboard.PressAsync("Enter");
         ILocator progress = page.GetByRole(AriaRole.Progressbar, new() { Name = "Publishing" });
-        await Expect(progress).ToBeVisibleAsync();
+        // The action takes about two seconds here, 200 ms for each article, so that the bar can be read while it runs.
         await Expect(progress).ToHaveAttributeAsync("max", "12");
-        await Expect(page.Locator("#list-publish")).ToHaveAttributeAsync("aria-busy", "true");
-        await Expect(page.Locator("#list-delete")).ToBeDisabledAsync();
+        Assert.Equal(["true", "true"], await page.EvaluateAsync<string[]>(
+            "() => [document.querySelector('#list-publish').getAttribute('aria-busy'), String(document.querySelector('#list-delete').disabled)]"));
         await Expect(page.Locator("#list-progress-text")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(@"^Publishing ([1-9]|1[0-2]) of 12$"));
-        await Expect(page.Locator(".fl-toast", new() { HasText = "Published 12 articles" })).ToBeVisibleAsync();
+        await Expect(page.Locator(".fl-toast", new() { HasText = "Published 12 articles" })).ToBeVisibleAsync(new() { Timeout = 15000 });
         await Expect(progress).ToHaveCountAsync(0);
         await Expect(page.Locator("#list-publish")).Not.ToHaveAttributeAsync("aria-busy", "true");
         // Nothing is modified any more, so the filter shows its empty state.

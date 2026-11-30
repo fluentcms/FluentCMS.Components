@@ -9,7 +9,7 @@
 @* The entry editor reference screen: one form over a sample entry, in the shared shell. Every action is a submit button
    of that form with a name, so a page that is not interactive posts it; where the page is interactive the same button
    runs the action through its handler. Nothing is stored: an action changes what this page holds. *@
-<ScreenShell Title="@Heading" Trail="_trail" Bar="@(Editing ? SaveBar : null)">
+<ScreenShell Title="@Heading" Trail="Trail" Bar="@(Editing ? SaveBar : null)">
     <ChildContent>
         @if (_entry is not { } entry || Draft is null)
         {
@@ -64,7 +64,7 @@
                     <FlButton id="entry-back" class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" Label="Back to Articles" Href="@Screen("content-list")" />
                     <div class="fl-page-header__main">
                         <div class="fl-page-header__heading">
-                            <h1 class="fl-page-header__title" title="@Heading" tabindex="-1">@Heading</h1>
+                            <h1 class="fl-page-header__title" id="entry-heading" title="@Heading" tabindex="-1">@Heading</h1>
                             <span class="fl-page-header__state">
                                 <FlBadge id="entry-state" Tone="Tone(state)" Dot>@(entry.IsNew && state == LocaleState.Missing ? "Not saved yet" : StateText(state))</FlBadge>
                                 @if (HasUnsavedChanges)
@@ -91,7 +91,7 @@
                         </FlSplitButton>
                         <FlButton id="entry-more" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="More entry actions" popovertarget="entry-menu" aria-haspopup="menu" />
                         <FlMenu id="entry-menu" Label="Entry actions" Align="FlMenuAlign.End">
-                            <FlMenuItem Icon="FlIcons.History" Href="@Self("entry-versions")">Version history</FlMenuItem>
+                            <FlMenuItem Icon="FlIcons.History" Href="@Self("entry-versions")" OnClick="@(_ => FocusFieldAsync("entry-versions"))" data-enhance-nav="false">Version history</FlMenuItem>
                             @if (!entry.IsNew)
                             {
                                 <FlMenuItem Icon="FlIcons.Search" Href="@Screen("content-list", ("q", entry.Article.Id))">Find in Articles</FlMenuItem>
@@ -141,9 +141,10 @@
                     <div class="gallery-screen-columns">
                         <div class="fl-stack gallery-screen-columns__main">
                             <nav class="fl-cluster fl-cluster--gap-1" id="entry-groups" aria-label="Groups of fields">
-                                <FlButton Size="FlSize.Small" Href="@Self("entry-content")" data-enhance-nav="false">Content</FlButton>
-                                <FlButton Size="FlSize.Small" Href="@Self("entry-sections")" data-enhance-nav="false">Sections<span class="fl-visually-hidden">, </span><span class="gallery-editor-count">3<span class="fl-visually-hidden"> blocks</span></span></FlButton>
-                                <FlButton Size="FlSize.Small" Href="@Self("entry-seo")" data-enhance-nav="false">SEO</FlButton>
+                                @* A link to a group moves focus to it. Left to the browser it does; the interactive router only scrolls, so the page moves focus there. *@
+                                <FlButton Size="FlSize.Small" Href="@Self("entry-content")" OnClick="@(() => FocusFieldAsync("entry-content"))" data-enhance-nav="false">Content</FlButton>
+                                <FlButton Size="FlSize.Small" Href="@Self("entry-sections")" OnClick="@(() => FocusFieldAsync("entry-sections"))" data-enhance-nav="false">Sections<span class="fl-visually-hidden">, </span><span class="gallery-editor-count">3<span class="fl-visually-hidden"> blocks</span></span></FlButton>
+                                <FlButton Size="FlSize.Small" Href="@Self("entry-seo")" OnClick="@(() => FocusFieldAsync("entry-seo"))" data-enhance-nav="false">SEO</FlButton>
                             </nav>
 
                             <FlCard id="entry-content" aria-label="Content" tabindex="-1">
@@ -341,7 +342,7 @@
                             <FlCard id="entry-info" Title="Info">
                                 <div class="fl-stack fl-stack--gap-3">
                                     <FlField Label="ID" For="entry-id">
-                                        <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="entry-id" value="@EntryId(entry)" readonly /></span>
+                                        <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="entry-id" value="@EntryId(entry, Draft!)" readonly /></span>
                                     </FlField>
                                     <dl class="fl-description-list gallery-screen-facts">
                                         <div class="fl-description-list__item"><dt>Updated</dt><dd><bdi>@entry.Saved</bdi></dd></div>
@@ -387,7 +388,6 @@
     private readonly Dictionary<string, SampleEntryState?> _entries = [];
     private readonly Dictionary<string, EntryDraft> _accepted = [];
     private readonly Dictionary<string, EntryDraft> _drafts = [];
-    private IReadOnlyList<FlBreadcrumbItem> _trail = [];
     private SampleLocale _locale = SampleEntry.Locales[0];
     private SampleEntryState? _entry;
     private EditContext _editContext = new(new EntryDraft());
@@ -398,6 +398,9 @@
     private string? _scheduleError;
     private bool _scheduleOpen;
     private bool _trashOpen;
+    private long _undoToast;
+    // The control that takes focus after the next render, where an action took away the control that had it.
+    private string? _focus;
 
     // An appearance link changes the address without replacing this page; taking the context draws its links again.
     [CascadingParameter] private GalleryContext Context { get; set; } = default!;
@@ -419,6 +422,9 @@
     private string Code => _locale.Code.ToUpperInvariant();
 
     private bool HasUnsavedChanges => Draft is not null && _key is not null && !Draft.SameEntryAs(_accepted[_key]);
+
+    // The last level is the title of the entry as it is now, so it follows an edit and a save.
+    private IReadOnlyList<FlBreadcrumbItem> Trail => [new("Home", Screen("dashboard")), new("Articles", Screen("content-list")), new(Heading)];
 
     private string Heading => _entry is not { } entry ? "Entry not found"
         : !string.IsNullOrWhiteSpace(Draft?.Title) ? Draft.Title
@@ -459,10 +465,15 @@
                 _editContext = new EditContext(draft) { ShouldUseFieldIdentifiers = true };
             }
         }
+    }
 
-        string articles = Screen("content-list");
-        _trail = _entry is null ? [new("Home", Screen("dashboard")), new("Articles", articles), new("Entry not found")]
-            : [new("Home", Screen("dashboard")), new("Articles", articles), new(Heading)];
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus is { } id && RendererInfo.IsInteractive)
+        {
+            _focus = null;
+            await FocusFieldAsync(id);
+        }
     }
 
     private string Screen(string page, params (string Key, string? Value)[] changes) => ScreenUrl.Frame(Location.Uri, page, changes);
@@ -565,6 +576,8 @@
                 break;
             case "unschedule":
                 entry = entry.WithSchedule(code, null);
+                // The button that was pressed leaves with the schedule; the one that sets a schedule takes focus.
+                _focus = "entry-schedule-open";
                 message = new(FlBadgeTone.Success, $"Schedule removed for {Code}", $"“{Heading}” keeps its state until somebody changes it.");
                 break;
             case "trash":
@@ -582,6 +595,16 @@
 
     private void Set(SampleEntryState entry) => _entries[_entryKey!] = _entry = entry;
 
+    // The entry a toast was raised for may not be the one in view any more: its state goes back to where it is kept.
+    private void Undo(string entryKey, SampleEntryState before)
+    {
+        _entries[entryKey] = before;
+        if (entryKey == _entryKey)
+        {
+            _entry = before;
+        }
+    }
+
     // A toast where the page can raise one, with the way back as its action; otherwise an alert in the page.
     private void Report(Message message, SampleEntryState? before)
     {
@@ -590,19 +613,26 @@
             _result = message;
             return;
         }
-        Toasts.Show(new FlToastMessage
+        // Only the last action can be taken back: the state an older toast holds would undo what came after it as well.
+        Toasts.Dismiss(_undoToast);
+        string entryKey = _entryKey!;
+        long toast = Toasts.Show(new FlToastMessage
         {
             Title = message.Title,
             Text = message.Text,
             Tone = message.Tone,
             ActionLabel = before is null ? null : "Undo",
-            OnAction = before is null ? default : EventCallback.Factory.Create(this, () => Set(before)),
+            OnAction = before is null ? default : EventCallback.Factory.Create(this, () => Undo(entryKey, before)),
         });
+        _undoToast = before is null ? 0 : toast;
     }
 
     private void Restore(SampleEntryState entry)
     {
         Set(entry with { Trashed = false });
+        // The button that was pressed leaves with the empty state; the heading of the entry takes focus.
+        _focus = "entry-heading";
+        Toasts.Dismiss(_undoToast);
         Toasts.Show(new FlToastMessage { Title = "Article restored", Tone = FlBadgeTone.Success });
     }
 
@@ -616,10 +646,13 @@
         _editContext = new EditContext(Draft) { ShouldUseFieldIdentifiers = true };
         _error = null;
         _scheduleError = null;
+        // The form is drawn again around its new values, and the button that was pressed with it.
+        _focus = "entry-discard";
         Toasts.Show(new FlToastMessage { Title = "Changes discarded", Text = "The form shows the last saved values." });
     }
 
-    private static string EntryId(SampleEntryState entry) => entry.IsNew ? "(given at the first save)" : entry.Article.Id;
+    private static string EntryId(SampleEntryState entry, EntryDraft draft) =>
+        !entry.IsNew ? entry.Article.Id : entry.Version == 0 ? "(given at the first save)" : draft.Slug ?? "";
 
     private static string When(DateTime at) => at == SampleContent.Now ? "Just now" : SampleContent.UpdatedText(at);
 

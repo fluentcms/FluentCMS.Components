@@ -29,7 +29,7 @@
                         <Actions>
                             @if (RendererInfo.IsInteractive)
                             {
-                                <FlButton id="settings-restore" Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" OnClick="@(() => _deleted = false)">Put the sample back</FlButton>
+                                <FlButton id="settings-restore" Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" OnClick="Restore">Put the sample back</FlButton>
                             }
                             else
                             {
@@ -46,7 +46,7 @@
             <header class="fl-page-header">
                 <div class="fl-page-header__main">
                     <div class="fl-page-header__heading">
-                        <h1 class="fl-page-header__title" tabindex="-1">Site settings</h1>
+                        <h1 class="fl-page-header__title" id="settings-title" tabindex="-1">Site settings</h1>
                         @if (HasUnsavedChanges)
                         {
                             <span class="fl-page-header__state"><FlBadge id="settings-unsaved" Tone="FlBadgeTone.Warning" Dot>Unsaved changes</FlBadge></span>
@@ -278,6 +278,7 @@
     private bool _deleteOpen;
     private bool _deleted;
     private bool _deleteRefused;
+    private bool _focusTitle;
     private string? _confirmError;
     private IReadOnlyList<FlBreadcrumbItem> _trail = [];
     private string _tabHref = "";
@@ -313,6 +314,22 @@
     }
 
     private bool HasError(string field) => _editContext.GetValidationMessages(_editContext.Field(field)).Any();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusTitle && RendererInfo.IsInteractive)
+        {
+            _focusTitle = false;
+            await FocusCorrectionAsync("settings-title");
+        }
+    }
+
+    // The button that was pressed leaves with the deleted state; the heading of the form takes focus.
+    private void Restore()
+    {
+        _deleted = false;
+        _focusTitle = true;
+    }
 
     private async Task FocusCorrectionAsync(string id)
     {
@@ -372,6 +389,10 @@
             _deleted = true;
             _deleteOpen = false;
             _confirmError = null;
+            if (RendererInfo.IsInteractive)
+            {
+                Toasts.Show(new FlToastMessage { Title = $"{_accepted.SiteName} was deleted", Text = "Nothing is stored: the sample can be put back." });
+            }
         }
         else if (RendererInfo.IsInteractive)
         {

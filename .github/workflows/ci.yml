@@ -57,7 +57,7 @@ jobs:
             mode: static
           - name: server
             mode: server
-          # The WebAssembly rows take the longest, so they run as two jobs that each end within the limit.
+          # The WebAssembly rows take the longest, so they run as two jobs: one job for all of them ran into the limit.
           - name: wasm, forms and screens
             mode: wasm
             filter: --filter-namespace FluentCMS.Components.Browser.Forms --filter-namespace FluentCMS.Components.Browser.Screens

@@ -18,7 +18,7 @@ Run the gallery and put a render mode in front of a route: `/static/dashboard`, 
 - **The toasts** have one `FlToastRegion`, in the frame. A screen raises a toast through `IFlToastService`.
 - **The sample data** is `gallery/Gallery.Client/Screens/SampleContent.cs`: 128 articles of one site, the same on every run and in every mode. The first ten are the rows of the design reference. `SampleEntry.cs` beside it holds what the editor adds to an article: the texts of an entry in each locale, its versions, the authors, the tags and the content types. The dashboard counts its figures from this sample, and each figure links to the list that shows the same articles.
 - **The address holds the state.** `gallery/Gallery.Client/Screens/ScreenUrl.cs` writes each address from the one in view. A link, an item of a menu, a native form and an interactive handler therefore ask for the same result, and the theme, the density, the direction, the rail and the content locale stay in the query from screen to screen.
-- **An action is a submit button of a form, with a name.** Where the page is not interactive the browser posts the form, and the answer is a new document with an `FlAlert` that says what happened. Where it is, the handler of the same button runs, and the answer is a toast; an action that can be taken back offers **Undo** in it. Nothing is stored: an action changes the copy of the sample that the page holds, until the page is loaded again, and a posted page answers from that one request.
+- **An action is a submit button of a form, with a name.** Where the page is not interactive the browser posts the form, and the answer is a new document with an `FlAlert` that says what happened. Where it is, the handler of the same button runs, and the answer is a toast; an action that can be taken back offers **Undo** in it. Only the last action can be taken back: its toast leaves when the next action answers. Nothing is stored: an action changes the copy of the sample that the page holds, until the page is loaded again, and a posted page answers from that one request.
 
 ## Sample inputs of the content list
 
@@ -63,6 +63,10 @@ Try these:
 4. Empty the title and save: the alert names the field and leads to it, and the other edits stay.
 5. `/static/content-list/entry` with JavaScript disabled: every action above is a form submission or a link, the popover and the dialog open from their buttons, and the answer to an action is an alert in the page.
 6. At 320 pixels wide the band of the page header scrolls away with the page. **Save draft** is then in a bar that stays at the foot of the window.
+
+Enter in a field presses the first submit button of the form, which is **Save draft**. That holds for the two fields of the schedule popover as well, since they are fields of the same form so that a native submission carries them with the edits: the schedule is set by its button.
+
+A link of **Groups of fields** moves focus to its card, and the band of the header stays clear of it. Where the page is interactive the page moves focus itself, since the router only scrolls to a fragment.
 
 The body is a plain text area on purpose: a rich text editor is [out of the scope](../planning/implementation-plan.md#not-in-scope) of the library, and this is what a host has without one. The blocks are an ordered list of disclosures in a fixed order.
 
@@ -205,4 +209,5 @@ Run with `FLUENTCMS_MODES` unset to cover the three render modes. The tests open
 - axe in light, dark and right to left, and with a menu, a popover, a dialog and a drawer open;
 - the 24 pixel targets and the reflow at 320 pixels in both densities, in right to left and in forced colours;
 - that a window 400 pixels high never hides the element that has focus, nor does the Save bar at 320 by 500;
-- that nothing moves when a menu, a popover or a dialog opens and closes under reduced motion.
+- that nothing moves when a menu, a popover, a dialog or the drawer opens and closes under reduced motion, on the list, the editor, the settings and the frame, and that the overlays of the editor have their transition when motion is allowed;
+- that focus is not lost when a pressed control takes itself away: Select all that match, Remove the schedule, Discard changes, Restore the article and Put the sample back.

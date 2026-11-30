@@ -85,6 +85,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await Expect(page.Locator("#entry-version")).ToHaveTextAsync("Version 15");
         await Expect(page.Locator("#entry-saved")).ToHaveTextAsync("Saved just now by Elena Marsh");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Spring release, edited");
+        await Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Breadcrumb" }).Locator("[aria-current=page]")).ToHaveTextAsync("Spring release, edited");
         await Expect(page.Locator("#entry-versions .fl-timeline__item").First).ToContainTextAsync("Elena Marsh saved v15");
         await Expect(page.Locator("#entry-unsaved")).ToHaveCountAsync(0);
         await Expect(page.Locator("#entry-state")).ToHaveTextAsync("Modified");
@@ -126,6 +127,8 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await Expect(Result(page, mode, "Draft saved")).ToContainTextAsync($"Version {(mode.IsInteractive() ? version + 1 : 15)} of the English article.");
         await Expect(page.Locator("#entry-hero-heading")).ToHaveValueAsync("Spring has come");
         await Expect(page.Locator("#entry-state")).ToHaveTextAsync("Modified");
+        // Only the last action can be taken back: the toast of the publication left when the draft was saved after it.
+        await Expect(page.Locator(".fl-toast", new() { HasText = "Published EN" })).ToHaveCountAsync(0);
     }
 
     [Theory]
@@ -160,6 +163,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         // Saving sets the schedule of this locale.
         await keys.PressAsync("Enter");
         await Expect(popover).ToBeVisibleAsync();
+        await page.HeardOpenAsync("#entry-schedule", mode);
         await popover.GetByRole(AriaRole.Radio, new() { Name = "Unpublish" }).CheckAsync();
         await page.Locator("#entry-schedule-at").FillAsync("2026-12-24T08:30");
         await page.Locator("#entry-schedule-save").FocusAsync();
@@ -201,6 +205,11 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await Expect(Result(page, mode, "Schedule removed for EN")).ToBeVisibleAsync();
         await Expect(note).ToContainTextAsync("No schedule for EN");
         await Expect(page.Locator("#entry-unschedule")).ToHaveCountAsync(0);
+        if (mode.IsInteractive())
+        {
+            // The button that was pressed left with the schedule; the one that sets a schedule has focus.
+            await keys.AssertFocusAsync("#entry-schedule-open");
+        }
     }
 
     [Theory]
@@ -236,6 +245,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await Expect(page.Locator("#entry-trash-item")).ToBeFocusedAsync();
         await keys.PressAsync("Enter");
         await Expect(page.Locator("#entry-trash-cancel")).ToBeFocusedAsync();
+        await page.HeardOpenAsync("#entry-trash", mode);
         await keys.TabAsync();
         await keys.AssertFocusAsync("#entry-trash-confirm");
         await keys.PressAsync("Enter");
@@ -247,12 +257,22 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
 
         if (mode.IsInteractive())
         {
-            // The dialog went with the form while it was open; the page is in use again and focus is not lost on it.
+            // The dialog went with the form while it was open; the page is in use again, and focus is on the main region.
             Assert.False(await Overlay.IsInertAsync(page.Locator("#entry-restore")));
-            Assert.NotEqual("BODY", await page.EvaluateAsync<string>("document.activeElement.tagName"));
+            await keys.AssertFocusAsync("#screen-main");
             await Result(page, mode, "Moved to the trash").GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
             await Expect(page.Locator("#entry-form")).ToBeVisibleAsync();
             await Expect(page.Locator("#entry-state")).ToHaveTextAsync("Modified");
+
+            // The button of the trash brings the article back too, and gives focus to its heading when it leaves.
+            await page.Locator("#entry-more").ClickAsync();
+            await page.Locator("#entry-trash-item").ClickAsync();
+            await page.HeardOpenAsync("#entry-trash", mode);
+            await page.Locator("#entry-trash-confirm").ClickAsync();
+            await page.Locator("#entry-restore").FocusAsync();
+            await keys.PressAsync("Enter");
+            await Expect(page.Locator("#entry-form")).ToBeVisibleAsync();
+            await keys.AssertFocusAsync("#entry-heading");
         }
         else
         {
@@ -296,9 +316,37 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await Expect(page.Locator("#entry-version")).ToHaveTextAsync("Version 1");
         await Expect(page.Locator("#entry-state")).ToHaveTextAsync("Draft");
         await Expect(page.Locator("#entry-slug")).ToHaveValueAsync("about-us");
+        await Expect(page.Locator("#entry-id")).ToHaveValueAsync("about-us");
         await Expect(page.Locator("#entry-body")).ToHaveValueAsync("Who we are.");
         await Expect(page.GetByRole(AriaRole.Alert).Filter(new() { HasText = "was not saved" })).ToHaveCountAsync(0);
         await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("About us");
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task LinksToTheGroupsOfFieldsMoveFocusToTheGroup(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = 1280, Height = 500, ReducedMotion = true });
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator groups = page.GetByRole(AriaRole.Navigation, new() { Name = "Groups of fields" });
+        await Expect(groups.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Content", "Sections, 3 blocks", "SEO"]);
+
+        foreach ((string name, string card) in new[] { ("SEO", "#entry-seo"), ("Sections", "#entry-sections"), ("Content", "#entry-content") })
+        {
+            await groups.GetByRole(AriaRole.Link, new() { Name = name }).FocusAsync();
+            await keys.PressAsync("Enter");
+            await keys.AssertFocusAsync(card);
+            // The band of the header stays in view, and the group it scrolled to starts under it.
+            Assert.True(await page.EvaluateAsync<bool>("""
+                () => document.activeElement.getBoundingClientRect().top >= document.querySelector('.gallery-screen-band--sticky').getBoundingClientRect().bottom - 1
+                """), $"{card} starts under the band of the page header.");
+        }
+
+        // The entry menu leads to the versions of the entry in the same way.
+        await page.Locator("#entry-more").ClickAsync();
+        await page.GetByRole(AriaRole.Menu, new() { Name = "Entry actions" }).GetByRole(AriaRole.Menuitem, new() { Name = "Version history" }).ClickAsync();
+        await keys.AssertFocusAsync("#entry-versions");
     }
 
     [Theory]
@@ -340,6 +388,8 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await page.Locator("#entry-discard").FocusAsync();
         await keys.PressAsync("Enter");
         await Expect(page.Locator(".fl-toast", new() { HasText = "Changes discarded" })).ToBeVisibleAsync();
+        // The form was drawn again around its saved values; the button that was pressed has focus again.
+        await keys.AssertFocusAsync("#entry-discard");
         await Expect(author).ToHaveValueAsync("Jonas Weber");
         await AssertTagsAsync(page, "releases", "product", "editor");
         await Expect(page.Locator("#entry-unsaved")).ToHaveCountAsync(0);

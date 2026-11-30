@@ -143,10 +143,10 @@
                         <button type="submit" formmethod="dialog" hidden></button>
                         <div class="gallery-list-selection" id="list-selection">
                             <div class="fl-toolbar fl-toolbar--selection" role="group" aria-label="Selection">
-                                <span class="fl-toolbar__count" id="list-selected">@SelectedText</span>
+                                <span class="fl-toolbar__count" id="list-selected" tabindex="-1" @ref="_selected">@SelectedText</span>
                                 @if (CanSelectEveryMatch)
                                 {
-                                    <button class="fl-link fl-link--standalone" type="button" id="list-select-all" @onclick="@(() => _everyMatch = true)">Select all @_total that match</button>
+                                    <button class="fl-link fl-link--standalone" type="button" id="list-select-all" @onclick="SelectEveryMatch">Select all @_total that match</button>
                                 }
                                 <span class="fl-divider fl-divider--vertical" role="separator" aria-orientation="vertical"></span>
                                 <div class="fl-toolbar__group">
@@ -293,6 +293,7 @@
     private ActionResult? _result;
     private Work? _working;
     private ElementReference _heading;
+    private ElementReference _selected;
     // The filters of the list in view. The search field shows what is typed, which differs until it is sent.
     private Filters _filters = new(null, null, [], [], []);
     private string? _view;
@@ -315,6 +316,8 @@
     private bool _scheduleOpen;
     private bool _deleteOpen;
     private bool _focusHeading;
+    private bool _focusSelected;
+    private long _undoToast;
 
     // An appearance link changes the address without replacing this page; taking the context draws its links again.
     [CascadingParameter] private GalleryContext Context { get; set; } = default!;
@@ -421,6 +424,11 @@
             _focusHeading = false;
             await _heading.FocusAsync();
         }
+        if (_focusSelected && RendererInfo.IsInteractive)
+        {
+            _focusSelected = false;
+            await _selected.FocusAsync();
+        }
     }
 
     private FlColumn<Article>[] AllColumns() =>
@@ -507,6 +515,13 @@
         _everyMatch = false;
     }
 
+    // The button that was pressed leaves once every match is selected; the count, which now says so, takes focus.
+    private void SelectEveryMatch()
+    {
+        _everyMatch = true;
+        _focusSelected = true;
+    }
+
     // Blazor cancels the native submission where this handler runs, so the search keeps the circuit or the client.
     private void ApplySearch() => Location.NavigateTo(FilterUrl("q", string.IsNullOrWhiteSpace(_search) ? null : _search.Trim()));
 
@@ -565,6 +580,9 @@
         }
         Article[] chosen = Chosen();
         _scheduleError = null;
+        // What an older toast would take back is not the list this action starts from.
+        Toasts.Dismiss(_undoToast);
+        _undoToast = 0;
         if (chosen.Length == 0)
         {
             _scheduleOpen = _deleteOpen = false;
@@ -640,7 +658,8 @@
 
     private void Toggle(string id)
     {
-        if (_articles.Find(article => article.Id == id) is not { } article)
+        // While an action on the checked articles runs, the list it started from stays as it is.
+        if (_working is not null || _articles.Find(article => article.Id == id) is not { } article)
         {
             return;
         }
@@ -655,7 +674,10 @@
     {
         foreach (Article article in chosen)
         {
-            _articles[_articles.IndexOf(article)] = change(article);
+            if (_articles.FindIndex(other => other.Id == article.Id) is >= 0 and int index)
+            {
+                _articles[index] = change(_articles[index]);
+            }
         }
     }
 
@@ -667,7 +689,9 @@
             _result = result;
             return;
         }
-        Toasts.Show(new FlToastMessage
+        // Only the last action can be taken back: the list an older toast holds would undo what came after it as well.
+        Toasts.Dismiss(_undoToast);
+        long toast = Toasts.Show(new FlToastMessage
         {
             Title = result.Title,
             Text = result.Text,
@@ -675,10 +699,15 @@
             ActionLabel = before is null ? null : "Undo",
             OnAction = before is null ? default : EventCallback.Factory.Create(this, () => Undo(before)),
         });
+        _undoToast = before is null ? 0 : toast;
     }
 
     private void Undo(List<Article> before)
     {
+        if (_working is not null)
+        {
+            return;
+        }
         _articles = before;
         Load();
     }
