@@ -91,6 +91,8 @@
             <ParameterRow Name="ReadOnly" Type="bool" Default="false">Focusable and posted, but not editable.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">Not focusable and not posted.</ParameterRow>
             <ParameterRow Name="MaxLength" Type="int?" Default="null">The native limit. In a field it also shows the counter.</ParameterRow>
+            <ParameterRow Name="AdvisoryMaxLength" Type="int?" Default="null">A limit the field's counter counts against without enforcing it, so a longer paste stays whole. Not larger than <code>MaxLength</code>. See <PageLink Page="field" Fragment="live">Updating while typing</PageLink>.</ParameterRow>
+            <ParameterRow Name="UpdateOnInput" Type="bool" Default="false">Sends the value to .NET on every input event instead of on change. An unfinished composition is held back until it ends.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>textarea</code>; your <code>class</code> joins its own and a <code>name</code> of your own, in any case, replaces the one from the expression.</ParameterRow>
         </ParameterTable>
     </Section>

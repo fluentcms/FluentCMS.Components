@@ -231,7 +231,7 @@ public sealed class FlFieldTests : IDisposable
         var meta = () => cut.Find(".fl-field__meta");
         Assert.Equal($"{cut.Find("input").Id}__meta", meta().Id);
         Assert.Equal("fl-field__meta fl-field__meta--over", meta().ClassName);
-        Assert.Equal("54 / 40", meta().TextContent);
+        Assert.Equal("54 / 40 (14 over the limit)", meta().TextContent);
 
         await cut.Find("input").InputAsync(new ChangeEventArgs { Value = "Short" });
         Assert.Equal("5 / 40", meta().TextContent);
