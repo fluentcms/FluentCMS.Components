@@ -5,11 +5,43 @@
 @using Microsoft.AspNetCore.Components.Forms
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject IFlToastService Toasts
 
 @* The settings reference screen in the shared shell. Its page header and its tabs are bands that span the main region, and
-   the header band stays in view from 48rem so that Save is in reach from any place in the form. *@
+   the header band stays in view from 48rem so that Save is in reach from any place in the form. A save answers with a toast
+   where the page is interactive, and with an alert in the page that comes back from a native submission. *@
 <ScreenShell Title="Site settings" Trail="_trail">
     <ChildContent>
+        @if (_deleted)
+        {
+            <div class="fl-stack gallery-screen-page gallery-screen-form">
+                <header class="fl-page-header">
+                    <div class="fl-page-header__main">
+                        <div class="fl-page-header__heading">
+                            <h1 class="fl-page-header__title">Site settings</h1>
+                            <span class="fl-page-header__state"><FlBadge id="settings-deleted-state" Tone="FlBadgeTone.Danger" Dot>Deleted</FlBadge></span>
+                        </div>
+                    </div>
+                </header>
+                <FlCard id="settings-deleted" aria-label="The site was deleted">
+                    <FlEmptyState Icon="FlIcons.Trash2" Title="@($"{_accepted.SiteName} was deleted")"
+                                  Text="This sample stores nothing: putting the sample back, or loading the page again, brings the site back.">
+                        <Actions>
+                            @if (RendererInfo.IsInteractive)
+                            {
+                                <FlButton id="settings-restore" Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" OnClick="@(() => _deleted = false)">Put the sample back</FlButton>
+                            }
+                            else
+                            {
+                                <FlButton id="settings-restore" Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" Href="@_tabHref">Put the sample back</FlButton>
+                            }
+                        </Actions>
+                    </FlEmptyState>
+                </FlCard>
+            </div>
+        }
+        else
+        {
         <div class="gallery-screen-band gallery-screen-band--sticky gallery-screen-form">
             <header class="fl-page-header">
                 <div class="fl-page-header__main">
@@ -55,20 +87,19 @@
                         </FlAlert>
                     }
                 </div>
+                @* The answer to a native submission. Where the page is interactive the answer is a toast, and this region stays empty. *@
                 <div id="settings-save-status" role="status" aria-label="Save status">
                     @if (_saved is not null)
                     {
                         <FlAlert id="settings-saved" Announce="false" Tone="FlBadgeTone.Success">
                             <p><strong>Settings saved</strong></p>
                             <p><span id="settings-saved-name">@_saved.SiteName</span>: <span id="settings-saved-size">@_saved.ItemsPerPage</span> items per page.</p>
-                            <p>Default locale: <span id="settings-saved-locale">@_saved.Locale</span>. Publication time: <span id="settings-saved-time">@TimeValue(_saved.PublishTime)</span>.</p>
+                            <p>Default locale: <span id="settings-saved-locale">@_saved.Locale</span>. Locales: <span id="settings-saved-locales">@string.Join(", ", _saved.Locales)</span>. Time zone: <span id="settings-saved-zone">@_saved.TimeZone</span>. Publication time: <span id="settings-saved-time">@TimeValue(_saved.PublishTime)</span>.</p>
                         </FlAlert>
                     }
-                </div>
-                <div id="settings-reset-status" role="status" aria-label="Reset status">
-                    @if (_discarded)
+                    @if (_deleteRefused)
                     {
-                        <FlAlert id="settings-discarded" Announce="false">Changes discarded.</FlAlert>
+                        <FlAlert id="settings-delete-refused" Announce="false" Tone="FlBadgeTone.Warning" Title="The site was not deleted">The name that was typed is not the name of the site.</FlAlert>
                     }
                 </div>
             </div>
@@ -99,15 +130,12 @@
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="Locales" Horizontal Help="The languages that editors can write an entry in.">
-                            <div class="fl-stack fl-stack--gap-1 gallery-settings-tall">
-                                <FlCheckbox id="set-locale-en" @bind-Value="Settings!.English" Label="English" />
-                                <FlCheckbox id="set-locale-fr" @bind-Value="Settings!.French" Label="Français" />
-                                <FlCheckbox id="set-locale-de" @bind-Value="Settings!.German" Label="Deutsch" />
-                            </div>
+                            <FlCombobox TValue="string[]" id="set-locales" @bind-Value="Settings!.Locales" Options="LocaleChoices" Placeholder="Add a locale"
+                                        EmptyText="No locale matches." class="gallery-settings-tall" />
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="Time zone" Horizontal Help="Schedules and the dates of the admin are in this zone.">
-                            <FlSelect id="set-zone" Options="Zones" @bind-Value="Settings!.TimeZone" />
+                            <FlCombobox TValue="string" id="set-zone" @bind-Value="Settings!.TimeZone" Options="Zones" Placeholder="Search for a city" EmptyText="No city matches." />
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="Date format" Horizontal Help="How a date is written in lists and in the editor.">
@@ -166,19 +194,39 @@
             </EditForm>
 
             <FlCard id="settings-danger" Title="Danger zone">
-                <details id="settings-delete-preview" class="gallery-settings-preview">
-                    <summary id="settings-preview-trigger" class="fl-button fl-button--danger" aria-describedby="settings-preview-help"><FlIcon Icon="FlIcons.Trash2" />Preview deleting the site</summary>
-                    <p id="settings-preview-help">This sample has no delete operation.</p>
-                    <p id="settings-preview-result" role="status" aria-label="Delete preview">Preview only. Nothing has been deleted.</p>
-                </details>
+                <div class="fl-stack fl-stack--gap-3">
+                    <p class="gallery-settings-note" id="settings-delete-help">Deleting the site takes its entries, its media and every version with it. This sample stores nothing: loading the page again brings the site back.</p>
+                    <div><FlButton id="settings-delete-open" Danger Icon="FlIcons.Trash2" command="show-modal" commandfor="settings-delete" aria-haspopup="dialog"
+                                   aria-describedby="settings-delete-help">Delete the site…</FlButton></div>
+                </div>
             </FlCard>
 
         </div>
+
+        @* The name is checked by the browser before the form is sent, with no script, and again by the handler. Nothing but
+           the button of the form deletes: Cancel, the close button and Escape only close the dialog. *@
+        <FlDialog id="settings-delete" Alert Size="FlSize.Small" Title="@($"Delete {_accepted.SiteName}?")" @bind-Open="_deleteOpen" OnClose="@(() => Confirm!.Name = null)"
+                  Description="@($"The site is deleted with its {SampleContent.Articles.Count} articles, its media and every version, in all its locales. Its domains stop answering at once. This cannot be undone.")">
+            <ChildContent>
+                <EditForm id="settings-delete-form" FormName="settings-delete" EditContext="_confirmContext" OnSubmit="DeleteSite">
+                    <FlField Label="@($"Type {_accepted.SiteName} to confirm")" Error="@_confirmError">
+                        <FlTextInput id="settings-delete-name" @bind-Value="Confirm!.Name" required pattern="@NamePattern" title="@($"Type {_accepted.SiteName}")" autocomplete="off" autofocus />
+                    </FlField>
+                </EditForm>
+            </ChildContent>
+            <Footer>
+                <FlButton id="settings-delete-cancel" command="close" commandfor="settings-delete">Cancel</FlButton>
+                <FlButton id="settings-delete-confirm" Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Type="FlButtonType.Submit" form="settings-delete-form">Delete the site</FlButton>
+            </Footer>
+        </FlDialog>
+        }
     </ChildContent>
     <About>
-        <p>Composed from <code>FlAppShell</code>, <code>FlNavigation</code>, <code>FlBreadcrumb</code>, <code>FlTabs</code> as pages, <code>FlAlert</code>, <code>FlCard</code>, <code>FlField</code> and the form controls. Domains, Email, Search engines and Backups are not part of this sample.</p>
+        <p>Composed from <code>FlAppShell</code>, <code>FlNavigation</code>, <code>FlBreadcrumb</code>, <code>FlTabs</code> as pages, <code>FlAlert</code>, <code>FlCard</code>, <code>FlField</code>, the form controls, <code>FlCombobox</code>, <code>FlDialog</code> and the toasts of the shell. Domains, Email, Search engines and Backups are not part of this sample.</p>
         <ul>
-            <li>The save, error and reset messages are alerts in the page and stay so. The select and checkbox choices and the harmless delete preview stand in for searchable choices and the dialog in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a>, as the text in place of the site, locale and user menus of the frame does.</li>
+            <li>A save and a discard answer with a toast where the page is interactive. Where the form is posted, the answer is an alert in the page that comes back. A field that needs a correction is named by an alert in both.</li>
+            <li>The locales and the time zone are searchable choices; where nothing runs in the browser they are checkboxes and a select with the same names and values.</li>
+            <li>Deleting the site asks for its name in a dialog. The sample then shows the site as deleted until the sample is put back; nothing is stored.</li>
             <li>The native logo chooser does not upload files. Upload is planned in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/95">#95</a>.</li>
             <li>The search of the header is a native form that opens the Articles list. Search across content, media and settings and the command palette are planned in <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>.</li>
         </ul>
@@ -188,7 +236,17 @@
 @code {
     private static readonly string[] OtherTabs = ["Domains", "Email", "Search engines", "Backups"];
     private static readonly FlSelectOption[] Locales = [new("en", "English (EN)"), new("fr", "Français (FR)"), new("de", "Deutsch (DE)")];
-    private static readonly FlSelectOption[] Zones = [new("Europe/Berlin", "Europe/Berlin"), new("Europe/Lisbon", "Europe/Lisbon"), new("America/New_York", "America/New_York")];
+    private static readonly FlComboboxOption[] LocaleChoices =
+    [
+        new("en", "English") { Note = "EN" }, new("fr", "Français") { Note = "FR" }, new("de", "Deutsch") { Note = "DE" }, new("es", "Español") { Note = "ES" },
+        new("it", "Italiano") { Note = "IT" }, new("nl", "Nederlands") { Note = "NL" }, new("pt", "Português") { Note = "PT" }, new("sv", "Svenska") { Note = "SV" },
+    ];
+    private static readonly FlComboboxOption[] Zones =
+    [
+        .. new[] { "Europe/Amsterdam", "Europe/Berlin", "Europe/Lisbon", "Europe/London", "Europe/Paris", "Europe/Stockholm" }.Select(zone => new FlComboboxOption(zone, zone) { Group = "Europe" }),
+        .. new[] { "America/Chicago", "America/New_York", "America/Sao_Paulo", "America/Toronto" }.Select(zone => new FlComboboxOption(zone, zone) { Group = "America" }),
+        .. new[] { "Asia/Singapore", "Asia/Tokyo" }.Select(zone => new FlComboboxOption(zone, zone) { Group = "Asia" }),
+    ];
     private static readonly FlRadioOption[] DateFormats =
     [
         new("written", "26 November 2026"), new("day-first", "26/11/2026"), new("month-first", "11/26/2026"), new("iso", "2026-11-26"),
@@ -204,22 +262,32 @@
     [CascadingParameter] private GalleryContext Context { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "settings-sample")]
     private SampleSettings? Settings { get; set; }
+    [SupplyParameterFromForm(FormName = "settings-delete")]
+    private DeleteConfirmation? Confirm { get; set; }
     private EditContext _editContext = default!;
+    private EditContext _confirmContext = default!;
     private SampleSettings _accepted = new()
     {
         SiteName = "Northwind Journal", Description = "Stories, release notes and guides from the people who build Northwind.",
-        Locale = "en", English = true, French = true, German = true, TimeZone = "Europe/Berlin", DateFormat = "written",
+        Locale = "en", Locales = ["en", "fr", "de"], TimeZone = "Europe/Berlin", DateFormat = "written",
         ItemsPerPage = 25, PublishTime = new TimeOnly(9, 0), ScheduledPublishing = true, AiAssist = true,
         Signup = "invited", MailSignup = true, MailFailure = true,
     };
     private SampleSettings? _saved;
     private bool _submitted;
-    private bool _discarded;
+    private bool _deleteOpen;
+    private bool _deleted;
+    private bool _deleteRefused;
+    private string? _confirmError;
     private IReadOnlyList<FlBreadcrumbItem> _trail = [];
     private string _tabHref = "";
 
     private bool VersionHistory => true;
     private bool HasUnsavedChanges => Settings != _accepted;
+
+    // The pattern attribute takes a regular expression, so a name is its own pattern only while it holds nothing that a
+    // regular expression reads as more than a character. Any other name is left to the handler alone.
+    private string? NamePattern => _accepted.SiteName is { } name && name.All(letter => char.IsLetterOrDigit(letter) || letter == ' ') ? name : null;
 
     // The base points at the mode root; keep the exact settings document URL for a same-page link.
     private string FragmentHref(string id) => $"{Navigation.Uri.Split('#', 2)[0]}#{id}";
@@ -239,6 +307,9 @@
     {
         Settings ??= _accepted with { };
         _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
+        Confirm ??= new DeleteConfirmation();
+        // The field keeps the name it posts under when the page becomes interactive.
+        _confirmContext = new EditContext(Confirm) { ShouldUseFieldIdentifiers = true };
     }
 
     private bool HasError(string field) => _editContext.GetValidationMessages(_editContext.Field(field)).Any();
@@ -253,25 +324,63 @@
     private void Save()
     {
         _accepted = Settings! with { };
-        _saved = _accepted;
         _submitted = false;
-        _discarded = false;
+        _deleteRefused = false;
+        if (!RendererInfo.IsInteractive)
+        {
+            _saved = _accepted;
+            return;
+        }
+        Toasts.Show(new FlToastMessage
+        {
+            Title = "Settings saved",
+            Text = $"{_accepted.SiteName}: {_accepted.ItemsPerPage} items per page. Default locale {_accepted.Locale}; locales {string.Join(", ", _accepted.Locales)}; "
+                + $"time zone {_accepted.TimeZone}; publication time {TimeValue(_accepted.PublishTime)}.",
+            Tone = FlBadgeTone.Success,
+        });
     }
 
     private void NotSaved()
     {
         _submitted = true;
-        _discarded = false;
         _saved = null;
+        _deleteRefused = false;
     }
 
     private void Discard()
     {
+        if (!RendererInfo.IsInteractive)
+        {
+            return;
+        }
         Settings = _accepted with { };
         _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
         _saved = null;
         _submitted = false;
-        _discarded = true;
+        Toasts.Show(new FlToastMessage { Title = "Changes discarded", Text = "The form shows the last saved settings." });
+    }
+
+    // Runs for the form of the dialog alone: no way of closing the dialog leads here.
+    private void DeleteSite()
+    {
+        // The browser holds back a name that does not match the pattern. A page can be changed, so the name is checked here again.
+        bool matches = string.Equals(Confirm!.Name, _accepted.SiteName, StringComparison.Ordinal);
+        Confirm.Name = null;
+        _saved = null;
+        if (matches)
+        {
+            _deleted = true;
+            _deleteOpen = false;
+            _confirmError = null;
+        }
+        else if (RendererInfo.IsInteractive)
+        {
+            _confirmError = "That is not the name of the site.";
+        }
+        else
+        {
+            _deleteRefused = true;
+        }
     }
 
     private static string TimeValue(TimeOnly? value) => value?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "(empty)";
@@ -286,9 +395,7 @@
         public string? Description { get; set; }
 
         public string? Locale { get; set; }
-        public bool English { get; set; }
-        public bool French { get; set; }
-        public bool German { get; set; }
+        public string[] Locales { get; set; } = [];
         public string? TimeZone { get; set; }
         public string? DateFormat { get; set; }
 
@@ -305,5 +412,19 @@
         public bool MailFailure { get; set; }
         public bool MailApiKey { get; set; }
         public bool Maintenance { get; set; }
+
+        // The list of locales is compared by what it holds, so that the same choices are not a change.
+        public bool Equals(SampleSettings? other) => other is not null
+            && (SiteName, Description, Locale, TimeZone, DateFormat, ItemsPerPage, PublishTime, ScheduledPublishing, AiAssist, DraftComments, Signup, MailSignup, MailFailure, MailApiKey, Maintenance)
+            == (other.SiteName, other.Description, other.Locale, other.TimeZone, other.DateFormat, other.ItemsPerPage, other.PublishTime, other.ScheduledPublishing, other.AiAssist,
+                other.DraftComments, other.Signup, other.MailSignup, other.MailFailure, other.MailApiKey, other.Maintenance)
+            && Locales.SequenceEqual(other.Locales);
+
+        public override int GetHashCode() => HashCode.Combine(SiteName, Locale, ItemsPerPage);
+    }
+
+    private sealed class DeleteConfirmation
+    {
+        public string? Name { get; set; }
     }
 }

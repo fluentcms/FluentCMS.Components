@@ -1,12 +1,15 @@
 @page "/content-list"
 @using System.Globalization
+@using System.Text
 @using FluentCMS.Components
 @using Microsoft.AspNetCore.Components.Forms
 @inject NavigationManager Location
+@inject IFlToastService Toasts
 
-@* The content list reference screen. The address holds the view, the filters, the order, the page and its size, so a
-   link, the native filter form and an interactive handler all ask for the same list. The table follows decision 0005:
-   this page owns the order and the selection, and the header checkbox selects the visible page. *@
+@* The content list reference screen. The address holds the view, the filters, the order, the columns, the page and its
+   size, so a link, an item of a menu and an interactive handler all ask for the same list. The table follows decision
+   0005: this page owns the order and the selection, and the header checkbox selects the visible page. An action is a
+   submit button of one form; where the page is interactive its handler runs instead and answers with a toast. *@
 <ScreenShell Title="Articles" Trail="_trail" Search="@Q" Articles="_articles.Count">
     <ChildContent>
         <div class="fl-stack gallery-screen-page gallery-list">
@@ -18,9 +21,19 @@
                     </div>
                     <p class="fl-page-header__subtitle">Collection · Localized in EN, FR and DE</p>
                 </div>
+                <div class="fl-page-header__actions">
+                    <FlButton id="list-more" IconOnly Icon="FlIcons.Ellipsis" Label="More actions" popovertarget="list-page-menu" aria-haspopup="menu" />
+                    <FlMenu id="list-page-menu" Label="More actions" Align="FlMenuAlign.End">
+                        <FlMenuItem id="list-export" Icon="FlIcons.Download" Href="@_export" download="articles.csv" Description="@($"{_total} articles, as the filters show them")">Export as CSV</FlMenuItem>
+                        <FlMenuSeparator />
+                        <FlMenuItem id="list-schema-item" Icon="FlIcons.Code" command="show-modal" commandfor="list-schema" aria-haspopup="dialog">View the type's schema</FlMenuItem>
+                    </FlMenu>
+                    <FlButton id="list-new" Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="@Screen("content-list/entry", ("new", SampleEntry.DefaultType))">New article</FlButton>
+                </div>
             </header>
 
-            @* The live region is in the page before any message, and the alert inside it has no role of its own. *@
+            @* The live region is in the page before any message, and the alert inside it has no role of its own. Where the page
+               is interactive the answer is a toast, and this region stays empty. *@
             <div class="gallery-live" id="list-result" role="status" aria-label="Result of the action">
                 @if (_result is { } result)
                 {
@@ -37,7 +50,8 @@
                         <FlTab Value="@SampleContent.ViewTranslation" Text="Needs translation" Count="@Count(SampleContent.ViewTranslation)" Href="@ViewUrl(SampleContent.ViewTranslation)" />
                     </FlTabs>
 
-                    <form class="fl-toolbar" id="list-filters" method="get" action="content-list" aria-label="Filters" @onsubmit="ApplyFilters">
+                    @* The search and the size of a page are fields of this form. A filter is a menu of links to the list it asks for. *@
+                    <form class="fl-toolbar" id="list-filters" method="get" action="content-list" aria-label="Filters" @onsubmit="ApplySearch">
                         @foreach ((string key, string value) in Carried)
                         {
                             <input type="hidden" name="@key" value="@value" />
@@ -47,17 +61,78 @@
                                          placeholder="Title or slug…" aria-label="Title or slug contains" />
                         </div>
                         <div class="fl-toolbar__group">
-                            <FlSelect id="list-status" name="status" Options="Statuses" Placeholder="Any status" @bind-Value="_status" aria-label="Status" class="gallery-list-filter" />
-                            <FlSelect id="list-author" name="author" Options="Authors" Placeholder="Any author" @bind-Value="_author" aria-label="Author" class="gallery-list-filter" />
-                            <FlSelect id="list-category" name="category" Options="Categories" Placeholder="Any category" @bind-Value="_category" aria-label="Category" class="gallery-list-filter" />
+                            <FlButton id="list-apply" Type="FlButtonType.Submit">Search</FlButton>
+                            <FlButton id="list-status" IconEnd="FlIcons.ChevronDown" popovertarget="list-status-menu" aria-haspopup="menu">
+                                <span class="fl-toolbar__label">Status</span><span class="fl-toolbar__value">@(Label(Statuses, _filters.Status) ?? "Any")</span>
+                            </FlButton>
+                            <FlMenu id="list-status-menu" Label="Status">
+                                <FlMenuGroup Value="@(_filters.Status ?? "")" aria-label="Status">
+                                    <FlMenuItem Choice="" Href="@FilterUrl("status", null)">Any</FlMenuItem>
+                                    @foreach (FlSelectOption option in Statuses)
+                                    {
+                                        <FlMenuItem @key="option.Value" Choice="@option.Value" Href="@FilterUrl("status", option.Value)">@option.Label</FlMenuItem>
+                                    }
+                                </FlMenuGroup>
+                            </FlMenu>
+                            <FlButton id="list-author" IconEnd="FlIcons.ChevronDown" popovertarget="list-author-menu" aria-haspopup="menu">
+                                <span class="fl-toolbar__label">Author</span>@ChosenValue(Authors, _filters.Authors)
+                            </FlButton>
+                            <FlMenu id="list-author-menu" Label="Author">
+                                @foreach (FlSelectOption option in Authors)
+                                {
+                                    @if (option.Value == SampleContent.Agent.Key)
+                                    {
+                                        <FlMenuSeparator />
+                                    }
+                                    @Check(option.Label, _filters.Authors.Contains(option.Value), ToggleUrl("author", _filters.Authors, option.Value),
+                                        option.Value == SampleContent.Agent.Key ? "Written over MCP" : null)
+                                }
+                            </FlMenu>
+                            <FlButton id="list-category" IconEnd="FlIcons.ChevronDown" popovertarget="list-category-menu" aria-haspopup="menu">
+                                <span class="fl-toolbar__label">Category</span>@ChosenValue(Categories, _filters.Categories)
+                            </FlButton>
+                            <FlMenu id="list-category-menu" Label="Category">
+                                @foreach (FlSelectOption option in Categories)
+                                {
+                                    @Check(option.Label, _filters.Categories.Contains(option.Value), ToggleUrl("category", _filters.Categories, option.Value))
+                                }
+                            </FlMenu>
+                            <FlButton id="list-add" Variant="FlButtonVariant.Subtle" Icon="FlIcons.Plus" popovertarget="list-add-menu" aria-haspopup="menu">
+                                Add filter@(_filters.More.Count > 0 ? $" ({_filters.More.Count})" : "")
+                            </FlButton>
+                            <FlMenu id="list-add-menu" Label="Add filter">
+                                @Check("Scheduled", _filters.More.Contains(SampleContent.FilterScheduled), ToggleUrl("more", _filters.More, SampleContent.FilterScheduled), "Has a time to publish or unpublish")
+                                @Check("Origin: MCP", _filters.More.Contains(SampleContent.FilterAgent), ToggleUrl("more", _filters.More, SampleContent.FilterAgent), "Written by an agent")
+                            </FlMenu>
                         </div>
                         <div class="fl-toolbar__end">
                             @if (HasFilters)
                             {
                                 @* The link is gone once the filters are. A new document starts focus again; where the page stays, focus goes to its heading. *@
-                                <FlButton id="list-reset" Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" Href="@ResetUrl" OnClick="FocusHeadingAsync" data-enhance-nav="false">Reset filters</FlButton>
+                                <FlButton id="list-reset" Variant="FlButtonVariant.Subtle" Icon="FlIcons.X" Href="@ResetUrl" OnClick="@(() => _focusHeading = true)" data-enhance-nav="false">Reset filters</FlButton>
                             }
-                            <FlButton id="list-apply" Type="FlButtonType.Submit">Apply filters</FlButton>
+                            <FlButton id="list-locales" IconEnd="FlIcons.ChevronDown" popovertarget="list-locales-menu" aria-haspopup="menu">
+                                <span class="fl-toolbar__label">Locales</span><span class="fl-toolbar__value">@(_locales?.ToUpperInvariant() ?? "All")</span>
+                            </FlButton>
+                            <FlMenu id="list-locales-menu" Label="Locales" Align="FlMenuAlign.End">
+                                <FlMenuGroup Value="@(_locales ?? "")" aria-label="Locales">
+                                    <FlMenuItem Choice="" Href="@ViewOptionUrl("locales", null)">All</FlMenuItem>
+                                    @foreach (SampleLocale locale in SampleEntry.Locales)
+                                    {
+                                        <FlMenuItem @key="locale.Code" Choice="@locale.Code" Href="@ViewOptionUrl("locales", locale.Code)" Description="@locale.Name">@locale.Code.ToUpperInvariant()</FlMenuItem>
+                                    }
+                                </FlMenuGroup>
+                            </FlMenu>
+                            <FlTooltip Text="Columns" RepeatsName Context="tip">
+                                <FlButton id="list-columns" IconOnly Icon="FlIcons.Columns3" Label="Columns" popovertarget="list-columns-menu" aria-haspopup="menu" @attributes="tip.Attributes" />
+                            </FlTooltip>
+                            <FlMenu id="list-columns-menu" Label="Columns" Align="FlMenuAlign.End">
+                                <FlMenuItem Checked="true" Disabled>Title</FlMenuItem>
+                                @foreach ((string key, string name) in OptionalColumns)
+                                {
+                                    @Check(name, !_hidden.Contains(key), ViewOptionUrl("hide", Join(Toggled(_hidden, key))))
+                                }
+                            </FlMenu>
                         </div>
                     </form>
 
@@ -66,40 +141,84 @@
                         @* Enter in a checkbox presses the first enabled submit button of its form, which would be Publish. This one
                            submits nowhere: its method is dialog, and there is no dialog around the form. *@
                         <button type="submit" formmethod="dialog" hidden></button>
-                        <div class="gallery-list-selection">
+                        <div class="gallery-list-selection" id="list-selection">
                             <div class="fl-toolbar fl-toolbar--selection" role="group" aria-label="Selection">
-                                <span class="fl-toolbar__count" id="list-selected">@(RendererInfo.IsInteractive ? $"{_selection.Count} selected" : "Checked articles")</span>
+                                <span class="fl-toolbar__count" id="list-selected">@SelectedText</span>
+                                @if (CanSelectEveryMatch)
+                                {
+                                    <button class="fl-link fl-link--standalone" type="button" id="list-select-all" @onclick="@(() => _everyMatch = true)">Select all @_total that match</button>
+                                }
                                 <span class="fl-divider fl-divider--vertical" role="separator" aria-orientation="vertical"></span>
                                 <div class="fl-toolbar__group">
-                                    <FlButton id="list-publish" Type="FlButtonType.Submit" name="action" value="publish" Icon="FlIcons.Send" OnClick="@(() => Run("publish"))">Publish</FlButton>
-                                    <FlButton id="list-unpublish" Type="FlButtonType.Submit" name="action" value="unpublish" OnClick="@(() => Run("unpublish"))">Unpublish</FlButton>
+                                    <FlButton id="list-publish" Type="FlButtonType.Submit" name="action" value="publish" Icon="FlIcons.Send" Busy="@(_working?.Action == "publish")" Disabled="@(_working is not null && _working.Action != "publish")"
+                                              OnClick="@(() => RunAsync("publish"))">Publish</FlButton>
+                                    <FlButton id="list-unpublish" Type="FlButtonType.Submit" name="action" value="unpublish" Busy="@(_working?.Action == "unpublish")" Disabled="@(_working is not null && _working.Action != "unpublish")"
+                                              OnClick="@(() => RunAsync("unpublish"))">Unpublish</FlButton>
+                                    <FlButton id="list-schedule" Icon="FlIcons.Clock" Disabled="@(_working is not null)" command="show-modal" commandfor="list-schedule-dialog" aria-haspopup="dialog">Schedule</FlButton>
+                                    <FlButton id="list-delete" Danger Icon="FlIcons.Trash2" Disabled="@(_working is not null)" command="show-modal" commandfor="list-delete-dialog" aria-haspopup="dialog"
+                                              OnClick="@(() => _deleteRow = null)">Delete</FlButton>
                                 </div>
                                 <div class="fl-toolbar__end">
+                                    @if (_working is { } working)
+                                    {
+                                        <span class="gallery-list-progress">
+                                            <FlProgress id="list-progress" Size="FlSize.Small" Label="@working.Label" Value="working.Done" Max="working.Count"
+                                                        ValueText="@($"{working.Done} of {working.Count}")" />
+                                            <span id="list-progress-text">@working.Label @working.Done of @working.Count</span>
+                                        </span>
+                                    }
                                     @* Blazor cancels the click's native reset while this page clears its own selection. *@
                                     <div @onclick:preventDefault="RendererInfo.IsInteractive">
-                                        <FlButton id="list-clear" Type="FlButtonType.Reset" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X"
-                                                  Label="Clear the selection" OnClick="@(() => _selection = [])" />
+                                        <FlTooltip Text="Clear the selection" RepeatsName Placement="FlTooltipPlacement.Start" Context="tip">
+                                            <FlButton id="list-clear" Type="FlButtonType.Reset" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X"
+                                                      Label="Clear the selection" OnClick="@(() => Select([]))" @attributes="tip.Attributes" />
+                                        </FlTooltip>
                                     </div>
                                 </div>
                             </div>
-                            <details class="gallery-list-confirm" id="list-delete">
-                                <summary class="fl-button fl-button--danger" id="list-delete-trigger"><FlIcon Icon="FlIcons.Trash2" />Delete…</summary>
-                                <p id="list-delete-text">The checked articles are deleted in every locale, with their versions and their schedule. This cannot be undone.</p>
-                                <FlButton id="list-delete-confirm" Type="FlButtonType.Submit" name="action" value="delete" Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2"
-                                          aria-describedby="list-delete-text" OnClick="@(() => Run("delete"))">Delete the checked articles</FlButton>
-                            </details>
                         </div>
 
                         <FlTable id="list-table" Label="Article results" Columns="_columns" Rows="_rows" RowId="@(article => article.Id)" Flush Loading="_loading"
-                                 SelectionName="selected" RowLabel="@(article => article.Title)" @bind-SelectedIds="_selection"
+                                 SelectionName="selected" RowLabel="@(article => article.Title)" SelectedIds="_selection" SelectedIdsChanged="Select"
                                  Sort="_sort" SortChanged="SetSort" SortHref="SortUrl">
                             <EmptyContent>
                                 <FlEmptyState id="list-empty" Size="FlSize.Small" Icon="FlIcons.Search" Title="No articles match"
                                               Text="Change the search or the filters, or start again with every article of this view.">
-                                    <Actions><FlButton id="list-empty-reset" Href="@ResetUrl" OnClick="FocusHeadingAsync" data-enhance-nav="false">Reset filters</FlButton></Actions>
+                                    <Actions><FlButton id="list-empty-reset" Href="@ResetUrl" OnClick="@(() => _focusHeading = true)" data-enhance-nav="false">Reset filters</FlButton></Actions>
                                 </FlEmptyState>
                             </EmptyContent>
                         </FlTable>
+
+                        @* The two dialogs of the bar are in its form, so their fields and their buttons are posted with the checked rows.
+                           They are outside the bar, which leaves the page with the selection. *@
+                        <FlDialog id="list-schedule-dialog" Size="FlSize.Small" Title="@(RendererInfo.IsInteractive ? $"Schedule {CountText(Chosen().Length)}" : "Schedule the checked articles")"
+                                  @bind-Open="_scheduleOpen">
+                            <ChildContent>
+                                <div class="fl-stack">
+                                    <FlField Label="At that time">
+                                        <FlRadioGroup id="list-schedule-action" name="schedule-action" Options="SampleEntry.ScheduleActions" @bind-Value="_scheduleAction" Horizontal />
+                                    </FlField>
+                                    <FlField Label="Date and time" Hint="@SampleEntry.TimeZone" Error="@_scheduleError">
+                                        <FlDateInput TValue="DateTime?" id="list-schedule-at" name="schedule-at" WithTime @bind-Value="_scheduleAt" Min="@MinSchedule" autofocus />
+                                    </FlField>
+                                </div>
+                            </ChildContent>
+                            <Footer>
+                                <FlButton id="list-schedule-cancel" command="close" commandfor="list-schedule-dialog">Cancel</FlButton>
+                                <FlButton id="list-schedule-save" Variant="FlButtonVariant.Primary" Icon="FlIcons.Clock" Type="FlButtonType.Submit" name="action" value="schedule"
+                                          OnClick="@(() => RunAsync("schedule"))">Schedule</FlButton>
+                            </Footer>
+                        </FlDialog>
+
+                        @* Nothing but its own button runs the deletion: Cancel, the close button and Escape only close the dialog. *@
+                        <FlDialog id="list-delete-dialog" Alert Size="FlSize.Small" Title="@DeleteTitle" @bind-Open="_deleteOpen" OnClose="@(() => _deleteRow = null)"
+                                  Description="@($"{(RendererInfo.IsInteractive ? "They are" : "The checked articles are")} deleted in every locale, with their versions and their schedule. This cannot be undone.")">
+                            <Footer>
+                                <FlButton id="list-delete-cancel" autofocus command="close" commandfor="list-delete-dialog">Cancel</FlButton>
+                                <FlButton id="list-delete-confirm" Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Type="FlButtonType.Submit" name="action" value="delete"
+                                          OnClick="@(() => RunAsync("delete"))">Delete articles</FlButton>
+                            </Footer>
+                        </FlDialog>
                     </form>
                 </ChildContent>
                 <Footer>
@@ -117,14 +236,27 @@
                 </Footer>
             </FlCard>
         </div>
+
+        <FlDialog id="list-schema" Title="Schema of the Article type" Description="The fields an article has, as the entry editor shows them.">
+            <ChildContent>
+                <dl class="fl-description-list">
+                    @foreach ((string field, string kind) in Schema)
+                    {
+                        <div class="fl-description-list__item" @key="field"><dt>@field</dt><dd>@kind</dd></div>
+                    }
+                </dl>
+            </ChildContent>
+            <Footer><FlButton id="list-schema-close" command="close" commandfor="list-schema">Close</FlButton></Footer>
+        </FlDialog>
     </ChildContent>
     <About>
-        <p>Composed from <code>FlCard</code>, <code>FlTabs</code> as pages, <code>FlTable</code>, <code>FlPagination</code>, <code>FlEmptyState</code>, <code>FlAlert</code>, <code>FlSelect</code>, <code>FlTextInput</code> and the toolbar and page header patterns. The table is used as <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/decisions/0005-table-scope.md">decision 0005</a> scopes it. An action changes this sample until the page is loaded again.</p>
+        <p>Composed from <code>FlCard</code>, <code>FlTabs</code> as pages, <code>FlTable</code>, <code>FlPagination</code>, <code>FlEmptyState</code>, <code>FlMenu</code>, <code>FlDialog</code>, <code>FlDrawer</code>, <code>FlTooltip</code>, <code>FlProgress</code>, the toasts of the shell and the toolbar and page header patterns. The table is used as <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/decisions/0005-table-scope.md">decision 0005</a> scopes it. An action changes this sample until the page is loaded again.</p>
         <ul>
-            <li>The filters are native selects in a form with an Apply button, and the bar of the checked articles shows its actions as buttons. The filter menus, Add filter, Save view, the Locales and Columns menus, the menu of a row and of the page, and the side panel of an article come with <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a>.</li>
-            <li>Delete asks in a native disclosure in place of the confirmation dialog of <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a>.</li>
-            <li>A title is text and there is no New article action, since the entry editor comes with <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a>.</li>
-            <li>The columns have one order. Choosing which show is a menu of #93; putting them in another order is the sortable list of <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>, as is the command palette behind the search of the header.</li>
+            <li>A filter is a menu of links, so it works where nothing runs in the browser. Where the page is interactive, a menu that takes several choices stays open while the list follows.</li>
+            <li>An action answers with a toast that can undo it where the page is interactive, and with an alert above the list where the form is posted. With <code>delay</code> in the address an action on the checked articles shows its progress.</li>
+            <li>Select all that match, and Delete in the menu of a row, need a page that holds its selection: they show where the page is interactive.</li>
+            <li>Save view and Import entries are left out: they need a store, which this sample does not have.</li>
+            <li>The columns have one order. Putting them in another order is the sortable list of <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>, as is the command palette behind the search of the header.</li>
         </ul>
     </About>
 </ScreenShell>
@@ -132,13 +264,23 @@
 @code {
     private const string Route = "content-list";
     private static readonly FlSortKey[] DefaultSort = [new("updated", true)];
+    private static readonly string MinSchedule = SampleContent.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
-    private static readonly string[] CarriedKeys = [.. ScreenUrl.FrameKeys, "view", "sort", "delay"];
+    // What the search form sends beside its own fields, so that a search keeps the view, the filters, the order and the frame.
+    private static readonly string[] CarriedKeys = [.. ScreenUrl.FrameKeys, "view", "sort", "delay", "status", "author", "category", "more", "locales", "hide"];
 
     private static readonly FlSelectOption[] Statuses =
         [new("published", "Published"), new("modified", "Modified"), new("draft", "Draft"), new("unpublished", "Unpublished")];
     private static readonly FlSelectOption[] Authors = [.. SampleContent.Authors.Select(author => new FlSelectOption(author.Key, author.Name))];
     private static readonly FlSelectOption[] Categories = [.. SampleContent.Categories.Select(category => new FlSelectOption(category.ToLowerInvariant(), category))];
+    private static readonly (string Key, string Name)[] OptionalColumns = [("status", "Status"), ("author", "Author"), ("category", "Category"), ("updated", "Updated")];
+
+    private static readonly (string Field, string Kind)[] Schema =
+    [
+        ("Title", "Text, required, a value per locale"), ("Slug", "Text, unique, a value per locale"), ("Body", "Rich text, a value per locale"),
+        ("Sections", "Blocks: Hero, Quote, Gallery"), ("SEO", "Component: meta title and description"), ("Author", "Reference to an author"),
+        ("Tags", "References to tags, ordered"), ("Category", "One of Engineering, Guide, News, Video"), ("Published on", "Date and time"),
+    ];
 
     // This page's copy of the sample: an action changes it, and loading the page again starts from the sample.
     private List<Article> _articles = [.. SampleContent.Articles];
@@ -147,22 +289,32 @@
     private IReadOnlyList<Article> _rows = [];
     private IReadOnlyList<FlSortKey> _sort = DefaultSort;
     private IReadOnlyList<string> _selection = [];
+    private IReadOnlyList<string> _hidden = [];
     private ActionResult? _result;
+    private Work? _working;
     private ElementReference _heading;
-    // The filters of the list in view. The four fields after them are what the form shows, which differs until it is applied.
-    private (string? Search, string? Status, string? Author, string? Category) _applied;
+    // The filters of the list in view. The search field shows what is typed, which differs until it is sent.
+    private Filters _filters = new(null, null, [], [], []);
     private string? _view;
     private string? _search;
-    private string? _status;
-    private string? _author;
-    private string? _category;
+    private string? _locales;
     private string? _sortText;
+    private string? _hiddenText;
+    private string _export = "";
+    private string? _scheduleAction = "publish";
+    private DateTime? _scheduleAt = new DateTime(2026, 12, 1, 9, 0, 0);
+    private string? _scheduleError;
+    private string? _deleteRow;
     private int _page = 1;
     private int _size = 10;
     private int _total;
     private int _request;
     private bool _loading;
     private bool _loaded;
+    private bool _everyMatch;
+    private bool _scheduleOpen;
+    private bool _deleteOpen;
+    private bool _focusHeading;
 
     // An appearance link changes the address without replacing this page; taking the context draws its links again.
     [CascadingParameter] private GalleryContext Context { get; set; } = default!;
@@ -172,23 +324,40 @@
     [SupplyParameterFromQuery(Name = "status")] private string? StatusQuery { get; set; }
     [SupplyParameterFromQuery(Name = "author")] private string? AuthorQuery { get; set; }
     [SupplyParameterFromQuery(Name = "category")] private string? CategoryQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "more")] private string? MoreQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "locales")] private string? LocalesQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "hide")] private string? HideQuery { get; set; }
     [SupplyParameterFromQuery(Name = "sort")] private string? SortQuery { get; set; }
     [SupplyParameterFromQuery(Name = "page")] private string? PageQuery { get; set; }
     [SupplyParameterFromQuery(Name = "size")] private string? SizeQuery { get; set; }
 
-    // A sample input: the time in milliseconds the sample store takes to answer, so that the loading state can be seen.
-    // It counts only where the page is interactive; a static page is drawn when its rows are ready.
+    // A sample input: the time in milliseconds the sample store takes to answer, so that the loading state and the
+    // progress of an action can be seen. It counts only where the page is interactive.
     [SupplyParameterFromQuery(Name = "delay")] private string? DelayQuery { get; set; }
 
     [SupplyParameterFromForm(FormName = "article-actions", Name = "selected")] private string[]? PostedSelection { get; set; }
     [SupplyParameterFromForm(FormName = "article-actions", Name = "action")] private string? PostedAction { get; set; }
     [SupplyParameterFromForm(FormName = "article-actions", Name = "row")] private string? PostedRow { get; set; }
+    [SupplyParameterFromForm(FormName = "article-actions", Name = "schedule-action")] private string? PostedScheduleAction { get; set; }
+    [SupplyParameterFromForm(FormName = "article-actions", Name = "schedule-at")] private string? PostedScheduleAt { get; set; }
 
-    private bool HasFilters => _applied != default;
+    // The mode the address names, which is the same before and after the page turns interactive.
+    private bool IsStatic => GalleryMode.FromBase(Location.BaseUri) == GalleryMode.Static;
 
-    private string ResetUrl => ScreenUrl.With(Location.Uri, Route, ("q", null), ("status", null), ("author", null), ("category", null), ("page", null));
+    private bool HasFilters => _filters.Search is not null || _filters.Status is not null || _filters.Authors.Count + _filters.Categories.Count + _filters.More.Count > 0;
 
-    // What the filter form sends beside its own fields, so that applying a filter keeps the view, the order and the frame.
+    private bool CanSelectEveryMatch => RendererInfo.IsInteractive && !_everyMatch && _rows.Count > 0 && _selection.Count == _rows.Count && _total > _rows.Count;
+
+    private string SelectedText => !RendererInfo.IsInteractive ? "Checked articles" : _everyMatch ? $"All {_total} selected" : $"{_selection.Count} selected";
+
+    private string DeleteTitle => !RendererInfo.IsInteractive ? "Delete the checked articles?"
+        : _deleteRow is { } row && _articles.Find(article => article.Id == row) is { } one ? $"Delete “{one.Title}”?"
+        : $"Delete {CountText(Chosen().Length)}?";
+
+    private int Delay => RendererInfo.IsInteractive && int.TryParse(DelayQuery, NumberStyles.None, CultureInfo.InvariantCulture, out int delay) ? Math.Min(delay, 5000) : 0;
+
+    private string ResetUrl => ScreenUrl.With(Location.Uri, Route, ("q", null), ("status", null), ("author", null), ("category", null), ("more", null), ("page", null));
+
     private IEnumerable<(string Key, string Value)> Carried
     {
         get
@@ -204,24 +373,17 @@
         }
     }
 
-    protected override void OnInitialized() => _columns =
-    [
-        new("title", "Title", TitleCell) { RowHeader = true, Sortable = true },
-        new("status", "Status", StatusCell),
-        new("author", "Author", AuthorCell) { Sortable = true },
-        new("category", "Category", CategoryCell) { Sortable = true },
-        new("updated", "Updated", UpdatedCell) { Sortable = true },
-        new("actions", "Actions", ActionCell) { Actions = true },
-    ];
-
     protected override async Task OnParametersSetAsync()
     {
         _view = ViewQuery is SampleContent.ViewDrafts or SampleContent.ViewScheduled or SampleContent.ViewTranslation ? ViewQuery : null;
-        _applied = (string.IsNullOrWhiteSpace(Q) ? null : Q.Trim(), Statuses.FirstOrDefault(option => option.Value == StatusQuery)?.Value,
-            Authors.FirstOrDefault(option => option.Value == AuthorQuery)?.Value, Categories.FirstOrDefault(option => option.Value == CategoryQuery)?.Value);
-        (_search, _status, _author, _category) = _applied;
+        _filters = new(string.IsNullOrWhiteSpace(Q) ? null : Q.Trim(), Statuses.FirstOrDefault(option => option.Value == StatusQuery)?.Value,
+            Known(AuthorQuery, Authors.Select(option => option.Value)), Known(CategoryQuery, Categories.Select(option => option.Value)),
+            Known(MoreQuery, [SampleContent.FilterScheduled, SampleContent.FilterAgent]));
+        _search = _filters.Search;
+        _locales = SampleEntry.Locales.FirstOrDefault(locale => locale.Code == LocalesQuery)?.Code;
         // The answer to an action belongs to the list it was given on.
         _result = null;
+        _everyMatch = false;
         _size = int.TryParse(SizeQuery, NumberStyles.None, CultureInfo.InvariantCulture, out int size) && SampleContent.PageSizes.Contains(size) ? size : 10;
         _page = int.TryParse(PageQuery, NumberStyles.None, CultureInfo.InvariantCulture, out int page) && page > 0 ? page : 1;
         if (_sortText != SortQuery)
@@ -230,13 +392,19 @@
             _sortText = SortQuery;
             _sort = SortQuery is null ? DefaultSort : ParseSort(SortQuery);
         }
-        _trail = [new("Home", ScreenUrl.Frame(Location.Uri, "dashboard")), new("Articles")];
+        if (_columns.Count == 0 || _hiddenText != HideQuery)
+        {
+            _hiddenText = HideQuery;
+            _hidden = Known(HideQuery, OptionalColumns.Select(column => column.Key));
+            _columns = [.. AllColumns().Where(column => !_hidden.Contains(column.Key))];
+        }
+        _trail = [new("Home", Screen("dashboard")), new("Articles")];
 
         int request = ++_request;
-        if (RendererInfo.IsInteractive && int.TryParse(DelayQuery, NumberStyles.None, CultureInfo.InvariantCulture, out int delay) && delay > 0)
+        if (Delay > 0)
         {
             _loading = true;
-            await Task.Delay(Math.Min(delay, 5000));
+            await Task.Delay(Delay);
             if (request != _request)
             {
                 return;
@@ -246,25 +414,81 @@
         Load();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusHeading && RendererInfo.IsInteractive)
+        {
+            _focusHeading = false;
+            await _heading.FocusAsync();
+        }
+    }
+
+    private FlColumn<Article>[] AllColumns() =>
+    [
+        new("title", "Title", TitleCell) { RowHeader = true, Sortable = true },
+        new("status", "Status", StatusCell),
+        new("author", "Author", AuthorCell) { Sortable = true },
+        new("category", "Category", CategoryCell) { Sortable = true },
+        new("updated", "Updated", UpdatedCell) { Sortable = true },
+        new("actions", "Actions", ActionCell) { Actions = true },
+    ];
+
+    private ArticleQuery Query(int page, int size) => new(_filters.Search, _view, _filters.Status, Join(_filters.Authors), Join(_filters.Categories),
+        [.. _sort.Select(key => (key.Key, key.Descending))], page, size) { More = _filters.More };
+
     private void Load()
     {
-        ArticlePage result = SampleContent.Query(_articles, new(_applied.Search, _view, _applied.Status, _applied.Author, _applied.Category,
-            [.. _sort.Select(key => (key.Key, key.Descending))], _page, _size));
+        ArticlePage result = SampleContent.Query(_articles, Query(_page, _size));
         _loaded = true;
         _rows = result.Rows;
         _total = result.Total;
         _page = result.Page;
         // The selection is the checked rows of the page in view; a row that left the page is no longer in it.
         _selection = [.. _selection.Where(id => _rows.Any(row => row.Id == id))];
+        _export = Export();
+    }
+
+    // Every article the filters show, not the page in view, as a file the browser saves with no script and no request.
+    private string Export()
+    {
+        var csv = new StringBuilder("Title,Slug,EN,FR,DE,Author,Category,Updated\r\n");
+        foreach (Article article in SampleContent.Query(_articles, Query(1, int.MaxValue)).Rows)
+        {
+            csv.Append('"').Append(article.Title.Replace("\"", "\"\"")).Append("\",").Append(article.Id).Append(',').Append(article.En).Append(',').Append(article.Fr).Append(',')
+                .Append(article.De).Append(',').Append(article.Author.Name).Append(',').Append(article.Category).Append(',')
+                .Append(article.Updated.ToString("s", CultureInfo.InvariantCulture)).Append("\r\n");
+        }
+        return "data:text/csv;charset=utf-8," + Uri.EscapeDataString(csv.ToString());
     }
 
     private static FlSortKey[] ParseSort(string text) => [.. text.Split(',', StringSplitOptions.RemoveEmptyEntries)
         .Select(key => key.Split(':')).Where(key => key.Length == 2 && SampleContent.SortKeys.Contains(key[0]) && key[1] is "asc" or "desc")
         .DistinctBy(key => key[0], StringComparer.Ordinal).Select(key => new FlSortKey(key[0], key[1] == "desc"))];
 
+    private static string[] Known(string? text, IEnumerable<string> known) => [.. SampleContent.Keys(text).Where(known.Contains).Distinct()];
+
+    private static string? Join(IEnumerable<string> keys) => string.Join(',', keys) is { Length: > 0 } text ? text : null;
+
+    private static string[] Toggled(IReadOnlyList<string> keys, string key) => keys.Contains(key) ? [.. keys.Where(other => other != key)] : [.. keys, key];
+
+    private static string? Label(IEnumerable<FlSelectOption> options, string? value) => options.FirstOrDefault(option => option.Value == value)?.Label;
+
+    private static string CountText(int count) => count == 1 ? "1 article" : $"{count} articles";
+
     private int Count(string view) => SampleContent.InView(_articles, view).Count;
 
+    private string Screen(string page, params (string Key, string? Value)[] changes) => ScreenUrl.Frame(Location.Uri, page, changes);
+
+    private string Edit(Article article) => Screen("content-list/entry", ("id", article.Id));
+
     private string ViewUrl(string? view) => ScreenUrl.Frame(Location.Uri, Route, ("view", view));
+
+    // A filter starts the list at its first page; what only changes how the list is drawn keeps the page.
+    private string FilterUrl(string key, string? value) => ScreenUrl.With(Location.Uri, Route, (key, value), ("page", null));
+
+    private string ToggleUrl(string key, IReadOnlyList<string> keys, string value) => FilterUrl(key, Join(Toggled(keys, value)));
+
+    private string ViewOptionUrl(string key, string? value) => ScreenUrl.With(Location.Uri, Route, (key, value));
 
     private string PageUrl(int page) =>
         ScreenUrl.With(Location.Uri, Route, ("page", page == 1 ? null : page.ToString(CultureInfo.InvariantCulture)));
@@ -277,16 +501,36 @@
     private void SetSize(int size) => Location.NavigateTo(ScreenUrl.With(Location.Uri, Route,
         ("size", size == 10 ? null : size.ToString(CultureInfo.InvariantCulture)), ("page", null)));
 
-    private async Task FocusHeadingAsync() => await _heading.FocusAsync();
+    private void Select(IReadOnlyList<string> selection)
+    {
+        _selection = selection;
+        _everyMatch = false;
+    }
 
-    // Blazor cancels the native submission where this handler runs, so the filters keep the circuit or the client.
-    private void ApplyFilters() => Location.NavigateTo(ScreenUrl.With(Location.Uri, Route, ("q", string.IsNullOrWhiteSpace(_search) ? null : _search.Trim()),
-        ("status", Blank(_status)), ("author", Blank(_author)), ("category", Blank(_category)), ("page", null)));
+    // Blazor cancels the native submission where this handler runs, so the search keeps the circuit or the client.
+    private void ApplySearch() => Location.NavigateTo(FilterUrl("q", string.IsNullOrWhiteSpace(_search) ? null : _search.Trim()));
 
-    private static string? Blank(string? value) => string.IsNullOrEmpty(value) ? null : value;
+    // An item that is checked or not. A link asks for the list where nothing runs in the browser. Where the page is
+    // interactive the item is a button that goes to the same address, and its menu stays open for the next choice.
+    private RenderFragment Check(string text, bool on, string url, string? description = null)
+    {
+        if (IsStatic)
+        {
+            return @<FlMenuItem Checked="on" Href="@url" Description="@description">@text</FlMenuItem>;
+        }
+        return @<FlMenuItem Checked="on" CheckedChanged="@(_ => Location.NavigateTo(url))" Description="@description">@text</FlMenuItem>;
+    }
+
+    // What a filter that takes several choices shows beside its name: the one choice, or how many there are.
+    private static RenderFragment ChosenValue(IEnumerable<FlSelectOption> options, IReadOnlyList<string> keys) => @<text>
+        @if (keys.Count > 0)
+        {
+            <span class="fl-toolbar__value">@(keys.Count == 1 ? Label(options, keys[0]) : keys.Count.ToString(CultureInfo.InvariantCulture))</span>
+        }
+    </text>;
 
     // The native submission of a page that is not interactive. Where it is, the buttons act through their own handlers.
-    private void ApplyPosted()
+    private async Task ApplyPosted()
     {
         if (RendererInfo.IsInteractive)
         {
@@ -299,41 +543,97 @@
         else
         {
             _selection = PostedSelection ?? [];
-            Run(PostedAction);
+            _scheduleAction = PostedScheduleAction;
+            _scheduleAt = DateTime.TryParse(PostedScheduleAt, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime at) ? at : null;
+            await RunAsync(PostedAction);
         }
         // The answer has nothing checked, so that the native reset of the bar clears whatever is checked after it.
         _selection = [];
     }
 
-    private void Run(string? action)
+    // The articles an action of the bar is for: every match when that was asked for, the row of a menu, or the checked rows.
+    private Article[] Chosen() => _everyMatch ? [.. SampleContent.Query(_articles, Query(1, int.MaxValue)).Rows]
+        : _deleteOpen && _deleteRow is { } row ? [.. _articles.Where(article => article.Id == row)]
+        : [.. _rows.Where(article => _selection.Contains(article.Id))];
+
+    private async Task RunAsync(string? action)
     {
-        Article[] chosen = [.. _rows.Where(row => _selection.Contains(row.Id))];
+        if (_working is not null)
+        {
+            return;
+        }
+        Article[] chosen = Chosen();
+        _scheduleError = null;
         if (chosen.Length == 0)
         {
-            _result = new(FlBadgeTone.Warning, "Nothing was changed", "Check at least one article first.");
+            _scheduleOpen = _deleteOpen = false;
+            Report(new(FlBadgeTone.Warning, "Nothing was changed", "Check at least one article first."), null);
             return;
         }
 
-        string names = string.Join(", ", chosen.Select(article => article.Title));
-        string count = chosen.Length == 1 ? "1 article" : $"{chosen.Length} articles";
+        SampleSchedule? schedule = null;
+        if (action == "schedule")
+        {
+            if (_scheduleAt is not { } at || at <= SampleContent.Now)
+            {
+                _scheduleError = $"Choose a time after {SampleContent.Now.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture)}.";
+                // The dialog is closed in the document that answers a native submission, so the page says it too.
+                _result = RendererInfo.IsInteractive ? null : new(FlBadgeTone.Danger, "The schedule was not set", _scheduleError);
+                return;
+            }
+            schedule = new(_scheduleAction == "unpublish", at);
+        }
+        _scheduleOpen = _deleteOpen = false;
+
+        (string label, string done) = action switch
+        {
+            "publish" => ("Publishing", "Published"),
+            "unpublish" => ("Unpublishing", "Unpublished"),
+            "schedule" => ("Scheduling", "Scheduled"),
+            "delete" => ("Deleting", "Deleted"),
+            _ => ("", ""),
+        };
+        if (label.Length == 0)
+        {
+            return;
+        }
+
+        // The sample store takes its time for each article, so that the progress of a long action can be seen.
+        if (Delay > 0)
+        {
+            _working = new(action!, label, chosen.Length);
+            for (int index = 0; index < chosen.Length; index++)
+            {
+                StateHasChanged();
+                await Task.Delay(Math.Max(Delay / chosen.Length, 50));
+                _working = _working with { Done = index + 1 };
+            }
+            _working = null;
+        }
+
+        List<Article> before = [.. _articles];
         switch (action)
         {
             case "publish":
                 Change(chosen, article => article with { En = LocaleState.Published });
-                _result = new(FlBadgeTone.Success, $"Published {count}", names);
                 break;
             case "unpublish":
                 Change(chosen, article => article with { En = LocaleState.Unpublished });
-                _result = new(FlBadgeTone.Success, $"Unpublished {count}", names);
                 break;
-            case "delete":
-                _articles.RemoveAll(article => chosen.Contains(article));
-                _result = new(FlBadgeTone.Success, $"Deleted {count}", names);
+            case "schedule":
+                Change(chosen, article => article with { Schedule = schedule });
                 break;
             default:
-                return;
+                _articles.RemoveAll(article => chosen.Contains(article));
+                break;
         }
+        _everyMatch = false;
+        _deleteRow = null;
+        string text = chosen.Length <= 3 ? string.Join(", ", chosen.Select(article => article.Title))
+            : $"{string.Join(", ", chosen.Take(2).Select(article => article.Title))} and {chosen.Length - 2} more";
         Load();
+        Report(new(FlBadgeTone.Success, $"{done} {CountText(chosen.Length)}", schedule is null ? text : $"{SampleContent.ScheduleText(schedule)}: {text}"),
+            action == "delete" ? null : before);
     }
 
     private void Toggle(string id)
@@ -342,10 +642,11 @@
         {
             return;
         }
+        List<Article> before = [.. _articles];
         bool publish = article.En != LocaleState.Published;
         Change([article], row => row with { En = publish ? LocaleState.Published : LocaleState.Unpublished });
-        _result = new(FlBadgeTone.Success, publish ? "Published 1 article" : "Unpublished 1 article", article.Title);
         Load();
+        Report(new(FlBadgeTone.Success, publish ? "Published 1 article" : "Unpublished 1 article", article.Title), before);
     }
 
     private void Change(IEnumerable<Article> chosen, Func<Article, Article> change)
@@ -356,9 +657,33 @@
         }
     }
 
-    private static RenderFragment TitleCell(Article article) => @<text>
+    // A toast where the page can raise one, with the way back as its action; otherwise an alert above the list.
+    private void Report(ActionResult result, List<Article>? before)
+    {
+        if (!RendererInfo.IsInteractive)
+        {
+            _result = result;
+            return;
+        }
+        Toasts.Show(new FlToastMessage
+        {
+            Title = result.Title,
+            Text = result.Text,
+            Tone = result.Tone,
+            ActionLabel = before is null ? null : "Undo",
+            OnAction = before is null ? default : EventCallback.Factory.Create(this, () => Undo(before)),
+        });
+    }
+
+    private void Undo(List<Article> before)
+    {
+        _articles = before;
+        Load();
+    }
+
+    private RenderFragment TitleCell(Article article) => @<text>
         <span class="fl-table__title">
-            @article.Title@(" ")
+            <a class="fl-link fl-link--quiet" href="@Edit(article)">@article.Title</a>@(" ")
             @if (article.Author == SampleContent.Agent)
             {
                 <FlBadge Square Tone="FlBadgeTone.Accent">MCP<span class="fl-visually-hidden">, written by Content Agent over MCP</span></FlBadge>
@@ -373,14 +698,29 @@
         </span>
     </text>;
 
-    private static RenderFragment StatusCell(Article article) => @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
-        <FlBadge Square Tone="Tone(article.En)" data-locale="en"><span>EN</span>@StateText(article.En)</FlBadge>
-        @Locale("FR", article.Fr)
-        @Locale("DE", article.De)
+    // The state of the English entry in words and the other locales as their codes, or the one locale the Locales menu names.
+    private RenderFragment StatusCell(Article article) => @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1">
+        @if (_locales is null or "en")
+        {
+            <FlBadge Square Tone="Tone(article.En)" data-locale="en"><span>EN</span>@StateText(article.En)</FlBadge>
+        }
+        @if (_locales is null)
+        {
+            @Locale("FR", article.Fr)
+            @Locale("DE", article.De)
+        }
+        else if (_locales == "fr")
+        {
+            <FlBadge Square Tone="Tone(article.Fr)" class="@Missing(article.Fr)" data-locale="fr"><span>FR</span>@StateText(article.Fr)</FlBadge>
+        }
+        else if (_locales == "de")
+        {
+            <FlBadge Square Tone="Tone(article.De)" class="@Missing(article.De)" data-locale="de"><span>DE</span>@StateText(article.De)</FlBadge>
+        }
     </span>;
 
     private static RenderFragment Locale(string locale, LocaleState state) => @<FlBadge Square Tone="Tone(state)"
-        class="@(state == LocaleState.Missing ? "gallery-screen-badge-missing" : null)">@locale<span class="fl-visually-hidden">@(" " + StateText(state))</span></FlBadge>;
+        class="@Missing(state)">@locale<span class="fl-visually-hidden">@(" " + StateText(state))</span></FlBadge>;
 
     private static RenderFragment AuthorCell(Article article) => @<span class="fl-cluster fl-cluster--nowrap">
         @if (article.Author.Initials is { } initials)
@@ -398,13 +738,56 @@
 
     private static RenderFragment UpdatedCell(Article article) => @<text>@SampleContent.UpdatedText(article.Updated)</text>;
 
+    // A row has a side panel and a menu of its own, each named by the article, so that the control that opened one is the
+    // control focus goes back to.
     private RenderFragment ActionCell(Article article)
     {
         bool published = article.En == LocaleState.Published;
-        return @<FlButton Type="FlButtonType.Submit" name="row" value="@article.Id" Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly
-            Icon="@(published ? FlIcons.EyeOff : FlIcons.Send)" Label="@((published ? "Unpublish " : "Publish ") + article.Title)"
-            OnClick="@(() => Toggle(article.Id))" />;
+        string panel = "list-panel-" + article.Id;
+        string menu = "list-row-menu-" + article.Id;
+        return @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1 fl-cluster--end">
+            <FlButton id="@($"list-open-{article.Id}")" Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelRight"
+                      Label="@($"Open {article.Title} in a side panel")" command="show-modal" commandfor="@panel" aria-haspopup="dialog" />
+            <FlButton id="@($"list-row-{article.Id}")" Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Ellipsis"
+                      Label="@($"More actions for {article.Title}")" popovertarget="@menu" aria-haspopup="menu" />
+            <FlMenu id="@menu" Label="@article.Title" Align="FlMenuAlign.End">
+                <FlMenuItem Icon="FlIcons.Pencil" Href="@Edit(article)">Edit</FlMenuItem>
+                <FlMenuItem Icon="@(published ? FlIcons.EyeOff : FlIcons.Send)" Type="FlButtonType.Submit" name="row" value="@article.Id"
+                            OnClick="@(() => Toggle(article.Id))">@(published ? "Unpublish EN" : "Publish EN")</FlMenuItem>
+                @if (!IsStatic)
+                {
+                    <FlMenuSeparator />
+                    <FlMenuItem Icon="FlIcons.Trash2" Danger command="show-modal" commandfor="list-delete-dialog" aria-haspopup="dialog"
+                                OnClick="@(() => _deleteRow = article.Id)">Delete…</FlMenuItem>
+                }
+            </FlMenu>
+            <FlDrawer id="@panel" Title="@article.Title">
+                <ChildContent>
+                    <div class="fl-stack">
+                        <span class="fl-cluster fl-cluster--gap-1">
+                            <FlBadge Square Tone="Tone(article.En)" data-panel-state="en"><span>EN</span>@StateText(article.En)</FlBadge>
+                            <FlBadge Square Tone="Tone(article.Fr)" class="@Missing(article.Fr)"><span>FR</span>@StateText(article.Fr)</FlBadge>
+                            <FlBadge Square Tone="Tone(article.De)" class="@Missing(article.De)"><span>DE</span>@StateText(article.De)</FlBadge>
+                        </span>
+                        <dl class="fl-description-list">
+                            <div class="fl-description-list__item"><dt>Slug</dt><dd>@article.Id</dd></div>
+                            <div class="fl-description-list__item"><dt>Author</dt><dd>@article.Author.Name</dd></div>
+                            <div class="fl-description-list__item"><dt>Category</dt><dd>@article.Category</dd></div>
+                            <div class="fl-description-list__item"><dt>Updated</dt><dd>@SampleContent.UpdatedText(article.Updated)</dd></div>
+                            <div class="fl-description-list__item"><dt>Schedule</dt><dd>@(article.Schedule is { } schedule ? SampleContent.ScheduleText(schedule) : "None")</dd></div>
+                        </dl>
+                    </div>
+                </ChildContent>
+                <Footer>
+                    <FlButton Type="FlButtonType.Submit" name="row" value="@article.Id" Icon="@(published ? FlIcons.EyeOff : FlIcons.Send)"
+                              OnClick="@(() => Toggle(article.Id))">@(published ? "Unpublish EN" : "Publish EN")</FlButton>
+                    <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Pencil" Href="@Edit(article)">Edit</FlButton>
+                </Footer>
+            </FlDrawer>
+        </span>;
     }
+
+    private static string? Missing(LocaleState state) => state == LocaleState.Missing ? "gallery-screen-badge-missing" : null;
 
     private static FlBadgeTone Tone(LocaleState state) => state switch
     {
@@ -417,4 +800,8 @@
     private static string StateText(LocaleState state) => state == LocaleState.Missing ? "No translation" : state.ToString();
 
     private sealed record ActionResult(FlBadgeTone Tone, string Title, string Text);
+
+    private sealed record Filters(string? Search, string? Status, IReadOnlyList<string> Authors, IReadOnlyList<string> Categories, IReadOnlyList<string> More);
+
+    private sealed record Work(string Action, string Label, int Count, int Done = 0);
 }

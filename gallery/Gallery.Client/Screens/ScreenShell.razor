@@ -1,7 +1,7 @@
 @* The frame the reference screens share: one FlAppShell with the navigation of the sample site, a breadcrumb and a native
    search. A screen brings its header and main region with it, so the gallery draws no frame of its own around it (see
-   GalleryPageInfo.Bare). What the design reference opens in a menu is left out here until the menu ships; each screen lists
-   those parts in its About section. *@
+   GalleryPageInfo.Bare). The menus of the frame are links, so they work where nothing runs in the browser. The one
+   region of the toasts is here, for every screen. *@
 @using System.Web
 @using FluentCMS.Components
 @inject NavigationManager Location
@@ -16,17 +16,29 @@
                 <span class="fl-navigation__name">FluentCMS</span>
             </Brand>
             <Switcher>
-                <div class="gallery-screen-site">
+                @* The name of the button is its hidden text. With an aria-label the initials of the avatar would be visible text that the name lacks. *@
+                <FlButton id="screen-site" Size="FlSize.Large" Block IconEnd="FlIcons.ChevronsUpDown" popovertarget="screen-site-menu" aria-haspopup="menu">
                     <FlAvatar Size="FlAvatarSize.Small" Category="6" Initials="NJ" Decorative />
-                    <span class="gallery-screen-identity"><span>Northwind Journal</span><small>Site · 3 locales</small></span>
-                </div>
+                    <span class="gallery-screen-identity" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span>
+                    <span class="fl-visually-hidden">Site: Northwind Journal, 3 locales. Switch site</span>
+                </FlButton>
+                <FlMenu id="screen-site-menu" Label="Sites">
+                    @* The sample holds one site, so the other two cannot be chosen. *@
+                    <FlMenuGroup Value="journal" aria-label="Sites">
+                        <FlMenuItem Choice="journal" Href="@Frame("dashboard")" Description="3 locales">Northwind Journal</FlMenuItem>
+                        <FlMenuItem Choice="docs" Disabled Description="2 locales · not in this sample">Northwind Docs</FlMenuItem>
+                        <FlMenuItem Choice="careers" Disabled Description="1 locale · not in this sample">Northwind Careers</FlMenuItem>
+                    </FlMenuGroup>
+                    <FlMenuSeparator />
+                    <FlMenuItem Href="@Frame("settings")" Icon="FlIcons.Settings">Manage sites</FlMenuItem>
+                </FlMenu>
             </Switcher>
             <ChildContent>
                 <FlNavigationSection>
                     <FlNavigationLink Text="Home" Href="@Frame("dashboard")" Icon="FlIcons.House" />
                 </FlNavigationSection>
                 <FlNavigationSection Title="Content" id="screen-nav-content">
-                    <FlNavigationLink Text="Articles" Href="@Frame("content-list")" Icon="FlIcons.FileText" Count="@((Articles ?? SampleContent.Articles.Count).ToString())" />
+                    <FlNavigationLink Text="Articles" Href="@Frame("content-list")" Match="FlNavigationMatch.Prefix" Icon="FlIcons.FileText" Count="@((Articles ?? SampleContent.Articles.Count).ToString())" />
                 </FlNavigationSection>
                 <FlNavigationSection Title="Manage" id="screen-nav-manage">
                     <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="screen-nav-settings">
@@ -61,10 +73,49 @@
         </form>
     </HeaderCenter>
     <HeaderEnd>
-        <span class="gallery-screen-user">
-            <FlAvatar Name="Elena Marsh, Super Admin" Initials="EM" Category="4" />
+        <FlButton id="screen-locale" Icon="FlIcons.Globe" popovertarget="screen-locale-menu" aria-haspopup="menu"
+                  aria-label="@($"Content locale: {_locale.Code.ToUpperInvariant()}, {_locale.Name}")">
+            <span class="gallery-screen-wide">@_locale.Code.ToUpperInvariant()</span>
+            <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="gallery-screen-wide" />
+        </FlButton>
+        <FlMenu id="screen-locale-menu" Label="Content locale" Align="FlMenuAlign.End">
+            <FlMenuGroup Label="Content locale" Value="@_locale.Code">
+                @foreach (SampleLocale locale in SampleEntry.Locales)
+                {
+                    <FlMenuItem @key="locale.Code" Choice="@locale.Code" Description="@locale.Code.ToUpperInvariant()"
+                                Href="@ScreenUrl.With(Location.Uri, Context.Page, ("locale", locale.Code == "en" ? null : locale.Code))">@locale.NativeName</FlMenuItem>
+                }
+            </FlMenuGroup>
+        </FlMenu>
+        <FlTooltip Text="Notifications" RepeatsName Placement="FlTooltipPlacement.Below" Context="tip">
+            <FlButton id="screen-notifications" Variant="FlButtonVariant.Subtle" Icon="FlIcons.Bell" popovertarget="screen-notices" aria-haspopup="dialog"
+                      aria-label="Notifications, 2 new" @attributes="tip.Attributes">
+                <FlBadge Tone="FlBadgeTone.Danger" Square class="gallery-screen-wide" aria-hidden="true">2</FlBadge>
+            </FlButton>
+        </FlTooltip>
+        <FlPopover id="screen-notices" Title="Notifications" Align="FlPopoverAlign.End">
+            <ol class="fl-timeline" role="list">
+                @foreach ((Article article, string text, FlIconDefinition icon) in Notices)
+                {
+                    <li class="fl-timeline__item">
+                        <span class="fl-timeline__marker"><FlIcon Icon="icon" /></span>
+                        <p class="fl-timeline__text"><a class="fl-link" href="@Frame("content-list/entry", ("id", article.Id))">@article.Title</a><span class="fl-timeline__detail">@text</span></p>
+                    </li>
+                }
+            </ol>
+        </FlPopover>
+        <span class="fl-divider fl-divider--vertical gallery-screen-wide" role="separator" aria-orientation="vertical"></span>
+        <FlButton id="screen-user" Variant="FlButtonVariant.Subtle" Size="FlSize.Large" popovertarget="screen-user-menu" aria-haspopup="menu">
+            <FlAvatar Initials="EM" Category="4" Decorative />
             <span class="gallery-screen-identity gallery-screen-wide" aria-hidden="true"><span>Elena Marsh</span><small>Super Admin</small></span>
-        </span>
+            <span class="fl-visually-hidden">Elena Marsh, Super Admin. Open the user menu</span>
+            <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="gallery-screen-wide" />
+        </FlButton>
+        <FlMenu id="screen-user-menu" Label="Elena Marsh" Align="FlMenuAlign.End">
+            <FlMenuItem Href="@Frame("settings")" Icon="FlIcons.SlidersHorizontal">Preferences</FlMenuItem>
+            <FlMenuSeparator />
+            <FlMenuItem Href="@Context.Href("")" Icon="FlIcons.LogOut" Description="Leaves the sample for the gallery">Sign out</FlMenuItem>
+        </FlMenu>
     </HeaderEnd>
     <ChildContent>
         @ChildContent
@@ -73,12 +124,18 @@
             <Switches />
             @About
         </section>
+        @if (Bar is not null)
+        {
+            <div class="gallery-screen-bar">@Bar</div>
+        }
+        <FlToastRegion />
     </ChildContent>
 </FlAppShell>
 
 @code {
     private System.Collections.Specialized.NameValueCollection _query = [];
     private bool _rail;
+    private SampleLocale _locale = SampleEntry.Locales[0];
     private string? _search;
     private string? _shown;
 
@@ -98,6 +155,15 @@
 
     [Parameter] public RenderFragment? About { get; set; }
 
+    // What stays at the foot of a narrow window, where the band of the page header does not stay at its top.
+    [Parameter] public RenderFragment? Bar { get; set; }
+
+    private static (Article Article, string Text, FlIconDefinition Icon)[] Notices =>
+    [
+        (SampleContent.Articles[3], "Content Agent drafted it over MCP · waiting for review", FlIcons.Bot),
+        (SampleContent.Articles[2], "Publishes 1 Dec, 09:00 · scheduled by Jonas Weber", FlIcons.Clock),
+    ];
+
     // The renderer that is actually assigned, not the one the address names.
     private GalleryMode Mode => GalleryMode.Of(AssignedRenderMode);
 
@@ -105,6 +171,7 @@
     {
         _query = HttpUtility.ParseQueryString(new Uri(Location.Uri).Query);
         _rail = _query["rail"] == "1";
+        _locale = SampleEntry.Locale(_query["locale"]);
         // A render of the screen sets the parameters again; what is being typed stays unless the address brought another search.
         if (_shown != Search)
         {

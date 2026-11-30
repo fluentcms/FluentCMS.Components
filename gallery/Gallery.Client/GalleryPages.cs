@@ -42,6 +42,7 @@ public static class GalleryPages
         new("form-post", "Form submission"),
         new("dashboard", "Dashboard", Bare: true),
         new("content-list", "Content list", Bare: true),
+        new("content-list/entry", "Entry editor", Bare: true),
         new("settings", "Site settings", Bare: true),
         new("tokens", "Tokens"),
         new("theme-provider", "Theme provider"),

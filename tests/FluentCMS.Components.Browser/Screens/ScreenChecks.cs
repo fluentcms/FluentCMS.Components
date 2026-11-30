@@ -40,7 +40,7 @@ internal static class ScreenChecks
     }
 
     // WCAG 2.2, 2.4.11: goes through the page with Tab and comes back with Shift+Tab. Each stop must be in the window
-    // and must not lie under the header of the shell or a band that stays in view.
+    // and must not lie under the header of the shell, a band that stays in view or the bar at the foot of a narrow window.
     public static async Task AssertFocusIsNeverObscuredAsync(IPage page, int maxStops = 160)
     {
         KeyboardDriver keys = page.Keys();
@@ -94,7 +94,7 @@ internal static class ScreenChecks
           }
           const x = Math.min(Math.max((Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2, 0), innerWidth - 1);
           const y = Math.min(Math.max((Math.max(box.top, 0) + Math.min(box.bottom, innerHeight)) / 2, 0), innerHeight - 1);
-          const cover = document.elementFromPoint(x, y)?.closest('.fl-app-shell__header, .fl-app-shell__sidebar, .gallery-screen-band--sticky');
+          const cover = document.elementFromPoint(x, y)?.closest('.fl-app-shell__header, .fl-app-shell__sidebar, .gallery-screen-band--sticky, .gallery-screen-bar');
           return cover && !cover.contains(el) ? `${name} is under ${cover.className}` : null;
         }
         """;
