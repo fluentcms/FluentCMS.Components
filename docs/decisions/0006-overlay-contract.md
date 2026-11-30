@@ -96,3 +96,7 @@ Issue 88 built `FlDrawer` and put it in `FlAppShell` in place of the plain dialo
 - **The drawer of the shell closes with no slide**, in every engine. Closed, its dialog is also the sidebar, and the exit transition would run as well when the shell narrows through the breakpoint.
 
 The proof is in `tests/FluentCMS.Components.Browser/Layout/AppShellDrawerTests.cs` and `Overlays/DrawerTests.cs`.
+
+## Update: the pass in real Safari
+
+The pass that the consequences above leave to issue 93 was not run there, since no Apple hardware was at hand. It is [issue 142](https://github.com/fluentcms/FluentCMS.Components/issues/142), which lists each case of this record and of [record 0003](0003-script-policy.md) as not run.

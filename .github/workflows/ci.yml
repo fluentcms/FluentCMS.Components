@@ -46,19 +46,31 @@ jobs:
       - run: dotnet test --project tests/FluentCMS.Components.Tests
 
   browser:
-    name: Browser tests (Chromium, ${{ matrix.mode }})
+    name: Browser tests (Chromium, ${{ matrix.name }})
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        mode: [static, server, wasm]
+        include:
+          - name: static
+            mode: static
+          - name: server
+            mode: server
+          # The WebAssembly rows take the longest, so they run as two jobs: one job for all of them ran into the limit.
+          - name: wasm, forms and screens
+            mode: wasm
+            filter: --filter-namespace FluentCMS.Components.Browser.Forms --filter-namespace FluentCMS.Components.Browser.Screens
+          - name: wasm, components
+            mode: wasm
+            filter: --filter-not-namespace FluentCMS.Components.Browser.Forms --filter-not-namespace FluentCMS.Components.Browser.Screens
     steps:
       - *checkout
       - uses: ./.github/actions/browser-tests
         with:
           browser: chromium
           modes: ${{ matrix.mode }}
+          filter: ${{ matrix.filter }}
 
   design:
     name: Design system

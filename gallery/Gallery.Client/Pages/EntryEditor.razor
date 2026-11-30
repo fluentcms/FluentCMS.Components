@@ -1,0 +1,683 @@
+@page "/content-list/entry"
+@using System.Globalization
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
+@inject NavigationManager Location
+@inject IFlToastService Toasts
+
+@* The entry editor reference screen: one form over a sample entry, in the shared shell. Every action is a submit button
+   of that form with a name, so a page that is not interactive posts it; where the page is interactive the same button
+   runs the action through its handler. Nothing is stored: an action changes what this page holds. *@
+<ScreenShell Title="@Heading" Trail="Trail" Bar="@(Editing ? SaveBar : null)">
+    <ChildContent>
+        @if (_entry is not { } entry || Draft is null)
+        {
+            <div class="fl-stack gallery-screen-page">
+                <header class="fl-page-header">
+                    <div class="fl-page-header__main"><div class="fl-page-header__heading"><h1 class="fl-page-header__title">Entry not found</h1></div></div>
+                </header>
+                <FlCard id="entry-missing" aria-label="Entry not found">
+                    <FlEmptyState Icon="FlIcons.Search" Title="No article has this address" Text="The sample has no article with this identifier.">
+                        <Actions><FlButton Href="@Screen("content-list")">Back to Articles</FlButton></Actions>
+                    </FlEmptyState>
+                </FlCard>
+            </div>
+        }
+        else if (entry.Trashed)
+        {
+            <div class="fl-stack gallery-screen-page">
+                <header class="fl-page-header">
+                    <div class="fl-page-header__main">
+                        <div class="fl-page-header__heading">
+                            <h1 class="fl-page-header__title">@Heading</h1>
+                            <span class="fl-page-header__state"><FlBadge id="entry-state" Tone="FlBadgeTone.Danger" Dot>In the trash</FlBadge></span>
+                        </div>
+                    </div>
+                </header>
+                <FlCard id="entry-trashed" aria-label="In the trash">
+                    <FlEmptyState Icon="FlIcons.Trash2" Title="The article is in the trash"
+                                  Text="It is unpublished in every locale and its schedule is cleared. This sample stores nothing: loading the page again brings the article back.">
+                        <Actions>
+                            @if (RendererInfo.IsInteractive)
+                            {
+                                <FlButton id="entry-restore" Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" OnClick="@(() => Restore(entry))">Restore the article</FlButton>
+                            }
+                            else
+                            {
+                                <FlButton id="entry-restore" Variant="FlButtonVariant.Primary" Icon="FlIcons.Undo2" Href="@Self()">Restore the article</FlButton>
+                            }
+                            <FlButton Href="@Screen("content-list")">Back to Articles</FlButton>
+                        </Actions>
+                    </FlEmptyState>
+                </FlCard>
+            </div>
+        }
+        else
+        {
+            LocaleState state = entry.State(_locale.Code);
+            entry.Schedules.TryGetValue(_locale.Code, out SampleSchedule? schedule);
+            bool live = state is LocaleState.Published or LocaleState.Modified;
+
+            <div class="gallery-screen-band gallery-screen-band--sticky">
+                <header class="fl-page-header">
+                    <FlButton id="entry-back" class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" Label="Back to Articles" Href="@Screen("content-list")" />
+                    <div class="fl-page-header__main">
+                        <div class="fl-page-header__heading">
+                            <h1 class="fl-page-header__title" id="entry-heading" title="@Heading" tabindex="-1">@Heading</h1>
+                            <span class="fl-page-header__state">
+                                <FlBadge id="entry-state" Tone="Tone(state)" Dot>@(entry.IsNew && state == LocaleState.Missing ? "Not saved yet" : StateText(state))</FlBadge>
+                                @if (HasUnsavedChanges)
+                                {
+                                    <FlBadge id="entry-unsaved" Tone="FlBadgeTone.Warning">Unsaved changes</FlBadge>
+                                }
+                            </span>
+                        </div>
+                        <ul class="fl-page-header__meta"><li id="entry-saved">@entry.Saved</li><li id="entry-version">Version @entry.Version</li><li>@SampleEntry.TypeName(entry.Type)</li></ul>
+                    </div>
+                    <div class="fl-page-header__actions">
+                        @* The first submit button of the form, so Enter in a field saves the draft. Under 48rem the bar at the foot of the window shows Save instead. *@
+                        <FlButton id="entry-save" class="gallery-screen-from-m" Type="FlButtonType.Submit" form="entry-form" name="do" value="save" OnClick="@(() => Run("save"))">Save draft</FlButton>
+                        <FlSplitButton id="entry-publish" Variant="FlButtonVariant.Primary" Icon="FlIcons.Send" Type="FlButtonType.Submit" ToggleLabel="More publishing actions"
+                                       ActionAttributes="PublishAttributes" OnClick="@(() => Run("publish"))">
+                            <ChildContent>Publish</ChildContent>
+                            <Menu>
+                                <FlMenuItem id="entry-publish-now" Icon="FlIcons.Send" Type="FlButtonType.Submit" form="entry-form" name="do" value="publish" OnClick="@(() => Run("publish"))">Publish now</FlMenuItem>
+                                <FlMenuItem id="entry-unpublish-item" Icon="FlIcons.EyeOff" Type="FlButtonType.Submit" form="entry-form" name="do" value="unpublish" Disabled="!live"
+                                            OnClick="@(() => Run("unpublish"))">Unpublish @Code</FlMenuItem>
+                                <FlMenuSeparator />
+                                <FlMenuItem id="entry-discard-item" Icon="FlIcons.Undo2" Danger Type="@(IsStatic ? FlButtonType.Reset : FlButtonType.Button)" form="entry-form" OnClick="Discard">Discard changes</FlMenuItem>
+                            </Menu>
+                        </FlSplitButton>
+                        <FlButton id="entry-more" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="More entry actions" popovertarget="entry-menu" aria-haspopup="menu" />
+                        <FlMenu id="entry-menu" Label="Entry actions" Align="FlMenuAlign.End">
+                            <FlMenuItem Icon="FlIcons.History" Href="@Self("entry-versions")" OnClick="@(_ => FocusFieldAsync("entry-versions"))" data-enhance-nav="false">Version history</FlMenuItem>
+                            @if (!entry.IsNew)
+                            {
+                                <FlMenuItem Icon="FlIcons.Search" Href="@Screen("content-list", ("q", entry.Article.Id))">Find in Articles</FlMenuItem>
+                                <FlMenuSeparator />
+                                <FlMenuItem id="entry-trash-item" Icon="FlIcons.Trash2" Danger command="show-modal" commandfor="entry-trash" aria-haspopup="dialog">Move to trash</FlMenuItem>
+                            }
+                        </FlMenu>
+                    </div>
+                </header>
+            </div>
+
+            <FlTabs id="entry-locales" Label="Locale of this entry" Value="@_locale.Code" class="gallery-screen-band gallery-screen-band--tabs">
+                @foreach (SampleLocale locale in SampleEntry.Locales)
+                {
+                    LocaleState other = entry.State(locale.Code);
+                    FlTabStatus? dot = TabStatus(other);
+                    <FlTab @key="locale.Code" Value="@locale.Code" Href="@LocaleUrl(locale.Code)" Status="dot" StatusText="@(dot is null ? null : StateText(other))"
+                           Text="@($"{locale.Code.ToUpperInvariant()} · {locale.Name}{(dot is null ? $" ({StateText(other).ToLowerInvariant()})" : "")}")" />
+                }
+            </FlTabs>
+
+            <div class="fl-stack gallery-screen-page gallery-editor">
+                @* The live regions are in the page before any message, and the alerts inside them have no role of their own. *@
+                <div class="gallery-live" id="entry-error-region" role="alert">
+                    @if (_error is { } error)
+                    {
+                        <FlAlert id="entry-error" Announce="false" Tone="FlBadgeTone.Danger" Title="@error.Title">
+                            <ChildContent>@error.Text</ChildContent>
+                            <Actions>
+                                @if (error.Field is { } field)
+                                {
+                                    <FlButton id="entry-go-to-error" Href="@Self(field)" Size="FlSize.Small" OnClick="@(() => FocusFieldAsync(field))" data-enhance-nav="false">Go to the field</FlButton>
+                                }
+                            </Actions>
+                        </FlAlert>
+                    }
+                </div>
+                <div class="gallery-live" id="entry-result" role="status" aria-label="Result of the action">
+                    @if (_result is { } result)
+                    {
+                        <FlAlert id="entry-result-alert" Announce="false" Tone="result.Tone" Title="@result.Title">@result.Text</FlAlert>
+                    }
+                </div>
+
+                <EditForm id="entry-form" EditContext="_editContext" FormName="entry" OnSubmit="Submit" novalidate>
+                    <DataAnnotationsValidator />
+                    <div class="gallery-screen-columns">
+                        <div class="fl-stack gallery-screen-columns__main">
+                            <nav class="fl-cluster fl-cluster--gap-1" id="entry-groups" aria-label="Groups of fields">
+                                @* A link to a group moves focus to it. Left to the browser it does; the interactive router only scrolls, so the page moves focus there. *@
+                                <FlButton Size="FlSize.Small" Href="@Self("entry-content")" OnClick="@(() => FocusFieldAsync("entry-content"))" data-enhance-nav="false">Content</FlButton>
+                                <FlButton Size="FlSize.Small" Href="@Self("entry-sections")" OnClick="@(() => FocusFieldAsync("entry-sections"))" data-enhance-nav="false">Sections<span class="fl-visually-hidden">, </span><span class="gallery-editor-count">3<span class="fl-visually-hidden"> blocks</span></span></FlButton>
+                                <FlButton Size="FlSize.Small" Href="@Self("entry-seo")" OnClick="@(() => FocusFieldAsync("entry-seo"))" data-enhance-nav="false">SEO</FlButton>
+                            </nav>
+
+                            <FlCard id="entry-content" aria-label="Content" tabindex="-1">
+                                <div class="fl-stack">
+                                    <FlField Label="Title" Required>
+                                        <FlTextInput id="entry-title" @bind-Value="Draft!.Title" Size="FlSize.Large" MaxLength="200" />
+                                    </FlField>
+                                    <FlField Label="Slug" Help="The last part of the address of the entry, in this locale.">
+                                        <FlTextInput id="entry-slug" @bind-Value="Draft!.Slug" Mono Prefix="/articles/" dir="ltr" />
+                                    </FlField>
+                                    <FlField Label="Body" Hint="@SampleEntry.Words(Draft!.Body)" Help="Plain text, in the language of this locale. A rich text editor is not part of the library.">
+                                        <FlTextArea id="entry-body" @bind-Value="Draft!.Body" Rows="10" AutoGrow lang="@_locale.Code" dir="ltr" />
+                                    </FlField>
+                                </div>
+                            </FlCard>
+
+                            <FlCard id="entry-sections" Title="Sections" tabindex="-1">
+                                <Actions><bdi>3 blocks</bdi></Actions>
+                                <ChildContent>
+                                    @* The blocks in their order. Putting them in another order comes with the sortable list. *@
+                                    <ol class="gallery-editor-blocks" aria-label="Blocks, in their order">
+                                        <li>
+                                            <FlDisclosure id="entry-block-hero" Bordered Open>
+                                                <Summary><FlIcon Icon="FlIcons.Image" />Hero<span class="gallery-editor-note">@Draft!.HeroHeading</span></Summary>
+                                                <ChildContent>
+                                                    <div class="fl-stack">
+                                                        <FlField Label="Heading"><FlTextInput id="entry-hero-heading" @bind-Value="Draft!.HeroHeading" /></FlField>
+                                                        <FlField Label="Subheading"><FlTextInput id="entry-hero-subheading" @bind-Value="Draft!.HeroSubheading" /></FlField>
+                                                        <div class="fl-field" role="group" aria-labelledby="entry-hero-image-label">
+                                                            <div class="fl-field__label" id="entry-hero-image-label">Image</div>
+                                                            <figure class="gallery-editor-media gallery-editor-media--s"><img src="spring-hero.svg" alt="Spring hills under a low sun" /><figcaption><span>spring-hero.jpg</span><span>2400 × 1350</span></figcaption></figure>
+                                                        </div>
+                                                    </div>
+                                                </ChildContent>
+                                            </FlDisclosure>
+                                        </li>
+                                        <li>
+                                            <FlDisclosure id="entry-block-quote" Bordered>
+                                                <Summary><FlIcon Icon="FlIcons.Quote" />Quote<span class="gallery-editor-note">@Draft!.QuoteText @Draft!.QuoteBy</span></Summary>
+                                                <ChildContent>
+                                                    <div class="fl-stack">
+                                                        <FlField Label="Quote"><FlTextArea id="entry-quote-text" @bind-Value="Draft!.QuoteText" Rows="2" AutoGrow /></FlField>
+                                                        <FlField Label="Attribution"><FlTextInput id="entry-quote-by" @bind-Value="Draft!.QuoteBy" /></FlField>
+                                                    </div>
+                                                </ChildContent>
+                                            </FlDisclosure>
+                                        </li>
+                                        <li>
+                                            <FlDisclosure id="entry-block-gallery" Bordered>
+                                                <Summary><FlIcon Icon="FlIcons.Images" />Gallery<span class="gallery-editor-note">@Draft!.GalleryTitle · @Draft!.GalleryColumns columns</span></Summary>
+                                                <ChildContent>
+                                                    <div class="fl-stack">
+                                                        <FlField Label="Title"><FlTextInput id="entry-gallery-title" @bind-Value="Draft!.GalleryTitle" /></FlField>
+                                                        <FlField Label="Columns"><FlNumberInput id="entry-gallery-columns" @bind-Value="Draft!.GalleryColumns" Min="1" Max="6" class="gallery-settings-short" /></FlField>
+                                                    </div>
+                                                </ChildContent>
+                                            </FlDisclosure>
+                                        </li>
+                                    </ol>
+                                </ChildContent>
+                            </FlCard>
+
+                            <FlCard id="entry-seo" Title="SEO" tabindex="-1">
+                                <Actions><FlBadge Square>Component</FlBadge></Actions>
+                                <ChildContent>
+                                    <div class="fl-stack">
+                                        <FlField Label="Meta title"><FlTextInput id="entry-meta-title" @bind-Value="Draft!.MetaTitle" MaxLength="70" /></FlField>
+                                        <FlField Label="Meta description" Help="Shown under the title in search results. Keep it under 160 characters.">
+                                            <FlTextArea id="entry-meta-description" @bind-Value="Draft!.MetaDescription" Rows="2" AutoGrow MaxLength="160" />
+                                        </FlField>
+                                        <figure class="gallery-editor-preview" id="entry-search-preview">
+                                            <figcaption>Search preview</figcaption>
+                                            <p class="gallery-editor-preview__address" dir="ltr">journal.northwind.example › articles › @Draft!.Slug</p>
+                                            <p class="gallery-editor-preview__title">@Draft!.MetaTitle</p>
+                                            <p class="gallery-editor-preview__text">@Draft!.MetaDescription</p>
+                                        </figure>
+                                    </div>
+                                </ChildContent>
+                            </FlCard>
+                        </div>
+
+                        <div class="fl-stack gallery-screen-columns__side" id="entry-inspector" role="group" aria-label="Entry details">
+                            <FlCard id="entry-status" Title="Status and schedule">
+                                <ChildContent>
+                                    <div class="fl-stack fl-stack--gap-3">
+                                        @if (state == LocaleState.Modified)
+                                        {
+                                            <FlAlert id="entry-live-note" Announce="false" Tone="FlBadgeTone.Warning">A version is live in @Code. This draft has changes that are not published yet.</FlAlert>
+                                        }
+                                        <dl class="fl-description-list gallery-screen-facts" id="entry-locale-states">
+                                            @foreach (SampleLocale locale in SampleEntry.Locales)
+                                            {
+                                                LocaleState other = entry.State(locale.Code);
+                                                <div class="fl-description-list__item" @key="locale.Code">
+                                                    <dt><FlBadge Square>@locale.Code.ToUpperInvariant()</FlBadge> @locale.Name</dt>
+                                                    <dd><FlBadge Tone="Tone(other)" Dot data-locale="@locale.Code">@StateText(other)</FlBadge></dd>
+                                                </div>
+                                            }
+                                        </dl>
+                                        @* One button opens the popover whether there is a schedule or not, so focus has the same place to go back to. *@
+                                        <FlAlert id="entry-schedule-note" Announce="false" Icon="FlIcons.Calendar" Tone="@(schedule is null ? FlBadgeTone.Neutral : FlBadgeTone.Pending)"
+                                                 Title="@(schedule is null ? $"No schedule for {Code}" : $"{SampleContent.ScheduleText(schedule)} · {Code}")">
+                                            <ChildContent>@(schedule is null ? "Publish or unpublish at a set time." : $"In the time zone of the site, {SampleEntry.TimeZone}.")</ChildContent>
+                                            <Actions>
+                                                <FlButton id="entry-schedule-open" Size="FlSize.Small" popovertarget="entry-schedule" aria-haspopup="dialog">@(schedule is null ? "Schedule" : "Change the schedule")</FlButton>
+                                                @if (schedule is not null)
+                                                {
+                                                    <FlButton id="entry-unschedule" Size="FlSize.Small" Variant="FlButtonVariant.Subtle" Type="FlButtonType.Submit" name="do" value="unschedule"
+                                                              OnClick="@(() => Run("unschedule"))">Remove the schedule</FlButton>
+                                                }
+                                            </Actions>
+                                        </FlAlert>
+                                        <FlPopover id="entry-schedule" Title="@($"Schedule {Code}")" @bind-Open="_scheduleOpen">
+                                            <ChildContent>
+                                                <FlField Label="At that time">
+                                                    <FlRadioGroup id="entry-schedule-action" Options="SampleEntry.ScheduleActions" @bind-Value="Draft!.ScheduleAction" Horizontal />
+                                                </FlField>
+                                                <FlField Label="Date and time" Hint="@SampleEntry.TimeZone" Error="@_scheduleError">
+                                                    <FlDateInput TValue="DateTime?" id="entry-schedule-at" WithTime @bind-Value="Draft!.ScheduleAt" Min="@MinSchedule" />
+                                                </FlField>
+                                            </ChildContent>
+                                            <Footer>
+                                                <FlButton id="entry-schedule-cancel" popovertarget="entry-schedule" popovertargetaction="hide">Cancel</FlButton>
+                                                <FlButton id="entry-schedule-save" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" name="do" value="schedule" OnClick="@(() => Run("schedule"))">Schedule</FlButton>
+                                            </Footer>
+                                        </FlPopover>
+                                    </div>
+                                </ChildContent>
+                                <Footer>
+                                    <FlButton id="entry-unpublish" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Type="FlButtonType.Submit" name="do" value="unpublish" Disabled="!live"
+                                              OnClick="@(() => Run("unpublish"))">Unpublish</FlButton>
+                                    @* Blazor cancels the click's native reset while this page restores the saved values. *@
+                                    <div @onclick:preventDefault="RendererInfo.IsInteractive">
+                                        <FlButton id="entry-discard" Variant="FlButtonVariant.Subtle" Danger Size="FlSize.Small" Icon="FlIcons.Undo2" Type="FlButtonType.Reset" OnClick="Discard">Discard changes</FlButton>
+                                    </div>
+                                </Footer>
+                            </FlCard>
+
+                            <FlCard id="entry-details" Title="Details">
+                                <div class="fl-stack">
+                                    <FlField Label="Author">
+                                        <FlCombobox TValue="string" id="entry-author" @bind-Value="Draft!.Author" Options="SampleEntry.Authors" Placeholder="Search for an author" EmptyText="No author matches." />
+                                    </FlField>
+                                    <FlField Label="Tags" Help="Shown in the order they were added.">
+                                        <FlCombobox TValue="string[]" id="entry-tags" @bind-Value="Draft!.Tags" Options="SampleEntry.Tags" Placeholder="Add a tag" EmptyText="No tag matches." />
+                                    </FlField>
+                                    <FlField Label="Category">
+                                        <FlSelect id="entry-category" Options="SampleEntry.Categories" @bind-Value="Draft!.Category" />
+                                    </FlField>
+                                    <FlField Label="Published on" Hint="@SampleEntry.TimeZone">
+                                        <FlDateInput TValue="DateTime?" id="entry-published" WithTime @bind-Value="Draft!.PublishedOn" />
+                                    </FlField>
+                                </div>
+                            </FlCard>
+
+                            <FlCard id="entry-cover" Title="Hero image">
+                                <div class="fl-stack fl-stack--gap-3">
+                                    <figure class="gallery-editor-media"><img src="spring-hero.svg" alt="Green hills under a low spring sun" /><figcaption><span>spring-release-hero.jpg</span><span>412 KB</span></figcaption></figure>
+                                    <FlField Label="Alt text" Help="A value for this locale."><FlTextInput id="entry-alt" @bind-Value="Draft!.AltText" /></FlField>
+                                </div>
+                            </FlCard>
+
+                            <FlCard id="entry-versions" Title="Version history" tabindex="-1">
+                                <ol class="fl-timeline" role="list">
+                                    @foreach (EntryVersion version in entry.History.Take(5))
+                                    {
+                                        <li class="fl-timeline__item" @key="version.Number">
+                                            <span class="fl-timeline__marker">
+                                                @if (version.Icon is { } icon)
+                                                {
+                                                    <FlAvatar Size="FlAvatarSize.Small" Category="version.Category" Icon="icon" Decorative />
+                                                }
+                                                else
+                                                {
+                                                    <FlAvatar Size="FlAvatarSize.Small" Category="version.Category" Initials="@version.Initials" Decorative />
+                                                }
+                                            </span>
+                                            <p class="fl-timeline__text">
+                                                <strong>@version.Actor</strong> @version.Verb v@(version.Number)
+                                                @if (version.Live)
+                                                {
+                                                    <span class="fl-timeline__detail"><FlBadge Tone="FlBadgeTone.Success" Dot>Live</FlBadge></span>
+                                                }
+                                            </p>
+                                            <span class="fl-timeline__time"><time datetime="@version.At.ToString("s", CultureInfo.InvariantCulture)">@When(version.At)</time> <FlBadge Square Tone="version.Tone">@version.Origin</FlBadge></span>
+                                        </li>
+                                    }
+                                </ol>
+                                @if (entry.History.Count == 0)
+                                {
+                                    <p class="gallery-editor-empty">No version yet. The first save makes version 1.</p>
+                                }
+                            </FlCard>
+
+                            <FlCard id="entry-info" Title="Info">
+                                <div class="fl-stack fl-stack--gap-3">
+                                    <FlField Label="ID" For="entry-id">
+                                        <span class="fl-input fl-input--mono" dir="ltr"><input class="fl-input__control" type="text" id="entry-id" value="@EntryId(entry, Draft!)" readonly /></span>
+                                    </FlField>
+                                    <dl class="fl-description-list gallery-screen-facts">
+                                        <div class="fl-description-list__item"><dt>Updated</dt><dd><bdi>@entry.Saved</bdi></dd></div>
+                                        <div class="fl-description-list__item"><dt>Version</dt><dd>@entry.Version</dd></div>
+                                        <div class="fl-description-list__item"><dt>Type</dt><dd>@entry.Type</dd></div>
+                                    </dl>
+                                </div>
+                            </FlCard>
+                        </div>
+                    </div>
+                </EditForm>
+            </div>
+
+            @* Nothing but its own button runs the action: Cancel, the close button and Escape only close the dialog. *@
+            <FlDialog id="entry-trash" Alert Size="FlSize.Small" Title="@($"Move this {SampleEntry.TypeName(entry.Type).ToLowerInvariant()} to the trash?")" @bind-Open="_trashOpen"
+                      Description="It is unpublished in every locale and its schedule is cleared. It stays in the trash for 30 days, with its versions, and can be restored from there.">
+                <Footer>
+                    <FlButton id="entry-trash-cancel" autofocus command="close" commandfor="entry-trash">Cancel</FlButton>
+                    <FlButton id="entry-trash-confirm" Variant="FlButtonVariant.Primary" Danger Icon="FlIcons.Trash2" Type="FlButtonType.Submit" form="entry-form" name="do" value="trash"
+                              OnClick="@(() => Run("trash"))">Move to trash</FlButton>
+                </Footer>
+            </FlDialog>
+        }
+    </ChildContent>
+    <About>
+        <p>Composed from <code>FlTabs</code> as pages, <code>FlCard</code>, <code>FlField</code> and the form controls, <code>FlCombobox</code>, <code>FlDisclosure</code>, <code>FlSplitButton</code>, <code>FlMenu</code>, <code>FlPopover</code>, <code>FlDialog</code>, <code>FlAlert</code> and the toasts of the shell. The entry is a sample: an action changes what this page holds, and loading it again starts from the sample.</p>
+        <ul>
+            <li>Where the page is interactive an action answers with a toast, and Publish, Unpublish, the schedule and the trash can be undone from it. Where it is not, the form is posted and the answer is an alert in the page.</li>
+            <li>The body is plain text. A rich text editor, with its toolbar, is not part of the library.</li>
+            <li>The blocks are drawn in their order. Moving, adding and removing a block come with the sortable list of <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>.</li>
+            <li>The picture is fixed. Replacing it needs a media library, which is outside this sample.</li>
+            <li>The content locale of the header chooses the locale this screen opens in; the tabs change it for this entry.</li>
+        </ul>
+    </About>
+</ScreenShell>
+
+@code {
+    private const string Route = "content-list/entry";
+    private static readonly IReadOnlyDictionary<string, object> PublishAttributes = new Dictionary<string, object> { ["form"] = "entry-form", ["name"] = "do", ["value"] = "publish" };
+    private static readonly string MinSchedule = SampleContent.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+
+    // What this page holds of the sample, by entry and by locale, so that an edit stays while the tabs change the locale.
+    private readonly Dictionary<string, SampleEntryState?> _entries = [];
+    private readonly Dictionary<string, EntryDraft> _accepted = [];
+    private readonly Dictionary<string, EntryDraft> _drafts = [];
+    private SampleLocale _locale = SampleEntry.Locales[0];
+    private SampleEntryState? _entry;
+    private EditContext _editContext = new(new EntryDraft());
+    private string? _entryKey;
+    private string? _key;
+    private Message? _result;
+    private Problem? _error;
+    private string? _scheduleError;
+    private bool _scheduleOpen;
+    private bool _trashOpen;
+    private long _undoToast;
+    // The control that takes focus after the next render, where an action took away the control that had it.
+    private string? _focus;
+
+    // An appearance link changes the address without replacing this page; taking the context draws its links again.
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "id")] private string? Id { get; set; }
+
+    // A sample input: a content type, for an entry that does not exist yet.
+    [SupplyParameterFromQuery(Name = "new")] private string? New { get; set; }
+    [SupplyParameterFromQuery(Name = "locale")] private string? LocaleQuery { get; set; }
+
+    [SupplyParameterFromForm(FormName = "entry")] private EntryDraft? Draft { get; set; }
+    [SupplyParameterFromForm(FormName = "entry", Name = "do")] private string? PostedAction { get; set; }
+
+    // The mode the address names, which is the same before and after the page turns interactive.
+    private bool IsStatic => GalleryMode.FromBase(Location.BaseUri) == GalleryMode.Static;
+
+    private bool Editing => _entry is { Trashed: false } && Draft is not null;
+
+    private string Code => _locale.Code.ToUpperInvariant();
+
+    private bool HasUnsavedChanges => Draft is not null && _key is not null && !Draft.SameEntryAs(_accepted[_key]);
+
+    // The last level is the title of the entry as it is now, so it follows an edit and a save.
+    private IReadOnlyList<FlBreadcrumbItem> Trail => [new("Home", Screen("dashboard")), new("Articles", Screen("content-list")), new(Heading)];
+
+    private string Heading => _entry is not { } entry ? "Entry not found"
+        : !string.IsNullOrWhiteSpace(Draft?.Title) ? Draft.Title
+        : entry.IsNew ? $"New {SampleEntry.TypeName(entry.Type).ToLowerInvariant()}" : $"Untitled {SampleEntry.TypeName(entry.Type).ToLowerInvariant()}";
+
+    private RenderFragment SaveBar => @<text>
+        <FlButton id="entry-save-bar" Type="FlButtonType.Submit" form="entry-form" name="do" value="save" OnClick="@(() => Run("save"))">Save draft</FlButton>
+        <span id="entry-bar-state">@(HasUnsavedChanges ? "Unsaved changes" : _entry!.Saved)</span>
+    </text>;
+
+    protected override void OnParametersSet()
+    {
+        _locale = SampleEntry.Locale(LocaleQuery);
+        string entryKey = New is not null ? "new:" + New : Id ?? "";
+        string key = entryKey + "|" + _locale.Code;
+        if (key != _key)
+        {
+            bool first = _key is null;
+            _key = key;
+            _entryKey = entryKey;
+            if (!_entries.TryGetValue(entryKey, out _entry))
+            {
+                _entries[entryKey] = _entry = New is not null ? SampleEntry.New(New) : SampleEntry.Find(Id);
+            }
+            // The answer to an action belongs to the entry and the locale it was given on.
+            _result = null;
+            _error = null;
+            _scheduleError = null;
+            if (_entry is not null)
+            {
+                if (!_accepted.ContainsKey(key))
+                {
+                    _accepted[key] = SampleEntry.Draft(_entry, _locale.Code);
+                }
+                // A native submission brought the values of the form with it; otherwise the page holds them.
+                EntryDraft draft = first && Draft is not null ? Draft : _drafts.GetValueOrDefault(key) ?? _accepted[key].Copy();
+                _drafts[key] = Draft = draft;
+                _editContext = new EditContext(draft) { ShouldUseFieldIdentifiers = true };
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus is { } id && RendererInfo.IsInteractive)
+        {
+            _focus = null;
+            await FocusFieldAsync(id);
+        }
+    }
+
+    private string Screen(string page, params (string Key, string? Value)[] changes) => ScreenUrl.Frame(Location.Uri, page, changes);
+
+    private string LocaleUrl(string code) => ScreenUrl.With(Location.Uri, Route, ("locale", code == "en" ? null : code));
+
+    // The address of this document, for a link to a place in it or to the document again.
+    private string Self(string? fragment = null) => Location.Uri.Split('#', 2)[0] + (fragment is null ? "" : "#" + fragment);
+
+    private async Task FocusFieldAsync(string id)
+    {
+        // The interactive router scrolls to the hash but does not focus its target.
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./settings-focus.js");
+        await module.InvokeVoidAsync("focusCorrection", id);
+    }
+
+    // The native submission of a page that is not interactive. Where it is, each button acts through its own handler.
+    private void Submit()
+    {
+        if (!RendererInfo.IsInteractive)
+        {
+            Run(PostedAction ?? "save");
+        }
+    }
+
+    private void Run(string action)
+    {
+        if (_entry is not { Trashed: false } entry || Draft is not { } draft || _key is null)
+        {
+            return;
+        }
+        _result = null;
+        _error = null;
+        _scheduleError = null;
+        string code = _locale.Code;
+        string type = SampleEntry.TypeName(entry.Type).ToLowerInvariant();
+        SampleEntryState before = entry;
+        Message message;
+        bool undo = true;
+        switch (action)
+        {
+            case "save":
+            case "publish":
+                if (!_editContext.Validate())
+                {
+                    FieldIdentifier title = _editContext.Field(nameof(EntryDraft.Title));
+                    bool titleFails = _editContext.GetValidationMessages(title).Any();
+                    _error = new($"The {type} was not {(action == "save" ? "saved" : "published")}", string.Join(" ", _editContext.GetValidationMessages()), titleFails ? "entry-title" : null);
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(draft.Slug))
+                {
+                    draft.Slug = Slug(draft.Title!);
+                }
+                bool publish = action == "publish";
+                int version = entry.Version + 1;
+                LocaleState state = entry.State(code);
+                entry = entry.With(code, publish ? LocaleState.Published : state switch
+                {
+                    LocaleState.Published => LocaleState.Modified,
+                    LocaleState.Missing => LocaleState.Draft,
+                    _ => state,
+                }) with
+                {
+                    Version = version,
+                    Saved = "Saved just now by Elena Marsh",
+                    History = [new(version, "Elena Marsh", "EM", null, 4, publish ? "published" : "saved", SampleContent.Now, "Admin", Live: publish),
+                        .. publish ? entry.History.Select(old => old with { Live = false }) : entry.History],
+                };
+                if (publish && entry.Schedules.TryGetValue(code, out SampleSchedule? due) && !due.Unpublishes)
+                {
+                    entry = entry.WithSchedule(code, null);
+                }
+                _accepted[_key] = draft.Copy();
+                undo = publish;
+                message = publish ? new(FlBadgeTone.Success, $"Published {Code}", $"Version {version} of “{draft.Title}” is live.")
+                    : new(FlBadgeTone.Success, "Draft saved", $"Version {version} of the {_locale.Name} {type}.");
+                break;
+            case "unpublish":
+                if (entry.State(code) is not (LocaleState.Published or LocaleState.Modified))
+                {
+                    _result = new(FlBadgeTone.Warning, "Nothing was changed", $"The {type} is not published in {Code}.");
+                    return;
+                }
+                entry = entry.With(code, LocaleState.Unpublished) with { History = [.. entry.History.Select(old => old with { Live = false })] };
+                message = new(FlBadgeTone.Success, $"Unpublished {Code}", $"“{Heading}” is no longer live in {_locale.Name}.");
+                break;
+            case "schedule":
+                if (draft.ScheduleAt is not { } at || at <= SampleContent.Now)
+                {
+                    _scheduleError = $"Choose a time after {SampleContent.Now.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture)}.";
+                    // The popover is closed in the document that answers a native submission, so the page says it too.
+                    _error = RendererInfo.IsInteractive ? null : new("The schedule was not set", _scheduleError, null);
+                    return;
+                }
+                var schedule = new SampleSchedule(draft.ScheduleAction == "unpublish", at);
+                entry = entry.WithSchedule(code, schedule);
+                _scheduleOpen = false;
+                message = new(FlBadgeTone.Success, $"Scheduled {Code}", $"{SampleContent.ScheduleText(schedule)}, {SampleEntry.TimeZone}.");
+                break;
+            case "unschedule":
+                entry = entry.WithSchedule(code, null);
+                // The button that was pressed leaves with the schedule; the one that sets a schedule takes focus.
+                _focus = "entry-schedule-open";
+                message = new(FlBadgeTone.Success, $"Schedule removed for {Code}", $"“{Heading}” keeps its state until somebody changes it.");
+                break;
+            case "trash":
+                entry = entry with { Trashed = true };
+                _trashOpen = false;
+                message = new(FlBadgeTone.Success, "Moved to the trash", $"“{Heading}” can be restored for 30 days.");
+                break;
+            default:
+                return;
+        }
+
+        Set(entry);
+        Report(message, undo ? before : null);
+    }
+
+    private void Set(SampleEntryState entry) => _entries[_entryKey!] = _entry = entry;
+
+    // The entry a toast was raised for may not be the one in view any more: its state goes back to where it is kept.
+    private void Undo(string entryKey, SampleEntryState before)
+    {
+        _entries[entryKey] = before;
+        if (entryKey == _entryKey)
+        {
+            _entry = before;
+        }
+    }
+
+    // A toast where the page can raise one, with the way back as its action; otherwise an alert in the page.
+    private void Report(Message message, SampleEntryState? before)
+    {
+        if (!RendererInfo.IsInteractive)
+        {
+            _result = message;
+            return;
+        }
+        // Only the last action can be taken back: the state an older toast holds would undo what came after it as well.
+        Toasts.Dismiss(_undoToast);
+        string entryKey = _entryKey!;
+        long toast = Toasts.Show(new FlToastMessage
+        {
+            Title = message.Title,
+            Text = message.Text,
+            Tone = message.Tone,
+            ActionLabel = before is null ? null : "Undo",
+            OnAction = before is null ? default : EventCallback.Factory.Create(this, () => Undo(entryKey, before)),
+        });
+        _undoToast = before is null ? 0 : toast;
+    }
+
+    private void Restore(SampleEntryState entry)
+    {
+        Set(entry with { Trashed = false });
+        // The button that was pressed leaves with the empty state; the heading of the entry takes focus.
+        _focus = "entry-heading";
+        Toasts.Dismiss(_undoToast);
+        Toasts.Show(new FlToastMessage { Title = "Article restored", Tone = FlBadgeTone.Success });
+    }
+
+    private void Discard()
+    {
+        if (_key is null || !RendererInfo.IsInteractive)
+        {
+            return;
+        }
+        _drafts[_key] = Draft = _accepted[_key].Copy();
+        _editContext = new EditContext(Draft) { ShouldUseFieldIdentifiers = true };
+        _error = null;
+        _scheduleError = null;
+        // The form is drawn again around its new values, and the button that was pressed with it.
+        _focus = "entry-discard";
+        Toasts.Show(new FlToastMessage { Title = "Changes discarded", Text = "The form shows the last saved values." });
+    }
+
+    private static string EntryId(SampleEntryState entry, EntryDraft draft) =>
+        !entry.IsNew ? entry.Article.Id : entry.Version == 0 ? "(given at the first save)" : draft.Slug ?? "";
+
+    private static string When(DateTime at) => at == SampleContent.Now ? "Just now" : SampleContent.UpdatedText(at);
+
+    private static string Slug(string title) =>
+        string.Join('-', new string([.. title.ToLowerInvariant().Select(letter => char.IsAsciiLetterOrDigit(letter) ? letter : ' ')]).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    private static FlBadgeTone Tone(LocaleState state) => state switch
+    {
+        LocaleState.Published => FlBadgeTone.Success,
+        LocaleState.Modified => FlBadgeTone.Warning,
+        LocaleState.Unpublished => FlBadgeTone.Danger,
+        _ => FlBadgeTone.Neutral,
+    };
+
+    private static FlTabStatus? TabStatus(LocaleState state) => state switch
+    {
+        LocaleState.Published => FlTabStatus.Success,
+        LocaleState.Modified => FlTabStatus.Warning,
+        LocaleState.Unpublished => FlTabStatus.Danger,
+        _ => null,
+    };
+
+    private static string StateText(LocaleState state) => state == LocaleState.Missing ? "No translation" : state.ToString();
+
+    private sealed record Message(FlBadgeTone Tone, string Title, string Text);
+
+    private sealed record Problem(string Title, string Text, string? Field);
+}

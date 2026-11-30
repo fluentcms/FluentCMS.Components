@@ -1,40 +1,57 @@
-# Staged settings reference
+# Settings reference
 
-Run the gallery and open `/static/settings`, `/server/settings` or `/wasm/settings` at its printed address. The five sections are Identity, Language and region, Content, Access and Danger zone. This is the C1 gallery route for [#76](https://github.com/fluentcms/FluentCMS.Components/issues/76), not the CMS and not a preview of the later controls. Since [#85](https://github.com/fluentcms/FluentCMS.Components/issues/85) it is drawn in the shell that the [reference screens](reference-screens.md) share: the page header is a band that stays in view from 48rem, with Save and Discard in it, and the tabs under it are `FlTabs` as pages. General is the page in view; Domains, Email, Search engines and Backups are not part of this sample, so their tabs are disabled.
+Run the gallery and open `/static/settings`, `/server/settings` or `/wasm/settings` at its printed address. The five sections are Identity, Language and region, Content, Access and Danger zone. This is the gallery route that [#76](https://github.com/fluentcms/FluentCMS.Components/issues/76) staged in C1, not the CMS. Since [#85](https://github.com/fluentcms/FluentCMS.Components/issues/85) it is drawn in the shell that the [reference screens](reference-screens.md) share: the page header is a band that stays in view from 48rem, with Save and Discard in it, and the tabs under it are `FlTabs` as pages. General is the page in view; Domains, Email, Search engines and Backups are not part of this sample, so their tabs are disabled. [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) replaced the C1 stand-ins with the searchable choices, the dialog and the toasts of C3.
 
 ## Try the save workflow
 
 1. On the static route with JavaScript disabled, edit the name, description, locale and publication time. Enter `500` in Items per page and activate **Save changes**. The named native form posts those values with antiforgery. The form deliberately lets this invalid range reach the host, as in the reference screen. The host rejects it and returns the submitted edits with an error on Items per page.
-2. Tab to **Go to the field** and activate it. Focus reaches the labelled number input without replacing the document or dropping its query and edits. Its description starts with the error and includes the help and the unit. Enter `45`, then save. **Settings saved** reports the received sample values.
-3. Before submitting, **Discard changes** in a script-free browser resets to the values of the current document. After a response, those defaults are the ones in that response. In Server and WASM, Discard instead restores the last accepted in-memory sample, clears validation, and replaces the form's edit context. A full reload starts a new sample.
-4. **Preview deleting the site** opens a native disclosure with a confirmation message. There is no delete command or endpoint. The logo input opens the browser's real chooser but has no form name: it sends no file or filename. The browser does not restore a selected file after a document is replaced, and this route makes no promise to keep file handles.
+2. Tab to **Go to the field** and activate it. Focus reaches the labelled number input without replacing the document or dropping its query and edits. Its description starts with the error and includes the help and the unit. Enter `45`, then save. The page that comes back holds an alert, **Settings saved**, with the values the host received.
+3. On `/server/settings` or `/wasm/settings` the same save answers with a toast that holds the same values. The page keeps no alert for it: the alert is the form of the answer where nothing runs in the browser.
+4. Before submitting, **Discard changes** in a script-free browser resets to the values of the current document. After a response, those defaults are the ones in that response. In Server and WASM, Discard instead restores the last accepted in-memory sample, clears validation, replaces the form's edit context and says so in a toast. A full reload starts a new sample.
+5. **Locales** and **Time zone** are `FlCombobox`. Where the page is interactive, type `sv` in Locales and press Enter to add Svenska, or type `tok` in Time zone to find Asia/Tokyo. Where it is not, the same tag draws a group of checkboxes and a select with the same names and values, so the form posts the same fields.
+6. **Delete the site…** opens an alert dialog that asks for the name of the site. The browser holds the form of the dialog back until the name matches, with no script, and the host compares the name again. Cancel, the close button and Escape close the dialog and give focus back to the button. A matching name shows the site as deleted, with **Put the sample back**. Nothing is stored, and nothing is deleted but this page's copy of the sample.
+7. The logo input opens the browser's real chooser but has no form name: it sends no file or filename. The browser does not restore a selected file after a document is replaced, and this route makes no promise to keep file handles.
 
-The form uses `DataAnnotationsValidator` on its sample model, not a component validator. Radio groups keep one label and help description on their field; individual options keep their own labels and descriptions. A native POST sends one choice per radio group, `true` for checked checkboxes and switches, and no entry for unchecked or disabled toggles. The badge marks values different from the last accepted sample. A successful save or interactive Discard clears it. A native reset without JavaScript restores the current document's inputs; it cannot remove a badge rendered on an invalid response. In the interactive host a small same-origin gallery module focuses the correction target; Blazor's fragment navigation otherwise only scrolls. On the static route the link carries `data-enhance-nav="false"`, so the browser follows it as an ordinary fragment, with or without JavaScript, and moves focus to the field. The main region keeps what it scrolls to clear of the band. Neither path promises to retain focus or an uncommitted edit across interactive takeover.
+The form uses `DataAnnotationsValidator` on its sample model, not a component validator. Radio groups keep one label and help description on their field; individual options keep their own labels and descriptions. A native POST sends one choice per radio group, one `Settings.Locales` field for each chosen locale, `true` for checked checkboxes and switches, and no entry for unchecked or disabled toggles. The badge marks values different from the last accepted sample. A successful save or interactive Discard clears it. A native reset without JavaScript restores the current document's inputs; it cannot remove a badge rendered on an invalid response. In the interactive host a small same-origin gallery module focuses the correction target; Blazor's fragment navigation otherwise only scrolls. On the static route the link carries `data-enhance-nav="false"`, so the browser follows it as an ordinary fragment, with or without JavaScript, and moves focus to the field. The main region keeps what it scrolls to clear of the band. Neither path promises to retain focus or an uncommitted edit across interactive takeover.
 
-**Windows Playwright WebKit limitation.** This build uses a text fallback for publication time. With JavaScript disabled, a valid typed time can be posted; malformed text was posted and received as an empty optional time without a field error. In interactive modes, editing to `10:15` left the receiver at `09:00` because the fallback's change did not reach Blazor. The keyboard correction check without a time edit verifies focus and the page-size save, not temporal binding. This is not a Safari result.
+**Windows Playwright WebKit limitation.** This build uses a text fallback for publication time. With JavaScript disabled, a valid typed time can be posted; malformed text was posted and received as an empty optional time without a field error. In interactive modes, editing to `10:15` left the receiver at `09:00` because the fallback's change did not reach Blazor. The keyboard correction check without a time edit verifies focus and the page-size save, not temporal binding. This is not a Safari result; the Safari pass is [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142).
 
-## What is staged and who replaces it
+## What was staged and what replaced it
+
+Each row was checked in the gallery in the three render modes by the tests named under [Automated checks](#automated-checks).
+
+| Staged in C1 | In the gallery now | Replaced by |
+| --- | --- | --- |
+| A save alert in the page. | A toast, **Settings saved**, with the received values, where the page is interactive. The alert stays as the answer to a native submission. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
+| A reset alert in the page. | A toast, **Changes discarded**, where the page is interactive. A native reset says nothing. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
+| Locale checkboxes. | `FlCombobox` with several choices; a group of checkboxes where nothing runs in the browser. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
+| A zone select. | `FlCombobox` with one choice; a select where nothing runs in the browser. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
+| A harmless deletion disclosure. | `FlDialog` as an alert dialog with a typed confirmation, and a deleted state of the sample. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
+| The site and the user of the frame as text, with no locale or notifications button. | The menus of the frame and the notifications popover with its tooltip. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
+
+The error alert stays an alert in both modes, as the reference draws it: it names a field and leads to it, which a toast that leaves by itself must not do.
+
+## What is still staged and who replaces it
 
 | In this gallery | Replacement owner |
 | --- | --- |
-| Named save, error and reset alerts in the page; locale checkboxes and zone select instead of searchable choices; harmless deletion disclosure. | [#93 — notification, combobox and dialog retrofits](https://github.com/fluentcms/FluentCMS.Components/issues/93). |
-| The site and the user of the frame as text, with no locale or notifications button. | [#93 — the menus of the frame](https://github.com/fluentcms/FluentCMS.Components/issues/93). |
 | Labelled native logo chooser; no upload or storage. | [#95 — file drop zone and actual logo-upload retrofit](https://github.com/fluentcms/FluentCMS.Components/issues/95). |
 | A native search form in the header that opens the content list. | [#96 — global search and command palette parity](https://github.com/fluentcms/FluentCMS.Components/issues/96). |
+| The button of the delete dialog is enabled before the name is typed; the browser and the host refuse a name that does not match. The reference disables the button until then, with a page script. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27): a text input that reports each keystroke, or a decision that native validation is the pattern. |
 
 ## Relevant reference workarounds
 
-The reference at [design/system/screens/settings.html](../../design/system/screens/settings.html) loads [screens.css](../../design/system/screens/screens.css). This gallery keeps the following ownership record for [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27), without copying the complete reference stylesheet. The rules the three screens share are listed in [Reference screens](reference-screens.md#screen-only-css).
+The reference at [design/system/screens/settings.html](../../design/system/screens/settings.html) loads [screens.css](../../design/system/screens/screens.css). This gallery keeps the following ownership record for [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27), without copying the complete reference stylesheet. The rules the screens share are listed in [Reference screens](reference-screens.md#screen-only-css).
 
-| Reference rule | In the staged route | Owner |
+| Reference rule | In the gallery route | Owner |
 | --- | --- | --- |
 | `screen-page`, `screen-form` | `gallery-screen-page` with `gallery-screen-form`: the 50rem measure of a form. | Page-container item in #27. |
 | `screen-band`, `screen-band--sticky`, `screen-band--tabs` | `gallery-screen-band` and its modifiers: the header band stays in view from 48rem, and the tabs are a band under it. | Shell-bar item in #27. |
-| `screen-wide`, `screen-narrow`, `screen-identity` | `gallery-screen-wide` and `gallery-screen-identity` for the user of the header, which is text. | Header and avatar items in #27; #93 for the menus. |
+| `screen-wide`, `screen-narrow`, `screen-identity` | `gallery-screen-wide`, `gallery-screen-narrow` and `gallery-screen-identity` for the buttons of the header. | Header and avatar items in #27. |
 | `screen-search` | Not copied: the trail of two levels fits beside the search. | #96 for search parity. |
 | `screen-short` | Scoped maximum width only for Items per page and Time of a publication. | Input width follow-up under #27. |
 | `screen-tall`, `screen-tall--start` | Scoped horizontal tall-row layout keeps a label and its help together. The native logo chooser is short and does not need the drop-zone offset. | Horizontal field behavior under #27; #95 for the logo retrofit. |
-| Danger card/action | The card is ordinary; the native preview trigger carries danger styling. | #93 for the confirmation dialog, with the card tone/action question tracked in #27. |
+| Danger card/action | The card is ordinary; its button carries the danger styling and opens the dialog. `gallery-settings-note` is the text above it. | The card tone/action question tracked in #27. |
 
 ## Automated checks
 
@@ -42,4 +59,4 @@ The reference at [design/system/screens/settings.html](../../design/system/scree
 dotnet test --project tests/FluentCMS.Components.Browser --filter-class 'FluentCMS.Components.Browser.Forms.SiteSettings*'
 ```
 
-Run with `FLUENTCMS_MODES` unset to cover all three render modes. The scoped tests check the actual posted and retained values, range validation, native and interactive reset, keyboard focus, first interactive markup, the shell, the tabs and the band in a window 400 pixels high, axe and small-width targets. The visual comparison uses actual HTTP pages and records differences due to the staged controls and gallery chrome; it does not claim full reference parity.
+Run with `FLUENTCMS_MODES` unset to cover all three render modes. The scoped tests check the actual posted and retained values, range validation, native and interactive reset, the searched choices and the values they give the model, the delete dialog with its typed name, its cancel and the focus it gives back, the toast or the alert that answers a save, keyboard focus, first interactive markup, the shell, the tabs and the band in a window 400 pixels high, axe and small-width targets. The visual comparison uses actual HTTP pages and records differences due to gallery chrome; it does not claim full reference parity.
