@@ -559,6 +559,12 @@ body.gallery {
   inline-size: 16rem;
 }
 
+/* Puts a button at the end of the row of a demo, where its menu has to open along the end edge. */
+
+.gallery-end {
+  margin-inline-start: auto;
+}
+
 .gallery-button-width {
   max-inline-size: 26rem;
 }

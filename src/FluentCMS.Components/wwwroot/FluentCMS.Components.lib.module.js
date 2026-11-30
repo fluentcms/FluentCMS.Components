@@ -974,6 +974,91 @@ function registerTreeEvent(blazor) {
   blazor.registerCustomEventType(treeEvent, { createEventArgs: event => ({ value: event.detail }) });
 }
 
+// Menu. The browser opens the popover from its button, places it, closes it on Escape and on a press outside, and gives
+// focus back; the overlay code above adds the opener where that falls short. This adds the keys of the menu pattern,
+// which HTML does not have: focus on the first item when the menu opens, the arrow keys, Home, End and a typed letter
+// between the items, Arrow down on the button, Tab that closes and moves on, and the close after an action. The first
+// item takes focus also when it is disabled, and a disabled item keeps its place under every key, so that it can be
+// found; nothing here acts on it. The items of an open menu leave the tab order: their tabindex is the script's, and
+// the component renders none. No state is kept here. An item with aria-checked that is a plain button is changed by
+// whoever rendered that attribute, and the menu stays open for the next choice; an item that goes somewhere or posts
+// its form closes the menu, as any action does.
+const menu = '.fl-menu[popover]';
+const menuItem = '.fl-menu__item';
+const menuItems = root => [...root.querySelectorAll(menuItem)];
+const menuItemText = item => (item.querySelector(':scope > .fl-menu__text') ?? item).textContent.trim().toLocaleLowerCase();
+
+function onMenuOpening({ target, newState }) {
+  if (newState !== 'open' || !target.matches?.(menu)) return;
+  for (const item of menuItems(target)) item.tabIndex = -1;
+}
+
+function onMenuOpened({ target, newState }) {
+  if (newState !== 'open' || !target.matches?.(menu) || !target.matches(':popover-open') || target.contains(document.activeElement)) return;
+  menuItems(target)[0]?.focus();
+}
+
+function onMenuKey(event) {
+  const { target, key } = event;
+  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || !target.matches) return;
+  if (key === 'ArrowDown' && !event.shiftKey && target.matches(invoker)) {
+    const root = target.popoverTargetElement;
+    if (!root?.matches(menu)) return;
+    event.preventDefault();
+    if (!root.matches(':popover-open')) root.showPopover({ source: target });
+    menuItems(root)[0]?.focus();
+    return;
+  }
+  const root = target.closest(menu);
+  const items = root ? menuItems(root) : [];
+  const at = items.indexOf(target.closest(menuItem));
+  if (at < 0 || (event.shiftKey && key.length !== 1 && key !== 'Tab')) return;
+  let next;
+  switch (key) {
+    case 'ArrowDown': next = items[(at + 1) % items.length]; break;
+    case 'ArrowUp': next = items.at(at - 1); break;
+    case 'Home': next = items[0]; break;
+    case 'End': next = items.at(-1); break;
+    case 'Tab': {
+      // The key is not held back. Focus is put on the button first, and no item is a tab stop, so the browser goes on
+      // to what follows the menu, or with Shift to what comes before the button.
+      for (const item of items) item.tabIndex = -1;
+      const opener = openOverlays.get(root)?.openers[0];
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      root.hidePopover();
+      return;
+    }
+    case ' ':
+      // Space presses a button and not a link.
+      if (target.localName === 'a') {
+        event.preventDefault();
+        target.click();
+      }
+      return;
+    default: {
+      if (key.length !== 1) return;
+      const letter = key.toLocaleLowerCase();
+      next = [...items.slice(at + 1), ...items.slice(0, at)].find(item => menuItemText(item).startsWith(letter));
+      if (!next) return;
+    }
+  }
+  event.preventDefault();
+  next.focus();
+}
+
+function onMenuClick(event) {
+  const item = event.target.closest?.(menuItem);
+  const root = item?.closest(menu);
+  if (!root) return;
+  if (item.getAttribute('aria-disabled') === 'true') {
+    event.preventDefault();
+    return;
+  }
+  const role = item.getAttribute('role');
+  if ((role === 'menuitemcheckbox' || role === 'menuitemradio') && item.matches('button[type="button"]')) return;
+  if (root.matches(':popover-open')) root.hidePopover();
+}
+
 // The server renders every ancestor as a link. A trail with a button starts shortened, and the button shows the levels
 // in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
 // is shortened again by the attribute observer.
@@ -1122,6 +1207,12 @@ function start() {
   document.addEventListener('input', onComboInput);
   document.addEventListener('keydown', onComboKey);
   document.addEventListener('focusout', onComboBlur);
+  if (supports.popover) {
+    document.addEventListener('beforetoggle', onMenuOpening, true);
+    document.addEventListener('toggle', onMenuOpened, true);
+    document.addEventListener('keydown', onMenuKey);
+    document.addEventListener('click', onMenuClick);
+  }
   document.addEventListener('click', onShellClick);
   document.addEventListener('click', onSkipLink);
   document.addEventListener('close', onShellClose, true);

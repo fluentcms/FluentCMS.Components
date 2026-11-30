@@ -1,0 +1,9 @@
+@namespace FluentCMS.Components
+
+<div @attributes="HostAttributes" class="@CssClass" role="group" aria-labelledby="@LabelId">
+    @if (LabelId is not null)
+    {
+        <div class="fl-menu__label" id="@LabelId">@Label</div>
+    }
+    <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+</div>

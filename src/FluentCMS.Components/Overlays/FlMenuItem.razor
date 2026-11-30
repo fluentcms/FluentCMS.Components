@@ -1,0 +1,46 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Web
+
+@if (Href is not null && !Unavailable)
+{
+    <a @attributes="HostAttributes" class="@CssClass" role="@Role" href="@Href" aria-checked="@AriaChecked"
+       @onclick="@ClickHandler">@Contents</a>
+}
+else
+{
+    <button @attributes="HostAttributes" class="@CssClass" type="@NativeType" role="@Role" aria-checked="@AriaChecked"
+            aria-disabled="@(Unavailable ? "true" : null)" aria-busy="@(ShowBusy ? "true" : null)" aria-description="@BusyDescription"
+            @onclick="@ClickHandler">@Contents</button>
+}
+
+@code {
+    private RenderFragment Contents => @<text>
+        @if (Role != "menuitem")
+        {
+            <FlIcon Icon="FlIcons.Check" class="fl-menu__mark" />
+        }
+        @if (Icon is { } leading)
+        {
+            <FlIcon Icon="leading" />
+        }
+        <span class="fl-menu__text">
+            @ChildContent
+            @if (!string.IsNullOrWhiteSpace(Description))
+            {
+                <span class="fl-menu__description">@Description</span>
+            }
+        </span>
+        @if (!string.IsNullOrWhiteSpace(Shortcut))
+        {
+            <kbd class="fl-menu__shortcut">@Shortcut</kbd>
+        }
+        @if (IconEnd is { } trailing)
+        {
+            <FlIcon Icon="trailing" />
+        }
+        @if (ShowBusy)
+        {
+            <FlIcon Icon="FlIcons.LoaderCircle" Spin="true" />
+        }
+    </text>;
+}
