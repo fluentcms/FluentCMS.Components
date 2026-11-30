@@ -3,12 +3,15 @@
 @using Microsoft.AspNetCore.Components.Web
 
 @* closedby comes before the host's attributes, so that a host can ask for another kind of dismissal. *@
-<dialog closedby="any" @attributes="HostAttributes" class="@CssClass" aria-labelledby="@TitleId"
+<dialog closedby="@(RequireAction ? "none" : "any")" @attributes="HostAttributes" class="@CssClass" aria-labelledby="@TitleId"
         data-fl-overlay-open="@State" @onfloverlaytoggle="OnToggleAsync" @onfloverlaytoggle:stopPropagation="@RendererInfo.IsInteractive">
     <header class="fl-drawer__header">
         <h2 class="fl-drawer__title" id="@TitleId">@Title</h2>
-        <FlButton class="fl-drawer__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="@CloseText"
-                  command="close" commandfor="@HostId" />
+        @if (!RequireAction)
+        {
+            <FlButton class="fl-drawer__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="@CloseText"
+                      command="close" commandfor="@HostId" />
+        }
     </header>
     <div class="fl-drawer__body">@ChildContent</div>
     @if (Footer is not null)

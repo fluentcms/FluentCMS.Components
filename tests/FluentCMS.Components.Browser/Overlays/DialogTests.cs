@@ -17,6 +17,9 @@ public sealed class DialogTests(GalleryFixture gallery)
     private const string SiteName = "#dialog-site-name";
     private const string Publish = "#dialog-publish";
     private const string PublishModel = "#dialog-publish-model";
+    private const string Key = "#dialog-key";
+    private const string KeyOpen = "#dialog-key-open";
+    private const string KeyDone = "#dialog-key-done";
 
     // Where a press gives a button no focus, the script gives focus back, so a test waits for it. The gallery also puts
     // focus on the heading after its first interactive render.
@@ -247,6 +250,115 @@ public sealed class DialogTests(GalleryFixture gallery)
         {
             await keys.AssertFocusAsync("#dialog-site");
         }
+    }
+
+    // Escape, the backdrop and the header dismiss nothing: no toggle at all, so no close and show again, and focus
+    // stays in the dialog. The named button closes it once and gives focus back.
+    [Theory]
+    [ModeData]
+    public async Task ADialogThatRequiresAnActionClosesOnlyByItsNamedButton(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "dialog");
+        IPage page = await ReadyAsync(sample, mode);
+        KeyboardDriver keys = page.Keys();
+        ILocator dialog = page.Locator(Key);
+        ILocator model = page.Locator("#dialog-key-model");
+
+        await PressOnAsync(page, KeyOpen);
+        await Expect(dialog).ToBeVisibleAsync();
+        Assert.True(await Overlay.IsModalAsync(dialog));
+        await Expect(dialog).ToHaveRoleAsync(AriaRole.Dialog);
+        await Expect(dialog).ToHaveAccessibleNameAsync("Copy your new API key");
+        await Expect(dialog).ToHaveAttributeAsync("closedby", "none");
+        await Expect(dialog.Locator(".fl-dialog__header button, .fl-dialog__header a")).ToHaveCountAsync(0);
+        await keys.AssertFocusAsync(KeyDone);
+        await keys.AssertFocusNameAsync("Done");
+        await HeardAsync(dialog, mode, 1);
+        await dialog.EvaluateAsync("el => { window.flKeyToggles = 0; el.addEventListener('toggle', () => window.flKeyToggles++); }");
+
+        await keys.PressAsync("Escape");
+        await keys.PressAsync("Escape");
+        await Overlay.SettledAsync(page);
+        await Expect(dialog).ToBeVisibleAsync();
+        Assert.True(await Overlay.IsModalAsync(dialog));
+        await keys.AssertFocusAsync(KeyDone);
+
+        // The backdrop puts focus on the dialog itself, never on the page, and Tab goes on to the button.
+        await page.Mouse.ClickAsync(4, 4);
+        await Overlay.SettledAsync(page);
+        await Expect(dialog).ToBeVisibleAsync();
+        Assert.True(await Overlay.IsModalAsync(dialog));
+        Assert.True(await page.EvaluateAsync<bool>("selector => !!document.activeElement?.closest(selector)", Key), "The backdrop took focus out of the dialog.");
+        await keys.TabAsync();
+        await keys.AssertFocusAsync(KeyDone);
+
+        // The header holds no control: the keyboard goes round the dialog and only ever reaches its button.
+        await Overlay.AssertTabStaysInsideAsync(page, Key, 4);
+        await keys.ShiftTabAsync();
+        await keys.PressAsync("Escape");
+        await Overlay.SettledAsync(page);
+        await Expect(dialog).ToBeVisibleAsync();
+        Assert.Equal(0, await page.EvaluateAsync<int>("() => window.flKeyToggles"));
+        if (mode.IsInteractive())
+        {
+            await Expect(dialog).ToHaveAttributeAsync("data-fl-overlay-open", "1:1");
+            await Expect(model).ToHaveTextAsync("Closed by Done: 0");
+        }
+
+        await page.Locator(KeyDone).FocusAsync();
+        await keys.PressAsync("Enter");
+        await Expect(dialog).ToBeHiddenAsync();
+        Assert.False(await Overlay.IsModalAsync(dialog));
+        await keys.AssertFocusAsync(KeyOpen);
+        await Overlay.SettledAsync(page);
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => window.flKeyToggles"));
+        if (mode.IsInteractive())
+        {
+            await Expect(model).ToHaveTextAsync("Closed by Done: 1");
+            await Expect(dialog).ToHaveAttributeAsync("data-fl-overlay-open", "0:2");
+        }
+
+        // By the pointer: the backdrop again, then the button.
+        await page.Locator(KeyOpen).ClickAsync();
+        await Expect(dialog).ToBeVisibleAsync();
+        await HeardAsync(dialog, mode, 3);
+        await page.Mouse.ClickAsync(4, 4);
+        await Overlay.SettledAsync(page);
+        await Expect(dialog).ToBeVisibleAsync();
+        await page.Locator(KeyDone).ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+        await keys.AssertFocusAsync(KeyOpen);
+        if (mode.IsInteractive())
+        {
+            await Expect(model).ToHaveTextAsync("Closed by Done: 2");
+        }
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task WithNoScriptADialogThatRequiresAnActionClosesOnlyByItsNamedButton(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await context.NewPageAsync();
+        Assert.True((await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/dialog").AbsoluteUri))?.Ok);
+        KeyboardDriver keys = page.Keys();
+        ILocator dialog = page.Locator(Key);
+
+        await PressOnAsync(page, KeyOpen);
+        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(page.Locator(KeyDone)).ToBeFocusedAsync();
+        await keys.PressAsync("Escape");
+        await page.Mouse.ClickAsync(4, 4);
+        // A dialog that closed would still fade for a moment, so the wait comes before the question.
+        await page.WaitForTimeoutAsync(400);
+        await Expect(dialog).ToBeVisibleAsync();
+        Assert.True(await dialog.EvaluateAsync<bool>("el => el.matches(':modal')"));
+
+        await keys.TabAsync();
+        await Expect(page.Locator(KeyDone)).ToBeFocusedAsync();
+        await keys.PressAsync("Enter");
+        await Expect(dialog).ToBeHiddenAsync();
+        await Expect(page.Locator(KeyOpen)).ToBeFocusedAsync();
     }
 
     // Cancel and Escape are heard by .NET as a close, and the field starts empty the next time.

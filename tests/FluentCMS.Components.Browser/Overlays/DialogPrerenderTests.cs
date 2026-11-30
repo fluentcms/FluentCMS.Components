@@ -28,7 +28,7 @@ public sealed class DialogPrerenderTests(GalleryFixture gallery)
             Assert.True((await page.GotoAsync(address.AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit }))?.Ok);
             await intercepted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             await Expect(page.Locator($"main[data-render-mode='{mode.Segment()}']")).ToHaveAttributeAsync("data-interactive", "false");
-            await Expect(page.Locator("main dialog.fl-dialog")).ToHaveCountAsync(7);
+            await Expect(page.Locator("main dialog.fl-dialog")).ToHaveCountAsync(8);
             await Expect(page.Locator("#dialog-terms-accept")).ToBeAttachedAsync();
             before = await page.EvaluateAsync<string[]>("""
                 () => {

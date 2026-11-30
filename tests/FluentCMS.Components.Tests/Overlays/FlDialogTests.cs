@@ -150,6 +150,61 @@ public sealed class FlDialogTests : IDisposable
     }
 
     [Fact]
+    public void ADialogThatRequiresAnActionHasNoCloseButtonAndNoNativeDismissal()
+    {
+        Static();
+        var cut = _context.Render<FlDialog>(p => p.Add(c => c.Title, "Copy your new API key").Add(c => c.RequireAction, true)
+            .Add(c => c.Description, "It is shown once.").Add(c => c.AdditionalAttributes, Id("key"))
+            .Add(c => c.Footer, "<button command=\"close\" commandfor=\"key\">Done</button>"));
+
+        var dialog = cut.Find("dialog");
+        Assert.Equal("none", dialog.GetAttribute("closedby"));
+        Assert.False(dialog.HasAttribute("role"));
+        Assert.Empty(cut.FindAll(".fl-dialog__close"));
+        Assert.Equal(["h2"], cut.Find(".fl-dialog__header").Children.Select(c => c.LocalName));
+        Assert.Equal("Done", cut.Find("footer.fl-dialog__footer > button").TextContent);
+
+        // The same dialog without the requirement is an ordinary one again.
+        cut.Render(p => p.Add(c => c.RequireAction, false));
+        Assert.Equal("any", cut.Find("dialog").GetAttribute("closedby"));
+        Assert.Single(cut.FindAll(".fl-dialog__close"));
+    }
+
+    [Fact]
+    public void AnAlertDialogThatRequiresAnActionKeepsItsRoleAndLosesEscape()
+    {
+        Static();
+        var cut = _context.Render<FlDialog>(p => p.Add(c => c.Title, "Stop publishing?").Add(c => c.Alert, true).Add(c => c.RequireAction, true)
+            .Add(c => c.Description, "Entries already published stay published.").Add(c => c.AdditionalAttributes, Id("stop"))
+            .Add(c => c.Footer, "<button command=\"close\" commandfor=\"stop\">Keep publishing</button>"));
+
+        var dialog = cut.Find("dialog");
+        Assert.Equal("alertdialog", dialog.GetAttribute("role"));
+        Assert.Equal("none", dialog.GetAttribute("closedby"));
+        Assert.Empty(cut.FindAll(".fl-dialog__close"));
+    }
+
+    [Fact]
+    public void ADialogThatRequiresAnActionAndHasNoFooterIsADeadEndAndIsRefused()
+    {
+        Static();
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlDialog>(p => p.Add(c => c.Title, "Copy your new API key")
+            .Add(c => c.RequireAction, true).Add(c => c.AdditionalAttributes, Id("key")).AddChildContent("<p>Key</p>")));
+        Assert.Contains("Footer", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AHostCannotGiveADialogThatRequiresAnActionAnotherDismissal()
+    {
+        Static();
+        var cut = _context.Render<FlDialog>(p => p.Add(c => c.Title, "Key").Add(c => c.RequireAction, true).AddChildContent("Body")
+            .Add(c => c.AdditionalAttributes, new Dictionary<string, object> { ["id"] = "key", ["closedby"] = "any" })
+            .Add(c => c.Footer, "<button>Done</button>"));
+
+        Assert.Equal("none", cut.Find("dialog").GetAttribute("closedby"));
+    }
+
+    [Fact]
     public void AnAlertDialogMayBeDescribedByTheHostsOwnText()
     {
         Static();

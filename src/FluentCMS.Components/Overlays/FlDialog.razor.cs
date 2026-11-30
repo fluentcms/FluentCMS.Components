@@ -5,7 +5,8 @@ namespace FluentCMS.Components;
 // A native modal dialog (decision record 0006). A button with command="show-modal" and commandfor opens it, and the
 // browser holds focus inside, closes it and gives focus back, with no script and no circuit. The component names it,
 // and tells an ordinary dialog from an alert dialog, which a press on the backdrop never closes. The action of a
-// confirmation is a button of the host: no way of closing the dialog runs it.
+// confirmation is a button of the host: no way of closing the dialog runs it. A dialog that requires an action closes by
+// a button of its footer alone (decision record 0011).
 public sealed partial class FlDialog
 {
     [Parameter, EditorRequired] public string? Title { get; set; }
@@ -14,6 +15,7 @@ public sealed partial class FlDialog
     [Parameter] public RenderFragment? Footer { get; set; }
     [Parameter] public FlSize Size { get; set; } = FlSize.Medium;
     [Parameter] public bool Alert { get; set; }
+    [Parameter] public bool RequireAction { get; set; }
     [Parameter] public bool Open { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
@@ -41,8 +43,9 @@ public sealed partial class FlDialog
 
     private string? Role => Alert ? "alertdialog" : null;
 
-    // Only an ordinary dialog may be closed by a press on the backdrop. Escape closes both.
-    private string? ClosedBy => Alert ? null : "any";
+    // Only an ordinary dialog may be closed by a press on the backdrop. Escape closes both, unless the dialog requires an
+    // action: then the browser closes it for no close request at all.
+    private string? ClosedBy => RequireAction ? "none" : Alert ? null : "any";
 
     private string? DescribedBy => FlIdRefs.Merge(
         Description is null ? [] : [DescriptionId], FlFieldBinding.HostValue(AdditionalAttributes, "aria-describedby"));
@@ -78,6 +81,11 @@ public sealed partial class FlDialog
         if (Description is null && ChildContent is null)
         {
             throw new InvalidOperationException("A dialog needs a Description or ChildContent.");
+        }
+        if (RequireAction && Footer is null)
+        {
+            throw new InvalidOperationException(
+                "A dialog that requires an action needs a Footer with a button that closes it, such as command=\"close\": Escape, the backdrop and the close button do not.");
         }
         _id = id;
         if (Alert && DescribedBy is null)

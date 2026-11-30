@@ -8,6 +8,7 @@ public sealed partial class FlDrawer
     [Parameter] public bool Open { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public bool RequireAction { get; set; }
     [Parameter] public FlDrawerSide Side { get; set; }
     [Parameter] public FlSize Size { get; set; } = FlSize.Medium;
     [Parameter] public string? CloseLabel { get; set; }
@@ -41,7 +42,8 @@ public sealed partial class FlDrawer
     private string? State => !_open && !RendererInfo.IsInteractive && AssignedRenderMode is null
         ? null
         : FormattableString.Invariant($"{(_open ? 1 : 0)}:{_acknowledgedSequence}");
-    private IEnumerable<KeyValuePair<string, object>>? HostAttributes => AdditionalAttributes?.Where(a => !Owned.Contains(a.Key));
+    private IEnumerable<KeyValuePair<string, object>>? HostAttributes => AdditionalAttributes?
+        .Where(a => !Owned.Contains(a.Key) && !(RequireAction && a.Key.Equals("closedby", StringComparison.OrdinalIgnoreCase)));
 
     private string CssClass
     {
@@ -81,6 +83,11 @@ public sealed partial class FlDrawer
         if (string.IsNullOrWhiteSpace(Title))
         {
             throw new InvalidOperationException("FlDrawer needs a Title: it is the name of the dialog.");
+        }
+        if (RequireAction && Footer is null)
+        {
+            throw new InvalidOperationException(
+                "A drawer that requires an action needs a Footer with a button that closes it, such as command=\"close\": Escape, the backdrop and the close button do not.");
         }
 
         // A bound host owns the state. Without a binding the page toggles the drawer and the parameter only moves it
