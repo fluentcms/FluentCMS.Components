@@ -56,7 +56,7 @@
                             <ul class="gallery-results">
                                 @foreach (Article article in _articles.Take(Shown))
                                 {
-                                    <li><a class="fl-link" href="@InList(article.Title)">@article.Title</a><span>@article.Category · @article.Author.Name</span></li>
+                                    <li><a class="fl-link" href="@ScreenUrl.Frame(Location.Uri, "content-list/entry", ("id", article.Id))">@article.Title</a><span>@article.Category · @article.Author.Name</span></li>
                                 }
                             </ul>
                         </ChildContent>
@@ -69,7 +69,7 @@
         </div>
     </ChildContent>
     <About>
-        <p>The page of results of the sample site. The search form of the header and the command palette of a static page send their text here with GET, as <code>q</code>, so it works with no script. It matches the titles of the 128 sample articles and the names of the screens and of the gallery pages, and each result is a link. It is not a search service: a host brings its own search and its own rules of access.</p>
+        <p>The page of results of the sample site. The search form of the header and the command palette of a static page send their text here with GET, as <code>q</code>, so it works with no script. It matches the titles of the 128 sample articles and the names of the screens and of the gallery pages, and each result is a link: an article opens in the entry editor. It is not a search service: a host brings its own search and its own rules of access.</p>
     </About>
 </ScreenShell>
 

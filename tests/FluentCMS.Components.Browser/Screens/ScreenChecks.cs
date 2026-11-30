@@ -115,8 +115,19 @@ internal static class ScreenChecks
           if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) {
             return `${name} is outside the window (${Math.round(box.top)} to ${Math.round(box.bottom)} of ${innerHeight})`;
           }
+          let top = Math.max(box.top, 0);
+          let bottom = Math.min(box.bottom, innerHeight);
+          // A control that is higher than the main region cannot be in view as a whole. A text field that takes focus
+          // from below keeps its last lines in view, where its caret is, and the browser scrolls no further. So of such a
+          // control the part that the region shows is what must be clear, and it must be as high as a target.
+          const view = el.closest('.fl-app-shell__main')?.getBoundingClientRect();
+          if (view && box.height > view.height) {
+            top = Math.max(top, view.top);
+            bottom = Math.min(bottom, view.bottom);
+            if (bottom - top < 24) return `${name} shows ${Math.round(bottom - top)} px of itself in the main region`;
+          }
           const x = Math.min(Math.max((Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2, 0), innerWidth - 1);
-          const y = Math.min(Math.max((Math.max(box.top, 0) + Math.min(box.bottom, innerHeight)) / 2, 0), innerHeight - 1);
+          const y = Math.min(Math.max((top + bottom) / 2, 0), innerHeight - 1);
           const cover = document.elementFromPoint(x, y)?.closest('.fl-app-shell__header, .fl-app-shell__sidebar, .gallery-screen-band--sticky, .gallery-screen-bar');
           return cover && !cover.contains(el) ? `${name} is under ${cover.className}` : null;
         }

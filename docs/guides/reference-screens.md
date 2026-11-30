@@ -13,8 +13,10 @@ Run the gallery and put a render mode in front of a route: `/static/dashboard`, 
 
 ## What the screens share
 
-- **The frame** is `gallery/Gallery.Client/Screens/ScreenShell.razor`: one `FlAppShell` with an `FlNavigation`, an `FlBreadcrumb` and a native search form. A screen brings its own header and main region, so its line in `GalleryPages.cs` is marked `Bare` and the gallery draws no frame of its own around it. The switches of the gallery (render mode, theme, density, direction) are in the About section at the end of each screen.
+- **The frame** is `gallery/Gallery.Client/Screens/ScreenShell.razor`: one `FlAppShell` with an `FlNavigation`, an `FlBreadcrumb`, a native search form and the one `FlCommandPalette` of every screen. A screen brings its own header and main region, so its line in `GalleryPages.cs` is marked `Bare` and the gallery draws no frame of its own around it. The switches of the gallery (render mode, theme, density, direction) are in the About section at the end of each screen.
 - **The menus of the frame** are `FlMenu` with items that are links: the site switcher, the content locale and the user menu. The notifications are an `FlPopover` whose button has an `FlTooltip`. Below 80rem the search leaves the header and a button opens it in a popover. None of them needs code in the browser.
+- **The search** of the header is a form that sends its text to the sample page of results, the route `search` (`gallery/Gallery.Client/Pages/SearchResults.razor`), with no script. That page matches the titles of the articles and the names of the screens and of the gallery pages, and every result is a link: an article opens in the entry editor. It is a sample, not a search service: a host brings its own search and its own rules of who may see what.
+- **The command palette** opens on every screen with Ctrl+K, or Cmd+K on a Mac, which the search field names in `aria-keyshortcuts` and shows beside its text. Where the page is interactive it lists the screens, the commands of the frame and of the screen in view, and the articles a typed text finds; a result is a link, or a command that the screen hears through the `Commands` and `OnCommand` parameters of the frame. Where the page is not interactive the same dialog holds a search form that goes to the page of results. [Decision record 0009](../decisions/0009-command-palette-and-sortable-list.md) has the rules.
 - **The toasts** have one `FlToastRegion`, in the frame. A screen raises a toast through `IFlToastService`.
 - **The sample data** is `gallery/Gallery.Client/Screens/SampleContent.cs`: 128 articles of one site, the same on every run and in every mode. The first ten are the rows of the design reference. `SampleEntry.cs` beside it holds what the editor adds to an article: the texts of an entry in each locale, its versions, the authors, the tags and the content types. The dashboard counts its figures from this sample, and each figure links to the list that shows the same articles.
 - **The address holds the state.** `gallery/Gallery.Client/Screens/ScreenUrl.cs` writes each address from the one in view. A link, an item of a menu, a native form and an interactive handler therefore ask for the same result, and the theme, the density, the direction, the rail and the content locale stay in the query from screen to screen.
@@ -25,13 +27,14 @@ Run the gallery and put a render mode in front of a route: `/static/dashboard`, 
 | Query | Values | Effect |
 | --- | --- | --- |
 | `view` | `drafts`, `scheduled`, `translation` | The saved view. Without it, all articles. A view starts without filters. |
-| `q` | text | The title or the slug contains it. The search of the header sends the same key. |
+| `q` | text | The title or the slug contains it. |
 | `status` | `published`, `modified`, `draft`, `unpublished` | The state of the English entry. |
 | `author` | `ada`, `elena`, `jonas`, `priya`, `agent`; several, separated by commas | One of the authors. |
 | `category` | `engineering`, `guide`, `news`, `video`; several, separated by commas | One of the categories. |
 | `more` | `scheduled`, `mcp`; both, separated by a comma | The filters of the Add filter menu: an article that has a schedule, and one that an agent wrote. |
 | `locales` | `en`, `fr`, `de` | The one locale the Status column shows. Without it, all three. |
 | `hide` | `status`, `author`, `category`, `updated`; several, separated by commas | The columns that do not show. |
+| `cols` | `title`, `status`, `author`, `category`, `updated`, separated by commas | The order of the columns. A column it leaves out keeps its place after the ones it names. Without it, the order of the sample. |
 | `sort` | `key:asc` or `key:desc`, separated by commas; keys `title`, `author`, `category`, `updated` | The ordered sort keys. Without it, `updated:desc`. Empty, the order of the store. |
 | `page`, `size` | a number; 10, 25, 50 or 100 | The page and its size. A page past the end shows the last one. |
 | `delay` | milliseconds, at most 5000 | The time the sample store takes, so that the loading state and the progress of an action can be seen. It counts only where the page is interactive. |
@@ -46,6 +49,8 @@ Try these:
 4. The panel button of a row opens a drawer with the article. **Unpublish EN** in it raises a toast inside the drawer, whose **Undo** can be reached with Tab and pressed while the page behind the drawer is inert.
 5. `/server/content-list?status=modified&delay=600`: check every row of the page, choose **Select all 12 that match** and **Publish**. The bar shows the progress of the action.
 6. **More actions** in the page header saves the list the filters show as a CSV file, and shows the fields of the type in a dialog.
+7. **Columns**, then **Order of the columns…**, opens the order in a dialog. Move a column with its two buttons, or lift it by its handle with Space and move it with the arrow keys: the table behind the dialog follows, and the address takes `cols`, so the order is there after a reload. Hiding a column in the same menu is another choice and takes `hide`. With JavaScript disabled a move is a submit button, and the page that comes back has the table in the new order.
+8. Press Ctrl+K on any screen and type a word of a title, such as `webh`: Enter opens the first article in the editor, and the last result leads to the page of results.
 
 ## Sample inputs of the entry editor
 
@@ -63,12 +68,14 @@ Try these:
 4. Empty the title and save: the alert names the field and leads to it, and the other edits stay.
 5. `/static/content-list/entry` with JavaScript disabled: every action above is a form submission or a link, the popover and the dialog open from their buttons, and the answer to an action is an alert in the page.
 6. At 320 pixels wide the band of the page header scrolls away with the page. **Save draft** is then in a bar that stays at the foot of the window.
+7. In **Sections**, move a block with its two buttons, or drag it by its handle. The line under the list says the order the draft holds, and the page header says **Unsaved changes**. **Save draft** keeps the order and **Discard changes** puts the saved one back; a block that was open stays open when it moves. With JavaScript disabled a move sends the form, and the page that comes back has the new order and what was typed.
+8. Press Ctrl+K and type `save`: **Save draft** runs from the palette, with the same answer as the button.
 
 Enter in a field presses the first submit button of the form, which is **Save draft**. That holds for the two fields of the schedule popover as well, since they are fields of the same form so that a native submission carries them with the edits: the schedule is set by its button.
 
 A link of **Groups of fields** moves focus to its card, and the band of the header stays clear of it. Where the page is interactive the page moves focus itself, since the router only scrolls to a fragment.
 
-The body is a plain text area on purpose: a rich text editor is [out of the scope](../planning/implementation-plan.md#not-in-scope) of the library, and this is what a host has without one. The blocks are an ordered list of disclosures in a fixed order.
+The body is a plain text area on purpose: a rich text editor is [out of the scope](../planning/implementation-plan.md#not-in-scope) of the library, and this is what a host has without one. The blocks are an `FlSortableList` whose items each hold a disclosure. Their order is a value of the draft, sent with the form in a hidden field, so it is saved and discarded with the other edits and each locale has its own.
 
 ## How the table is used
 
@@ -119,6 +126,9 @@ Each row was a fallback of the screens of C1 and C2. It is listed here because t
 | Content list | A title is text; no **New article** and no page menu. | A title opens the entry editor; **New article**; the page menu with Export as CSV and the schema of the type. |
 | Content list | Every column shows. | The Columns menu chooses the columns that show. |
 | Entry editor | Not in the gallery. | The route `content-list/entry`. |
+| Frame | A native search form that opened the content list with `q`, and showed no shortcut. | A search form that goes to the page of results, and the command palette on Ctrl+K on every screen, with the commands of the frame and of the screen ([#96](https://github.com/fluentcms/FluentCMS.Components/issues/96)). Where the page is not interactive the palette is a search form to the same page. |
+| Content list | The columns had one order. | **Order of the columns…** in the Columns menu: an `FlSortableList` in a dialog. The address keeps the order as `cols`, beside `hide` for the columns that do not show ([#96](https://github.com/fluentcms/FluentCMS.Components/issues/96)). |
+| Entry editor | The blocks were a list in a fixed order, with no handle. | An `FlSortableList` whose items hold a disclosure each. The order is a value of the draft ([#96](https://github.com/fluentcms/FluentCMS.Components/issues/96)). |
 | Settings | Select and checkbox choices, a harmless delete preview, alerts in the page. | Two `FlCombobox`, an alert dialog with a typed name, and toasts. See [Settings reference](settings-reference.md#what-was-staged-and-what-replaced-it). |
 | Settings | A labelled native logo chooser with no name; nothing was sent. | `FlFileDropZone` for one file, in the form. Where the page is interactive, Save reads a new logo from the browser. Where it is not, the zone is a plain file input and the form posts the file as `multipart/form-data`; the host checks it again and answers with its name and length. Nothing is stored. |
 
@@ -128,9 +138,6 @@ Each row is something the design reference has and these screens replace or leav
 
 | Screen | In the gallery now | Replaced by | Owner |
 | --- | --- | --- | --- |
-| Frame | A native search form that opens the content list with `q`. It shows no shortcut, since none works. | Search across content, media and settings, and the command palette with its shortcut. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
-| Content list | The columns have one order. | Putting the columns in another order, with the sortable list. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
-| Entry editor | The blocks are an ordered list in a fixed order, with no handle and no Move, Duplicate, Remove or Add a block. | The sortable list, with the menu of a block. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
 | Every screen | The four screens are compared with their references by measurement, as [below](#comparison-with-the-design-reference). | Reviewed visual baselines and the closing of this register. | [#97](https://github.com/fluentcms/FluentCMS.Components/issues/97) |
 
 Left out because the sample has nothing behind them, with no owner:
@@ -139,6 +146,9 @@ Left out because the sample has nothing behind them, with no owner:
 - **Save view** and **Import entries** on the content list: they need a store.
 - The other two sites of the switcher, and the profile, API keys and keyboard shortcuts of the user menu.
 - **Preview**, **Duplicate**, **Copy from locale**, **Compare locales** and **Replace** (the picture) in the entry editor, the lock of the slug, the copy button of the ID and the dynamic Video URL field.
+- The menu of a block with **Duplicate** and **Remove the block**, and **Add a block**: the sample has three fixed blocks. Moving a block, which the reference also has in that menu, is the two buttons of its item.
+- A search of media and of the fields of the settings: the page of results searches the titles of the articles and the names of the screens and of the gallery pages.
+- **Import entries** is listed in the command palette as a result that cannot run and says why.
 - The toolbar of the body and **AI assist**: a rich text editor is not part of the library.
 - The row density control of the list: the density of the rows follows the density switch of the gallery.
 - The tabs Domains, Email, Search engines and Backups of the settings.
@@ -166,7 +176,7 @@ The screens need layout rules that the library does not have. They are in `galle
 | `gallery-screen-facts` | `screen-facts` | #27: an inline modifier of the description list. [Decided](css-patterns.md#open-design-points): it stays a Dashboard exception. |
 | `gallery-screen-badge-missing` | `screen-badge-missing` | #27: an outline variant of the badge. |
 | `gallery-settings-short`, `gallery-settings-tall` | `screen-short`, `screen-tall` | #27: a width modifier of the input; label and help together in a horizontal field. |
-| `gallery-editor-blocks`, `gallery-editor-note` | `screen-blocks`, `screen-blocks__note` | #96 for the list; #27: a part for a note in the summary of a disclosure. |
+| `gallery-editor-blocks`, `gallery-editor-note` | `screen-blocks`, `screen-blocks__note` | #27: an item of the sortable list with a header row and a body under it, and a part for a note in the summary of a disclosure. |
 | `gallery-editor-media`, `gallery-editor-preview` | `screen-media`, `screen-preview` | None: a media thumbnail and a search preview belong to a host. |
 | `gallery-editor-count`, `gallery-editor-empty` | none | The gallery: the count in the link to a group of fields, and the text of an empty version history. |
 | `gallery-list-selection`, `gallery-list-progress` | the script of the reference | The host. The bar shows through `:has(:checked)` with no script; the progress is this sample's. |
@@ -187,6 +197,7 @@ Measured on the actual pages over HTTP, in CSS pixels, at 1280 and at 320 wide, 
 | Content list, 1280 | Page header 961 by 51, card 961 wide, tabs 959 by 44, footer 53, pagination 28 high. | Toolbar 57 against 58, table header 36 against 37, rows 54 to 56 against 57. Pagination 602 wide against 599. |
 | Content list, 320 | Page header 288 by 91, tabs 286 by 44, footer 286 by 137, pagination 254 by 64; neither the page nor the main region scrolls sideways. | Toolbar 218 against 178: the Search button takes a line of its own. |
 | Entry editor, 1280 | Header band 1009 by 76, tabs band 1009 by 44, page 961, columns of 630 and 315, the Title field 596 by 65 with an input of 40, the SEO card 422 and the Status card 444. | Content is 515 high against 680: a text area, where the reference draws a rich text editor with a toolbar. Sections 658 against 672 and Hero image 359 against 338. Version history 314 against 331 and Info 262 against 307: no View all link, no copy button and one fact fewer. Details is 405 against 430 where the page is interactive, with no help under Category, and 567 where the tags are checkboxes. |
+| Entry editor, blocks | The item of a block, its handle of 24 by 24 on the row of the summary, and the content of the block under the handle at the width of the block. | Each item ends in the two move buttons of `FlSortableList`, 28 by 28, where the reference has the menu of a block with Move up and Move down in it. A line under the list says the order. |
 | Entry editor, 320 | Tabs band 320 by 44, page and cards 288, the Title field 255 by 65. | Header band 134 against 174: Save draft is in the bar at the foot of the window (320 by 49), and there is no Preview. |
 | Settings, 1280 | Header band 1009 by 76, tabs band 44 high under it, page 800, first field 767 by 73, both comboboxes 495 by 32. | Identity is 495 as in the reference where the page is interactive, the logo field included (zone 495 by 181, area 119, row 54), and 434 where the zone is the plain file input. Language and region 490 against 503, Content 517 against 519, Access 410 against 418, Danger zone 163 against 154. |
 | Settings, 320 | Tabs band 320 by 44, page 288; where the page is interactive, Language and region 634 and the two comboboxes 255 by 57 and 255 by 32. | Header band 116 against 134: one line under the title, where the reference wraps three facts. Identity 675 against 651 where the page is interactive, with the drop zone 255 wide, and 613 where the zone is the plain file input. Content 685 against 708, Access 617 against 645, Danger zone 201 against 179. |
@@ -210,4 +221,7 @@ Run with `FLUENTCMS_MODES` unset to cover the three render modes. The tests open
 - the 24 pixel targets and the reflow at 320 pixels in both densities, in right to left and in forced colours;
 - that a window 400 pixels high never hides the element that has focus, nor does the Save bar at 320 by 500;
 - that nothing moves when a menu, a popover, a dialog or the drawer opens and closes under reduced motion, on the list, the editor, the settings and the frame, and that the overlays of the editor have their transition when motion is allowed;
-- that focus is not lost when a pressed control takes itself away: Select all that match, Remove the schedule, Discard changes, Restore the article and Put the sample back.
+- that focus is not lost when a pressed control takes itself away: Select all that match, Remove the schedule, Discard changes, Restore the article and Put the sample back;
+- the command palette on each of the four screens: one shortcut, a named modal, focus back, a result that opens the editor, a command of the frame and one of the editor, and one press that still opens it once after a navigation;
+- the header search and the palette of a static page reaching the page of results, with JavaScript off as well;
+- the order of the columns and of the blocks, read from the rendered table, the address and the draft: with the keyboard, with a pointer, after a reload, apart from which columns show, and as a native POST with JavaScript off.

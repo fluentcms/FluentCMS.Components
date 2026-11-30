@@ -11,6 +11,8 @@ public sealed record EntryVersion(int Number, string Actor, string? Initials, Fl
 
 // What the form of the entry editor edits: the values of one entry in one locale. The properties can be set, since a
 // native submission binds them by name.
+public sealed record SampleBlock(string Key, string Name);
+
 public sealed class EntryDraft
 {
     [Required(ErrorMessage = "Enter a title.")]
@@ -40,6 +42,9 @@ public sealed class EntryDraft
     public DateTime? PublishedOn { get; set; }
     public string? AltText { get; set; }
 
+    // The keys of the blocks in their order, separated by commas.
+    public string? Blocks { get; set; } = SampleEntry.DefaultBlocks;
+
     // The two fields of the schedule popover. They are part of the form so that a native submission carries them.
     public string? ScheduleAction { get; set; }
     public DateTime? ScheduleAt { get; set; }
@@ -51,7 +56,7 @@ public sealed class EntryDraft
         (Title, Slug, Body, HeroHeading, HeroSubheading, QuoteText, QuoteBy, GalleryTitle, GalleryColumns, MetaTitle, MetaDescription, Author, Category, PublishedOn, AltText)
         == (other.Title, other.Slug, other.Body, other.HeroHeading, other.HeroSubheading, other.QuoteText, other.QuoteBy, other.GalleryTitle, other.GalleryColumns,
             other.MetaTitle, other.MetaDescription, other.Author, other.Category, other.PublishedOn, other.AltText)
-        && Tags.SequenceEqual(other.Tags);
+        && Tags.SequenceEqual(other.Tags) && SampleEntry.BlockOrder(Blocks).SequenceEqual(SampleEntry.BlockOrder(other.Blocks));
 }
 
 // What the editor knows of an entry beside the values of its form: the article of the sample it stands for, its
@@ -98,6 +103,17 @@ public sealed record SampleEntryState(Article Article, string Type, int Version,
 // first article is the entry of design/system/screens/entry-editor.html, and the others follow from their record.
 public static class SampleEntry
 {
+    public const string DefaultBlocks = "hero,quote,gallery";
+
+    public static readonly IReadOnlyList<SampleBlock> Blocks = [new("hero", "Hero"), new("quote", "Quote"), new("gallery", "Gallery")];
+
+    // The blocks in the order a draft names, as far as it names blocks; one it leaves out keeps its place after them.
+    public static IReadOnlyList<SampleBlock> BlockOrder(string? keys)
+    {
+        string[] named = [.. SampleContent.Keys(keys).Where(key => Blocks.Any(block => block.Key == key)).Distinct()];
+        return [.. named.Select(key => Blocks.First(block => block.Key == key)), .. Blocks.Where(block => !named.Contains(block.Key))];
+    }
+
     public const string DefaultType = "article";
     public const string TimeZone = "Europe/Berlin";
 

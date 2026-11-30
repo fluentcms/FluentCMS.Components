@@ -240,12 +240,9 @@ public sealed class CommandPaletteTests(GalleryFixture gallery)
         await Expect(page.Locator("#palette-find-state")).ToHaveTextAsync("yes");
         await Expect(Options(dialog)).ToHaveCountAsync(4);
 
+        // The searching state lasts half a second here, which a loaded machine can miss: CommandPaletteAccessibilityTests
+        // holds it for a second and a half and looks at it there.
         await keys.TypeAsync("pr");
-        // While the host answers, the palette says so in place of the list, and nothing is active.
-        await Expect(list).ToHaveAttributeAsync("aria-busy", "true");
-        await Expect(dialog.GetByRole(AriaRole.Status)).ToContainTextAsync("Searching…");
-        await Expect(dialog.Locator("[role=option][aria-selected=true]")).ToHaveCountAsync(0);
-
         await Expect(list).ToHaveAttributeAsync("data-fl-query", "pr");
         string[] latest = [.. await Options(dialog).Locator(".fl-command-palette__text").AllInnerTextsAsync()];
         Assert.NotEmpty(latest);
@@ -380,11 +377,11 @@ public sealed class CommandPaletteTests(GalleryFixture gallery)
         Assert.All(await results.AllInnerTextsAsync(), title => Assert.Contains("webhooks", title, StringComparison.OrdinalIgnoreCase));
         await Expect(page.Locator("#search-input")).ToHaveValueAsync("webhooks");
 
-        // Each result is a link to a real page.
+        // Each result is a link to a real page: an article opens in the entry editor.
         string title = await results.First.InnerTextAsync();
         await results.First.ClickAsync();
-        await Expect(page).ToHaveURLAsync(new Regex("/static/content-list\\?"));
-        await Expect(page.Locator("#list-card tbody tr").First).ToContainTextAsync(title);
+        await Expect(page).ToHaveURLAsync(new Regex("/static/content-list/entry[?]"));
+        await Expect(page.Locator("#entry-title")).ToHaveValueAsync(title);
     }
 
     [Theory]

@@ -9,8 +9,9 @@ namespace FluentCMS.Components.Browser.Feedback;
 // whose live regions are in the page before any toast as well.
 public sealed class SettingsFeedbackTests(GalleryFixture gallery)
 {
-    // The live regions the screen itself has. A combobox, the list of a file drop zone and the toast region bring their own.
-    private const string OwnLive = "main :is([role=status], [role=alert], [aria-live]):not(.fl-combobox *, .fl-file-drop-zone *, .fl-toast-region *)";
+    // The live regions the screen itself has. A combobox, the list of a file drop zone, the toast region and the command
+    // palette of the frame bring their own.
+    private const string OwnLive = "main :is([role=status], [role=alert], [aria-live]):not(.fl-combobox *, .fl-file-drop-zone *, .fl-toast-region *, .fl-command-palette *)";
 
     [Theory]
     [ModeData]
