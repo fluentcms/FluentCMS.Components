@@ -1,0 +1,117 @@
+/* Radio: one <input type="radio"> alone, as in a table cell where each row is
+   one choice of a group. The block holds the input only; the input carries the
+   name of the group and its own accessible name. With labels in a form, use
+   the radio group. */
+
+@layer fl.components {
+  .fl-radio {
+    --fl-radio-size: var(--fl-space-4);
+    --fl-radio-dot: var(--fl-space-1-5);
+    --fl-radio-bg: var(--fl-color-surface);
+    --fl-radio-bg-hover: var(--fl-color-hover);
+    --fl-radio-bg-pressed: var(--fl-color-pressed);
+    --fl-radio-border: var(--fl-color-border-control);
+    --fl-radio-border-hover: var(--fl-color-text-subtle);
+    --fl-radio-mark: transparent;
+    --fl-radio-overlay: transparent;
+
+    display: inline-grid;
+    font-size: var(--fl-font-size-m);
+    line-height: var(--fl-line-height-normal);
+    vertical-align: middle;
+
+    /* The input is the target, 24 px square, with the footprint of the circle it draws. */
+    & > .fl-radio__control {
+      appearance: none;
+      display: grid;
+      place-items: center;
+      inline-size: var(--fl-target-min);
+      block-size: var(--fl-target-min);
+      margin-block: calc((1lh - var(--fl-target-min)) / 2);
+      margin-inline: calc((var(--fl-radio-size) - var(--fl-target-min)) / 2);
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+
+      &::before,
+      &::after {
+        grid-area: 1 / 1;
+        border-radius: var(--fl-radius-full);
+        content: "";
+      }
+
+      &::before {
+        inline-size: var(--fl-radio-size);
+        block-size: var(--fl-radio-size);
+        border: var(--fl-border-width) solid var(--fl-radio-border);
+        background: linear-gradient(var(--fl-radio-overlay) 0 0) var(--fl-radio-bg);
+        transition: border-color var(--fl-duration-fast) var(--fl-ease-standard);
+      }
+
+      &::after {
+        inline-size: var(--fl-radio-dot);
+        block-size: var(--fl-radio-dot);
+        background-color: var(--fl-radio-mark);
+      }
+
+      /* States, once and in this order: a later one wins over an earlier one. */
+
+      &:hover {
+        --fl-radio-overlay: var(--fl-radio-bg-hover);
+        --fl-radio-border: var(--fl-radio-border-hover);
+      }
+
+      &:active {
+        --fl-radio-overlay: var(--fl-radio-bg-pressed);
+      }
+
+      &:focus-visible::before {
+        outline: var(--fl-focus-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+        box-shadow: var(--fl-focus-halo);
+      }
+
+      &:checked {
+        --fl-radio-bg: var(--fl-color-accent);
+        --fl-radio-bg-hover: var(--fl-color-accent-hover);
+        --fl-radio-bg-pressed: var(--fl-color-accent-pressed);
+        --fl-radio-border: transparent;
+        --fl-radio-border-hover: transparent;
+        --fl-radio-mark: var(--fl-color-on-accent);
+      }
+
+      &:disabled {
+        --fl-radio-bg: var(--fl-color-disabled-fill);
+        --fl-radio-border: var(--fl-color-disabled-border);
+        --fl-radio-overlay: transparent;
+
+        cursor: not-allowed;
+      }
+
+      &:disabled:checked {
+        --fl-radio-mark: var(--fl-color-disabled-text);
+      }
+    }
+
+    /* The system draws the circle: its own colours say checked and disabled. */
+    @media (forced-colors: active) {
+      & > .fl-radio__control {
+        appearance: auto;
+        margin-inline: 0;
+
+        &::before,
+        &::after {
+          display: none;
+        }
+
+        &:focus-visible {
+          outline: var(--fl-focus-ring);
+          outline-offset: var(--fl-focus-ring-offset);
+        }
+      }
+    }
+  }
+}

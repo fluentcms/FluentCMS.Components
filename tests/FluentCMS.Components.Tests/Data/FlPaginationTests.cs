@@ -73,13 +73,13 @@ public sealed class FlPaginationTests : IDisposable
     public async Task ControlledRequestsDoNotWriteParametersAndKeepANewlyCurrentButtonFocusable()
     {
         _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
-        var pages = new List<int>();
+        var pages = new List<long>();
         var sizes = new List<int>();
         var cut = _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, 128).Add(c => c.PageSize, 25)
             .Add(c => c.PageChanged, pages.Add).Add(c => c.PageSizeChanged, sizes.Add).Add(c => c.PageSizes, [10, 50]));
         await cut.Find("button[aria-label='Next page']").ClickAsync(new MouseEventArgs());
         await cut.Find("select").ChangeAsync("50");
-        Assert.Equal([2], pages);
+        Assert.Equal([2L], pages);
         Assert.Equal([50], sizes);
         Assert.Equal(1, cut.Instance.Page);
         Assert.Equal(25, cut.Instance.PageSize);
@@ -121,7 +121,87 @@ public sealed class FlPaginationTests : IDisposable
         }));
     }
 
-    private static string Destination(int page) => FormattableString.Invariant($"?page={page}#reviews");
+    // Page, size, total, then the expected window, range, current destination and the previous and next destinations.
+    [Theory]
+    [InlineData(1, 10, 1L, "1", "1 to 1 of 1", 1L, null, null)]
+    [InlineData(1, 10, 10L, "1", "1 to 10 of 10", 1L, null, null)]
+    [InlineData(3, 10, 25L, "1,2,3", "21 to 25 of 25", 3L, 2L, null)]
+    [InlineData(99, 10, 25L, "1,2,3", "21 to 25 of 25", 3L, 2L, null)]
+    [InlineData(214_748_365L, 10, 2_147_483_646L, "1,…,214,748,361,214,748,362,214,748,363,214,748,364,214,748,365",
+        "2,147,483,641 to 2,147,483,646 of 2,147,483,646", 214_748_365L, 214_748_364L, null)]
+    [InlineData(2_147_483_647L, 1, 2_147_483_648L, "1,…,2,147,483,644,2,147,483,645,2,147,483,646,2,147,483,647,2,147,483,648",
+        "2,147,483,647 to 2,147,483,647 of 2,147,483,648", 2_147_483_647L, 2_147_483_646L, 2_147_483_648L)]
+    [InlineData(2_147_483_648L, 1, 2_147_483_648L, "1,…,2,147,483,644,2,147,483,645,2,147,483,646,2,147,483,647,2,147,483,648",
+        "2,147,483,648 to 2,147,483,648 of 2,147,483,648", 2_147_483_648L, 2_147_483_647L, null)]
+    [InlineData(214_748_365L, 10, 3_000_000_000L, "1,…,214,748,364,214,748,365,214,748,366,…,300,000,000",
+        "2,147,483,641 to 2,147,483,650 of 3,000,000,000", 214_748_365L, 214_748_364L, 214_748_366L)]
+    [InlineData(long.MaxValue, 1, long.MaxValue, "1,…,9,223,372,036,854,775,803,9,223,372,036,854,775,804,9,223,372,036,854,775,805,9,223,372,036,854,775,806,9,223,372,036,854,775,807",
+        "9,223,372,036,854,775,807 to 9,223,372,036,854,775,807 of 9,223,372,036,854,775,807", long.MaxValue, long.MaxValue - 1, null)]
+    [InlineData(long.MaxValue, int.MaxValue, long.MaxValue, "1,…,4,294,967,295,4,294,967,296,4,294,967,297,4,294,967,298,4,294,967,299",
+        "9,223,372,036,854,775,807 to 9,223,372,036,854,775,807 of 9,223,372,036,854,775,807", 4_294_967_299L, 4_294_967_298L, null)]
+    public void SixtyFourBitTotalsNeitherOverflowNorWrap(long page, int size, long total, string window, string range, long current, long? previous, long? next)
+    {
+        using var culture = new CultureScope("en-US");
+        var requested = new List<long>();
+        var cut = _context.Render<FlPagination>(p => p.Add(c => c.Page, page).Add(c => c.PageSize, size).Add(c => c.TotalItems, total)
+            .Add(c => c.Href, number => { requested.Add(number); return Filtered(number); }));
+
+        Assert.Equal(window, string.Join(',', cut.FindAll(".fl-pagination__page, .fl-pagination__gap").Select(el => el.TextContent.Trim())));
+        Assert.Equal(range, cut.Find(".fl-pagination__range").TextContent);
+        Assert.Equal("polite", cut.Find(".fl-pagination__range").GetAttribute("aria-live"));
+        Assert.Equal(Filtered(current), cut.Find("a[aria-current=page]").GetAttribute("href"));
+        Assert.Equal("Page " + current.ToString("N0", CultureInfo.InvariantCulture), cut.Find("a[aria-current=page]").GetAttribute("aria-label"));
+        Assert.Equal(previous is long before ? Filtered(before) : null, cut.FindAll("a[rel=prev]").SingleOrDefault()?.GetAttribute("href"));
+        Assert.Equal(next is long after ? Filtered(after) : null, cut.FindAll("a[rel=next]").SingleOrDefault()?.GetAttribute("href"));
+        Assert.All(requested, number => Assert.InRange(number, 1, (total - 1) / size + 1));
+        // Seven places and two steps at most, whatever the total: nothing is made per page or per row.
+        Assert.InRange(requested.Count, 1, 9);
+    }
+
+    [Fact]
+    public async Task InPlaceRequestsCarryPagesPastInt32MaxValue()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var pages = new List<long>();
+        var cut = _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, 3_000_000_000L).Add(c => c.PageSize, 1)
+            .Add(c => c.Page, int.MaxValue).Add(c => c.PageChanged, pages.Add));
+
+        await cut.Find("button[aria-label='Next page']").ClickAsync(new MouseEventArgs());
+        await cut.Find("button[aria-label='Page 3,000,000,000']").ClickAsync(new MouseEventArgs());
+        await cut.Find("button[aria-label='Previous page']").ClickAsync(new MouseEventArgs());
+        Assert.Equal([2_147_483_648L, 3_000_000_000L, 2_147_483_646L], pages);
+        Assert.Equal(int.MaxValue, cut.Instance.Page);
+    }
+
+    [Theory]
+    [InlineData(long.MinValue)]
+    [InlineData(-1L)]
+    public void ANegativeTotalIsRejectedNotClamped(long total)
+    {
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, total).Add(c => c.Href, Destination)));
+    }
+
+    private static string Destination(long page) => FormattableString.Invariant($"?page={page}#reviews");
+
+    private static string Filtered(long page) => FormattableString.Invariant($"?level=warning&page={page}");
+
+    private sealed class CultureScope : IDisposable
+    {
+        private readonly CultureInfo _current = CultureInfo.CurrentCulture;
+        private readonly CultureInfo _ui = CultureInfo.CurrentUICulture;
+
+        public CultureScope(string name)
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name);
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(name);
+        }
+
+        public void Dispose()
+        {
+            CultureInfo.CurrentCulture = _current;
+            CultureInfo.CurrentUICulture = _ui;
+        }
+    }
 
     private sealed class FrenchText : IFlTextProvider
     {

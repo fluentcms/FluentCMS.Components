@@ -73,9 +73,7 @@ public sealed class GalleryFixture : IAsyncLifetime
                 throw new InvalidOperationException($"Opening {address} returned {status}.");
             }
 
-            // A page that is a shell of its own carries the same attributes on its shell, since the main region is the shell's.
-            string ready = $"[data-render-mode='{mode.Segment()}']" + (mode.IsInteractive() ? "[data-interactive='true']" : "");
-            await page.WaitForSelectorAsync(ready, new PageWaitForSelectorOptions { Timeout = (float)InteractiveTimeout.TotalMilliseconds });
+            await WaitUntilReadyAsync(page, mode);
             if (options.Theme is "light" or "dark")
             {
                 await CheckAppearanceAsync(page, "theme", options.Theme, "color-scheme");
@@ -93,6 +91,14 @@ public sealed class GalleryFixture : IAsyncLifetime
             await context.CloseAsync();
             throw;
         }
+    }
+
+    // Returns when the document in the page is ready: in an interactive mode, when it has become interactive.
+    // A page that is a shell of its own carries the same attributes on its shell, since the main region is the shell's.
+    public static Task WaitUntilReadyAsync(IPage page, RenderMode mode)
+    {
+        string ready = $"[data-render-mode='{mode.Segment()}']" + (mode.IsInteractive() ? "[data-interactive='true']" : "");
+        return page.WaitForSelectorAsync(ready, new PageWaitForSelectorOptions { Timeout = (float)InteractiveTimeout.TotalMilliseconds });
     }
 
     private static async Task CheckAppearanceAsync(IPage page, string name, string expected, string property)
