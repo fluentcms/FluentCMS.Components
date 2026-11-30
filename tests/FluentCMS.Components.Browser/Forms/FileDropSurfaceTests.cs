@@ -29,6 +29,12 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
         return sample.Page;
     }
 
+    // The script gives files only to an active input that InputFile listens on, which it starts to do after the render
+    // that drew the input. A second choice right after the first waits for that, as a person would without knowing it.
+    private static async Task ListeningAsync(IPage page, string input) => await page.WaitForFunctionAsync(
+        "id => { const input = document.getElementById(id); return !!input && !input.files.length && input._blazorInputFileNextFileId !== undefined; }",
+        input[1..]);
+
     private static ILocator Zone(IPage page, string input) => page.Locator($".fl-file-drop-zone:has(> .fl-file-drop-zone__area > {input})");
 
     private static ILocator Names(ILocator zone) => zone.Locator(".fl-file-drop-zone__file > .fl-file-drop-zone__name");
@@ -133,12 +139,14 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
         await Expect(Row(zone, "fail-a.txt")).ToContainClassAsync("fl-file-drop-zone__file--failed");
 
         // B: dropped from disk on the surface, outside the zone, with the input of A retired by then.
+        await ListeningAsync(page, Media);
         byte[] b = Encoding.UTF8.GetBytes("bytes of b\n");
         await RealDropAsync(page.Locator($"{Surface} > p"), disk.Write("b.txt", b));
         await Expect(log).ToContainTextAsync($"read b.txt {b.Length} bytes");
 
         // C: an image on the real clipboard, pasted with focus on the surface.
         await WriteClipboardAsync(page, words: null, image: true);
+        await ListeningAsync(page, Media);
         await page.Locator(Surface).FocusAsync();
         await page.Keyboard.PressAsync("Control+V");
         await Expect(log).ToContainTextAsync("read image.png ");
@@ -183,6 +191,7 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
         await Expect(page.Locator("#fdz-attachments-value")).ToHaveTextAsync(Statuses);
         string[] expected = [.. await Zone(page, "#fdz-attachments").Locator(".fl-file-drop-zone__file").AllInnerTextsAsync()];
 
+        await ListeningAsync(page, Media);
         Assert.True(await DispatchAsync(page.Locator($"{Surface} > p"), "drop", files));
         await Expect(page.Locator("#fdz-media-value")).ToHaveTextAsync(Statuses);
         Assert.Equal(expected, await Zone(page, Media).Locator(".fl-file-drop-zone__file").AllInnerTextsAsync());
@@ -193,16 +202,20 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
             await remove.ClickAsync();
         }
         await Expect(page.Locator("#fdz-media-value")).ToHaveTextAsync("(none)");
+        await ListeningAsync(page, Media);
         await page.Locator(Surface).FocusAsync();
         Assert.True(await DispatchAsync(page.Locator(Surface), "paste", files));
         await Expect(page.Locator("#fdz-media-value")).ToHaveTextAsync(Statuses);
         Assert.Equal(expected, await Zone(page, Media).Locator(".fl-file-drop-zone__file").AllInnerTextsAsync());
 
         // One zone, one file: a drop of several gives the first, as the dialog of the browser would give one.
+        await ListeningAsync(page, Cover);
         Assert.True(await DispatchAsync(page.Locator("#fdz-cover-surface"), "paste", ("cover.png", [1, 2, 3], "image/png"), ("other.png", [1], "image/png")));
         await Expect(page.Locator("#fdz-cover-value")).ToHaveTextAsync("cover.png Added");
+        await ListeningAsync(page, Cover);
         Assert.True(await DispatchAsync(page.Locator("#fdz-cover-surface"), "paste", ("notes.txt", [1], "text/plain")));
         await Expect(page.Locator("#fdz-cover-value")).ToHaveTextAsync("cover.png Added, notes.txt Rejected");
+        await ListeningAsync(page, Cover);
         Assert.True(await DispatchAsync(page.Locator("#fdz-cover-surface"), "drop", ("new.png", [1], "image/png")));
         await Expect(page.Locator("#fdz-cover-value")).ToHaveTextAsync("new.png Added");
     }
@@ -241,6 +254,7 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
         await Expect(value).ToHaveTextAsync("(none)");
 
         // On the surface itself, which takes no text, the file goes first and the words go nowhere.
+        await ListeningAsync(page, Media);
         await page.Locator(Surface).FocusAsync();
         await page.Keyboard.PressAsync("Control+V");
         await Expect(value).ToHaveTextAsync("image.png Done");
@@ -263,6 +277,7 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
         ILocator cover = page.Locator("#fdz-cover-value");
 
         // The cover surface lies inside the media surface: the inner one takes the file, and only it.
+        await ListeningAsync(page, Cover);
         Assert.True(await DispatchAsync(page.Locator("#fdz-cover-surface"), "drop", ("inner.png", [1], "image/png")));
         await Expect(cover).ToHaveTextAsync("inner.png Added");
         await Expect(media).ToHaveTextAsync("(none)");
@@ -270,6 +285,7 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
         // A disabled zone takes nothing, and the surface around it does.
         await page.Locator("#fdz-cover-toggle").ClickAsync();
         await Expect(page.Locator(Cover)).ToBeDisabledAsync();
+        await ListeningAsync(page, Media);
         Assert.True(await DispatchAsync(page.Locator("#fdz-cover-surface"), "drop", ("outer.png", [1], "image/png")));
         await Expect(media).ToContainTextAsync("outer.png");
         await Expect(cover).ToHaveTextAsync("inner.png Added");
@@ -289,8 +305,35 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
         await Expect(media).Not.ToContainTextAsync("area.png");
 
         await page.Locator("#fdz-outside-toggle").ClickAsync();
+        await Expect(page.Locator($"{Surface}[data-fl-file-paste]")).ToHaveCountAsync(1);
+        await ListeningAsync(page, Media);
         Assert.True(await DispatchAsync(page.Locator(Surface), "paste", ("on.png", [1], "image/png")));
         await Expect(media).ToContainTextAsync("on.png");
+    }
+
+    // A file that came before the framework listened on the new input would be lost, and the input would then look taken
+    // for good. The script leaves it, gives it to no zone around, and takes the next one.
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task AnInputTheFrameworkDoesNotListenOnYetTakesNothingAndIsNotBlocked(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = await ReadyAsync(sample, mode);
+        ILocator cover = page.Locator("#fdz-cover-value");
+        await ListeningAsync(page, Cover);
+        const string Unheard = "id => { const input = document.getElementById(id); input.__mark = input._blazorInputFileNextFileId; delete input._blazorInputFileNextFileId; }";
+        await page.EvaluateAsync(Unheard, Cover[1..]);
+
+        Assert.False(await DispatchAsync(page.Locator("#fdz-cover-surface"), "paste", ("early.png", [1], "image/png")));
+        Assert.True(await DispatchAsync(page.Locator("#fdz-cover-surface"), "drop", ("early.png", [1], "image/png")));
+        await page.WaitForTimeoutAsync(300);
+        await Expect(cover).ToHaveTextAsync("(none)");
+        await Expect(page.Locator("#fdz-media-value")).ToHaveTextAsync("(none)");
+        Assert.Equal(0, await page.Locator(Cover).EvaluateAsync<int>("input => input.files.length"));
+
+        await page.EvaluateAsync("id => { const input = document.getElementById(id); input._blazorInputFileNextFileId = input.__mark; }", Cover[1..]);
+        Assert.True(await DispatchAsync(page.Locator("#fdz-cover-surface"), "paste", ("late.png", [1], "image/png")));
+        await Expect(cover).ToHaveTextAsync("late.png Added");
     }
 
     [Theory]

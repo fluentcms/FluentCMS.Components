@@ -1452,12 +1452,15 @@ const filePasteMark = 'data-fl-file-paste';
 const textTypes = new Set(['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'image', 'range', 'color']);
 let fileSurfaceOver = null;
 
+// The active input of the zone, null where no enabled zone has that id, and false while the zone is busy for a moment.
 function activeFileInput(id) {
   const input = id ? document.getElementById(id) : null;
   if (!input?.matches('input[type=file]:not(:disabled):not([hidden])') || !input.closest(dropZone)) return null;
+  if (!input.closest(dropArea)) return input;
   // The input of an area is empty until it takes a choice and then gives way to a new one. Until .NET has rendered that
-  // one, new files here would take the place of the choice that is being read.
-  return input.files.length && input.closest(dropArea) ? null : input;
+  // one, new files here would take the place of the choice that is being read. A new input hears nothing until InputFile
+  // has started on it, after its render: files given before then would be lost and would block the input.
+  return input.files.length || input._blazorInputFileNextFileId === undefined ? false : input;
 }
 
 function fileSurface(element, mark) {
@@ -1465,7 +1468,8 @@ function fileSurface(element, mark) {
   for (let surface = element.closest(`[${mark}]`); surface; surface = surface.parentElement?.closest(`[${mark}]`)) {
     marked ??= surface;
     const input = activeFileInput(surface.getAttribute(mark));
-    if (input) return { surface, input };
+    // A busy zone is still the one the files were meant for: they do not go to a zone around it.
+    if (input !== null) return { surface, input: input || null };
   }
   return { surface: marked, input: null };
 }
