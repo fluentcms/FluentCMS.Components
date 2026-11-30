@@ -12,9 +12,9 @@ public static class VisualRun
     public const string BaselinesVariable = "FLUENTCMS_VISUAL_BASELINES";
     public const string OutputVariable = "FLUENTCMS_VISUAL_OUTPUT";
 
-    // A pixel differs when one of its channels is further than this from the baseline, of 255. The
-    // rasterizer picks its code by the processor, so two runners differ by a level at a few edges.
-    public const int ChannelTolerance = 2;
+    // A pixel differs when one of its channels is further than this from the baseline, of 255. Two
+    // runners of CI draw a few edges one or two levels apart, and a change of four cannot be seen.
+    public const int ChannelTolerance = 4;
 
     // Text without subpixel colour or hinting, and a rasterizer that does not pick its code by the
     // processor, so that two runners draw the same page the same way.

@@ -237,7 +237,7 @@ Every test is written new, for this library.
 | Browser tests | Playwright for .NET against the gallery | behaviour in static SSR, interactive server and WebAssembly; keyboard-only use of each pattern; focus management | every pull request, Chromium |
 | Accessibility | axe-core (`Deque.AxeCore.Playwright`) on every gallery page and reference screen | no violation in light, dark and right-to-left; target sizes; reflow at 320 px; no motion under reduced motion | every pull request, Chromium |
 | Other engines | the same browser tests | Firefox and WebKit | nightly |
-| Visual regression | screenshots of the gallery pages | unintended changes of the look | from C4, when the look is stable |
+| Visual regression | screenshots of the gallery, compared with [committed baselines](../guides/visual-baselines.md) | unintended changes of the look | every pull request, Chromium, in a job of its own |
 
 The tools are the ones FluentCMS already uses, so contributors meet nothing new. A pull request's checks are meant to end within ten minutes; a job that passes that is split or moved to the nightly run.
 

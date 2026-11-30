@@ -7,10 +7,16 @@ namespace FluentCMS.Components.Browser.Visual;
 // before it fails, so one run shows all that changed. Every capture is written under actual/, in the
 // layout of the baselines folder, so that folder can replace the baselines once a person has looked at
 // the difference; a capture that differs also leaves its expected, actual and diff image under failed/.
-internal sealed class Snapshots(GalleryFixture gallery) : IAsyncDisposable
+internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folders = null) : IAsyncDisposable
 {
+    // Where the baselines are, where the captures go, and whether a capture becomes the baseline. The
+    // folders of the run, unless a test of this class itself gives its own.
+    public sealed record Folders(string Baselines, string Output, bool Updates);
+
     private static readonly Lazy<bool> Cleaned = new(Clean);
 
+    private readonly Folders _folders = folders ?? new Folders(VisualRun.Baselines, VisualRun.Output, VisualRun.Updates);
+    private readonly bool _ofRun = folders is null;
     private readonly List<string> _failures = [];
     private GalleryPage? _bench;
 
@@ -24,9 +30,14 @@ internal sealed class Snapshots(GalleryFixture gallery) : IAsyncDisposable
     // The name is the path of the baseline under the baselines folder, with no extension.
     public async Task CheckAsync(string name, byte[] actual)
     {
-        StartRun();
-        string baseline = FileOf(VisualRun.Baselines, name);
-        if (VisualRun.Updates)
+        if (_ofRun)
+        {
+            StartRun();
+        }
+
+        string actualFolder = Path.Combine(_folders.Output, "actual"), failedFolder = Path.Combine(_folders.Output, "failed");
+        string baseline = FileOf(_folders.Baselines, name);
+        if (_folders.Updates)
         {
             Comparison alone = await CompareAsync(null, actual);
             if (alone.Uniform)
@@ -39,13 +50,13 @@ internal sealed class Snapshots(GalleryFixture gallery) : IAsyncDisposable
             return;
         }
 
-        Write(FileOf(ActualFolder, name), actual);
+        Write(FileOf(actualFolder, name), actual);
         if (!File.Exists(baseline))
         {
             Comparison alone = await CompareAsync(null, actual);
             _failures.Add(alone.Uniform
                 ? $"{name}: no baseline, and the capture is one flat colour, so it shows nothing."
-                : $"{name}: no baseline. The capture is {FileOf(ActualFolder, name)}.");
+                : $"{name}: no baseline. The capture is {FileOf(actualFolder, name)}.");
             return;
         }
 
@@ -61,7 +72,7 @@ internal sealed class Snapshots(GalleryFixture gallery) : IAsyncDisposable
             return;
         }
 
-        string failed = FileOf(FailedFolder, name)[..^".png".Length];
+        string failed = FileOf(failedFolder, name)[..^".png".Length];
         Write(failed + ".expected.png", expected);
         Write(failed + ".actual.png", actual);
         Write(failed + ".diff.png", Convert.FromBase64String(result.Diff!));
