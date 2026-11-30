@@ -49,13 +49,13 @@ public sealed class ComponentPartsTests(GalleryFixture gallery)
         await using GalleryPage sample = await gallery.OpenAsync(mode, "breadcrumb");
         IPage page = sample.Page;
         ILocator trail = page.GetByRole(AriaRole.Navigation, new() { Name = "Breadcrumb, with a section" });
-        await Expect(trail.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Home", "Articles"]);
+        await Expect(trail.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Northwind", "Articles"]);
         await Expect(trail.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(4);
         ILocator text = trail.Locator(".fl-breadcrumb__text");
         await Expect(text).ToHaveTextAsync("Content");
         await Expect(text).ToHaveCSSAsync("text-overflow", "ellipsis");
 
-        await trail.GetByRole(AriaRole.Link, new() { Name = "Home" }).FocusAsync();
+        await trail.GetByRole(AriaRole.Link, new() { Name = "Northwind" }).FocusAsync();
         await page.Keyboard.PressAsync("Tab");
         await Expect(trail.GetByRole(AriaRole.Link, new() { Name = "Articles" })).ToBeFocusedAsync();
     }
