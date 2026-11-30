@@ -29,7 +29,7 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
             Assert.True((await page.GotoAsync(address.AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit }))?.Ok);
             await intercepted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             await Expect(main).ToHaveAttributeAsync("data-interactive", "false");
-            await Expect(page.Locator("#settings-preview-trigger")).ToBeAttachedAsync();
+            await Expect(page.Locator("#settings-delete-open")).ToBeAttachedAsync();
             await FieldIdentity.AssertAsync(page);
             before = await main.EvaluateAsync<string[]>("""
                 main => {
@@ -49,8 +49,8 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
                         input.removeAttribute('checked');
                         input.setAttribute('data-live-checked', originals[i].checked);
                       }
-                      // InputNumber captures the framework ElementReference only in interactive mode.
-                      if (input.type === 'number') {
+                      // InputNumber and InputFile capture the framework ElementReference only in interactive mode.
+                      if (input.type === 'number' || input.type === 'file') {
                         for (const attr of [...input.attributes]) if (attr.name.startsWith('_bl_')) input.removeAttribute(attr.name);
                       }
                     });

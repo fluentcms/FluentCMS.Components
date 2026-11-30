@@ -243,3 +243,11 @@ No Apple hardware was at hand, so none of this was run. It joins the pass of the
 ## Update: the toasts
 
 [Record 0008](0008-toasts.md) settles the toast under a modal dialog and replaces the line for `FlToastRegion` in the table "What the script covers because no browser has it". The script shows the region as a manual popover and keeps it shown, moves it into the modal dialog that is open and back to its place when that dialog closes, and gives focus back when a toast that held it leaves. It does not time a toast: the time, and what stops it, are the service's in .NET.
+
+## Update: the pass in real Safari
+
+Issue 93 ended the engineering work of milestone C3 without the pass in real Safari that this record and [record 0006](0006-overlay-contract.md) owe, since no Apple hardware was at hand. The pass is [issue 142](https://github.com/fluentcms/FluentCMS.Components/issues/142). It lists every case as not run: the six of the consequences above, the eight of "Still owed in real Safari", and the manual cases of records 0006, 0007 and 0008. Where this record names issue 93 for that pass, read issue 142. Until it is closed the overlays are not called done, and no run of a WebKit build on Windows or Linux counts for it.
+
+## Update: the file drop zone
+
+[Record 0009](0009-file-drop-zone.md) adds to the line for `FlFileDropZone` in the table "What the script covers because no browser has it". The script sets `data-fl-dragover` only for a drag that carries files, over a zone that is not disabled. It also keeps focus in the zone when the component takes away the element that had it: the input that took a choice, or the button of a file that was removed. It reads, sends and refuses no file.

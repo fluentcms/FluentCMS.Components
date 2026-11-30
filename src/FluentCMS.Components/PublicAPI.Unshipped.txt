@@ -220,6 +220,55 @@ FluentCMS.Components.FlComboboxOption.Label.get -> string!
 FluentCMS.Components.FlComboboxOption.Note.get -> string?
 FluentCMS.Components.FlComboboxOption.Note.init -> void
 FluentCMS.Components.FlComboboxOption.Value.get -> string!
+FluentCMS.Components.FlCommandPalette
+FluentCMS.Components.FlCommandPalette.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlCommandPalette.AdditionalAttributes.set -> void
+FluentCMS.Components.FlCommandPalette.Dispose() -> void
+FluentCMS.Components.FlCommandPalette.EmptyHint.get -> string?
+FluentCMS.Components.FlCommandPalette.EmptyHint.set -> void
+FluentCMS.Components.FlCommandPalette.FlCommandPalette() -> void
+FluentCMS.Components.FlCommandPalette.InputLabel.get -> string?
+FluentCMS.Components.FlCommandPalette.InputLabel.set -> void
+FluentCMS.Components.FlCommandPalette.Items.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCommandPaletteItem!>!
+FluentCMS.Components.FlCommandPalette.Items.set -> void
+FluentCMS.Components.FlCommandPalette.Label.get -> string?
+FluentCMS.Components.FlCommandPalette.Label.set -> void
+FluentCMS.Components.FlCommandPalette.LoadingText.get -> string?
+FluentCMS.Components.FlCommandPalette.LoadingText.set -> void
+FluentCMS.Components.FlCommandPalette.OnRun.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlCommandPaletteItem!>
+FluentCMS.Components.FlCommandPalette.OnRun.set -> void
+FluentCMS.Components.FlCommandPalette.Open.get -> bool
+FluentCMS.Components.FlCommandPalette.Open.set -> void
+FluentCMS.Components.FlCommandPalette.OpenChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlCommandPalette.OpenChanged.set -> void
+FluentCMS.Components.FlCommandPalette.Placeholder.get -> string?
+FluentCMS.Components.FlCommandPalette.Placeholder.set -> void
+FluentCMS.Components.FlCommandPalette.Search.get -> System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCommandPaletteItem!>!>>?
+FluentCMS.Components.FlCommandPalette.Search.set -> void
+FluentCMS.Components.FlCommandPalette.SearchAction.get -> string?
+FluentCMS.Components.FlCommandPalette.SearchAction.set -> void
+FluentCMS.Components.FlCommandPalette.SearchFields.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlCommandPalette.SearchFields.set -> void
+FluentCMS.Components.FlCommandPalette.SearchName.get -> string!
+FluentCMS.Components.FlCommandPalette.SearchName.set -> void
+FluentCMS.Components.FlCommandPalette.Shortcut.get -> string?
+FluentCMS.Components.FlCommandPalette.Shortcut.set -> void
+FluentCMS.Components.FlCommandPaletteItem
+FluentCMS.Components.FlCommandPaletteItem.Disabled.get -> bool
+FluentCMS.Components.FlCommandPaletteItem.Disabled.init -> void
+FluentCMS.Components.FlCommandPaletteItem.FlCommandPaletteItem(string! id, string! label) -> void
+FluentCMS.Components.FlCommandPaletteItem.Group.get -> string?
+FluentCMS.Components.FlCommandPaletteItem.Group.init -> void
+FluentCMS.Components.FlCommandPaletteItem.Href.get -> string?
+FluentCMS.Components.FlCommandPaletteItem.Href.init -> void
+FluentCMS.Components.FlCommandPaletteItem.Icon.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlCommandPaletteItem.Icon.init -> void
+FluentCMS.Components.FlCommandPaletteItem.Id.get -> string!
+FluentCMS.Components.FlCommandPaletteItem.Keys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Components.FlCommandPaletteItem.Keys.init -> void
+FluentCMS.Components.FlCommandPaletteItem.Label.get -> string!
+FluentCMS.Components.FlCommandPaletteItem.Meta.get -> string?
+FluentCMS.Components.FlCommandPaletteItem.Meta.init -> void
 FluentCMS.Components.FlDateInput<TValue>
 FluentCMS.Components.FlDateInput<TValue>.Disabled.get -> bool
 FluentCMS.Components.FlDateInput<TValue>.Disabled.set -> void
@@ -347,6 +396,49 @@ FluentCMS.Components.FlField.Label.get -> string!
 FluentCMS.Components.FlField.Label.set -> void
 FluentCMS.Components.FlField.Required.get -> bool
 FluentCMS.Components.FlField.Required.set -> void
+FluentCMS.Components.FlFile
+FluentCMS.Components.FlFile.BrowserFile.get -> Microsoft.AspNetCore.Components.Forms.IBrowserFile?
+FluentCMS.Components.FlFile.BrowserFile.init -> void
+FluentCMS.Components.FlFile.ContentType.get -> string?
+FluentCMS.Components.FlFile.ContentType.init -> void
+FluentCMS.Components.FlFile.Error.get -> string?
+FluentCMS.Components.FlFile.Error.set -> void
+FluentCMS.Components.FlFile.FlFile(string! id, string! name, long size) -> void
+FluentCMS.Components.FlFile.Id.get -> string!
+FluentCMS.Components.FlFile.Name.get -> string!
+FluentCMS.Components.FlFile.Progress.get -> double?
+FluentCMS.Components.FlFile.Progress.set -> void
+FluentCMS.Components.FlFile.Size.get -> long
+FluentCMS.Components.FlFile.Status.get -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFile.Status.set -> void
+FluentCMS.Components.FlFileDropZone
+FluentCMS.Components.FlFileDropZone.Accept.get -> string?
+FluentCMS.Components.FlFileDropZone.Accept.set -> void
+FluentCMS.Components.FlFileDropZone.Disabled.get -> bool
+FluentCMS.Components.FlFileDropZone.Disabled.set -> void
+FluentCMS.Components.FlFileDropZone.FlFileDropZone() -> void
+FluentCMS.Components.FlFileDropZone.Hint.get -> string?
+FluentCMS.Components.FlFileDropZone.Hint.set -> void
+FluentCMS.Components.FlFileDropZone.MaxFiles.get -> int?
+FluentCMS.Components.FlFileDropZone.MaxFiles.set -> void
+FluentCMS.Components.FlFileDropZone.MaxSize.get -> long?
+FluentCMS.Components.FlFileDropZone.MaxSize.set -> void
+FluentCMS.Components.FlFileDropZone.Multiple.get -> bool
+FluentCMS.Components.FlFileDropZone.Multiple.set -> void
+FluentCMS.Components.FlFileDropZone.OnFilesAdded.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlFile!>!>
+FluentCMS.Components.FlFileDropZone.OnFilesAdded.set -> void
+FluentCMS.Components.FlFileDropZone.OnRemove.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlFile!>
+FluentCMS.Components.FlFileDropZone.OnRemove.set -> void
+FluentCMS.Components.FlFileDropZone.OnRetry.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlFile!>
+FluentCMS.Components.FlFileDropZone.OnRetry.set -> void
+FluentCMS.Components.FlFileDropZone.Title.get -> string?
+FluentCMS.Components.FlFileDropZone.Title.set -> void
+FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Added = 0 -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Done = 2 -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Failed = 3 -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Rejected = 4 -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Sending = 1 -> FluentCMS.Components.FlFileStatus
 FluentCMS.Components.FlIcon
 FluentCMS.Components.FlIcon.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlIcon.AdditionalAttributes.set -> void
@@ -635,6 +727,36 @@ FluentCMS.Components.FlSortKey
 FluentCMS.Components.FlSortKey.Descending.get -> bool
 FluentCMS.Components.FlSortKey.FlSortKey(string! key, bool descending = false) -> void
 FluentCMS.Components.FlSortKey.Key.get -> string!
+FluentCMS.Components.FlSortableList<TItem>
+FluentCMS.Components.FlSortableList<TItem>.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlSortableList<TItem>.AdditionalAttributes.set -> void
+FluentCMS.Components.FlSortableList<TItem>.Disabled.get -> bool
+FluentCMS.Components.FlSortableList<TItem>.Disabled.set -> void
+FluentCMS.Components.FlSortableList<TItem>.Draggable.get -> bool
+FluentCMS.Components.FlSortableList<TItem>.Draggable.set -> void
+FluentCMS.Components.FlSortableList<TItem>.FlSortableList() -> void
+FluentCMS.Components.FlSortableList<TItem>.ItemId.get -> System.Func<TItem, string!>?
+FluentCMS.Components.FlSortableList<TItem>.ItemId.set -> void
+FluentCMS.Components.FlSortableList<TItem>.ItemLabel.get -> System.Func<TItem, string!>?
+FluentCMS.Components.FlSortableList<TItem>.ItemLabel.set -> void
+FluentCMS.Components.FlSortableList<TItem>.ItemTemplate.get -> Microsoft.AspNetCore.Components.RenderFragment<TItem>?
+FluentCMS.Components.FlSortableList<TItem>.ItemTemplate.set -> void
+FluentCMS.Components.FlSortableList<TItem>.Items.get -> System.Collections.Generic.IReadOnlyList<TItem>!
+FluentCMS.Components.FlSortableList<TItem>.Items.set -> void
+FluentCMS.Components.FlSortableList<TItem>.ItemsChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<TItem>!>
+FluentCMS.Components.FlSortableList<TItem>.ItemsChanged.set -> void
+FluentCMS.Components.FlSortableList<TItem>.Label.get -> string!
+FluentCMS.Components.FlSortableList<TItem>.Label.set -> void
+FluentCMS.Components.FlSortableList<TItem>.Name.get -> string?
+FluentCMS.Components.FlSortableList<TItem>.Name.set -> void
+FluentCMS.Components.FlSortableList<TItem>.OnReorder.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlSortableMove!>
+FluentCMS.Components.FlSortableList<TItem>.OnReorder.set -> void
+FluentCMS.Components.FlSortableMove
+FluentCMS.Components.FlSortableMove.FlSortableMove(string! itemId, int oldIndex, int newIndex) -> void
+FluentCMS.Components.FlSortableMove.ItemId.get -> string!
+FluentCMS.Components.FlSortableMove.NewIndex.get -> int
+FluentCMS.Components.FlSortableMove.OldIndex.get -> int
+FluentCMS.Components.FlSortableMove.TryApply<TItem>(System.Collections.Generic.IReadOnlyList<TItem>! items, System.Func<TItem, string!>! itemId, out System.Collections.Generic.IReadOnlyList<TItem>? moved) -> bool
 FluentCMS.Components.FlSplitButton
 FluentCMS.Components.FlSplitButton.ActionAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlSplitButton.ActionAttributes.set -> void
@@ -781,7 +903,32 @@ FluentCMS.Components.FlText.ComboboxEmpty = 30 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxOptions = 31 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxSearching = 32 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxShowOptions = 33 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPalette = 56 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteClose = 63 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteEmpty = 59 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteMove = 61 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteResults = 58 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteRun = 62 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteSearch = 57 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteSearching = 60 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteSubmit = 64 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileBrowse = 40 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileCancel = 41 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileDrop = 42 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileDropOne = 43 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileDropOver = 44 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileDropOverOne = 45 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileFailed = 46 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileList = 47 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileRetry = 48 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileSending = 49 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileSent = 50 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileSizeKilobytes = 51 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileSizeMegabytes = 52 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileTooLarge = 53 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileTooMany = 54 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileTypeRejected = 55 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Increase = 5 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidDate = 6 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidDateTime = 7 -> FluentCMS.Components.FlText
@@ -803,6 +950,14 @@ FluentCMS.Components.FlText.ShowMoreLevels = 17 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowOneMoreLevel = 16 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ShowPassword = 3 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.SkipToContent = 26 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.SortableCancelled = 72 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.SortableDropped = 71 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.SortableHelp = 68 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.SortableLifted = 69 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.SortableMoveDown = 67 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.SortableMoveUp = 66 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.SortableMoved = 70 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.SortableReorder = 65 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableEmpty = 10 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSelectPage = 11 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSelectRow = 12 -> FluentCMS.Components.FlText
@@ -985,6 +1140,7 @@ FluentCMS.Components.IFlToastService
 FluentCMS.Components.IFlToastService.Dismiss(long id) -> bool
 FluentCMS.Components.IFlToastService.Show(FluentCMS.Components.FlToastMessage! message) -> long
 FluentCMS.Components.OverlayEvents.EventHandlers
+FluentCMS.Components.SortableEvents.EventHandlers
 FluentCMS.Components.TreeEvents.EventHandlers
 Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions
 static FluentCMS.Components.FlIcons.Activity.get -> FluentCMS.Components.FlIconDefinition
@@ -1095,4 +1251,5 @@ static FluentCMS.Components.FlIcons.UserCheck.get -> FluentCMS.Components.FlIcon
 static FluentCMS.Components.FlIcons.Users.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.X.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Zap.get -> FluentCMS.Components.FlIconDefinition
+static FluentCMS.Components.FlSortableMove.TryParse(string? posted, out FluentCMS.Components.FlSortableMove? move) -> bool
 static Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions.AddFluentCmsComponents(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

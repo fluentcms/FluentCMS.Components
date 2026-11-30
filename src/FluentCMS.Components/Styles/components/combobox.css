@@ -41,7 +41,9 @@
       flex: 1;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--fl-space-1);
+      /* Tags that wrap lie further apart than tags in a row: the target of a remove button is 24 px on a tag of 20,
+         and with 4 px between two rows the targets of both would meet at the same line. */
+      gap: var(--fl-space-1-5) var(--fl-space-1);
       min-inline-size: 0;
       padding-block: var(--fl-combobox-padding-block);
       padding-inline: var(--fl-combobox-padding) 0;

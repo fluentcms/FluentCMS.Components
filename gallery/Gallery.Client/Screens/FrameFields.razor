@@ -1,0 +1,21 @@
+@* The appearance of the gallery as hidden fields: a form that is sent with GET drops the query of its action, so a
+   search form carries what a link of the gallery keeps in its address. *@
+@using System.Web
+@inject NavigationManager Location
+
+@foreach (string key in ScreenUrl.FrameKeys)
+{
+    if (_query[key] is { Length: > 0 } value)
+    {
+        <input type="hidden" name="@key" value="@value" />
+    }
+}
+
+@code {
+    private System.Collections.Specialized.NameValueCollection _query = [];
+
+    // The context is new whenever the address is, which draws these fields again.
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    protected override void OnParametersSet() => _query = HttpUtility.ParseQueryString(new Uri(Location.Uri).Query);
+}

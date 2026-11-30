@@ -14,8 +14,18 @@
                     <p class="fl-page-header__subtitle">@SampleContent.Now.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture) · Northwind Journal</p>
                 </div>
                 <div class="fl-page-header__actions">
-                    <FlButton id="dashboard-settings" Href="@Screen("settings")" Icon="FlIcons.SlidersHorizontal">Site settings</FlButton>
-                    <FlButton id="dashboard-articles" Href="@Screen("content-list")" Variant="FlButtonVariant.Primary" Icon="FlIcons.FileText">All articles</FlButton>
+                    <FlButton id="dashboard-articles" Href="@Screen("content-list")" Icon="FlIcons.FileText">All articles</FlButton>
+                    <FlSplitButton id="dashboard-new" Variant="FlButtonVariant.Primary" Icon="FlIcons.Plus" Href="@NewEntry(SampleEntry.DefaultType)" ToggleLabel="Choose a content type">
+                        <ChildContent>New entry</ChildContent>
+                        <Menu>
+                            <FlMenuGroup Label="New entry">
+                                @foreach ((string key, string name, FlIconDefinition icon) in SampleEntry.Types)
+                                {
+                                    <FlMenuItem @key="key" Icon="icon" Href="@NewEntry(key)">@name</FlMenuItem>
+                                }
+                            </FlMenuGroup>
+                        </Menu>
+                    </FlSplitButton>
                 </div>
             </header>
 
@@ -78,7 +88,7 @@
                                         <strong>@entry.Actor</strong> @entry.Verb@(" ")
                                         @if (entry.Article is { } article)
                                         {
-                                            <a class="fl-link" href="@Find(article)">@article.Title</a>
+                                            <a class="fl-link" href="@Edit(article)">@article.Title</a>
                                         }
                                         else
                                         {
@@ -120,7 +130,7 @@
                                     SampleSchedule schedule = article.Schedule!;
                                     <li class="fl-timeline__item">
                                         <span class="fl-timeline__marker"><FlIcon Icon="@(schedule.Unpublishes ? FlIcons.EyeOff : FlIcons.Clock)" /></span>
-                                        <p class="fl-timeline__text"><strong><a class="fl-link fl-link--quiet" href="@Find(article)">@article.Title</a></strong><span class="fl-timeline__detail">Article · EN</span></p>
+                                        <p class="fl-timeline__text"><strong><a class="fl-link fl-link--quiet" href="@Edit(article)">@article.Title</a></strong><span class="fl-timeline__detail">Article · EN</span></p>
                                         <span class="fl-timeline__time">
                                             <FlBadge Square Tone="@(schedule.Unpublishes ? FlBadgeTone.Danger : FlBadgeTone.Pending)">@(schedule.Unpublishes ? "Unpublishes" : "Publishes")</FlBadge>
                                             <time datetime="@schedule.At.ToString("s", CultureInfo.InvariantCulture)">@SampleContent.ScheduleTime(schedule)</time>
@@ -188,11 +198,11 @@
         </div>
     </ChildContent>
     <About>
-        <p>Composed from <code>FlAppShell</code>, <code>FlNavigation</code>, <code>FlBreadcrumb</code>, <code>FlCard</code>, <code>FlTable</code>, <code>FlProgress</code>, <code>FlBadge</code>, <code>FlAvatar</code> and the stat tile, timeline, description list and page header patterns. The figures are counted from the sample articles.</p>
+        <p>Composed from <code>FlAppShell</code>, <code>FlNavigation</code>, <code>FlBreadcrumb</code>, <code>FlCard</code>, <code>FlTable</code>, <code>FlProgress</code>, <code>FlBadge</code>, <code>FlAvatar</code>, <code>FlSplitButton</code>, <code>FlMenu</code>, <code>FlPopover</code>, <code>FlTooltip</code> and the stat tile, timeline, description list and page header patterns. The figures are counted from the sample articles.</p>
         <ul>
-            <li>An article opens in the Articles list, filtered to it. The entry editor, the New entry split button and its menu of content types come with <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a>.</li>
-            <li>The site switcher, the content locale, the notifications and the user menu of the header are menus and a tooltip. Until <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/93">#93</a> the frame shows the site and the user as text.</li>
-            <li>The search of the header is a native form that opens the Articles list. Search across content, media and settings and the command palette come with <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>.</li>
+            <li>An article opens in the entry editor, and New entry opens the editor for a content type of its menu. Only articles are in the sample; an entry of another type is the same form.</li>
+            <li>The site, the content locale and the user of the frame are menus of links, and the notifications are a popover with a tooltip on its button. The sample holds one site, so the other two cannot be chosen, and there is no public site for an Open site action.</li>
+            <li>The search of the header is a native form that goes to the sample page of results. Ctrl+K opens the command palette of the frame on every screen: where the page is interactive it finds a screen, an article or a command by name, and where it is not it is a search form to the same page of results.</li>
         </ul>
     </About>
 </ScreenShell>
@@ -252,10 +262,12 @@
 
     private string Screen(string page, params (string Key, string? Value)[] changes) => ScreenUrl.Frame(Location.Uri, page, changes);
 
-    private string Find(Article article) => Screen("content-list", ("q", article.Id));
+    private string Edit(Article article) => Screen("content-list/entry", ("id", article.Id));
+
+    private string NewEntry(string type) => Screen("content-list/entry", ("new", type));
 
     private RenderFragment EntryCell(Article article) => @<text>
-        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@Find(article)">@article.Title</a></span>
+        <span class="fl-table__title"><a class="fl-link fl-link--quiet" href="@Edit(article)">@article.Title</a></span>
         <span class="fl-table__meta">
             Article · EN@(" ")
             @if (article.Schedule is { } schedule)
@@ -270,8 +282,8 @@
 
     private static RenderFragment UpdatedCell(Article article) => @<text>@SampleContent.UpdatedText(article.Updated)</text>;
 
-    private RenderFragment OpenCell(Article article) => @<FlButton Href="@Find(article)" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly
-        Icon="FlIcons.ArrowRight" Label="@($"Find {article.Title} in Articles")" />;
+    private RenderFragment OpenCell(Article article) => @<FlButton Href="@Edit(article)" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly
+        Icon="FlIcons.ArrowRight" Label="@($"Edit {article.Title}")" />;
 
     private sealed record Activity(string Actor, string? Initials, FlIconDefinition? Icon, int Category, string Verb, Article? Article, string? Subject,
         string Detail, DateTime At, string Origin, FlBadgeTone Tone);

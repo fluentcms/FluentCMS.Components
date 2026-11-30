@@ -6,8 +6,8 @@ namespace Gallery.Client.Screens;
 // the same result. This writes an address of the gallery from the one in view with some of its query changed.
 public static class ScreenUrl
 {
-    // What every link of the frame keeps: the appearance of the gallery and the rail.
-    public static readonly IReadOnlyList<string> FrameKeys = ["theme", "density", "dir", "rail"];
+    // What every link of the frame keeps: the appearance of the gallery, the rail and the content locale.
+    public static readonly IReadOnlyList<string> FrameKeys = ["theme", "density", "dir", "rail", "locale"];
 
     // An address of a screen that keeps the frame as it is and nothing else.
     public static string Frame(string uri, string page, params (string Key, string? Value)[] changes) => Keep(uri, page, FrameKeys, changes);

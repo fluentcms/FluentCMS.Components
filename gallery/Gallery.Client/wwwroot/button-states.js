@@ -40,6 +40,20 @@ const blocks = {
     pattern: /^& > \.fl-combobox__box(?::(hover)|:has\(\.fl-combobox__input:(focus-visible)\))$/,
     twin: state => `& > .fl-combobox__box:has(.fl-combobox__input[data-force~="${state}"]):where(#combobox-matrix .gallery-matrix .fl-combobox__box)`,
   },
+  // The file drop zone matrix puts the attribute on the input, where the host's attributes go; the area shows the state.
+  '.fl-file-drop-zone': [
+    {
+      part: '& > .fl-file-drop-zone__area',
+      pattern: /^&(?::(hover)|:has\(> \.fl-file-drop-zone__input:(focus-visible)\))$/,
+      twin: state => `&:has(> .fl-file-drop-zone__input[data-force~="${state}"]):where(#file-drop-zone-states .gallery-matrix .fl-file-drop-zone__area)`,
+    },
+    // The plain input of static rendering carries the attribute itself.
+    {
+      part: '& > .fl-file-drop-zone__input',
+      pattern: /^&:(hover|active|focus-visible)$/,
+      twin: state => `&[data-force~="${state}"]:where(#file-drop-zone-states .gallery-matrix input)`,
+    },
+  ],
   '.fl-textarea': {
     pattern: /^&:(hover|focus-visible)$/,
     twin: state => `&[data-force~="${state}"]:where(#textarea-matrix .gallery-matrix textarea)`,
@@ -50,6 +64,13 @@ const blocks = {
     part: '& > .fl-segmented__item',
     pattern: /^&(?::(hover|active)|:has\(> \.fl-segmented__control:(focus-visible)\))$/,
     twin: state => `&:where(#segmented-matrix .gallery-matrix [data-force~="${state}"] > :last-child)`,
+  },
+  // The sortable list matrix puts the attribute on the list, since the component owns its items, and the state shows
+  // on the handle of its one item.
+  '.fl-sortable-list': {
+    part: '& > .fl-sortable-list__item > .fl-sortable-list__handle',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&:where(#sortable-states .gallery-matrix [data-force~="${state}"] .fl-sortable-list__handle)`,
   },
   // The tab is a part of the tabs; the matrix forces each tab of its own list.
   '.fl-tabs': {
@@ -68,14 +89,16 @@ const blocks = {
 
 function addTwins(parent) {
   for (const rule of parent.cssRules) {
-    const block = blocks[rule.selectorText];
-    if (block) {
-      const target = block.part ? [...rule.cssRules].find(child => child.selectorText === block.part) : rule;
-      for (let i = 0; target && i < target.cssRules.length; i++) {
-        const state = target.cssRules[i];
-        const match = block.pattern.exec(state.selectorText);
-        if (match) {
-          target.insertRule(`${block.twin(match[1] ?? match[2])} { ${state.style.cssText} }`, ++i);
+    const found = blocks[rule.selectorText];
+    if (found) {
+      for (const block of [found].flat()) {
+        const target = block.part ? [...rule.cssRules].find(child => child.selectorText === block.part) : rule;
+        for (let i = 0; target && i < target.cssRules.length; i++) {
+          const state = target.cssRules[i];
+          const match = block.pattern.exec(state.selectorText);
+          if (match) {
+            target.insertRule(`${block.twin(match[1] ?? match[2])} { ${state.style.cssText} }`, ++i);
+          }
         }
       }
     } else if (rule.selectorText === '.fl-tag') {
@@ -130,6 +153,13 @@ function prepare(link) {
   addTwins(sheet);
   processed.add(sheet);
 }
+
+// No selector tells a drag, so a twin cannot show files held over a drop zone. The matrix sets the attribute that the
+// script of the library sets, again whenever a render or a navigation made its area anew.
+const heldOver = '#file-drop-zone-states .fl-file-drop-zone__area:not([data-fl-dragover]):has(> [data-force~="dragover"])';
+const holdOver = () => document.querySelectorAll(heldOver).forEach(area => area.setAttribute('data-fl-dragover', ''));
+new MutationObserver(holdOver).observe(document.documentElement, { subtree: true, childList: true, attributeFilter: ['data-fl-dragover'] });
+holdOver();
 
 // Selectors survive the interactive render; a replaced stylesheet gets its own twins on load.
 document.addEventListener('load', event => {

@@ -28,8 +28,44 @@ internal static class ScreenChecks
         // By its id, since a narrow window keeps the navigation in the closed drawer, out of the accessibility tree.
         ILocator navigation = page.Locator("nav#screen-nav[aria-label=Main]");
         await Expect(navigation.Locator("[aria-current=page]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^" + current));
-        await Expect(page.GetByRole(AriaRole.Search)).ToHaveCountAsync(1);
+        // The search is a form of the header, or below 80rem the button that opens it in a popover.
+        await Expect(page.Locator("#screen-search:visible, #screen-search-open:visible")).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Search)).ToHaveCountAsync(await page.Locator("#screen-search:visible").CountAsync());
     }
+
+    // The page of results is a screen of the frame that no link of the navigation stands for. It has the search of the
+    // header, where the header shows it, and its own form to search again.
+    public static async Task AssertResultsFrameAsync(IPage page, RenderMode mode)
+    {
+        await Expect(page.Locator("#screen.fl-app-shell")).ToHaveAttributeAsync("data-render-mode", mode.Segment());
+        await Expect(page.GetByRole(AriaRole.Main)).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Search");
+        await Expect(page.Locator("nav#screen-nav[aria-label=Main] [aria-current=page]")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#screen-search:visible, #screen-search-open:visible")).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Search)).ToHaveCountAsync(1 + await page.Locator("#screen-search:visible").CountAsync());
+        await Expect(page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Search)).ToHaveAccessibleNameAsync("Search again");
+    }
+
+    // Opens the menu or the popover of a button with a key. The script of the package gives such a button its
+    // aria-expanded; a key that is sent before the script has started opens the popover and finds nothing that moves focus
+    // into it, which a page that is not interactive has no other sign of.
+    public static async Task OpenWithKeyAsync(this IPage page, string button, string key = "Enter")
+    {
+        ILocator opener = page.Locator(button);
+        await Expect(opener).ToHaveAttributeAsync("aria-expanded", "false");
+        await opener.FocusAsync();
+        await page.Keyboard.PressAsync(key);
+    }
+
+    // Where .NET keeps the open state of an overlay, it hears of an opening a moment after the page shows it. An action
+    // inside the overlay that closes it sooner can be overtaken by that report, which opens the overlay again (record 0006).
+    public static Task HeardOpenAsync(this IPage page, string overlay, RenderMode mode) => mode.IsInteractive()
+        ? Expect(page.Locator(overlay)).ToHaveAttributeAsync("data-fl-overlay-open", new System.Text.RegularExpressions.Regex("^1:"))
+        : Task.CompletedTask;
+
+    // Waits until the option a typed text asks for is the active one, so that Enter takes it and not the option before it.
+    public static Task AssertActiveOptionAsync(this IPage page, string list, string text) =>
+        Expect(page.Locator($"{list} [role=option][data-fl-active]")).ToContainTextAsync(text);
 
     // The main region of the shell scrolls, not the document, so content that is too wide scrolls that region sideways
     // and Wcag.AssertNoHorizontalScrollAsync does not see it. Call this at the width under test.
@@ -40,7 +76,7 @@ internal static class ScreenChecks
     }
 
     // WCAG 2.2, 2.4.11: goes through the page with Tab and comes back with Shift+Tab. Each stop must be in the window
-    // and must not lie under the header of the shell or a band that stays in view.
+    // and must not lie under the header of the shell, a band that stays in view or the bar at the foot of a narrow window.
     public static async Task AssertFocusIsNeverObscuredAsync(IPage page, int maxStops = 160)
     {
         KeyboardDriver keys = page.Keys();
@@ -92,9 +128,22 @@ internal static class ScreenChecks
           if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) {
             return `${name} is outside the window (${Math.round(box.top)} to ${Math.round(box.bottom)} of ${innerHeight})`;
           }
+          let top = Math.max(box.top, 0);
+          let bottom = Math.min(box.bottom, innerHeight);
+          // A control that is higher than the main region cannot be in view as a whole. The case is the Body field of the
+          // editor at 320 by 500: a text field that takes focus from below keeps its last lines in view, where its caret
+          // is, and the browser scrolls no further. Of such a control the part inside the region must be as high as a
+          // target, and the middle of that part is the point that must not be covered. A control that fits is judged by
+          // the middle of what the window shows of it, as before.
+          const view = el.closest('.fl-app-shell__main')?.getBoundingClientRect();
+          if (view && box.height > view.height) {
+            top = Math.max(top, view.top);
+            bottom = Math.min(bottom, view.bottom);
+            if (bottom - top < 24) return `${name} shows ${Math.round(bottom - top)} px of itself in the main region`;
+          }
           const x = Math.min(Math.max((Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2, 0), innerWidth - 1);
-          const y = Math.min(Math.max((Math.max(box.top, 0) + Math.min(box.bottom, innerHeight)) / 2, 0), innerHeight - 1);
-          const cover = document.elementFromPoint(x, y)?.closest('.fl-app-shell__header, .fl-app-shell__sidebar, .gallery-screen-band--sticky');
+          const y = Math.min(Math.max((top + bottom) / 2, 0), innerHeight - 1);
+          const cover = document.elementFromPoint(x, y)?.closest('.fl-app-shell__header, .fl-app-shell__sidebar, .gallery-screen-band--sticky, .gallery-screen-bar');
           return cover && !cover.contains(el) ? `${name} is under ${cover.className}` : null;
         }
         """;

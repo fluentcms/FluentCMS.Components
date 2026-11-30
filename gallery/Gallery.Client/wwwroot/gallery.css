@@ -253,25 +253,213 @@ body.gallery {
   }
 }
 
-/* Frame: the site and the user are text until their menus ship, each in the place of the button the reference has. */
-.gallery-screen-site,
-.gallery-screen-user {
+/* Frame: the code of the locale, the count of notifications and the name beside the avatar show where the shell has
+   room for them. */
+@container fl-app-shell (inline-size < 80rem) {
+  .gallery-screen-wide {
+    display: none;
+  }
+
+  /* The search left the centre of the header, and so does the room the shell keeps for it. */
+  .fl-app-shell__center:has(> .gallery-screen-wide) {
+    display: none;
+  }
+}
+
+/* Frame: the button that opens the search in a popover, where the header has no room for the field. */
+@container fl-app-shell (inline-size >= 80rem) {
+  .gallery-screen-narrow {
+    display: none;
+  }
+}
+
+/* Entry editor: under 48rem the band of the page header scrolls away with the page, so its Save action leaves the
+   header and shows in a bar that stays at the foot of the main region. The region keeps what it scrolls to clear of
+   the bar. */
+.gallery-screen-bar {
+  display: none;
+}
+
+@container fl-app-shell (inline-size < 48rem) {
+  .gallery-screen-from-m {
+    display: none;
+  }
+
+  .gallery-screen-bar {
+    position: sticky;
+    inset-block-end: calc(-1 * var(--fl-inset-m));
+    z-index: var(--fl-z-sticky);
+    display: flex;
+    align-items: center;
+    gap: var(--fl-gap-s);
+    margin-block: var(--fl-gap-m) calc(-1 * var(--fl-inset-m));
+    margin-inline: calc(-1 * var(--fl-inset-m));
+    padding: var(--fl-space-2) var(--fl-inset-m);
+    border-block-start: var(--fl-border-width) solid var(--fl-color-border);
+    background-color: var(--fl-color-surface);
+    color: var(--fl-color-text-muted);
+    font-size: var(--fl-font-size-s);
+
+    /* The note beside the action is one line, cut where the bar ends. A note that wrapped would change the height of
+       the bar when its words change, and move the action away from a press that is on its way. */
+    & > :not(.fl-button) {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .fl-app-shell__main:has(> .gallery-screen-bar) {
+    scroll-padding-block-end: var(--fl-space-16);
+  }
+}
+
+/* Entry editor: the blocks of an entry in their order, each an item of the sortable list that holds a disclosure. The
+   handle and the move buttons stay on the row of the summary, and the content of the block goes back under them, so
+   that its fields have the width of the block. As .screen-blocks of the design, which has no move buttons. */
+.gallery-editor-blocks {
+  & > .fl-sortable-list__item {
+    align-items: flex-start;
+  }
+
+  & > .fl-sortable-list__item > .fl-sortable-list__handle {
+    margin-block: calc((var(--fl-control-height-m) - var(--fl-target-min)) / 2);
+  }
+
+  & > .fl-sortable-list__item > .fl-sortable-list__actions {
+    margin-block: calc((var(--fl-control-height-m) - var(--fl-control-height-s)) / 2);
+  }
+
+  /* Under the move buttons, where the item has them. */
+  & > .fl-sortable-list__item:has(> .fl-sortable-list__actions) .fl-disclosure__content {
+    margin-inline-end: calc(-1 * (2 * var(--fl-control-height-s) + var(--fl-space-0-5) + var(--fl-gap-s)));
+  }
+
+  /* Under the handle, which a page that is not interactive does not have. */
+  & > .fl-sortable-list__item:has(> .fl-sortable-list__handle) .fl-disclosure__content {
+    margin-inline-start: calc(-1 * (var(--fl-target-min) + var(--fl-gap-s)));
+    padding-inline-start: calc(var(--fl-space-2) + var(--fl-inset-s) - var(--fl-space-1-5));
+  }
+}
+
+/* Entry editor: the order of the blocks as the draft holds it, under the list. */
+.gallery-editor-order {
+  margin-block: var(--fl-space-3) 0;
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-s);
+}
+
+/* Entry editor: what a block holds, in a second, quieter text of its summary, cut where the row ends. */
+.gallery-editor-note {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--fl-color-text-subtle);
+  font-weight: var(--fl-font-weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fl-disclosure__label:has(> .gallery-editor-note) {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--fl-space-2);
   min-inline-size: 0;
 }
 
-.gallery-screen-site {
-  padding: var(--fl-space-2);
-  border: var(--fl-border-width) solid var(--fl-color-border);
-  border-radius: var(--fl-control-radius);
+/* Entry editor: the number of blocks, in the link to their group. */
+.gallery-editor-count {
+  color: var(--fl-color-text-subtle);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Frame: the name beside the avatar of the header shows where the shell has room for it. */
-@container fl-app-shell (inline-size < 80rem) {
-  .gallery-screen-wide {
-    display: none;
+.gallery-editor-empty {
+  margin: 0;
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-s);
+}
+
+/* Entry editor: a picture of the media library with its file name and a fact about it. */
+.gallery-editor-media {
+  display: grid;
+  gap: var(--fl-space-2);
+  min-inline-size: 0;
+  margin: 0;
+
+  & > img {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    border: var(--fl-border-width) solid var(--fl-color-border);
+    border-radius: var(--fl-radius-m);
+    background-color: var(--fl-color-surface-muted);
+    object-fit: cover;
+  }
+
+  & > figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--fl-space-1) var(--fl-gap-s);
+    font-size: var(--fl-font-size-s);
+    font-weight: var(--fl-font-weight-medium);
+
+    /* Keeps "2400 × 1350" in that order in right-to-left. */
+    & > :last-child {
+      color: var(--fl-color-text-subtle);
+      font-size: var(--fl-font-size-xs);
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--fl-font-weight-regular);
+      unicode-bidi: plaintext;
+    }
+  }
+
+  &.gallery-editor-media--s {
+    max-inline-size: var(--fl-size-s);
+  }
+}
+
+/* Entry editor (SEO): how the entry looks in the results of a search engine: an address, a title and a text. */
+.gallery-editor-preview {
+  display: grid;
+  gap: var(--fl-space-0-5);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--fl-inset-s);
+  border: var(--fl-border-width) solid var(--fl-color-border);
+  border-radius: var(--fl-radius-l);
+  background-color: var(--fl-color-surface-subtle);
+
+  & > * {
+    margin: 0;
+  }
+
+  & > figcaption {
+    margin-block-end: var(--fl-space-1);
+    color: var(--fl-color-text-subtle);
+    font-size: var(--fl-font-size-2xs);
+    font-weight: var(--fl-font-weight-semibold);
+    letter-spacing: var(--fl-letter-spacing-caps);
+    text-transform: uppercase;
+  }
+
+  & > .gallery-editor-preview__address {
+    color: var(--fl-color-text-subtle);
+    font-size: var(--fl-font-size-xs);
+    overflow-wrap: anywhere;
+  }
+
+  & > .gallery-editor-preview__title {
+    color: var(--fl-color-accent-text);
+    font-size: var(--fl-font-size-l);
+    font-weight: var(--fl-font-weight-medium);
+  }
+
+  & > .gallery-editor-preview__text {
+    color: var(--fl-color-text-muted);
+    font-size: var(--fl-font-size-s);
   }
 }
 
@@ -282,28 +470,31 @@ body.gallery {
   border-style: dashed;
 }
 
-/* Content list: a filter is as wide as its longest choice, not as its row. */
-.gallery-list-filter {
-  inline-size: auto;
-  max-inline-size: 100%;
-}
-
 /* Content list: the bar of the checked articles shows while a row of the page is checked, and stays while it holds
    focus, so that clearing the selection does not take the focused button away. */
 .gallery-list:not(:has(.fl-table > tbody .fl-checkbox__control:checked)) .gallery-list-selection:not(:focus-within) {
   display: none;
 }
 
-/* Content list: the native disclosure that asks before a deletion, in place of the dialog. */
-.gallery-list-confirm {
-  padding: var(--fl-inset-s);
-  border-block-end: var(--fl-border-width) solid var(--fl-color-border);
+/* Content list: the progress of an action on the checked articles, in the bar, with its words beside it. */
+.gallery-list-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--fl-space-2);
+  min-inline-size: var(--fl-size-2xs);
+  white-space: nowrap;
 
-  & > p {
-    max-inline-size: var(--fl-size-l);
-    margin-block: var(--fl-space-3);
-    font-size: var(--fl-font-size-s);
+  & > .fl-progress {
+    flex: 1;
   }
+}
+
+/* Settings (Danger zone): what the action does, above its button. */
+.gallery-settings-note {
+  max-inline-size: var(--fl-measure);
+  margin: 0;
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-s);
 }
 
 /* The notes of the gallery under a screen: its switches, what the screen is made of and what stands in for later parts. */
@@ -345,33 +536,6 @@ body.gallery {
   .gallery-settings .fl-field--horizontal:has(> .gallery-settings-tall) > .fl-field__help {
     grid-row: 2;
   }
-}
-
-.gallery-settings-file {
-  inline-size: 100%;
-  min-inline-size: 0;
-  min-block-size: var(--fl-target-min);
-  font: inherit;
-
-  &::file-selector-button {
-    min-block-size: var(--fl-target-min);
-    margin-inline-end: var(--fl-space-2);
-    padding-inline: var(--fl-space-2);
-    border: var(--fl-border-width) solid var(--fl-color-border-control);
-    border-radius: var(--fl-control-radius);
-    background: var(--fl-color-surface);
-    color: var(--fl-color-text);
-    font: inherit;
-  }
-}
-
-.gallery-settings-file:focus-visible {
-  outline: var(--fl-focus-ring);
-  outline-offset: var(--fl-focus-ring-offset);
-}
-
-.gallery-settings-preview p {
-  margin-block-end: 0;
 }
 
 .gallery-layout {
@@ -874,4 +1038,26 @@ body.gallery {
 
 .gallery-shell-switches {
   margin-block-end: var(--fl-space-4);
+}
+
+/* The results of the sample search: a link and what it leads to, one result on a line. */
+.gallery-results {
+  display: grid;
+  gap: var(--fl-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  & > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--fl-space-1) var(--fl-space-3);
+    min-block-size: var(--fl-target-min);
+  }
+
+  & > li > span {
+    color: var(--fl-color-text-muted);
+    font-size: var(--fl-font-size-s);
+  }
 }
