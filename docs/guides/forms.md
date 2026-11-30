@@ -52,6 +52,22 @@ On an interactive page an input needs no form around it. Bind it, and say what i
 
 The value reaches .NET when the input changes: when focus leaves it or Enter is pressed, not at each key. A field with an `Error` puts the message first in the description of its control and sets `aria-invalid` on it.
 
+### Updating while typing, and a limit that only counts
+
+Two opt-in parameters of `FlTextInput` and `FlTextArea`, independent of each other, serve an editor that saves from the keyboard and a schema whose limits are advice:
+
+```razor
+<FlField Label="Summary">
+    <FlTextArea @bind-Value="_draft.Summary" UpdateOnInput AdvisoryMaxLength="160" MaxLength="500" />
+</FlField>
+```
+
+- **`UpdateOnInput`** sends the value to .NET on every input event instead of on change, so a save shortcut of the application, such as Ctrl+S, reads the text as typed while focus stays in the field. Typing, a paste, a cut and the Clear action each send the whole text. The binding stays the only writer: leaving the field sends nothing more, and a value equal to the current one notifies nobody. While an input method composes text, the library's script holds the unfinished text back and sends the finished text once, so a validator does not see half a word. Inside an `EditForm` the validator runs at each change of value, as it would on change, only sooner. The shortcut, a guard for unsaved changes and the rules of the schema stay the application's.
+- **`AdvisoryMaxLength`** is a limit that the field's counter counts against without enforcing it: a paste over the limit stays whole, so the person can see all of it and correct it. Over the limit the counter turns to its danger colour and adds, for assistive technology, by how much ("6 / 5 (1 over the limit)"). The counter is a description of the control, not a live region, so it announces nothing while typing. The library adds no validation message for it; a rule of the host, such as `[StringLength]`, does that if the limit must hold on save.
+- **`MaxLength`** is still the native limit that stops typing and pasting past it. With both, the counter counts against `AdvisoryMaxLength`, which may not be larger than `MaxLength`.
+
+Both need an interactive render mode to act while typing. On a static page the browser posts the native value of the control, whatever it holds, and the counter shows the length that was rendered. The Field page of the gallery shows both, with and without an `EditForm` (`field#live`).
+
 This form of binding needs an interactive render mode. On a static page nothing calls back, and the value travels with a form post instead, as the next two sections show.
 
 ## With an `EditForm` and validation
@@ -390,7 +406,7 @@ The gallery has the working forms. Run it from a checkout with `dotnet run --pro
 
 | Route | What it shows | Source |
 | --- | --- | --- |
-| `field` | Binding, a form with validation, a `name` of your own, and the default names in each mode. | [Field.razor](../../gallery/Gallery.Client/Pages/Field.razor) |
+| `field` | Binding, updating while typing with a keyboard save and an advisory limit, a form with validation, a `name` of your own, and the default names in each mode. | [Field.razor](../../gallery/Gallery.Client/Pages/Field.razor) |
 | `form-post` | Most of the inputs in one posted form, with nested and indexed names. | [FormPost.razor](../../gallery/Gallery.Client/Pages/FormPost.razor) |
 | `file-drop-zone` | Files that a stand-in host reads, with progress, a failure and Try again; and a static form that posts its files. | [FileDropZone.razor](../../gallery/Gallery.Client/Pages/FileDropZone.razor) |
 | `settings` | A whole settings screen with save, error and discard, comboboxes, a logo in a file drop zone and a typed confirmation in a dialog. | [SiteSettings.razor](../../gallery/Gallery.Client/Pages/SiteSettings.razor), and [Settings reference](settings-reference.md) |

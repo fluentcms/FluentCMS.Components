@@ -913,6 +913,7 @@ FluentCMS.Components.FlText.CommandPaletteSearch = 57 -> FluentCMS.Components.Fl
 FluentCMS.Components.FlText.CommandPaletteSearching = 60 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CommandPaletteSubmit = 64 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FieldCountOver = 73 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileBrowse = 40 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileCancel = 41 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileDrop = 42 -> FluentCMS.Components.FlText
@@ -969,6 +970,8 @@ FluentCMS.Components.FlText.TreeLoadFailed = 38 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TreeOneItem = 35 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TreeRetry = 37 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlTextArea
+FluentCMS.Components.FlTextArea.AdvisoryMaxLength.get -> int?
+FluentCMS.Components.FlTextArea.AdvisoryMaxLength.set -> void
 FluentCMS.Components.FlTextArea.AutoGrow.get -> bool
 FluentCMS.Components.FlTextArea.AutoGrow.set -> void
 FluentCMS.Components.FlTextArea.Disabled.get -> bool
@@ -984,7 +987,11 @@ FluentCMS.Components.FlTextArea.Rows.get -> int
 FluentCMS.Components.FlTextArea.Rows.set -> void
 FluentCMS.Components.FlTextArea.Size.get -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlTextArea.Size.set -> void
+FluentCMS.Components.FlTextArea.UpdateOnInput.get -> bool
+FluentCMS.Components.FlTextArea.UpdateOnInput.set -> void
 FluentCMS.Components.FlTextInput
+FluentCMS.Components.FlTextInput.AdvisoryMaxLength.get -> int?
+FluentCMS.Components.FlTextInput.AdvisoryMaxLength.set -> void
 FluentCMS.Components.FlTextInput.Clearable.get -> bool
 FluentCMS.Components.FlTextInput.Clearable.set -> void
 FluentCMS.Components.FlTextInput.Disabled.get -> bool
@@ -1006,6 +1013,8 @@ FluentCMS.Components.FlTextInput.Suffix.get -> string?
 FluentCMS.Components.FlTextInput.Suffix.set -> void
 FluentCMS.Components.FlTextInput.Type.get -> FluentCMS.Components.FlTextInputType
 FluentCMS.Components.FlTextInput.Type.set -> void
+FluentCMS.Components.FlTextInput.UpdateOnInput.get -> bool
+FluentCMS.Components.FlTextInput.UpdateOnInput.set -> void
 FluentCMS.Components.FlTextInputType
 FluentCMS.Components.FlTextInputType.Email = 1 -> FluentCMS.Components.FlTextInputType
 FluentCMS.Components.FlTextInputType.Password = 4 -> FluentCMS.Components.FlTextInputType

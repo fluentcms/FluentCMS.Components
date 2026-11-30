@@ -75,4 +75,5 @@ public enum FlText
     SortableMoved,
     SortableDropped,
     SortableCancelled,
+    FieldCountOver,
 }
