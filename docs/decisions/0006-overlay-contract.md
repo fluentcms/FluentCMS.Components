@@ -99,7 +99,7 @@ The proof is in `tests/FluentCMS.Components.Browser/Layout/AppShellDrawerTests.c
 
 ## Update: the pass in real Safari
 
-The pass that the consequences above leave to issue 93 was not run there, since no Apple hardware was at hand. It is [issue 142](https://github.com/fluentcms/FluentCMS.Components/issues/142), which lists each case of this record and of [record 0003](0003-script-policy.md) as not run.
+The pass that the consequences above leave to issue 93 was not run there, since no Apple hardware was at hand. It is [issue 142](https://github.com/fluentcms/FluentCMS.Components/issues/142), which lists each case of this record and of [record 0003](0003-script-policy.md) as not run. It was postponed on 30 November 2026 to milestone C6: it is owed before `1.0.0`, and milestone C3 no longer waits for it ([plan, section 7](../planning/implementation-plan.md#7-testing)).
 
 ## Update: dismissal that requires an action
 

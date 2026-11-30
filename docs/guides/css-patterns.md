@@ -21,10 +21,10 @@ In the table, a part begins with its pattern name: for example `__end` is `fl-to
 
 ## Open design points
 
-These are the dispositions of the requests in [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27), not new utility classes:
+These are the dispositions of the requests of issue 27, which is closed, not new utility classes:
 
 - **Toolbar wrapping — addressed in #66.** The [Articles list][articles] puts Locales and view actions at the end. On `/static/patterns#toolbar` at 320 CSS px, longer labels in the same part reproduce the overflow from an end group that cannot wrap. The shipped end group now wraps and aligns to the logical end; the search stays on its own row in a narrow toolbar. An individual action still needs a label that fits its available width.
-- **Inline description list — keep as a Dashboard exception.** Open [Dashboard][dashboard] and inspect System inside the narrow side card. `screen-facts` forces short terms and values onto one line there. Compare `/static/patterns#description-list` at 320 px: the default stacks pairs and gives the long notification address the full width. Keep that robust default; the inline-only case stays owned by the Dashboard's screen CSS under #27 until a second composition needs it. `--columns` is not an inline modifier.
+- **Inline description list — keep as a Dashboard exception.** Open [Dashboard][dashboard] and inspect System inside the narrow side card. `screen-facts` forces short terms and values onto one line there. Compare `/static/patterns#description-list` at 320 px: the default stacks pairs and gives the long notification address the full width. Keep that robust default; the inline-only case stays owned by the Dashboard's screen CSS until a second composition needs it. `--columns` is not an inline modifier.
 - **Stat-tile chart tones — use host CSS.** On [Dashboard][dashboard], `screen-chart--pending` and `screen-chart--warning` set `color` from existing tone tokens on just the chart. The figure's label and note still carry the meaning. The Dashboard owns those choices; keep them in its stylesheet rather than adding a tone API. See `design/system/screens/screens.css` for the selectors.
 
 [settings]: ../../design/system/screens/settings.html

@@ -139,11 +139,11 @@ Each row was a fallback of the screens of C1 and C2. It is listed here because t
 | Kind | What differs | Why it is not a stand-in | Owner |
 | --- | --- | --- | --- |
 | A native fallback, on purpose | Where nothing runs in the browser, a combobox is a select or a group of checkboxes, the file drop zone is a plain file input, the command palette holds a search form, a checked item of a menu is a link, a sort header and a page of the pagination are links, and the answer to an action is an alert in the page that comes back. | It is the declared level of each component ([record 0001](../decisions/0001-render-mode-contract.md)): its static rendering is part of what ships, and the baselines hold it for each screen. | None. |
-| Native validation | The button of the delete dialog of the settings is enabled before the name is typed. The browser, through `pattern`, and the host refuse a name that does not match. The reference disables the button with a page script. | The dialog and its form are the shipped components, and the check works with no script. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27) decides between native validation as the pattern and a text input that reports each keystroke. |
+| Native validation | The button of the delete dialog of the settings is enabled before the name is typed. The browser, through `pattern`, and the host refuse a name that does not match. The reference disables the button with a page script. | The dialog and its form are the shipped components, and the check works with no script. | [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171) decides between native validation as the pattern and a text input that reports each keystroke. |
 | The scope of the library | The body of an entry is a plain text area, with no toolbar and no AI assist. | A rich text engine is [not in scope](../planning/implementation-plan.md#not-in-scope). This is what a host has without one. | The host. |
 | A control of another shape | Each block of the editor ends in the two move buttons of `FlSortableList`, where the reference has a menu with Move up and Move down. The drop zone of the logo says "Sent" and names its list Files. | They are the controls and the words of the components themselves ([record 0010](../decisions/0010-command-palette-and-sortable-list.md), [Settings reference](settings-reference.md)). | None. |
-| Parts the components do not draw | The parts named in the last paragraph of this section. | They are open design points, and nothing was staged in their place. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27) |
-| Layout rules of a host | The rules under [Screen-only CSS](#screen-only-css). | They are in the stylesheet of the gallery, never in the library. | The item of #27 that the table names for each, or the host. |
+| Parts the components do not draw | The parts named in the last paragraph of this section. | They are open design points, and nothing was staged in their place. | [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171) |
+| Layout rules of a host | The rules under [Screen-only CSS](#screen-only-css). | They are in the stylesheet of the gallery, never in the library. | The issue that the table names for each, or the host. |
 | Nothing behind it in the sample | The list that follows. | The sample has one site, no store and no public site. | None. |
 | Measured differences | The heights and widths under [Comparison with the design reference](#comparison-with-the-design-reference). | Each follows from one of the rows above, and the table says which. | None. |
 
@@ -153,10 +153,10 @@ Still open, with the owner of each:
 
 | What | State | Owner |
 | --- | --- | --- |
-| Real Safari on macOS and iOS | Not run. | [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) |
-| Screen readers | Not heard. | [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99) |
-| The open design points and the layout rules of a host, above | Open. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27) |
-| Forced colours and reduced motion as a real system setting | Not checked: the tests and the baselines emulate both. | [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27), under "Not checked" |
+| Real Safari on macOS and iOS | Not run. Postponed to C6, before `1.0.0`. | [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) |
+| Screen readers | Not heard. Postponed to C6, before `1.0.0`. | [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99) |
+| The open design points and the layout rules of a host, above | Open. | [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170) for the layout, [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171) for the parts |
+| Forced colours and reduced motion as a real system setting | Not checked: the tests and the baselines emulate both. | [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99), with the manual pass |
 | Pictures in Firefox and WebKit | None: the baselines are those of Chromium. The behaviour tests run in both every night. | The nightly workflow |
 
 Left out because the sample has nothing behind them, with no owner:
@@ -172,34 +172,36 @@ Left out because the sample has nothing behind them, with no owner:
 - The row density control of the list: the density of the rows follows the density switch of the gallery.
 - The tabs Domains, Email, Search engines and Backups of the settings.
 
-Parts of the reference that the components do not draw yet are open design points of [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27): a note and a neutral dot in a tab (the locale tabs say "(draft)" in their text instead), an action at the end of a row of tabs, an icon in the label of a field ("a value per locale"), a trailing badge in an item of a menu (the code of a locale is the description of its item), a way to hide the header row of a table, and a directional icon in a button.
+Parts of the reference that the components do not draw yet are open design points of [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171): a note and a neutral dot in a tab (the locale tabs say "(draft)" in their text instead), an action at the end of a row of tabs, an icon in the label of a field ("a value per locale"), a trailing badge in an item of a menu (the code of a locale is the description of its item), a way to hide the header row of a table, and a directional icon in a button.
 
 ## Outstanding manual gates
 
-- **Real Safari.** [Record 0003](../decisions/0003-script-policy.md) and [record 0006](../decisions/0006-overlay-contract.md) owe a pass in real Safari on macOS and on iOS before the overlays of C3 are called done. No Apple hardware was available, so it was **not run**. [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) lists every case: pointer focus return, the tooltip under touch, the pickers, the on-screen keyboard and placement, overscroll, the handle of a text area, the cases the tooltip and popover work deferred, and the manual cases of records 0006 to 0008. The engineering work of C3 is complete; the gate is open. A run in the WebKit build that Playwright installs on Windows or Linux is not a Safari result.
+Both gates were postponed on 30 November 2026 to milestone C6 and are owed before `1.0.0` ([plan, section 7](../planning/implementation-plan.md#7-testing)). C3 and C4 do not wait for them.
+
+- **Real Safari.** [Record 0003](../decisions/0003-script-policy.md) and [record 0006](../decisions/0006-overlay-contract.md) owe a pass in real Safari on macOS and on iOS. No Apple hardware was available, so it was **not run**. [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) lists every case: pointer focus return, the tooltip under touch, the pickers, the on-screen keyboard and placement, overscroll, the handle of a text area, the cases the tooltip and popover work deferred, and the manual cases of records 0006 to 0008. The engineering work of C3 is complete; the gate is open. A run in the WebKit build that Playwright installs on Windows or Linux is not a Safari result.
 - **Screen readers.** What NVDA and VoiceOver say on these screens was not heard. The pass is [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99).
 
 ## Screen-only CSS
 
-The screens need layout rules that the library does not have. They are in `gallery/Gallery.Client/wwwroot/gallery.css`, never in the library, and each follows a rule of [screens.css](../../design/system/screens/screens.css). The owner is the item of [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27) that would make the rule unnecessary.
+The screens need layout rules that the library does not have. They are in `gallery/Gallery.Client/wwwroot/gallery.css`, never in the library, and each follows a rule of [screens.css](../../design/system/screens/screens.css). The owner is the issue that would make the rule unnecessary.
 
 | Gallery rule | Reference rule | Owner |
 | --- | --- | --- |
-| `gallery-screen-page`, `gallery-screen-form` | `screen-page`, `screen-form` | #27: a page container in the main region of the shell, with two measures. |
-| `gallery-screen-band`, `--sticky`, `--tabs` | `screen-band` and its modifiers | #27: a bar of the shell between the header and the main region, or a sticky form of the page header. |
-| `gallery-screen-bar`, `gallery-screen-from-m` | none | #27: the same bar at the foot of a narrow window. The reference keeps Save in the page header, which scrolls away below 48rem. |
-| `gallery-screen-columns` | `screen-columns` | #27: a main and side column layout in `base.css`. |
-| `gallery-screen-identity` | `screen-identity` | #27: a text part on the avatar. |
-| `gallery-screen-wide`, `gallery-screen-narrow` | `screen-wide`, `screen-narrow` | #27: a header whose search, locale button and user button fold by themselves. |
-| `gallery-screen-chart--pending`, `--warning` | `screen-chart--pending`, `--warning` | #27: tones for the chart of a stat tile. [Decided](css-patterns.md#open-design-points): they stay host CSS. |
-| `gallery-screen-facts` | `screen-facts` | #27: an inline modifier of the description list. [Decided](css-patterns.md#open-design-points): it stays a Dashboard exception. |
-| `gallery-screen-badge-missing` | `screen-badge-missing` | #27: an outline variant of the badge. |
-| `gallery-settings-short`, `gallery-settings-tall` | `screen-short`, `screen-tall` | #27: a width modifier of the input; label and help together in a horizontal field. |
-| `gallery-editor-blocks`, `gallery-editor-note` | `screen-blocks`, `screen-blocks__note` | #27: an item of the sortable list with a header row and a body under it, and a part for a note in the summary of a disclosure. |
+| `gallery-screen-page`, `gallery-screen-form` | `screen-page`, `screen-form` | #170: a page container in the main region of the shell, with two measures. |
+| `gallery-screen-band`, `--sticky`, `--tabs` | `screen-band` and its modifiers | #170: a bar of the shell between the header and the main region, or a sticky form of the page header. |
+| `gallery-screen-bar`, `gallery-screen-from-m` | none | #170: the same bar at the foot of a narrow window. The reference keeps Save in the page header, which scrolls away below 48rem. |
+| `gallery-screen-columns` | `screen-columns` | #170: a main and side column layout in `base.css`. |
+| `gallery-screen-identity` | `screen-identity` | #171: a text part on the avatar. |
+| `gallery-screen-wide`, `gallery-screen-narrow` | `screen-wide`, `screen-narrow` | #170: a header whose search, locale button and user button fold by themselves. |
+| `gallery-screen-chart--pending`, `--warning` | `screen-chart--pending`, `--warning` | Tones for the chart of a stat tile. [Decided](css-patterns.md#open-design-points): they stay host CSS. |
+| `gallery-screen-facts` | `screen-facts` | An inline modifier of the description list. [Decided](css-patterns.md#open-design-points): it stays a Dashboard exception. |
+| `gallery-screen-badge-missing` | `screen-badge-missing` | #171: an outline variant of the badge. |
+| `gallery-settings-short`, `gallery-settings-tall` | `screen-short`, `screen-tall` | #171: a width modifier of the input; label and help together in a horizontal field. |
+| `gallery-editor-blocks`, `gallery-editor-note` | `screen-blocks`, `screen-blocks__note` | #171: an item of the sortable list with a header row and a body under it, and a part for a note in the summary of a disclosure. |
 | `gallery-editor-media`, `gallery-editor-preview` | `screen-media`, `screen-preview` | None: a media thumbnail and a search preview belong to a host. |
 | `gallery-editor-count`, `gallery-editor-empty` | none | The gallery: the count in the link to a group of fields, and the text of an empty version history. |
 | `gallery-list-selection`, `gallery-list-progress` | the script of the reference | The host. The bar shows through `:has(:checked)` with no script; the progress is this sample's. |
-| `gallery-settings-note` | none | #27: the Danger card of the reference. |
+| `gallery-settings-note` | none | None for now: the danger tone of a card is declined until a second screen needs it ([the plan](../planning/implementation-plan.md#declined-until-a-second-screen-needs-them)). |
 | `gallery-screen-about` | none | The gallery: its notes under a screen. |
 
 Not copied: `screen-search` and `screen-crumb-current`, since the trail gives way to the search without them; `screen-tabs-action`, `screen-tab-note` and `screen-tab-dot--neutral`, which need parts the tabs do not have; and `screen-editor`, the frame of the rich text editor.
