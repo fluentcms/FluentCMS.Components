@@ -7,6 +7,8 @@ namespace FluentCMS.Components.Browser.Feedback;
 
 // IFlToastService and FlToastRegion on their gallery page (decision record 0008). A toast needs code that runs, so
 // these run in the two interactive modes; the static mode has the alert of the page that comes back.
+// The tests that wait out the real time of a toast, and those that prove a rule of the service or of the renderer that
+// is the same code in both modes, run on the server alone: the WebAssembly job of a pull request is the slow one.
 public sealed class ToastTests(GalleryFixture gallery)
 {
     private const string Region = ".fl-toast-region";
@@ -89,7 +91,7 @@ public sealed class ToastTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task TheTimeOfAToastStopsUnderThePointerAndStartsAgainWhenItLeaves(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "toast");
@@ -109,7 +111,7 @@ public sealed class ToastTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task TheTimeOfAToastStopsWhileFocusIsInsideAndStartsAgainWhenFocusLeaves(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "toast");
@@ -170,7 +172,7 @@ public sealed class ToastTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task ThePointerRunsUndoOnceAndFocusStaysWhereTheReaderPutIt(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "toast");
@@ -207,7 +209,7 @@ public sealed class ToastTests(GalleryFixture gallery)
     // A toast that leaves must not make the toasts after it again: a new element in a live list is read a second time,
     // and focus inside it would be lost.
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task AToastThatLeavesKeepsTheElementsAndTheFocusOfTheToastsAfterIt(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "toast");
@@ -396,7 +398,7 @@ public sealed class ToastTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task ARegionThatLeavesThePageLosesNoToastAndTheirTimeRunsOn(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "toast");
@@ -452,7 +454,7 @@ public sealed class ToastTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task PositionPutsTheRegionInItsCornerAndTheNewestToastNearestToIt(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "toast", new GalleryOptions { ReducedMotion = true });

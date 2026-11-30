@@ -6,7 +6,8 @@ using static Microsoft.Playwright.Assertions;
 namespace FluentCMS.Components.Browser.Feedback;
 
 // A toast is only there after code has raised it, so its look is checked in an interactive mode, with every variant
-// raised first. The page with no toast is scanned in all three modes.
+// raised first, and on the server alone: the markup of a toast is the same in WebAssembly, where the behaviour tests
+// see it. The page with no toast is scanned in all three modes.
 public sealed class ToastAccessibilityTests(GalleryFixture gallery)
 {
     private const string Region = ".fl-toast-region";
@@ -31,7 +32,7 @@ public sealed class ToastAccessibilityTests(GalleryFixture gallery)
     public Task GalleryPassesAxe(RenderMode mode) => Accessibility.AssertNoViolationsAsync(gallery, mode, "toast");
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task EveryVariantPassesAxeAndKeepsItsTargetsLargeEnoughInBothDensities(RenderMode mode)
     {
         foreach (GalleryOptions options in new[] { Light, DarkCompactRtl })
@@ -134,7 +135,7 @@ public sealed class ToastAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
-    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    [ModeData(RenderMode.Server)]
     public async Task ReducedMotionHoldsWhileAToastComesAndItsActionIsUsed(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "toast", Light);
