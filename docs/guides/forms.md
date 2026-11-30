@@ -13,6 +13,7 @@ The inputs of the library are Blazor inputs. Each derives from the framework's `
 | `FlNumberInput<TValue>` | `int`, `long`, `short`, `float`, `double` or `decimal`, or one of them nullable | `number-input`, [source](../../gallery/Gallery.Client/Pages/NumberInput.razor) |
 | `FlSelect` | `string?`, the value of an `FlSelectOption` | `select`, [source](../../gallery/Gallery.Client/Pages/Select.razor) |
 | `FlCombobox<TValue>` | `string` for one choice; `string[]` or `List<string>` for several | `combobox`, [source](../../gallery/Gallery.Client/Pages/Combobox.razor) |
+| `FlFileDropZone` | `IReadOnlyList<FlFile>` | `file-drop-zone`, [source](../../gallery/Gallery.Client/Pages/FileDropZone.razor) |
 | `FlCheckbox`, `FlSwitch` | `bool` | `choices`, [source](../../gallery/Gallery.Client/Pages/Choices.razor) |
 | `FlRadioGroup` | `string?`, the value of an `FlRadioOption` | `choices`, [source](../../gallery/Gallery.Client/Pages/Choices.razor) |
 | `FlSegmented` | `string?`, the value of an `FlSegmentedOption` | `segmented`, [source](../../gallery/Gallery.Client/Pages/Segmented.razor) |
@@ -199,10 +200,136 @@ The inputs follow HTML, and the model has to expect it:
 | Unchecked checkbox or switch | Nothing. There is no hidden value to stand in for it, so the property keeps its default, which is `false`. |
 | Radio group, segmented | The value of the chosen option, once. |
 | Combobox | On a static page it is a native select for one choice, or checkboxes under one name for several. |
+| File drop zone | On a static page, the chosen files, when the form has `enctype="multipart/form-data"`. On an interactive page, nothing: see [Files](#files). |
 | A disabled control | Nothing. A disabled field is not a security boundary: check access on the server. |
 | A read-only control | Its value. |
 
 [Submit and validate a native Blazor form](static-edit-form.md) walks through the gallery's form with every one of these, with scripting turned off.
+
+## Files
+
+`FlFileDropZone` is an input like the others: it binds with `@bind-Value`, takes a `name`, and stands in an `FlField`. Its value is a list of `FlFile`, each with a `Name`, a `Size` and a `Status`. **The zone sends nothing.** What happens to a file is the host's code, and it differs by render mode.
+
+On an interactive page the zone hands over each accepted file, and the host reads it and says how it went:
+
+```razor
+<FlField Label="Attachments" Help="Up to three files.">
+    <FlFileDropZone @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
+                    Accept=".png,.jpg,.pdf" Hint="PNG, JPG or PDF, up to 1 MB each"
+                    OnFilesAdded="Send" />
+</FlField>
+
+@code {
+    private IReadOnlyList<FlFile> _files = [];
+
+    private void Send(IReadOnlyList<FlFile> added)
+    {
+        foreach (FlFile file in added)
+        {
+            _ = SendAsync(file);
+        }
+    }
+
+    private async Task SendAsync(FlFile file)
+    {
+        file.Status = FlFileStatus.Sending;
+        StateHasChanged();
+        try
+        {
+            // OpenReadStream has a size limit of its own; pass yours.
+            await using Stream stream = file.BrowserFile!.OpenReadStream(1048576);
+            // Your transport goes here. This line reads the file and keeps nothing.
+            await stream.CopyToAsync(Stream.Null);
+            file.Status = FlFileStatus.Done;
+        }
+        catch (IOException)
+        {
+            file.Status = FlFileStatus.Failed;
+            file.Error = "The file could not be read. Try again.";
+        }
+        StateHasChanged();
+    }
+}
+```
+
+- The host sets `Status`, `Progress` (a fraction from 0 to 1, or `null`) and `Error` on a file and renders again; the zone draws what it is told. `OnRetry` and `OnRemove` say that the reader asked for a failed file again, or took a file away.
+- **`Accept`, `MaxSize` and `MaxFiles` are a courtesy to the reader, not protection.** A request can be made without the page, so the server checks the kind, the size and the number of what it receives. Prefer extensions in `Accept`: a browser may report another media type than the one its file dialog filtered by.
+- A refused file stays in the value with the status `Rejected` and the reason in `Error`, so that the reader sees why. Code that counts or validates the files filters on `Status`.
+- **A form does not carry the files of an interactive zone.** Its input is empty after each choice, so a native post from an interactive page sends no file: the host sends them, as above.
+
+On a static page the zone is a plain file input, and the files travel with the form. The form needs `enctype="multipart/form-data"`:
+
+```razor
+@page "/logo"
+
+@if (_received is not null)
+{
+    <FlAlert Tone="FlBadgeTone.Success">@_received</FlAlert>
+}
+
+<form method="post" enctype="multipart/form-data" @formname="logo" @onsubmit="Save" class="fl-stack">
+    <AntiforgeryToken />
+    <FlField Label="Logo">
+        <FlFileDropZone @bind-Value="_files" name="logo" Accept=".svg,.png" Hint="SVG or PNG, up to 1 MB" />
+    </FlField>
+    <div class="fl-cluster">
+        <FlButton Type="FlButtonType.Submit">Upload</FlButton>
+    </div>
+</form>
+
+@code {
+    [SupplyParameterFromForm(FormName = "logo", Name = "logo")]
+    private IBrowserFile? Logo { get; set; }
+
+    private IReadOnlyList<FlFile> _files = [];
+    private string? _received;
+
+    private void Save()
+    {
+        // Check the kind and the size again here: what the browser said is not proof.
+        if (Logo is not null)
+        {
+            _received = $"Received {Logo.Name}, {Logo.Size} bytes.";
+        }
+    }
+}
+```
+
+The File drop zone page of the gallery (`file-drop-zone`, [source](../../gallery/Gallery.Client/Pages/FileDropZone.razor)) shows progress, a failed file and Try again, and [decision record 0009](../decisions/0009-file-drop-zone.md) has the reasons.
+
+## An order that posts
+
+`FlSortableList` is not an input, but on a static page it works through a form too. With a `Name`, each of its move buttons is a submit button of the form around it, and the host reads which move was asked for:
+
+```razor
+@page "/fields"
+
+<form method="post" @formname="fields" @onsubmit="ApplyPosted">
+    <AntiforgeryToken />
+    <FlSortableList id="fields" Label="Order of the fields" Name="move" @bind-Items="_fields"
+                    ItemId="field => field.Key" ItemLabel="field => field.Title" />
+</form>
+
+@code {
+    [SupplyParameterFromForm(FormName = "fields", Name = "move")]
+    private string? Move { get; set; }
+
+    private IReadOnlyList<Field> _fields = [new("title", "Title"), new("status", "Status"), new("author", "Author")];
+
+    private void ApplyPosted()
+    {
+        // The page that posted may be older than the order held here, so a move that does not fit is dropped.
+        if (FlSortableMove.TryParse(Move, out FlSortableMove? move) && move.TryApply(_fields, field => field.Key, out var moved))
+        {
+            _fields = moved;
+        }
+    }
+
+    private sealed record Field(string Key, string Title);
+}
+```
+
+The list needs an `id`, a `Label`, and the two functions that give each item its identity and its name. On an interactive page the same list moves its items in place, changes the bound list, and tells `OnReorder` once for each finished move; the form is then not posted. A host keeps the order where it keeps the rest of its data: the example holds it only for one request. The Sortable list page of the gallery is `sortable-list` ([source](../../gallery/Gallery.Client/Pages/SortableList.razor)).
 
 ## Field names
 
@@ -252,7 +379,7 @@ Without the expression the framework throws an `InvalidOperationException` that 
 
 An interactive page is usually rendered to HTML on the server first and taken over when its code has started. A form is where that moment shows:
 
-- Text typed into an input before the takeover is lost, and so is focus.
+- Text typed into an input before the takeover is lost, and so is focus. A file chosen in an `FlFileDropZone` is lost the same way.
 - A prerendered `EditForm` that is submitted before the takeover is posted by the browser as a static form. The response shows the values and the messages, and the takeover of that page then starts the form again from a new model.
 
 The library restores neither. A form that must not lose input is either left static, in which case it is never taken over, or put on a page with prerendering turned off. [Render modes](render-modes.md#when-a-prerendered-page-becomes-interactive) has both, and what was seen.
@@ -265,6 +392,8 @@ The gallery has the working forms. Run it from a checkout with `dotnet run --pro
 | --- | --- | --- |
 | `field` | Binding, a form with validation, a `name` of your own, and the default names in each mode. | [Field.razor](../../gallery/Gallery.Client/Pages/Field.razor) |
 | `form-post` | Every input in one posted form, with nested and indexed names. | [FormPost.razor](../../gallery/Gallery.Client/Pages/FormPost.razor) |
-| `settings` | A whole settings screen with save, error and discard. | [SiteSettings.razor](../../gallery/Gallery.Client/Pages/SiteSettings.razor), and [Staged settings reference](settings-reference.md) |
+| `file-drop-zone` | Files that a stand-in host reads, with progress, a failure and Try again; and a static form that posts its files. | [FileDropZone.razor](../../gallery/Gallery.Client/Pages/FileDropZone.razor) |
+| `settings` | A whole settings screen with save, error and discard, comboboxes, a logo in a file drop zone and a typed confirmation in a dialog. | [SiteSettings.razor](../../gallery/Gallery.Client/Pages/SiteSettings.razor), and [Settings reference](settings-reference.md) |
+| `content-list/entry` | The entry editor: one form in which every action is a named submit button, answered by an alert on a static page and by a toast on an interactive one. | [EntryEditor.razor](../../gallery/Gallery.Client/Pages/EntryEditor.razor), and [Reference screens](reference-screens.md) |
 
 To see a form work with no code in the browser, open `/static/form-post` with scripting turned off in the browser's settings, and save.

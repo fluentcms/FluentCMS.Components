@@ -60,7 +60,7 @@ Each component declares one of three levels. Its gallery page shows the level un
 | --- | --- | --- |
 | **Static** | Markup and CSS. Complete with no code running. | `FlIcon`, `FlButton`, `FlBadge`, `FlTag`, `FlAvatar`, `FlCard`, `FlAlert`, `FlEmptyState`, `FlProgress`, `FlPagination`, `FlThemeProvider`, `FlField` and the inputs: `FlTextInput`, `FlTextArea`, `FlNumberInput`, `FlSelect`, `FlCheckbox`, `FlRadioGroup`, `FlSwitch`, `FlSegmented`, `FlDateInput`, `FlTimeInput` |
 | **Native** | Behaviour from native HTML elements and the library's script. Complete in static SSR. | `FlAppShell`, `FlNavigation`, `FlBreadcrumb`, `FlTabs`, `FlDisclosure`, `FlDialog`, `FlDrawer`, `FlMenu`, `FlSplitButton`, `FlPopover`, `FlTooltip` |
-| **Interactive** | Needs an interactive mode for its full function, and renders a fallback without one. | `FlTable`, `FlCombobox`, `FlTree`, `FlToastRegion` with `IFlToastService` |
+| **Interactive** | Needs an interactive mode for its full function, and renders a fallback without one. | `FlTable`, `FlCombobox`, `FlFileDropZone`, `FlTree`, `FlSortableList`, `FlCommandPalette`, `FlToastRegion` with `IFlToastService` |
 
 The rule behind the levels is short. **A link, a form and a native element work everywhere. A callback into your code needs an interactive mode.** `FlButton` with an `Href` or with `Type="FlButtonType.Submit"` works on a static page; its `OnClick` does not fire there. `FlDialog` opens and closes on a static page; its `OpenChanged` is heard only where the page is interactive. A parameter that binds, such as `@bind-Value` or `@bind-Open`, is a callback in this sense: on a static page the value travels with a form post instead, as [Build forms](forms.md) describes.
 
@@ -70,10 +70,13 @@ The rule behind the levels is short. **A link, a form and a native element work 
 | --- | --- | --- | --- |
 | `FlTable` | Sort and selection callbacks. | Each heading is a link to the address the host gives for that order (`SortHref`), and the rows are selected with native checkboxes in a form. | `table`, [source](../../gallery/Gallery.Client/Pages/Table.razor) |
 | `FlCombobox` | An input with a filtered list. | A native `<select>` for one choice, and a group of checkboxes under one name for several. Both post with a form. | `combobox`, [source](../../gallery/Gallery.Client/Pages/Combobox.razor) |
+| `FlFileDropZone` | An area that takes dropped or chosen files and lists them with their progress. The host reads and sends each file. | A plain `<input type="file">`, which posts its files with a form that has `enctype="multipart/form-data"`. | `file-drop-zone`, [source](../../gallery/Gallery.Client/Pages/FileDropZone.razor) |
 | `FlTree` | A tree with arrow keys, selection, and branches that load when opened. | Nested lists of links with every listed level open, and the page in view marked with `aria-current="page"`. Give each item an `Href` and list its children: a branch that loads when it is opened has no code to load with. | `tree`, [source](../../gallery/Gallery.Client/Pages/Tree.razor) |
+| `FlSortableList` | Two move buttons on each item and a handle for the keys and for dragging. The host hears each finished move. | No handle. With `Name`, each move is a named submit button of the form the host puts around the list. Without `Name`, a plain ordered list. | `sortable-list`, [source](../../gallery/Gallery.Client/Pages/SortableList.razor) |
+| `FlCommandPalette` | Opens on its shortcut, filters its items or asks the host's search, and runs the chosen result. | With `SearchAction`, the same dialog with a search form that goes to the host's page of results. Without it, nothing. | `command-palette`, [source](../../gallery/Gallery.Client/Pages/CommandPalette.razor) |
 | `FlToastRegion` | Draws the toasts raised through `IFlToastService`. | Renders nothing. Say the result in the page that comes back, with an `FlAlert`. | `toast`, [source](../../gallery/Gallery.Client/Pages/Toast.razor) |
 
-The fallback is chosen by the component from where it renders. A host sets nothing for it.
+The fallback is chosen by the component from where it renders. A host sets nothing for it, but some of them work only with something the host supplies: an address for each order of a table, a form around a file input or a sortable list, and a page of results for the palette. [Build forms](forms.md#files) has the two forms.
 
 ### Choosing in your own code
 
@@ -112,13 +115,15 @@ Where your code must tell the two cases apart, the framework says which one hold
 
 `RendererInfo.IsInteractive` is also false while an interactive page is prerendered. A toast raised then is dropped with the request.
 
+The four reference screens of the gallery wire every action this way: one form for the screen, a named submit button for each action, an alert on a static page and a toast on an interactive one. The entry editor (`content-list/entry`, [source](../../gallery/Gallery.Client/Pages/EntryEditor.razor)) is the fullest example, and [Reference screens](reference-screens.md) describes all four.
+
 ### With no script at all
 
 Static SSR still runs the library's script. A browser with scripting turned off, or a page whose script failed to load, runs nothing, and the components still hold:
 
-- A dialog, a drawer, a menu and a popover open from their button, close with Escape and with a press outside, and give focus back. A disclosure opens and closes. This is the browser's own work.
+- A dialog, a drawer, a menu, a popover and the command palette open from their button, close with Escape and with a press outside, and give focus back. A disclosure opens and closes. This is the browser's own work.
 - Every form posts, and every link goes somewhere.
-- What is lost is what HTML does not have: the arrow keys of a menu, in which every item is then a Tab stop; the tabs as tabs, which are then links to panels that are all in the page; the step buttons of a number input and the clear button of a text input, which are left out; the shortened trail of a long breadcrumb, which shows in full; and, in Firefox and Safari, the tooltip, whose text still describes its control to assistive technology.
+- What is lost is what HTML does not have: the arrow keys of a menu, in which every item is then a Tab stop; the tabs as tabs, which are then links to panels that are all in the page; the step buttons of a number input and the clear button of a text input, which are left out; the shortened trail of a long breadcrumb, which shows in full; the shortcut of the command palette, whose button still opens it; and, in Firefox and Safari, the tooltip, whose text still describes its control to assistive technology.
 
 ## When a prerendered page becomes interactive
 
@@ -132,6 +137,7 @@ By default the server renders an interactive page to HTML first, so that it show
 | --- | --- |
 | Typed into a text input and stayed in it | The input shows the value the server rendered. The typed text is gone, and focus is on the page, not in the input. |
 | Submitted a prerendered `EditForm` | The browser posted it as an ordinary form. The response showed the posted values and the validation messages. When that page became interactive, the form started again from a new model, without the values or the messages. |
+| Chose a file in a prerendered `FlFileDropZone` | The zone holds no file. |
 
 Static parts of the page are not replaced: a form that is outside the interactive component keeps what was typed into it.
 
@@ -164,7 +170,7 @@ Where pages choose, the boundary is the page:
 
 ## Focus after an overlay closes
 
-This is a different matter from the takeover, and here focus is looked after. When a dialog, a drawer, a menu or a popover closes, focus goes back to the control that opened it. The browser does this by itself in most cases, with or without script, and the library's script covers the cases where a browser leaves focus on the page. It works the same in the three render modes. [Decision record 0006](../decisions/0006-overlay-contract.md) has the rules; these are the ones a host meets:
+This is a different matter from the takeover, and here focus is looked after. When a dialog, a drawer, a menu, a popover or the command palette closes, focus goes back to the control that opened it, or that had focus when a shortcut opened it. The browser does this by itself in most cases, with or without script, and the library's script covers the cases where a browser leaves focus on the page. It works the same in the three render modes. [Decision record 0006](../decisions/0006-overlay-contract.md) has the rules; these are the ones a host meets:
 
 - **Open an overlay from a real button that names it**, also when your code owns the open state. The browser then knows the opener in every engine:
 
@@ -194,7 +200,7 @@ The two meet in one case. An overlay that is open at the moment of the takeover 
 | Who acts | Blazor replaces the markup. The library restores nothing. | The browser, and the library's script where the browser falls short. |
 | What a host can do | Keep the form static, or turn prerendering off. | Open overlays from invoker buttons, and give a fallback region a `tabindex`. |
 
-The gallery has a page for each overlay (`dialog`, `drawer`, `menu`, `popover`, `tooltip`) and one for the rules they share (`overlays`, [source](../../gallery/Gallery.Client/Pages/Overlays.razor)).
+The gallery has a page for each overlay (`dialog`, `drawer`, `menu`, `popover`, `tooltip`, `command-palette`) and one for the rules they share (`overlays`, [source](../../gallery/Gallery.Client/Pages/Overlays.razor)).
 
 ## See the modes side by side
 

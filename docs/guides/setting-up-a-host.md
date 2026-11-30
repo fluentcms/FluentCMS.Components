@@ -172,6 +172,42 @@ A toast is raised from code and drawn by one `FlToastRegion` for the application
 
 A toast needs code that runs in the browser or over a circuit. Where a page is not interactive the region renders nothing, and the page that comes back after a form post says the same words in an `FlAlert`. [Render modes](render-modes.md#choosing-in-your-own-code) shows the test that tells the two cases apart. The Toast page of the gallery (`toast`, [source](../../gallery/Gallery.Client/Pages/Toast.razor)) has every parameter, and [decision record 0008](../decisions/0008-toasts.md) has the rules, among them how a toast stays usable while a modal dialog is open.
 
+## A command palette for the application
+
+`FlCommandPalette` is the other component that an application has once, in its layout. It needs no service. It needs an `id`, and throws without one, because the button that opens it names it:
+
+```razor
+@inject NavigationManager Navigation
+
+<FlButton command="show-modal" commandfor="palette" aria-keyshortcuts="Control+K">Search</FlButton>
+
+<FlCommandPalette id="palette" Items="_items" OnRun="Run" SearchAction="search" />
+
+@code {
+    private readonly FlCommandPaletteItem[] _items =
+    [
+        new("projects", "Projects") { Group = "Go to", Icon = FlIcons.FileText, Href = "projects" },
+        new("new-project", "New project") { Group = "Commands", Icon = FlIcons.Plus },
+    ];
+
+    // Called for every chosen result, after the palette has closed. A result with an Href is a link as well.
+    private void Run(FlCommandPaletteItem item)
+    {
+        if (item.Id == "new-project")
+        {
+            Navigation.NavigateTo("projects/new");
+        }
+    }
+}
+```
+
+- **The shortcut is Ctrl+K**, and Cmd+K on a Mac. `Shortcut` takes another one, written as `aria-keyshortcuts` writes it, and `null` leaves the palette without one. The library's script listens for it; nothing is registered by the host.
+- **Where the palette is interactive** it lists `Items`, filters them by what is typed, and runs the chosen one. Give it `Search` to ask your own code for results instead.
+- **On a static page it is a search form.** With `SearchAction` the same dialog holds a field that sends the typed text, as `q`, to that address: a page of results that the host writes. Without `SearchAction` the palette renders nothing on a static page, so leave its button out there.
+- The palette shows what the host hands it. Which results a reader may see is the host's rule.
+
+The Command palette page of the gallery (`command-palette`, [source](../../gallery/Gallery.Client/Pages/CommandPalette.razor)) has a search of its own and the parameters, and [decision record 0010](../decisions/0010-command-palette-and-sortable-list.md) has the rules.
+
 ## A first page
 
 ```razor
@@ -189,5 +225,5 @@ Run the application. The page has the canvas colour and the typeface of the desi
 
 - **The gallery** is the documentation of the components: one page for each, with every variant, a table of parameters and examples to copy. It is not published on the web yet. Run it from a checkout with `dotnet run --project gallery/Gallery` and open `http://localhost:5610`. The first part of an address is the render mode, so `/static/button`, `/server/button` and `/wasm/button` are one page. The guides name a gallery page by its route and link to its source.
 - **The public API** is listed, one signature to a line, in [PublicAPI.Unshipped.txt](../../src/FluentCMS.Components/PublicAPI.Unshipped.txt). Nothing in it is frozen before the first release.
-- **Whole screens** built from the components are described in [Reference screens](reference-screens.md), and the classes that need no component, such as `fl-stack` and `fl-page-header`, in [Composing screens with CSS patterns](css-patterns.md).
+- **Whole screens** built from the components, with sample data, are in the gallery too: a dashboard (`dashboard`), a content list (`content-list`), an entry editor (`content-list/entry`) and a settings form (`settings`). [Reference screens](reference-screens.md) describes them. The classes that need no component, such as `fl-stack` and `fl-page-header`, are in [Composing screens with CSS patterns](css-patterns.md).
 - **The reasons** for what the library does and does not do are in the [decision records](../decisions/README.md).
