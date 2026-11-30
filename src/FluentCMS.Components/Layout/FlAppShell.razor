@@ -3,14 +3,12 @@
 
 <div class="@CssClass" @attributes="HostAttributes">
     <a class="fl-app-shell__skip" href="@SkipHref">@SkipText</a>
-    @* The navigation is rendered once. Below the breakpoint this dialog is the drawer; from the breakpoint it is drawn as
-       the sidebar, so one navigation, with one set of ids, is all there is. *@
+    @* The navigation is rendered once. Below the breakpoint this drawer opens as a modal; from the breakpoint its dialog,
+       closed, is drawn as the sidebar, so one navigation, with one set of ids, is all there is. *@
     <aside class="fl-app-shell__sidebar">
-        <dialog class="fl-app-shell__drawer" id="@DrawerId" aria-label="@NavigationLabel" closedby="any">
+        <FlDrawer class="fl-app-shell__drawer" id="@DrawerId" Title="@NavigationLabel" CloseLabel="@CloseLabel" Side="FlDrawerSide.Start">
             @Navigation
-            <FlButton class="fl-app-shell__close" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.X" Label="@CloseLabel"
-                      command="close" commandfor="@DrawerId" />
-        </dialog>
+        </FlDrawer>
     </aside>
     <header class="fl-app-shell__header">
         <FlButton class="fl-app-shell__menu" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Menu" Label="@OpenLabel"

@@ -445,6 +445,8 @@ function recoverShellFocus(shell) {
 
 function releaseDrawer(shell, drawer) {
   const focused = drawer.contains(document.activeElement) ? document.activeElement : null;
+  // The drawer becomes the sidebar, so focus in it has not lost its place: the rule for an overlay that closed is not for it.
+  openOverlays.delete(drawer);
   drawer.close();
   // The browser sends focus back to the menu button, which is hidden now; the control that had focus is still there.
   if (focused?.isConnected && focused.checkVisibility()) focused.focus({ preventScroll: true });

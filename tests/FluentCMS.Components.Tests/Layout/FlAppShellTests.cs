@@ -9,8 +9,18 @@ public sealed class FlAppShellTests : IDisposable
     private readonly BunitContext _context = new();
     private NavigationManager Location => _context.Services.GetRequiredService<NavigationManager>();
 
+    // The drawer of the shell asks whether the page is interactive. A test adds its services before the first render.
+    private BunitContext Ready
+    {
+        get
+        {
+            _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+            return _context;
+        }
+    }
+
     private IRenderedComponent<FlAppShell> Render(Action<ComponentParameterCollectionBuilder<FlAppShell>>? more = null) =>
-        _context.Render<FlAppShell>(p =>
+        Ready.Render<FlAppShell>(p =>
         {
             p.AddUnmatched("id", "shell");
             more?.Invoke(p);
@@ -38,11 +48,16 @@ public sealed class FlAppShellTests : IDisposable
     {
         var cut = Render(p => p.Add(s => s.Navigation, "<nav aria-label=\"Main\">links</nav>"));
 
-        var dialog = cut.Find("aside > dialog.fl-app-shell__drawer");
+        // The drawer of the library at the inline start, with the class that the shell places it by.
+        var dialog = cut.Find("aside > dialog.fl-drawer.fl-drawer--start.fl-app-shell__drawer");
         Assert.Equal("shell-drawer", dialog.Id);
-        Assert.Equal("Navigation", dialog.GetAttribute("aria-label"));
+        Assert.Equal("shell-drawer-title", dialog.GetAttribute("aria-labelledby"));
+        Assert.Equal("Navigation", dialog.QuerySelector("h2#shell-drawer-title")!.TextContent);
+        Assert.False(dialog.HasAttribute("aria-label"));
         Assert.Equal("any", dialog.GetAttribute("closedby"));
-        Assert.Equal("Main", dialog.QuerySelector("nav")!.GetAttribute("aria-label"));
+        Assert.False(dialog.HasAttribute("open"));
+        Assert.Equal("Main", dialog.QuerySelector(".fl-drawer__body > nav")!.GetAttribute("aria-label"));
+        Assert.Null(dialog.QuerySelector(".fl-drawer__footer"));
 
         var menu = cut.Find("header > button.fl-app-shell__menu");
         Assert.Equal("show-modal", menu.GetAttribute("command"));
@@ -51,7 +66,7 @@ public sealed class FlAppShellTests : IDisposable
         Assert.Equal("dialog", menu.GetAttribute("aria-haspopup"));
         Assert.Equal("button", menu.GetAttribute("type"));
 
-        var close = dialog.QuerySelector("button.fl-app-shell__close")!;
+        var close = dialog.QuerySelector(".fl-drawer__header > button.fl-drawer__close")!;
         Assert.Equal("close", close.GetAttribute("command"));
         Assert.Equal("shell-drawer", close.GetAttribute("commandfor"));
         Assert.Equal("Close navigation", close.GetAttribute("aria-label"));
@@ -110,21 +125,21 @@ public sealed class FlAppShellTests : IDisposable
 
         Assert.Equal("Aller au contenu", cut.Find("a.fl-app-shell__skip").TextContent);
         Assert.Equal("Ouvrir la navigation", cut.Find(".fl-app-shell__menu").GetAttribute("aria-label"));
-        Assert.Equal("Fermer la navigation", cut.Find(".fl-app-shell__close").GetAttribute("aria-label"));
-        Assert.Equal("Navigation principale", cut.Find("dialog").GetAttribute("aria-label"));
+        Assert.Equal("Fermer la navigation", cut.Find(".fl-drawer__close").GetAttribute("aria-label"));
+        Assert.Equal("Navigation principale", cut.Find("dialog .fl-drawer__title").TextContent);
     }
 
     [Fact]
     public void ARenderWithoutAnIdIsRejected()
     {
-        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlAppShell>());
+        var error = Assert.Throws<InvalidOperationException>(() => Ready.Render<FlAppShell>());
         Assert.Contains("id", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void TheIdsOfThePartsFollowTheIdOfTheShell()
     {
-        var cut = _context.Render<FlAppShell>(p => p.AddUnmatched("id", "app"));
+        var cut = Ready.Render<FlAppShell>(p => p.AddUnmatched("id", "app"));
 
         Assert.Equal("app-main", cut.Find("main").Id);
         Assert.Equal("app-drawer", cut.Find("dialog").Id);

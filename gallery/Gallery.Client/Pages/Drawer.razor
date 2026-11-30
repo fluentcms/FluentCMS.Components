@@ -1,0 +1,170 @@
+@page "/drawer"
+@using FluentCMS.Components
+
+<GalleryPage Title="Drawer" Level="ComponentLevel.Native">
+    <Lede>A panel that slides in from a side of the view and keeps the page in sight behind it. It is a native modal dialog: a button opens it with no script, and Escape, its close button or a press on the backdrop closes it.</Lede>
+
+    <Section Title="At the inline end" Id="end">
+        <p>The details or the form of one thing. The button names the drawer with <code>command="show-modal"</code> and <code>commandfor</code>. The drawer opens on the control that carries <code>autofocus</code>, holds Tab inside, and gives focus back to the button when it closes. The body scrolls; the header and the footer stay.</p>
+        <Demo>
+            <FlButton id="drawer-edit-open" Icon="FlIcons.Pencil" command="show-modal" commandfor="drawer-edit">Edit member</FlButton>
+            <FlDrawer id="drawer-edit" Title="Edit member">
+                <ChildContent>
+                    <div class="fl-stack">
+                        <FlField Label="Name">
+                            <FlTextInput id="drawer-edit-name" name="name" autofocus @bind-Value="_name" />
+                        </FlField>
+                        <FlField Label="Email" Help="Used for sign-in and for notifications.">
+                            <FlTextInput id="drawer-edit-email" name="email" Type="FlTextInputType.Email" @bind-Value="_email" />
+                        </FlField>
+                        <FlField Label="Team">
+                            <FlTextInput id="drawer-edit-team" name="team" @bind-Value="_team" />
+                        </FlField>
+                    </div>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="drawer-edit-cancel" command="close" commandfor="drawer-edit">Cancel</FlButton>
+                    <FlButton id="drawer-edit-save" Variant="FlButtonVariant.Primary" command="close" commandfor="drawer-edit">Save</FlButton>
+                </Footer>
+            </FlDrawer>
+        </Demo>
+        <Example Code="@EndCode" />
+    </Section>
+
+    <Section Title="At the inline start" Id="start">
+        <p>The side is logical: the start is the left in a left-to-right page and the right in a right-to-left one, and the drawer slides in from that side. A drawer with no field opens on its close button. The <PageLink Page="app-shell">app shell</PageLink> uses this drawer for its navigation below 48 rem.</p>
+        <Demo>
+            <FlButton id="drawer-places-open" Icon="FlIcons.PanelLeft" command="show-modal" commandfor="drawer-places">Open the places</FlButton>
+            <FlDrawer id="drawer-places" Title="Places" Side="FlDrawerSide.Start" Size="FlSize.Small">
+                <div class="fl-stack fl-stack--gap-2">
+                    <PageLink Page="drawer">Drawer</PageLink>
+                    <PageLink Page="overlays">Overlays</PageLink>
+                    <PageLink Page="app-shell">App shell</PageLink>
+                </div>
+            </FlDrawer>
+        </Demo>
+    </Section>
+
+    <Section Title="Sizes" Id="sizes">
+        <p>Small is 20 rem wide, medium 30 rem and large 40 rem. A drawer never takes the whole width: 40 pixels of the page stay in sight, which is also a place to press to close it.</p>
+        <Demo>
+            <FlButton id="drawer-small-open" command="show-modal" commandfor="drawer-small">Small</FlButton>
+            <FlButton id="drawer-medium-open" command="show-modal" commandfor="drawer-medium">Medium</FlButton>
+            <FlButton id="drawer-large-open" command="show-modal" commandfor="drawer-large">Large</FlButton>
+            <FlDrawer id="drawer-small" Title="Small drawer" Size="FlSize.Small">A short list or a few facts.</FlDrawer>
+            <FlDrawer id="drawer-medium" Title="Medium drawer">A form of one column.</FlDrawer>
+            <FlDrawer id="drawer-large" Title="Large drawer with a title that is long enough to wrap in a narrow window" Size="FlSize.Large" CloseLabel="Close the large drawer">
+                <ChildContent>
+                    <div class="fl-stack">
+                        <p>The body of the drawer scrolls, and its header and footer stay where they are. A body of text alone needs one thing that takes focus, such as <PageLink Page="overlays">this link</PageLink>, so that the keyboard can scroll it in every browser.</p>
+                        @for (int line = 2; line <= 24; line++)
+                        {
+                            <p>Line @line of a long text.</p>
+                        }
+                    </div>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="drawer-large-done" Variant="FlButtonVariant.Primary" command="close" commandfor="drawer-large">Done</FlButton>
+                </Footer>
+            </FlDrawer>
+        </Demo>
+    </Section>
+
+    <Section Title="State that .NET owns" Id="state">
+        <p>In an interactive mode <code>@@bind-Open</code> keeps a model in step with the drawer. The first button changes the model alone; the second is an invoker, and the model hears what the browser did. With the checkbox set, the host keeps its value when the page closes the drawer, so the drawer shows again. <code>OnClose</code> is called each time the page closes the drawer, after <code>OpenChanged</code>. In static mode only the invoker works.</p>
+        <Demo>
+            <FlButton id="drawer-bound-set" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _open = true)">Open from .NET</FlButton>
+            <FlButton id="drawer-bound-open" command="show-modal" commandfor="drawer-bound">Open with the browser</FlButton>
+            <FlDrawer id="drawer-bound" Title="Publish settings" Size="FlSize.Small" Open="@_open" OpenChanged="@OnOpenChanged" OnClose="@(() => _closes++)">
+                <ChildContent>
+                    <FlCheckbox id="drawer-bound-keep" Label="Keep this drawer open" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_keep" />
+                </ChildContent>
+                <Footer>
+                    <FlButton id="drawer-bound-save" Variant="FlButtonVariant.Primary" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _open = false)">Save from .NET</FlButton>
+                </Footer>
+            </FlDrawer>
+        </Demo>
+        <p id="drawer-bound-model" role="status">Drawer @(_open ? "open" : "closed") · Changes heard: @_changes · Closed by the page: @_closes</p>
+        <Example Code="@BoundCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="id" Type="string (attribute)" Default="required">The button that opens the drawer names it, and the title takes its id from it.</ParameterRow>
+            <ParameterRow Name="Title" Type="string" Default="required">The heading of the drawer, which is also the name of the dialog.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The body, which scrolls. Put <code>autofocus</code> on its first field. A body of text alone needs one thing that takes focus, so that the keyboard can scroll it.</ParameterRow>
+            <ParameterRow Name="Footer" Type="RenderFragment?" Default="null">The actions under the body. Without it the drawer has no footer.</ParameterRow>
+            <ParameterRow Name="Side" Type="FlDrawerSide" Default="End">The logical side the drawer comes from: <code>End</code> or <code>Start</code>.</ParameterRow>
+            <ParameterRow Name="Size" Type="FlSize" Default="Medium">The width: 20, 30 or 40 rem.</ParameterRow>
+            <ParameterRow Name="Open" Type="bool" Default="false">Whether the drawer is open. The script of the package carries it out, so it needs no interactive mode to start open.</ParameterRow>
+            <ParameterRow Name="OpenChanged" Type="EventCallback&lt;bool&gt;" Default="None">Tells an interactive host that the page opened or closed the drawer. Keep <code>Open</code> unchanged to refuse.</ParameterRow>
+            <ParameterRow Name="OnClose" Type="EventCallback" Default="None">Called in an interactive mode each time the page closes the drawer: Escape, the backdrop or a close button. A change the host made itself is not reported.</ParameterRow>
+            <ParameterRow Name="CloseLabel" Type="string?" Default="null">The name of the close button. By default the text of <code>FlText.Close</code>.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the dialog. Your classes are added to its own. <code>closedby</code> is <code>any</code> unless you set it: <code>closerequest</code> keeps Escape and drops the backdrop.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>dialog</code> with a <code>header</code> that holds the <code>h2</code> and the close button, a <code>div</code> for the body and an optional <code>footer</code>. A <code>button</code> with <code>command="show-modal"</code> and <code>commandfor</code> opens it as a modal.</SpecRow>
+            <SpecRow Name="ARIA and keys">The modal dialog pattern, named by its title through <code>aria-labelledby</code>. It opens on the control with <code>autofocus</code>, or on the close button. Tab and Shift+Tab stay inside. Escape, the close button and a press on the backdrop close it, and focus goes back to the button that opened it.</SpecRow>
+            <SpecRow Name="Level">Native. Opening, closing, modality and focus are the browser's and work with no script. The script of the package adds what the <PageLink Page="overlays">overlays</PageLink> share: focus back where the browser leaves it on the page, and a state that .NET owns. There is no drag gesture and no focus trap of the library's own.</SpecRow>
+            <SpecRow Name="Motion">The drawer slides in by its own width and the backdrop fades. Where the browser can, it slides out as well. Under reduced motion it appears in place.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-drawer</code> with <code>--start</code>, <code>--s</code> and <code>--l</code>. Parts: <code>__header</code>, <code>__title</code>, <code>__close</code>, <code>__body</code> and <code>__footer</code>.</SpecRow>
+            <SpecRow Name="Tokens">Raised surface, border, text and backdrop colours, the size steps, the large shadow and the slow duration. Own: <code>--fl-drawer-width</code>, <code>-start</code>, <code>-end</code>, <code>-edge-start</code>, <code>-edge-end</code>, <code>-from</code> and <code>-direction</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private string? _name = "Ada Lindqvist";
+    private string? _email = "ada@example.com";
+    private string? _team = "Finance";
+    private bool _open;
+    private bool _keep;
+    private int _changes;
+    private int _closes;
+
+    private void OnOpenChanged(bool open)
+    {
+        _changes++;
+        if (open || !_keep)
+        {
+            _open = open;
+        }
+    }
+
+    private const string EndCode = """
+        <FlButton command="show-modal" commandfor="edit-member">Edit member</FlButton>
+        <FlDrawer id="edit-member" Title="Edit member">
+            <ChildContent>
+                <FlField Label="Name">
+                    <FlTextInput name="name" autofocus @bind-Value="_name" />
+                </FlField>
+            </ChildContent>
+            <Footer>
+                <FlButton command="close" commandfor="edit-member">Cancel</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="SaveAsync">Save</FlButton>
+            </Footer>
+        </FlDrawer>
+        """;
+
+    private const string BoundCode = """
+        <FlButton command="show-modal" commandfor="publish">Publish settings</FlButton>
+        <FlDrawer id="publish" Title="Publish settings" Side="FlDrawerSide.Start" Size="FlSize.Small"
+                  @bind-Open="_open" OnClose="Reset">
+            …
+        </FlDrawer>
+
+        @code {
+            private bool _open;
+
+            // Closes the drawer after the work is done.
+            private async Task SaveAsync()
+            {
+                await Store.SaveAsync();
+                _open = false;
+            }
+        }
+        """;
+}

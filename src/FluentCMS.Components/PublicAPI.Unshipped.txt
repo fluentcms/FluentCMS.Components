@@ -282,6 +282,31 @@ FluentCMS.Components.FlDisclosure.OpenChanged.get -> Microsoft.AspNetCore.Compon
 FluentCMS.Components.FlDisclosure.OpenChanged.set -> void
 FluentCMS.Components.FlDisclosure.Summary.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Components.FlDisclosure.Summary.set -> void
+FluentCMS.Components.FlDrawer
+FluentCMS.Components.FlDrawer.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlDrawer.AdditionalAttributes.set -> void
+FluentCMS.Components.FlDrawer.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDrawer.ChildContent.set -> void
+FluentCMS.Components.FlDrawer.CloseLabel.get -> string?
+FluentCMS.Components.FlDrawer.CloseLabel.set -> void
+FluentCMS.Components.FlDrawer.FlDrawer() -> void
+FluentCMS.Components.FlDrawer.Footer.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDrawer.Footer.set -> void
+FluentCMS.Components.FlDrawer.OnClose.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Components.FlDrawer.OnClose.set -> void
+FluentCMS.Components.FlDrawer.Open.get -> bool
+FluentCMS.Components.FlDrawer.Open.set -> void
+FluentCMS.Components.FlDrawer.OpenChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlDrawer.OpenChanged.set -> void
+FluentCMS.Components.FlDrawer.Side.get -> FluentCMS.Components.FlDrawerSide
+FluentCMS.Components.FlDrawer.Side.set -> void
+FluentCMS.Components.FlDrawer.Size.get -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlDrawer.Size.set -> void
+FluentCMS.Components.FlDrawer.Title.get -> string?
+FluentCMS.Components.FlDrawer.Title.set -> void
+FluentCMS.Components.FlDrawerSide
+FluentCMS.Components.FlDrawerSide.End = 0 -> FluentCMS.Components.FlDrawerSide
+FluentCMS.Components.FlDrawerSide.Start = 1 -> FluentCMS.Components.FlDrawerSide
 FluentCMS.Components.FlEmptyState
 FluentCMS.Components.FlEmptyState.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Components.FlEmptyState.Actions.set -> void

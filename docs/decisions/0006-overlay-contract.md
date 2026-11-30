@@ -85,3 +85,14 @@ Wherever a control opens an overlay, render it as an invoker, also when .NET own
 - The proof is in `tests/FluentCMS.Components.Browser/Overlays` and runs in static SSR, interactive server and WebAssembly. `Harness/Overlay.cs` holds the checks that the tests of the components can use again. The focus code takes other paths in WebKit than in Chromium and Firefox, where a press gives the button focus and the browser gives it back unaided. So these tests have to run in all three engines. A pull request runs Chromium only, and the nightly workflow runs Firefox and WebKit: a fault in the WebKit paths shows a day late unless the tests are run by hand, as [CONTRIBUTING.md](../../CONTRIBUTING.md#browser-tests) describes.
 - **A pass in real Safari is still owed**, on macOS and on iOS, before the overlays are called done (issue 93). It has to see focus after a pointer opening of each overlay, with and without the script. If Safari gives focus back by itself, the "until" of record 0003 is met and rule 2 has less to do; nothing else here depends on it.
 - What a screen reader says when focus goes back was not heard.
+
+## Update: the drawer of the app shell
+
+Issue 88 built `FlDrawer` and put it in `FlAppShell` in place of the plain dialog. The dialog of the shell now carries `fl-drawer` beside `fl-app-shell__drawer`, so it is on the list above, and the sentence that leaves it out describes the shell as it was.
+
+- **While the shell is narrow** its drawer follows this contract like any other: the menu button is its opener, and focus goes back to it after Esc, the close button, the backdrop and a followed link. The shell keeps its own net under that, for a menu button that cannot take focus: the main region.
+- **When the shell grows wide while the drawer is open**, the script closes the dialog to give up modality, and the same element is drawn as the sidebar. That is not an overlay that closed: the control that has focus is still on the page, inside the element. So the script forgets its note of the opener before it closes the dialog, and rule 2 does not run. Focus stays on the control that had it, or goes to the main region when that control was the close button, which the sidebar does not show.
+- **`FlDrawer` always renders `data-fl-overlay-open`**, bound or not, and hears `floverlaytoggle` in an interactive mode. A drawer with no binding follows the toggles of the page, and its `Open` parameter moves it only when the host changes the value. So a one-way `Open` is carried out after the page has toggled the drawer too, which a state rendered only for a bound host would not be.
+- **The drawer of the shell closes with no slide**, in every engine. Closed, its dialog is also the sidebar, and the exit transition would run as well when the shell narrows through the breakpoint.
+
+The proof is in `tests/FluentCMS.Components.Browser/Layout/AppShellDrawerTests.cs` and `Overlays/DrawerTests.cs`.
