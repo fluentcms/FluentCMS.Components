@@ -237,6 +237,30 @@ FluentCMS.Components.FlDateInput<TValue>.WithTime.set -> void
 FluentCMS.Components.FlDensity
 FluentCMS.Components.FlDensity.Comfortable = 0 -> FluentCMS.Components.FlDensity
 FluentCMS.Components.FlDensity.Compact = 1 -> FluentCMS.Components.FlDensity
+FluentCMS.Components.FlDialog
+FluentCMS.Components.FlDialog.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlDialog.AdditionalAttributes.set -> void
+FluentCMS.Components.FlDialog.Alert.get -> bool
+FluentCMS.Components.FlDialog.Alert.set -> void
+FluentCMS.Components.FlDialog.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDialog.ChildContent.set -> void
+FluentCMS.Components.FlDialog.CloseLabel.get -> string?
+FluentCMS.Components.FlDialog.CloseLabel.set -> void
+FluentCMS.Components.FlDialog.Description.get -> string?
+FluentCMS.Components.FlDialog.Description.set -> void
+FluentCMS.Components.FlDialog.FlDialog() -> void
+FluentCMS.Components.FlDialog.Footer.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlDialog.Footer.set -> void
+FluentCMS.Components.FlDialog.OnClose.get -> Microsoft.AspNetCore.Components.EventCallback
+FluentCMS.Components.FlDialog.OnClose.set -> void
+FluentCMS.Components.FlDialog.Open.get -> bool
+FluentCMS.Components.FlDialog.Open.set -> void
+FluentCMS.Components.FlDialog.OpenChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
+FluentCMS.Components.FlDialog.OpenChanged.set -> void
+FluentCMS.Components.FlDialog.Size.get -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlDialog.Size.set -> void
+FluentCMS.Components.FlDialog.Title.get -> string?
+FluentCMS.Components.FlDialog.Title.set -> void
 FluentCMS.Components.FlDirection
 FluentCMS.Components.FlDirection.Ltr = 0 -> FluentCMS.Components.FlDirection
 FluentCMS.Components.FlDirection.Rtl = 1 -> FluentCMS.Components.FlDirection
