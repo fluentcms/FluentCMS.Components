@@ -1085,11 +1085,12 @@ function onCrumbMore({ target }) {
 // Tooltip. A control names its tooltip with interestfor, and a browser with interest invokers shows and hides the hint
 // by itself: the listeners below are not added there. Elsewhere the hint shows when the control is pointed at, after the
 // delay those browsers use, or takes focus from the keyboard. It hides when the pointer has left the control and the
-// hint, on blur, when the control is used, and when the control leaves the page or stops naming it. Esc, a press
-// elsewhere, a popover that opens and the place of the hint are the browser's in every engine, since the hint is a
+// hint, on blur, when the control is used, and when the control leaves the page, is disabled or stops naming it. Esc, a
+// press elsewhere, a popover that opens and the place of the hint are the browser's in every engine, since the hint is a
 // popover that is shown with its control as the source. The description of the control is in the markup and not here.
 const nativeInterest = 'interestForElement' in HTMLButtonElement.prototype;
-const tipControl = '[interestfor]';
+// The elements that an interest invoker may be, so that a control shows a tooltip on both paths or on neither.
+const tipControl = ':is(button, a, area)[interestfor]';
 const tooltip = '.fl-tooltip[popover]';
 const tipDelay = 500;
 // The control whose hint shows, the hint, and the control under the pointer, which may be another or none.
@@ -1102,12 +1103,16 @@ function hideTip() {
   if (hint?.isConnected && hint.matches(':popover-open')) hint.hidePopover();
 }
 
+const tipOf = control =>
+  (control.isConnected && control.matches(`${tipControl}:not(:disabled)`) ? document.getElementById(control.getAttribute('interestfor')) : null);
+
 function showTip(control) {
   clearTimeout(tip.timer);
   if (tip.control === control) return;
-  hideTip();
-  const hint = control.isConnected && !control.matches(':disabled') ? document.getElementById(control.getAttribute('interestfor') ?? '') : null;
+  // A control that has no hint to show leaves the hint of another control as it is.
+  const hint = tipOf(control);
   if (!hint?.matches(tooltip)) return;
+  hideTip();
   tip.control = control;
   tip.hint = hint;
   if (!hint.matches(':popover-open')) hint.showPopover({ source: control });
@@ -1141,11 +1146,10 @@ function onTipFocusOut({ target }) {
 }
 
 // A control that is used has said what it does. The pointer is still on it, so the hint waits for the next visit.
+// The use of a control that neither shows a hint nor is pointed at changes nothing: the timer is not its own.
 function onTipUse({ target }) {
   const control = target.closest?.(tipControl);
-  if (!control) return;
-  clearTimeout(tip.timer);
-  if (control === tip.control) hideTip();
+  if (control && (control === tip.control || control === tip.pointed)) hideTip();
 }
 
 // The browser closed the hint: Esc, a press elsewhere, or a popover that opened.
@@ -1155,9 +1159,11 @@ function onTipToggle({ target }) {
   tip.control = tip.hint = null;
 }
 
+// After a change of the page: the control under the pointer may be gone, which is the pointer leaving it, and the
+// control whose hint shows may be gone, disabled, or naming another hint or none.
 function syncTip() {
-  if (tip.pointed && !tip.pointed.isConnected) tip.pointed = null;
-  if (tip.control && !(tip.control.isConnected && tip.control.matches(tipControl) && !tip.control.matches(':disabled'))) hideTip();
+  if (tip.pointed && !tip.pointed.isConnected) pointTip(null);
+  if (tip.control && tipOf(tip.control) !== tip.hint) hideTip();
 }
 
 // A dialog or a popover that closes takes the hints inside it out of sight at once, but a hint that the browser showed
@@ -1344,7 +1350,7 @@ function start() {
   reconcileOpen(document.querySelectorAll(controlledOverlay));
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, overlayState, comboQuery, 'popovertarget', 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
+    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, overlayState, comboQuery, 'popovertarget', 'interestfor', 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
   });
 }
 

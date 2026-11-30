@@ -131,8 +131,44 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
         await keys.ShiftTabAsync();
         await keys.AssertFocusAsync(Edit);
         await Expect(edit).ToBeVisibleAsync();
+        if (!await NativeAsync(page))
+        {
+            // The control is used from the keyboard: the script hides its tooltip, and focus that stays does not bring it back.
+            await keys.PressAsync("Enter");
+            await Expect(edit).ToBeHiddenAsync();
+            await keys.AssertFocusAsync(Edit);
+            await AssertStaysHiddenAsync(page, edit);
+        }
+
         await keys.ShiftTabAsync();
         await Expect(edit).ToBeHiddenAsync();
+        await Expect(page.Locator(Open)).ToHaveCountAsync(0);
+    }
+
+    // The script has one timer. A control that is used while the tooltip of another waits to hide must not stop that wait.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task UsingOneControlFromTheKeyboardDoesNotKeepTheTooltipOfAnotherOpen(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "tooltip", new GalleryOptions { ReducedMotion = true });
+        IPage page = await ReadyAsync(sample);
+        KeyboardDriver keys = page.Keys();
+        ILocator edit = await TipOfAsync(page, Edit);
+        ILocator bold = await TipOfAsync(page, Bold);
+
+        // Focus on one control, with its own tooltip dismissed.
+        await TabStart.BeforeAsync(page, Edit);
+        await keys.TabAsync();
+        await Expect(edit).ToBeVisibleAsync();
+        await keys.PressAsync("Escape");
+        await Expect(edit).ToBeHiddenAsync();
+        // The pointer shows the tooltip of another, leaves it, and the focused control is used before that tooltip has gone.
+        await page.Locator(Bold).HoverAsync();
+        await Expect(bold).ToBeVisibleAsync();
+        await LeaveAsync(page);
+        await keys.PressAsync("Enter");
+        await keys.AssertFocusAsync(Edit);
+        await Expect(bold).ToBeHiddenAsync();
         await Expect(page.Locator(Open)).ToHaveCountAsync(0);
     }
 
@@ -184,7 +220,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
 
     [Theory]
     [ModeData]
-    public async Task ATooltipLiesOverAnOpenPopoverAndEscapeClosesTheTooltipFirst(RenderMode mode)
+    public async Task ATooltipLiesOverAnOpenPopoverAndEscapeHidesIt(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "tooltip", new GalleryOptions { ReducedMotion = true });
         IPage page = await ReadyAsync(sample);
@@ -225,7 +261,7 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
 
     [Theory]
     [ModeData]
-    public async Task ATooltipLiesOverAModalDialogAndEscapeClosesTheTooltipFirst(RenderMode mode)
+    public async Task ATooltipLiesOverAModalDialogAndEscapeHidesIt(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "tooltip", new GalleryOptions { ReducedMotion = true });
         IPage page = await ReadyAsync(sample);
@@ -355,6 +391,17 @@ public sealed class TooltipTests(GalleryFixture gallery, ITestOutputHelper outpu
             await page.Locator(Edit).EvaluateAsync("el => { el.disabled = true; }");
             await Expect(edit).ToBeHiddenAsync();
             await Expect(page.Locator(Open)).ToHaveCountAsync(0);
+            // And it shows none while it is disabled, although it still names its tooltip.
+            await LeaveAsync(page);
+            await page.Locator(Edit).HoverAsync(new() { Force = true });
+            await AssertStaysHiddenAsync(page, edit);
+
+            // A control that stops naming its tooltip loses it.
+            ILocator bold = await TipOfAsync(page, Bold);
+            await page.Locator(Bold).HoverAsync();
+            await Expect(bold).ToBeVisibleAsync();
+            await page.Locator(Bold).EvaluateAsync("el => el.removeAttribute('interestfor')");
+            await Expect(bold).ToBeHiddenAsync();
         }
     }
 

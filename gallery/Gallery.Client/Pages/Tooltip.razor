@@ -56,11 +56,11 @@
             <FlTooltip Text="Goes to the page before this one" Placement="FlTooltipPlacement.Start" Context="trigger">
                 <FlButton id="tooltip-edge-start" @attributes="trigger.Attributes">Previous</FlButton>
             </FlTooltip>
-            <span class="gallery-end">
+            <div class="gallery-end">
                 <FlTooltip Text="Goes to the page after this one" Placement="FlTooltipPlacement.End" Context="trigger">
                     <FlButton id="tooltip-edge-end" @attributes="trigger.Attributes">Next</FlButton>
                 </FlTooltip>
-            </span>
+            </div>
         </Demo>
     </Section>
 
@@ -131,14 +131,14 @@
             <ParameterRow Name="Shortcut" Type="string?">A shortcut, shown after the text as a key. The control tells it to assistive technology with <code>aria-keyshortcuts</code>.</ParameterRow>
             <ParameterRow Name="Placement" Type="FlTooltipPlacement" Default="Above"><code>Above</code>, <code>Below</code>, <code>Start</code> or <code>End</code>. The browser takes the other side where the asked one has no room.</ParameterRow>
             <ParameterRow Name="RepeatsName" Type="bool" Default="false">Set it when the text is the name of the control. The control then does not list the tooltip in <code>aria-describedby</code>.</ParameterRow>
-            <ParameterRow Name="ChildContent" Type="RenderFragment&lt;FlTooltipTrigger&gt;">Required. The control the tooltip belongs to. It takes the attributes of the context with <code>@@attributes="trigger.Attributes"</code>: <code>interestfor</code> and, unless the text repeats the name, <code>aria-describedby</code>. A control that has references of its own writes <code>trigger.TooltipId</code> into them.</ParameterRow>
-            <ParameterRow Name="id" Type="string">Optional, as an attribute. Without one the id comes from the text, with a number for a text that is used again.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment&lt;FlTooltipTrigger&gt;">Required. The control the tooltip belongs to: a button or a link, which is what <code>interestfor</code> works on. It takes the attributes of the context with <code>@@attributes="trigger.Attributes"</code>: <code>interestfor</code> and, unless the text repeats the name, <code>aria-describedby</code>. A control that has references of its own writes <code>trigger.TooltipId</code> into them.</ParameterRow>
+            <ParameterRow Name="id" Type="string">Optional, as an attribute. Without one the id comes from the text, with a number for a text that is used again. Tooltips with the same text in separately rendered parts of one page, such as two interactive islands, cannot be told apart and each need an id.</ParameterRow>
         </ParameterTable>
     </Section>
 
     <Section Title="What the tooltip does" Id="contract">
         <SpecTable>
-            <SpecRow Name="Element"><code>&lt;div class="fl-tooltip" role="tooltip" popover="hint"&gt;</code>, after its control. The control names it with <code>interestfor</code>. A shortcut inside is a <code>&lt;kbd&gt;</code>. Nothing wraps the two, and the tooltip is a block element, so the pair belongs where a <code>&lt;div&gt;</code> may stand: a toolbar, a header or a cell, not the middle of a paragraph.</SpecRow>
+            <SpecRow Name="Element"><code>&lt;div class="fl-tooltip" role="tooltip" popover="hint"&gt;</code>, after its control. The control is a <code>&lt;button&gt;</code> or an <code>&lt;a&gt;</code> and names it with <code>interestfor</code>. A shortcut inside is a <code>&lt;kbd&gt;</code>. Nothing wraps the two, and the tooltip is a block element, so the pair belongs where a <code>&lt;div&gt;</code> may stand: a toolbar, a header or a cell, not the middle of a paragraph.</SpecRow>
             <SpecRow Name="ARIA and keys">The tooltip pattern. The control has a name of its own and lists the tooltip in <code>aria-describedby</code>. Shown after a short delay when the control is pointed at, and when it takes focus from the keyboard. Hidden when the pointer leaves, when focus leaves and on Escape, which is the browser's in every engine. It stays while the pointer is on the tooltip itself, so a magnified view can reach it.</SpecRow>
             <SpecRow Name="Level">Native, through interest invokers. A browser that has them shows and hides the tooltip with no script. In a browser without them the script of the library does it, found by the feature and never by the name of the browser, and it also hides the tooltip when the control is used. The script shows the tooltip as a popover with its control as the source, so the stylesheet places it in every browser.</SpecRow>
             <SpecRow Name="With no script">In a browser without interest invokers no tooltip appears. The control keeps its name and its description, which are in the markup. A shortcut that only the tooltip shows is not seen, so the control also carries it in <code>aria-keyshortcuts</code>.</SpecRow>
