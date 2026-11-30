@@ -403,6 +403,22 @@ function onInputAction({ target }) {
   input.focus();
 }
 
+// A live text field sends .NET every input event. The text of an unfinished composition is not a value yet, so it is
+// held back from Blazor's listener on the document, which is added after this one, and the finished text is sent when
+// the composition ends. Where the browser sends its own input after compositionend, the second, equal value changes
+// nothing in .NET.
+const liveControl = '[data-fl-live]';
+function onLiveInput(event) {
+  if (event.isComposing && event.target.matches?.(liveControl)) event.stopImmediatePropagation();
+}
+
+function onLiveCompositionEnd({ target }) {
+  if (!target.matches?.(liveControl)) return;
+  setTimeout(() => {
+    if (target.isConnected) target.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
 // A group opened in a rail has no room for its links, so the navigation becomes the full sidebar on the same markup.
 // This is for markup that no component runs: static pages, enhanced navigation, and a prerendered page before it becomes
 // interactive. A live rail holds the click back through Blazor (preventDefault) and answers itself, so this runs at the
@@ -1728,6 +1744,8 @@ function start() {
   // Apply the native page action before Blazor's document listener can reconcile a rejected proposal.
   window.addEventListener('change', onTableChange, true);
   document.addEventListener('click', onInputAction);
+  document.addEventListener('input', onLiveInput);
+  document.addEventListener('compositionend', onLiveCompositionEnd);
   document.addEventListener('click', onTabClick, true);
   document.addEventListener('keydown', onTabKey);
   document.addEventListener('click', onTreeClick, true);

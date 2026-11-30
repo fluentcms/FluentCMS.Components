@@ -63,7 +63,7 @@
     </Section>
 
     <Section Title="Binding" Id="binding">
-        <p>Bind with <code>@@bind-Value</code>, with or without an <code>EditForm</code>. The value reaches .NET on change, when the control loses focus or Enter is pressed. In static mode nothing runs until the form is posted.</p>
+        <p>Bind with <code>@@bind-Value</code>, with or without an <code>EditForm</code>. The value reaches .NET on change, when the control loses focus or Enter is pressed, unless the control <PageLink Page="field" Fragment="live">updates while typing</PageLink>. In static mode nothing runs until the form is posted.</p>
         <Demo Column Narrow>
             <FlField Label="Title" Help="Type, then press Tab.">
                 <FlTextInput id="field-title" @bind-Value="_title" name="title" />
@@ -72,6 +72,48 @@
         </Demo>
         <p>A one-way value needs its expression too. Without <code>ValueExpression</code> the framework throws, naming the missing parameter.</p>
         <Example Code="@BindingCode" />
+    </Section>
+
+    <Section Title="Updating while typing" Id="live">
+        <p>With <code>UpdateOnInput</code> the value reaches .NET on every input event instead of on change, so a save from the keyboard gets the text as typed without leaving the field. Here Ctrl+S, or Cmd+S, saves: the page owns that shortcut, as an application owns its own. The binding stays the one writer of the value, and leaving the field sends nothing more. While an input method composes text, the library's script holds it back and sends the finished text once. In static mode nothing runs until the form is posted, and the form posts the native value.</p>
+        <p><code>AdvisoryMaxLength</code> counts against a limit without enforcing it: a paste over the limit stays whole, the counter turns to danger and tells assistive technology by how much, and correcting the text clears it. <code>MaxLength</code> is still the native limit that stops typing. With both, the counter counts against the advisory limit, which may not be larger. Neither adds a validation message, and the counter is not a live region, so nothing is announced while typing; a rule of the host, such as <code>[StringLength]</code>, reports the error.</p>
+        @if (_liveSaved is not null)
+        {
+            <p class="gallery-note" role="status" id="live-saved"><strong>Saved.</strong> @_liveSaved</p>
+        }
+        <Demo Column Narrow>
+            <EditForm EditContext="_liveContext" FormName="field-live" OnSubmit="SaveLive" class="fl-stack" data-gallery-save-shortcut>
+                <FlField Label="Slug" Help="Advisory limit of 5.">
+                    <FlTextInput id="live-slug" @bind-Value="Live!.Slug" @bind-Value:after="HearSlug" UpdateOnInput AdvisoryMaxLength="5" Mono />
+                </FlField>
+                <FlField Label="Code" Help="Native limit of 5.">
+                    <FlTextInput id="live-code" @bind-Value="Live!.Code" UpdateOnInput MaxLength="5" Mono />
+                </FlField>
+                <FlField Label="Summary" Help="Advisory limit of 40.">
+                    <FlTextArea id="live-summary" @bind-Value="Live!.Summary" UpdateOnInput AdvisoryMaxLength="40" Rows="2" />
+                </FlField>
+                <p>Values heard for the slug: <span id="live-heard">@_slugHeard</span></p>
+                <div class="fl-cluster">
+                    <FlButton id="live-save" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <p>Without an <code>EditForm</code> the parameters are the same. This reply needs an interactive mode to save.</p>
+        @if (_liveNoteSaved is not null)
+        {
+            <p class="gallery-note" role="status" id="live-note-saved"><strong>Saved.</strong> Reply “@_liveNoteSaved”.</p>
+        }
+        <Demo Column Narrow>
+            <div class="fl-stack" data-gallery-save-shortcut>
+                <FlField Label="Reply" Help="Advisory limit of 5.">
+                    <FlTextArea id="live-note" @bind-Value="_liveNote" UpdateOnInput AdvisoryMaxLength="5" Rows="2" name="reply" />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="live-note-save" Disabled="@(!RendererInfo.IsInteractive)" OnClick="SaveLiveNote" data-gallery-save>Save reply</FlButton>
+                </div>
+            </div>
+        </Demo>
+        <Example Code="@LiveCode" />
     </Section>
 
     <Section Title="In a form" Id="form">
@@ -162,6 +204,7 @@
 @code {
     [SupplyParameterFromForm(FormName = "field-settings")] private WorkspaceSettings? Settings { get; set; }
     [SupplyParameterFromForm(FormName = "field-note", Name = "note")] private string? Note { get; set; }
+    [SupplyParameterFromForm(FormName = "field-live")] private LiveDraft? Live { get; set; }
 
     private string? _project = "Quarterly report";
     private string? _email = "ada@example";
@@ -178,6 +221,11 @@
     private readonly IReadOnlyDictionary<string, object> NoteAttributes = new Dictionary<string, object> { ["NAME"] = "note" };
     private string? _saved;
     private EditContext _editContext = default!;
+    private EditContext _liveContext = default!;
+    private string? _liveSaved;
+    private string? _liveNote = "Draft";
+    private string? _liveNoteSaved;
+    private int _slugHeard;
 
     protected override void OnInitialized()
     {
@@ -185,11 +233,28 @@
         // The host opts in before the inputs are created, so the framework names the fields in every mode.
         _editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
         _draft = Note ?? "First note";
+        Live ??= new() { Slug = "news", Code = "A1", Summary = "Spring launch" };
+        _liveContext = new EditContext(Live) { ShouldUseFieldIdentifiers = true };
     }
+
+    private void HearSlug() => _slugHeard++;
+
+    private void SaveLive() => _liveSaved = $"Slug “{Live!.Slug}”, code “{Live.Code}”, summary “{Live.Summary}”.";
+
+    private void SaveLiveNote() => _liveNoteSaved = _liveNote;
 
     private void SaveNote() => _savedNote = _draft;
 
     private void Save() => _saved = $"Name “{Settings!.Name}”, address “{Settings.Slug}”, ID “{Settings.Workspace}”, plan {(Settings.Plan is null ? "not sent" : $"“{Settings.Plan}”")}.";
+
+    public sealed class LiveDraft
+    {
+        public string? Slug { get; set; }
+
+        public string? Code { get; set; }
+
+        public string? Summary { get; set; }
+    }
 
     public sealed class WorkspaceSettings
     {
@@ -241,6 +306,15 @@
                 editContext = new EditContext(Settings) { ShouldUseFieldIdentifiers = true };
             }
         }
+        """;
+
+    private const string LiveCode = """
+        <FlField Label="Slug" Help="Advisory limit of 5.">
+            <FlTextInput @bind-Value="draft.Slug" UpdateOnInput AdvisoryMaxLength="5" />
+        </FlField>
+        <FlField Label="Summary">
+            <FlTextArea @bind-Value="draft.Summary" UpdateOnInput AdvisoryMaxLength="160" MaxLength="500" />
+        </FlField>
         """;
 
     private const string HostNameCode = """

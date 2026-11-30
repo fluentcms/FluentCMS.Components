@@ -25,7 +25,13 @@
     }
     @if (_context.MetaText is { } meta)
     {
-        <span class="@(_context.MetaOver ? "fl-field__meta fl-field__meta--over" : "fl-field__meta")" id="@_context.MetaId">@meta</span>
+        <span class="@(_context.MetaOver ? "fl-field__meta fl-field__meta--over" : "fl-field__meta")" id="@_context.MetaId">
+            @meta
+            @if (_context.MetaExcess is { } excess)
+            {
+                <span class="fl-visually-hidden">@(" " + Services.GetText(FlText.FieldCountOver, excess))</span>
+            }
+        </span>
     }
 </div>
 

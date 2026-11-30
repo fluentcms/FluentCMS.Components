@@ -102,6 +102,8 @@ public sealed partial class FlNumberInput<[DynamicallyAccessedMembers(Dynamicall
         return false;
     }
 
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, Element, preventScroll);
+
     protected override void OnParametersSet()
     {
         if (!Supported)

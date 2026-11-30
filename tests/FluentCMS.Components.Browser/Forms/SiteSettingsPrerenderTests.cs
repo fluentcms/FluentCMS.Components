@@ -36,6 +36,8 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
                   const parts = root => [...root.querySelectorAll('.gallery-screen-band .fl-page-header, .gallery-settings .fl-card')];
                   const capture = root => parts(root).map(el => {
                     const copy = el.cloneNode(true);
+                    // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
                     const walker = document.createTreeWalker(copy, NodeFilter.SHOW_COMMENT);
                     const comments = [];
                     while (walker.nextNode()) if (walker.currentNode.data === '!') comments.push(walker.currentNode);

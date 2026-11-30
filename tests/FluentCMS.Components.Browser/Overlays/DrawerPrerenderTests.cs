@@ -35,6 +35,8 @@ public sealed class DrawerPrerenderTests(GalleryFixture gallery)
                   const trees = () => [...document.querySelectorAll('main dialog.fl-drawer, main button[commandfor]')];
                   const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
+                    // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
                     // The gallery disables the controls in these drawers until .NET runs; the parts around them are the drawer's.
                     if (copy.id === 'drawer-bound' || copy.id === 'drawer-entry') {
                       for (const part of copy.querySelectorAll(':scope > .fl-drawer__body, :scope > .fl-drawer__footer')) part.replaceChildren();
