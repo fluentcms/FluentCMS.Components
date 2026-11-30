@@ -31,7 +31,8 @@ public enum VisualGroup
 }
 
 // A route of the gallery and its heading, which a capture checks to prove it is of that route. The
-// first mode is captured in every appearance, a further mode in light alone.
+// first mode is captured in every appearance, a further mode in light alone. The state tables of a page
+// of demos are captured in forced colours a second time, in the wide window.
 public sealed record VisualRoute(VisualGroup Group, string Path, string Heading, Framing Framing, params RenderMode[] Modes)
 {
     public string Folder => Path.Length == 0 ? "start" : Path.Replace('/', '-');
@@ -113,6 +114,8 @@ public static class VisualInventory
         from route in Routes
         where route.Group == captured
         from mode in route.Modes
-        from appearance in mode == route.Modes[0] ? Appearance.All : [Appearance.Light]
+        from appearance in mode != route.Modes[0] ? [Appearance.Light]
+            : route.Framing == Framing.Demos ? [.. Appearance.All, Appearance.ForcedStates]
+            : Appearance.All
         select (route, mode, appearance);
 }

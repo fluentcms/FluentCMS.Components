@@ -80,9 +80,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - *checkout
-      # Two processors draw an edge a little differently, so the log says which one a run had.
-      - name: Record the processor
-        run: lscpu | grep -E 'Model name|^CPU\(s\)'
+      # Two processors draw an edge a little differently, and an image of the runner may bring other
+      # fonts, so the log says what a run had.
+      - name: Record the processor, the image and the fonts
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)' || true
+          echo "Image: ${ImageOS:-unknown} ${ImageVersion:-unknown}"
+          fc-match -f '%{family} %{fontversion} %{file}\n' sans-serif || true
+          fc-match -f '%{family} %{fontversion} %{file}\n' monospace || true
       - uses: ./.github/actions/browser-tests
         with:
           browser: chromium
@@ -92,19 +97,24 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           baselines=tests/FluentCMS.Components.Browser/Visual/Baselines
-          mkdir -p "$baselines" artifacts/visual/actual
+          if [ ! -d artifacts/visual/actual ]; then
+            echo "Nothing was captured: an earlier step failed before the tests ran."
+            exit 0
+          fi
+          mkdir -p "$baselines"
           if ! diff <(cd "$baselines" && find . -type f | sort) <(cd artifacts/visual/actual && find . -type f | sort); then
             echo "::error::The committed baselines (<) and the captures of this run (>) are not the same files. See docs/guides/visual-baselines.md."
             exit 1
           fi
-      # actual/ is every capture of the run, in the layout of the baselines; failed/ holds expected, actual and diff of each mismatch.
+      # failed/ holds expected, actual and diff of each mismatch; changed/ holds only the captures to accept, and
+      # actual/ every capture of the run, both in the layout of the baselines.
       - name: Upload the captures and the differences
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-baselines
           path: artifacts/visual
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
 
   design:

@@ -20,6 +20,10 @@ public static class VisualRun
     // drawn a little differently by two runners, in a few pixels of a capture and never in a patch.
     public const int AllowedPixels = 30;
 
+    // None of those pixels may be further than this from the baseline, of 255: the noise of an edge is a
+    // shade, and a mark that appears or leaves is not.
+    public const int AllowedDistance = 64;
+
     // Text without subpixel colour or hinting, and a rasterizer that does not pick its code by the
     // processor, so that two runners draw the same page the same way.
     public static readonly string[] BrowserArguments = ["--disable-lcd-text", "--font-render-hinting=none", "--disable-skia-runtime-opts"];

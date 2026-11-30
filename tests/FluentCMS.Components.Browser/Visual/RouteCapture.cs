@@ -31,7 +31,7 @@ internal static class RouteCapture
         switch (route.Framing)
         {
             case Framing.Demos:
-                await DemosAsync(page, snapshots, demo => VisualPage.Name(route, demo, mode, appearance));
+                await DemosAsync(page, snapshots, demo => VisualPage.Name(route, demo, mode, appearance), tablesOnly: appearance == Appearance.ForcedStates);
                 break;
             case Framing.Main:
                 await VisualPage.SnapAsync(page.Locator("main"));
@@ -45,27 +45,37 @@ internal static class RouteCapture
         snapshots.AssertAll();
     }
 
-    private static async Task DemosAsync(IPage page, Snapshots snapshots, Func<string, string> nameOf)
+    private static async Task DemosAsync(IPage page, Snapshots snapshots, Func<string, string> nameOf, bool tablesOnly)
     {
         // A demo is named by its section and its place in it, so a new demo renames only those after it in that section.
+        // A name that starts with "!" is a demo with nothing drawn in it.
         string?[] names = await page.EvaluateAsync<string?[]>("""
-            () => {
+            tablesOnly => {
               const counts = new Map();
               return [...document.querySelectorAll('.gallery-demo')].map(demo => {
                 if (demo.parentElement.closest('.gallery-demo')) return null;
                 const section = (demo.closest('.gallery-section')?.id || 'page').replace(/[^a-z0-9-]/g, '-');
                 counts.set(section, (counts.get(section) ?? 0) + 1);
-                return `${section}-${counts.get(section)}`;
+                if (tablesOnly && !demo.querySelector('.gallery-matrix')) return null;
+                const drawn = [...demo.querySelectorAll('*')].some(part => part.getClientRects().length > 0);
+                return `${drawn ? '' : '!'}${section}-${counts.get(section)}`;
               });
             }
-            """);
-        Assert.True(names.Any(name => name is not null), $"{page.Url} has no demo to capture.");
+            """, tablesOnly);
+        // A page without a state table has nothing for the second capture in forced colours.
+        Assert.True(tablesOnly || names.Any(name => name is not null), $"{page.Url} has no demo to capture.");
 
         ILocator demos = page.Locator(".gallery-demo");
         for (int i = 0; i < names.Length; i++)
         {
             if (names[i] is not { } demo)
             {
+                continue;
+            }
+
+            if (demo.StartsWith('!'))
+            {
+                snapshots.Fail($"{nameOf(demo[1..])}: nothing is drawn in the demo.");
                 continue;
             }
 

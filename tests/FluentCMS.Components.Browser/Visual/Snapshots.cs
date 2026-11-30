@@ -6,7 +6,8 @@ namespace FluentCMS.Components.Browser.Visual;
 // The captures of one test row, each held against its committed baseline. A row checks every capture
 // before it fails, so one run shows all that changed. Every capture is written under actual/, in the
 // layout of the baselines folder, so that folder can replace the baselines once a person has looked at
-// the difference; a capture that differs also leaves its expected, actual and diff image under failed/.
+// the difference; a capture that differs also leaves its expected, actual and diff image under failed/,
+// and is written under changed/, which holds only the captures that a person has to accept or refuse.
 internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folders = null) : IAsyncDisposable
 {
     // Where the baselines are, where the captures go, and whether a capture becomes the baseline. The
@@ -24,6 +25,8 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
 
     public static string FailedFolder => Path.Combine(VisualRun.Output, "failed");
 
+    public static string ChangedFolder => Path.Combine(VisualRun.Output, "changed");
+
     // Empties what an earlier run left, once, before the first file of this run is written.
     public static void StartRun() => _ = Cleaned.Value;
 
@@ -36,6 +39,7 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
         }
 
         string actualFolder = Path.Combine(_folders.Output, "actual"), failedFolder = Path.Combine(_folders.Output, "failed");
+        string changed = FileOf(Path.Combine(_folders.Output, "changed"), name);
         string baseline = FileOf(_folders.Baselines, name);
         if (_folders.Updates)
         {
@@ -54,9 +58,14 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
         if (!File.Exists(baseline))
         {
             Comparison alone = await CompareAsync(null, actual);
-            _failures.Add(alone.Uniform
-                ? $"{name}: no baseline, and the capture is one flat colour, so it shows nothing."
-                : $"{name}: no baseline. The capture is {FileOf(actualFolder, name)}.");
+            if (alone.Uniform)
+            {
+                _failures.Add($"{name}: no baseline, and the capture is one flat colour, so it shows nothing.");
+                return;
+            }
+
+            Write(changed, actual);
+            _failures.Add($"{name}: no baseline. The capture is {changed}.");
             return;
         }
 
@@ -67,11 +76,12 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
         }
 
         Comparison result = await CompareAsync(expected, actual);
-        if (result.Different <= VisualRun.AllowedPixels && result.Width == result.ExpectedWidth && result.Height == result.ExpectedHeight)
+        if (result.Different <= VisualRun.AllowedPixels && result.Far == 0 && result.Width == result.ExpectedWidth && result.Height == result.ExpectedHeight)
         {
             return;
         }
 
+        Write(changed, actual);
         string failed = FileOf(failedFolder, name)[..^".png".Length];
         Write(failed + ".expected.png", expected);
         Write(failed + ".actual.png", actual);
@@ -109,10 +119,10 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
         File.WriteAllBytes(path, png);
     }
 
-    // Only the two folders this class writes, so that an output folder of the caller's keeps what else it holds.
+    // Only the folders this class writes, so that an output folder of the caller's keeps what else it holds.
     private static bool Clean()
     {
-        foreach (string folder in new[] { ActualFolder, FailedFolder })
+        foreach (string folder in new[] { ActualFolder, FailedFolder, ChangedFolder })
         {
             if (Directory.Exists(folder))
             {
@@ -123,7 +133,7 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
         return true;
     }
 
-    private sealed record Comparison(bool Uniform, int Width, int Height, int ExpectedWidth, int ExpectedHeight, int Different, int Largest, string? Diff);
+    private sealed record Comparison(bool Uniform, int Width, int Height, int ExpectedWidth, int ExpectedHeight, int Different, int Far, int Largest, string? Diff);
 
     // The browser decodes both images, so the test project needs no image library. A blank page does it,
     // away from the page under test. Without a baseline it only says whether the capture shows anything.
@@ -132,13 +142,13 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
         _bench ??= await gallery.OpenBlankAsync("<!doctype html><title>Comparison</title>");
         string json = await _bench.Page.EvaluateAsync<string>(Script, new object?[]
         {
-            expected is null ? null : Convert.ToBase64String(expected), Convert.ToBase64String(actual), VisualRun.ChannelTolerance,
+            expected is null ? null : Convert.ToBase64String(expected), Convert.ToBase64String(actual), VisualRun.ChannelTolerance, VisualRun.AllowedDistance,
         });
         return JsonSerializer.Deserialize<Comparison>(json, JsonSerializerOptions.Web)!;
     }
 
     private const string Script = """
-        async ([expectedPng, actualPng, tolerance]) => {
+        async ([expectedPng, actualPng, tolerance, distance]) => {
           const load = async png => {
             const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0));
             const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -163,7 +173,7 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
           const context = canvas.getContext('2d');
           const diff = context.createImageData(width, height);
           const d = diff.data;
-          let different = 0, largest = 0;
+          let different = 0, far = 0, largest = 0;
           for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
               const o = (y * width + x) * 4;
@@ -172,6 +182,7 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
               // A pixel that only one of the two images has differs by all there is.
               const delta = inActual && inExpected ? Math.max(Math.abs(a[i] - e[j]), Math.abs(a[i + 1] - e[j + 1]), Math.abs(a[i + 2] - e[j + 2])) : 255;
               largest = Math.max(largest, delta);
+              if (delta > distance) far++;
               if (delta > tolerance) {
                 // Red where the pixel changed, magenta where one image has no pixel.
                 different++;
@@ -187,7 +198,7 @@ internal sealed class Snapshots(GalleryFixture gallery, Snapshots.Folders? folde
           context.putImageData(diff, 0, 0);
           return JSON.stringify({
             uniform, width: actual.width, height: actual.height, expectedWidth: expected.width, expectedHeight: expected.height,
-            different, largest, diff: canvas.toDataURL('image/png').split(',')[1],
+            different, far, largest, diff: canvas.toDataURL('image/png').split(',')[1],
           });
         }
         """;

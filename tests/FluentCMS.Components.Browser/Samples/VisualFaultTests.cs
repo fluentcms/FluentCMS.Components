@@ -6,7 +6,7 @@ namespace FluentCMS.Components.Browser.Samples;
 
 // The comparison of the visual baselines must fail on a changed picture and pass an unchanged one.
 // The pages and the baselines here are the test's own, in a folder that is deleted again, so these
-// run in every run, with or without FLUENTCMS_VISUAL, and need no committed baseline.
+// run in every Chromium run, with or without FLUENTCMS_VISUAL, and need no committed baseline.
 public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("fluentcms-visual-");
@@ -21,12 +21,16 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
 
     private Snapshots Updating() => new(gallery, new Snapshots.Folders(Baselines, Output, Updates: true));
 
-    // A box with a rule along its top and, on request, a black square of some pixels inside it.
-    private async Task<byte[]> ShootAsync(string ink, int width = 200, int mark = 0)
+    private const string ChromiumOnly = "The comparison is that of the visual baselines, which are Chromium's.";
+
+    public static bool IsChromium => RunSettings.Browser == "chromium";
+
+    // A box with a rule along its top and, on request, a square of some pixels inside it.
+    private async Task<byte[]> ShootAsync(string ink, int width = 200, int mark = 0, string markInk = "#d8d8d8")
     {
         await using GalleryPage page = await gallery.OpenBlankAsync(
             $"<!doctype html><body style='margin:0;background:#ffffff'><div id='box' style='width:{width}px;height:60px;border-top:4px solid {ink}'>"
-            + $"<div style='width:{mark}px;height:{mark}px;margin:20px;background:#000000'></div></div>");
+            + $"<div style='width:{mark}px;height:{mark}px;margin:20px;background:{markInk}'></div></div>");
         return await page.Page.Locator("#box").ScreenshotAsync(VisualPage.OfElement);
     }
 
@@ -37,7 +41,7 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         snapshots.AssertAll();
     }
 
-    [Fact]
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
     public async Task AChangedColourFailsAndLeavesExpectedActualAndDiff()
     {
         await TakeBaselineAsync("sample/box", await ShootAsync("#1d4ed8"));
@@ -54,9 +58,10 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         }
 
         Assert.True(File.Exists(Path.Combine(Output, "actual", "sample", "box.png")));
+        Assert.True(File.Exists(Path.Combine(Output, "changed", "sample", "box.png")));
     }
 
-    [Fact]
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
     public async Task TheSameCaptureAndADifferenceWithinTheTolerancePass()
     {
         await TakeBaselineAsync("sample/box", await ShootAsync("#1d4ed8"));
@@ -67,26 +72,33 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         snapshots.AssertAll();
 
         Assert.False(Directory.Exists(Path.Combine(Output, "failed")));
+        Assert.False(Directory.Exists(Path.Combine(Output, "changed")));
     }
 
-    [Fact]
-    public async Task AFewPixelsPassAndAPatchFails()
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
+    public async Task AFewPixelsOfAShadePassAndAPatchOrAMarkFails()
     {
         await TakeBaselineAsync("sample/box", await ShootAsync("#1d4ed8"));
 
+        // The square is 39 of 255 from the white under it, as an edge drawn by another processor may be.
         await using Snapshots few = Comparing();
         await few.CheckAsync("sample/box", await ShootAsync("#1d4ed8", mark: 5));
         few.AssertAll();
 
         await using Snapshots patch = Comparing();
         await patch.CheckAsync("sample/box", await ShootAsync("#1d4ed8", mark: 6));
-        XunitException failure = Assert.ThrowsAny<XunitException>(patch.AssertAll);
+        XunitException tooMany = Assert.ThrowsAny<XunitException>(patch.AssertAll);
 
-        Assert.True(5 * 5 <= VisualRun.AllowedPixels && 6 * 6 > VisualRun.AllowedPixels);
-        Assert.Contains("sample/box: 36 pixels differ, the furthest by 255 of 255", failure.Message);
+        await using Snapshots mark = Comparing();
+        await mark.CheckAsync("sample/box", await ShootAsync("#1d4ed8", mark: 2, markInk: "#000000"));
+        XunitException tooFar = Assert.ThrowsAny<XunitException>(mark.AssertAll);
+
+        Assert.True(5 * 5 <= VisualRun.AllowedPixels && 6 * 6 > VisualRun.AllowedPixels && 39 <= VisualRun.AllowedDistance);
+        Assert.Contains("sample/box: 36 pixels differ, the furthest by 39 of 255", tooMany.Message);
+        Assert.Contains("sample/box: 4 pixels differ, the furthest by 255 of 255", tooFar.Message);
     }
 
-    [Fact]
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
     public async Task ACaptureOfAnotherSizeFails()
     {
         await TakeBaselineAsync("sample/box", await ShootAsync("#1d4ed8"));
@@ -112,7 +124,7 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         return await page.Page.Locator("#box").ScreenshotAsync(VisualPage.OfElement);
     }
 
-    [Fact]
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
     public async Task ACaptureDoesNotChangeWithAFractionOfAPixelAboveIt()
     {
         byte[] whole = await ShootUnderAsync("40px", snap: true);
@@ -127,7 +139,7 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         }
     }
 
-    [Fact]
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
     public async Task ACaptureWithNoBaselineFails()
     {
         await using Snapshots snapshots = Comparing();
@@ -137,7 +149,7 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         Assert.Contains("sample/new: no baseline.", failure.Message);
     }
 
-    [Fact]
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
     public async Task ACaptureOfOneFlatColourDoesNotBecomeABaseline()
     {
         await using Snapshots snapshots = Updating();
