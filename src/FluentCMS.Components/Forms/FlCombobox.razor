@@ -6,7 +6,7 @@
 @if (!IsStatic)
 {
     IReadOnlyList<FlComboboxOption> listed = Listed;
-    string? status = StatusText;
+    string? status = StatusText(listed.Count);
     <div class="@RootClass">
         <div class="fl-combobox__box">
             <div class="fl-combobox__values">
@@ -87,6 +87,7 @@
 }
 else if (!Multiple)
 {
+    // A browser leaves a disabled option out of a post, so the chosen one is never off here: its value is sent, as the hidden input sends it.
     string chosen = _values.FirstOrDefault() ?? "";
     <span class="@SelectClass">
         <select @attributes="ControlAttributes" class="@ControlClass("fl-select__control")" id="@_binding.Id" name="@(ReadOnly ? null : NameAttribute)"
@@ -102,7 +103,7 @@ else if (!Multiple)
                     <optgroup label="@group">
                         @foreach (FlComboboxOption option in run.Options)
                         {
-                            <option value="@option.Value" disabled="@option.Disabled" selected="@(option.Value == chosen)">@option.Label</option>
+                            <option value="@option.Value" disabled="@(option.Disabled && option.Value != chosen)" selected="@(option.Value == chosen)">@option.Label</option>
                         }
                     </optgroup>
                 }
@@ -110,7 +111,7 @@ else if (!Multiple)
                 {
                     foreach (FlComboboxOption option in run.Options)
                     {
-                        <option value="@option.Value" disabled="@option.Disabled" selected="@(option.Value == chosen)">@option.Label</option>
+                        <option value="@option.Value" disabled="@(option.Disabled && option.Value != chosen)" selected="@(option.Value == chosen)">@option.Label</option>
                     }
                 }
             }
@@ -178,7 +179,7 @@ else
     private RenderFragment<FlComboboxOption> Choice => option =>
         @<div class="fl-checkbox">
             <input class="@ControlClass("fl-checkbox__control")" type="checkbox" id="@ChoiceId(option)" name="@(ReadOnly ? null : NameAttribute)" value="@option.Value"
-                   checked="@_values.Contains(option.Value)" disabled="@(!CanChange || option.Disabled)" aria-invalid="@AriaInvalid" />
+                   checked="@_values.Contains(option.Value)" disabled="@(!CanChange || option.Disabled && !_values.Contains(option.Value))" aria-invalid="@AriaInvalid" />
             <label class="fl-checkbox__label" for="@ChoiceId(option)">@option.Label</label>
         </div>;
 }

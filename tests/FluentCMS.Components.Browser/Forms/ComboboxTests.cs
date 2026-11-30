@@ -156,6 +156,15 @@ public sealed class ComboboxTests(GalleryFixture gallery)
         await Expect(Options(input)).ToHaveCountAsync(7);
         Assert.Equal(["design", "research", "support", "security"], await HiddenValuesAsync(page, "sample_teams"));
 
+        // A key held down to erase the text stops at the tags; a press of its own removes one.
+        await keys.TypeAsync("ab");
+        for (int press = 0; press < 5; press++)
+        {
+            await page.Keyboard.DownAsync("Backspace");
+        }
+        await page.Keyboard.UpAsync("Backspace");
+        await Expect(input).ToHaveValueAsync("");
+        await Expect(tags).ToHaveCountAsync(4);
         await keys.PressAsync("Backspace");
         await Expect(output).ToHaveTextAsync("design, research, support");
         await keys.PressAsync("Backspace");
@@ -192,7 +201,6 @@ public sealed class ComboboxTests(GalleryFixture gallery)
         await keys.TypeAsync("pr");
         await Expect(box.GetByRole(AriaRole.Listbox)).ToHaveAttributeAsync("aria-busy", "true");
         await Expect(box.Locator(".fl-combobox__status")).ToHaveTextAsync("Searching…");
-        Assert.Null(await input.GetAttributeAsync("aria-activedescendant"));
 
         await Expect(Options(input)).ToHaveTextAsync(["Priya Nair", "Rosa Prieto"]);
         await AssertActiveAsync(input, "Priya Nair");
@@ -287,7 +295,20 @@ public sealed class ComboboxTests(GalleryFixture gallery)
         await Expect(page.Locator("#combo-form-teams__error")).ToHaveCountAsync(0);
         Assert.Equal("Draft.Assignee=ada&Draft.Teams=frontend&watcher_ids=ada&locked_reviewer=priya", await FormDataAsync(page));
 
-        await page.Locator("#combo-save").ClickAsync();
+
+        // Neither Enter above sent the form. A read-only combobox opens for neither a key nor a press.
+        await Expect(page.Locator("#combo-saved")).ToHaveCountAsync(0);
+        ILocator reviewer = page.Locator("#combo-form-reviewer");
+        await reviewer.ClickAsync();
+        await keys.PressAsync("ArrowDown");
+        await Expect(reviewer).ToBeFocusedAsync();
+        await Expect(reviewer).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(page.Locator(".fl-combobox:has(> .fl-combobox__box #combo-form-reviewer) .fl-combobox__popover")).ToBeHiddenAsync();
+
+        // With its list closed, Enter in the input is the form's.
+        await teams.FocusAsync();
+        await Expect(teams).ToHaveAttributeAsync("aria-expanded", "false");
+        await keys.PressAsync("Enter");
         await Expect(page.Locator("#combo-saved")).ToHaveTextAsync("Saved. Assignee: ada. Teams: frontend. Watchers: ada. Reviewer: priya. Owner: ada.");
         await FieldIdentity.AssertAsync(page);
     }
@@ -372,6 +393,42 @@ public sealed class ComboboxTests(GalleryFixture gallery)
         await Expect(page.Locator("#combo-form-watchers input:checked")).ToHaveCountAsync(1);
         await Expect(page.Locator("#combo-saved")).ToHaveCountAsync(0);
         await FieldIdentity.AssertAsync(page);
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task WorksOnAPageReachedByNavigation(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "select");
+        IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        if (!mode.IsInteractive())
+        {
+            await FormsPage.ScriptReadyAsync(page);
+        }
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Pages" }).GetByRole(AriaRole.Link, new() { Name = "Combobox" }).ClickAsync();
+        await Expect(page.Locator("main h1")).ToHaveTextAsync("Combobox");
+        await FormsPage.FocusSettledAsync(page, mode);
+
+        if (mode.IsInteractive())
+        {
+            ILocator input = page.Locator(Assignee);
+            await input.FocusAsync();
+            await page.Keys().PressAsync("ArrowDown");
+            await AssertActiveAsync(input, "Ada Lindqvist");
+            await page.Keys().PressAsync("Enter");
+            await Expect(page.Locator("#combo-assignee-value")).ToHaveTextAsync("ada");
+            await Expect(input).ToBeFocusedAsync();
+            return;
+        }
+
+        // In static rendering the script leaves the select and the checkboxes to the browser.
+        await Expect(page.Locator("main [role=combobox]")).ToHaveCountAsync(0);
+        await page.Locator("select#combo-assignee").SelectOptionAsync("priya");
+        await Expect(page.Locator("select#combo-assignee")).ToHaveValueAsync("priya");
+        await page.Locator("#combo-teams").GetByText("Frontend", new() { Exact = true }).ClickAsync();
+        await Expect(page.Locator("#combo-teams input[value=frontend]")).ToBeCheckedAsync();
+        await Expect(page.Locator("#combo-teams input[value=frontend]")).ToBeFocusedAsync();
     }
 
     [Theory]

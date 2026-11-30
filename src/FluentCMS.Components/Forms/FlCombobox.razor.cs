@@ -128,9 +128,9 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private IReadOnlyList<FlComboboxOption> Offered =>
         [.. Options, .. _values.Where(value => !_options.ContainsKey(value)).Select(OptionOf)];
 
-    private string? StatusText => _loading
+    private string? StatusText(int listed) => _loading
         ? LoadingText ?? Services.GetText(FlText.ComboboxSearching)
-        : Listed.Count == 0 ? EmptyText ?? Services.GetText(FlText.ComboboxEmpty) : null;
+        : listed == 0 ? EmptyText ?? Services.GetText(FlText.ComboboxEmpty) : null;
 
     private string OptionId(FlComboboxOption option) => $"{_binding.Id}__option-{Hex(option.Value)}";
     private string ChoiceId(FlComboboxOption option) => $"{_binding.Id}__choice-{Hex(option.Value)}";
@@ -262,8 +262,9 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
             _results = results;
             _answered = query;
         }
-        catch (OperationCanceledException) when (ticket != _ticket)
+        catch (Exception) when (ticket != _ticket)
         {
+            // A search that a newer text replaced may end in a cancellation or in whatever its client makes of one.
         }
         finally
         {

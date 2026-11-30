@@ -88,7 +88,7 @@ public static class Wcag
         const hitSquare = el => {
           el.scrollIntoView({ block: 'center', inline: 'center' });
           const box = el.getBoundingClientRect();
-          const x = box.left + box.width / 2, y = box.top + box.height / 2, half = MIN / 2 - 0.5;
+          const x = box.left + box.width / 2, y = box.top + box.height / 2, half = MIN / 2 - 0.1;
           return [[-half, -half], [half, -half], [-half, half], [half, half]].every(([dx, dy]) => el.contains(document.elementFromPoint(x + dx, y + dy)));
         };
         const scroll = [scrollX, scrollY];

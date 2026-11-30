@@ -64,7 +64,7 @@ public sealed class HelperFaultTests(GalleryFixture gallery)
     {
         await using GalleryPage page = await gallery.OpenBlankAsync(Head + """
             <body><style>button {position:relative;width:20px;height:20px;margin:40px;padding:0;border:0} button::before {position:absolute;content:""}
-            #wide::before {inset:-2px} #short::before {inset:-1px}</style>
+            #wide::before {inset:-2px} #short::before {inset:-1.5px}</style>
             <div style="height:2000px"></div><button id="wide">A</button><button id="short">B</button></body></html>
             """);
 

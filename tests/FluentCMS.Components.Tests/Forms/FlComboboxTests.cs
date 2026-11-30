@@ -283,6 +283,30 @@ public sealed class FlComboboxTests : IDisposable
     }
 
     [Fact]
+    public async Task AFailureOfASearchThatANewerTextReplacedIsNotRaised()
+    {
+        var answers = new List<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.Search, (_, _) =>
+        {
+            answers.Add(new());
+            return new ValueTask<IReadOnlyList<FlComboboxOption>>(answers[^1].Task);
+        }).AddUnmatched("aria-label", "Owner"));
+
+        Task first = cut.Find("input[role=combobox]").InputAsync("p");
+        Task second = cut.Find("input[role=combobox]").InputAsync("pr");
+        answers[0].SetException(new InvalidOperationException("The call was cancelled by its client."));
+        await first;
+        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+        Assert.Equal("true", cut.Find("[role=listbox]").GetAttribute("aria-busy"));
+
+        // The failure of the search for the latest text is the host's to see.
+        answers[1].SetException(new InvalidOperationException("The directory is down."));
+        await second;
+        Exception error = await _context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
+        Assert.Contains("down", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AChosenValueKeepsItsLabelWhenTheOptionsNoLongerHoldIt()
     {
         _model.Many = ["jonas", "gone"];
@@ -344,6 +368,11 @@ public sealed class FlComboboxTests : IDisposable
         cut.Render(p => p.Add(c => c.ReadOnly, false).Add(c => c.Disabled, true));
         Assert.True(cut.Find("select").HasAttribute("disabled"));
         Assert.Empty(cut.FindAll("input[type=hidden]"));
+
+        // A browser would leave a disabled option out of the post, so the chosen one stays on.
+        cut.Render(p => p.Add(c => c.Disabled, false).Add(c => c.Value, "tomas"));
+        Assert.True(cut.Find("option[value=tomas]").HasAttribute("selected"));
+        Assert.Empty(cut.FindAll("option[disabled]"));
     }
 
     [Fact]
@@ -379,6 +408,11 @@ public sealed class FlComboboxTests : IDisposable
         Assert.Equal(("group", "Teams"), (alone.Find("div.fl-combobox").GetAttribute("role"), alone.Find("div.fl-combobox").GetAttribute("aria-label")));
         Assert.All(alone.FindAll("input[type=checkbox]"), box => Assert.True(box.HasAttribute("disabled") && !box.HasAttribute("name") && !box.HasAttribute("aria-label")));
         Assert.Equal(["design", "retired"], alone.FindAll("input[type=hidden][name=team_ids]").Select(hidden => hidden.GetAttribute("value")));
+
+        _model.Many = ["tomas"];
+        var chosen = _context.Render<FlCombobox<string[]>>(p => Many(p).AddUnmatched("aria-label", "Teams"));
+        Assert.True(chosen.Find("input[value=tomas]").HasAttribute("checked"));
+        Assert.Empty(chosen.FindAll("input[disabled]"));
     }
 
     [Fact]

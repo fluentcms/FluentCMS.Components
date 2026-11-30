@@ -530,6 +530,10 @@ function syncCombo(root) {
   const parts = comboParts(root);
   if (!parts) return;
   const { input, list, popover } = parts;
+  if (input.disabled || input.readOnly) {
+    comboOpen(parts, false);
+    return;
+  }
   if (comboTyped.has(input) && list.getAttribute(comboQuery) === input.value && list.getAttribute('aria-busy') !== 'true') {
     comboTyped.delete(input);
     comboActivate(parts, popover.matches(':popover-open') ? comboChoices(list)[0] ?? null : null);
@@ -537,7 +541,9 @@ function syncCombo(root) {
   }
   const id = input.getAttribute('aria-activedescendant');
   const active = id && document.getElementById(id);
-  if (id && !(active && list.contains(active) && active.getAttribute('aria-disabled') !== 'true')) comboActivate(parts, null);
+  if (!id) return;
+  // An option that was made again under the same id is still the active one.
+  comboActivate(parts, active && list.contains(active) && active.getAttribute('aria-disabled') !== 'true' ? active : null);
 }
 
 // A press anywhere but in the input would take focus out of it.
@@ -574,16 +580,26 @@ function onComboInput({ target }) {
   comboActivate(parts, null);
   comboTyped.add(target);
   comboOpen(parts, true);
+  // A text the list already answers gets no new answer to wait for.
+  syncCombo(target.closest(combo));
 }
 
 function onComboKey(event) {
   const input = event.target;
-  if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || !input.matches?.(comboInput) || input.readOnly) return;
+  // WebKit sends the Enter that ends a composition after it, with this key code.
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || !input.matches?.(comboInput) || input.readOnly) return;
   const root = input.closest(combo);
   const parts = comboParts(root);
   if (!parts) return;
   const open = parts.popover.matches(':popover-open');
   const active = parts.list.querySelector(`${comboOption}[data-fl-active]`);
+  if (event.altKey) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      comboOpen(parts, true);
+    }
+    return;
+  }
   switch (event.key) {
     case 'ArrowDown':
     case 'ArrowUp': {
@@ -617,7 +633,8 @@ function onComboKey(event) {
       event.preventDefault();
       break;
     case 'Backspace': {
-      if (input.value !== '') return;
+      // A key held down to erase the text stops at the tags.
+      if (input.value !== '' || event.repeat) return;
       const asked = comboAsked.get(input) ?? new WeakSet();
       comboAsked.set(input, asked);
       const last = [...root.querySelectorAll(':scope > .fl-combobox__box > .fl-combobox__values > .fl-combobox__tag > .fl-combobox__remove')].findLast(button => !asked.has(button));
@@ -701,7 +718,7 @@ function onMutations(records) {
       else if (attributeName === tableSelection || attributeName === tableChecked) {
         const table = target.closest(tableSelector);
         if (table) (changedTableModels ??= new Set()).add(table);
-      } else if (attributeName === comboQuery) (changedCombos ??= new Set()).add(target.closest(combo));
+      } else if (attributeName === comboQuery || target.matches?.(comboInput)) (changedCombos ??= new Set()).add(target.closest(combo));
       else if (supports.steps) syncNumber(target);
     } else {
       const table = target.closest?.(tableSelector);

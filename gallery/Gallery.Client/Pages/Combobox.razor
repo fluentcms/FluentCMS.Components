@@ -199,11 +199,11 @@
     {
         if (text.Length == 1)
         {
-            await Task.Delay(900, CancellationToken.None);
+            await Task.Delay(1500, CancellationToken.None);
         }
         else
         {
-            await Task.Delay(150, cancellation);
+            await Task.Delay(500, cancellation);
         }
         _answers.Add(text);
         StateHasChanged();
