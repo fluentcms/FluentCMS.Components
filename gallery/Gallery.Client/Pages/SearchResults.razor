@@ -1,0 +1,121 @@
+@page "/search"
+@using FluentCMS.Components
+@inject NavigationManager Location
+
+@* The page of results that the search of the header and the static form of the command palette send their text to.
+   It searches the sample site only: the titles of the articles and the names of the screens and of the gallery pages.
+   A host has its own search and its own rules of who may see what; this page stands for neither. *@
+<ScreenShell Title="Search" Trail="_trail" Search="@Q">
+    <ChildContent>
+        <div class="fl-stack gallery-screen-page">
+            <header class="fl-page-header">
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading">
+                        <h1 class="fl-page-header__title" tabindex="-1">Search</h1>
+                        @if (_text is not null)
+                        {
+                            <span class="fl-page-header__count" id="search-count">@_total<span class="fl-visually-hidden"> results</span></span>
+                        }
+                    </div>
+                    <p class="fl-page-header__subtitle" id="search-summary">@Summary</p>
+                </div>
+            </header>
+
+            <form class="fl-cluster" role="search" method="get" action="search" id="search-form" aria-label="Search again" @onsubmit="Submit">
+                <FrameFields />
+                <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" name="q" id="search-input" @bind-Value="_typed"
+                             placeholder="Search content, media, settings…" aria-label="Search content, media and settings" />
+                <FlButton id="search-submit" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary">Search</FlButton>
+            </form>
+
+            @if (_text is null)
+            {
+                <FlEmptyState id="search-prompt" Icon="FlIcons.Search" Title="Search the sample site" Text="Type a word of an article's title, or the name of a screen or of a gallery page." />
+            }
+            else if (_total == 0)
+            {
+                <FlEmptyState id="search-empty" Icon="FlIcons.Search" Title="@($"Nothing matches “{_text}”")" Text="Try a word of a title, such as webhooks, or the name of a screen, such as settings." />
+            }
+            else
+            {
+                @if (_places.Count > 0)
+                {
+                    <FlCard id="search-places" Title="Screens and pages">
+                        <ul class="gallery-results">
+                            @foreach ((string title, string kind, string href) in _places)
+                            {
+                                <li><a class="fl-link" href="@href">@title</a><span>@kind</span></li>
+                            }
+                        </ul>
+                    </FlCard>
+                }
+                @if (_articles.Count > 0)
+                {
+                    <FlCard id="search-articles" Title="Articles">
+                        <ChildContent>
+                            <ul class="gallery-results">
+                                @foreach (Article article in _articles.Take(Shown))
+                                {
+                                    <li><a class="fl-link" href="@ScreenUrl.Frame(Location.Uri, "content-list/entry", ("id", article.Id))">@article.Title</a><span>@article.Category · @article.Author.Name</span></li>
+                                }
+                            </ul>
+                        </ChildContent>
+                        <Footer>
+                            <a class="fl-link" id="search-all-articles" href="@InList(_text)">@(_articles.Count > Shown ? $"All {_articles.Count} articles that match" : "Open these in the list of articles")</a>
+                        </Footer>
+                    </FlCard>
+                }
+            }
+        </div>
+    </ChildContent>
+    <About>
+        <p>The page of results of the sample site. The search form of the header and the command palette of a static page send their text here with GET, as <code>q</code>, so it works with no script. It matches the titles of the 128 sample articles and the names of the screens and of the gallery pages, and each result is a link: an article opens in the entry editor. It is not a search service: a host brings its own search and its own rules of access.</p>
+    </About>
+</ScreenShell>
+
+@code {
+    private const int Shown = 10;
+
+    private static readonly (string Path, string Title)[] Screens = [("dashboard", "Dashboard"), ("content-list", "Articles"), ("settings", "Site settings")];
+
+    private IReadOnlyList<FlBreadcrumbItem> _trail = [];
+    private IReadOnlyList<Article> _articles = [];
+    private IReadOnlyList<(string Title, string Kind, string Href)> _places = [];
+    private string? _text;
+    private string? _typed;
+    private string? _shown;
+    private int _total;
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+
+    [SupplyParameterFromQuery(Name = "q")] private string? Q { get; set; }
+
+    private string Summary => _text is null ? "The articles, the screens and the gallery pages of the sample site"
+        : _total == 1 ? $"1 result for “{_text}”" : $"{_total} results for “{_text}”";
+
+    protected override void OnParametersSet()
+    {
+        _trail = [new("Home", ScreenUrl.Frame(Location.Uri, "dashboard")), new("Search")];
+        _text = string.IsNullOrWhiteSpace(Q) ? null : Q.Trim();
+        if (_shown != Q)
+        {
+            _shown = _typed = Q;
+        }
+
+        string text = _text ?? "";
+        _articles = _text is null ? [] : [.. SampleContent.Articles.Where(article => article.Title.Contains(text, StringComparison.OrdinalIgnoreCase))];
+        _places = _text is null ? [] :
+        [
+            .. Screens.Where(screen => screen.Title.Contains(text, StringComparison.OrdinalIgnoreCase))
+                .Select(screen => (screen.Title, "Sample screen", ScreenUrl.Frame(Location.Uri, screen.Path))),
+            .. GalleryPages.All.Where(page => !page.Bare && page.Path.Length > 0 && page.Title.Contains(text, StringComparison.OrdinalIgnoreCase))
+                .Select(page => (page.Title, "Gallery page", Context.Href(page.Path))),
+        ];
+        _total = _articles.Count + _places.Count;
+    }
+
+    private string InList(string title) => ScreenUrl.Frame(Location.Uri, "content-list", ("q", title));
+
+    // Blazor cancels the native submission where this handler runs, so the search keeps the circuit or the client.
+    private void Submit() => Location.NavigateTo(ScreenUrl.Frame(Location.Uri, "search", ("q", string.IsNullOrWhiteSpace(_typed) ? null : _typed.Trim())));
+}

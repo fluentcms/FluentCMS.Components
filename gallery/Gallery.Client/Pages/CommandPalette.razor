@@ -1,0 +1,190 @@
+@page "/command-palette"
+@using FluentCMS.Components
+
+<GalleryPage Title="Command palette" Level="ComponentLevel.Interactive">
+    <Lede>A search over the page that finds a place or a command by name. It is a second way to something the page already reaches, for people who keep their hands on the keyboard. Without an interactive mode it is a search form that sends its text to a page of results.</Lede>
+
+    <Section Title="Palette" Id="live">
+        <p>Press <kbd class="fl-kbd">Ctrl</kbd> <kbd class="fl-kbd">K</kbd> anywhere on this page, or the button. The palette opens as a modal dialog with focus in its search box and the first result active. Type to filter; the arrow keys move the active result, around the ends, while focus stays in the box; Enter runs it. Escape, the shortcut again, or a press outside closes the palette, and focus goes back to where it was. A result is a link to a real page, or a command that this page hears. One result cannot run and says why: the arrow keys pass over it.</p>
+        <Demo Column>
+            <div>
+                <FlButton id="palette-open" Icon="FlIcons.Search" command="show-modal" commandfor="palette" aria-keyshortcuts="Control+K">Search<kbd class="fl-kbd">Ctrl</kbd><kbd class="fl-kbd">K</kbd></FlButton>
+            </div>
+            <p id="palette-log" role="status">Last command: <output id="palette-ran">@(_ran ?? "(none)")</output> · Commands run: <output id="palette-runs">@_runs</output> · Notes: <output id="palette-notes">@_notes</output></p>
+        </Demo>
+        <FlCommandPalette id="palette" Items="_items" OnRun="Run" Placeholder="Find anything" EmptyHint="Try the name of a page, an article or a command."
+                          SearchAction="search">
+            <SearchFields><FrameFields /></SearchFields>
+        </FlCommandPalette>
+        <p>The keys at the end of a row are shown for a host that has such shortcuts. The palette draws them and does not listen for them, and this page has none.</p>
+        <Example Code="@PaletteCode" />
+    </Section>
+
+    <Section Title="Results from a search" Id="results">
+        <p>With <code>Search</code>, the results for a typed text come from the host; <code>Items</code> are what the palette offers before anything is typed. While the host answers, the palette says that it is searching, and a text with no result is said back. This sample answers a text of one letter slowly and ignores cancellation, so type <kbd class="fl-kbd">p</kbd> <kbd class="fl-kbd">r</kbd> quickly: the answer for “p” arrives last and is dropped. This palette has no shortcut, and its state is bound: the second button opens it from .NET.</p>
+        <Demo Column>
+            <div class="fl-cluster">
+                <FlButton id="palette-find-open" Icon="FlIcons.Search" command="show-modal" commandfor="palette-find">Search the articles</FlButton>
+                <FlButton id="palette-find-model" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _findOpen = true)">Open from .NET</FlButton>
+            </div>
+            <p>Open: <output id="palette-find-state">@(_findOpen ? "yes" : "no")</output> · Answers, in the order they arrived: <output id="palette-find-log">@(_answers.Count == 0 ? "(none)" : string.Join(", ", _answers))</output> · Last command: <output id="palette-find-ran">@(_found ?? "(none)")</output></p>
+        </Demo>
+        <FlCommandPalette id="palette-find" Label="Search the articles" InputLabel="Search the articles by title" Shortcut="@null" Items="_suggested"
+                          Search="FindAsync" OnRun="@(item => _found = item.Label)" @bind-Open="_findOpen" Placeholder="Search the articles"
+                          EmptyHint="Try a word of a title, such as webhooks." SearchAction="search">
+            <SearchFields><FrameFields /></SearchFields>
+        </FlCommandPalette>
+        <Example Code="@SearchCode" />
+    </Section>
+
+    <Section Title="Without an interactive mode" Id="static">
+        <p>Filtering the results is .NET's, so where no code runs there is nothing to filter with. With <code>SearchAction</code> the palette is then a search form in the same dialog: the shortcut and the button open it, and Enter sends the text to the host's page of results with GET, under <code>SearchName</code>. Without <code>SearchAction</code> it renders nothing. The search form of a header is the other half of the fallback, and needs no palette at all: this one sends its text to the same sample page of results.</p>
+        <Demo Column Narrow>
+            <form role="search" method="get" action="search" id="palette-header-search">
+                <FrameFields />
+                <div class="fl-cluster">
+                    <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" name="q" id="palette-header-input" @bind-Value="_header"
+                                 placeholder="Search content, media, settings…" aria-label="Search content, media and settings" aria-keyshortcuts="Control+K" />
+                    <FlButton id="palette-header-submit" Type="FlButtonType.Submit">Search</FlButton>
+                </div>
+            </form>
+        </Demo>
+        <Example Code="@StaticCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="id" Type="attribute" Default="Required">The buttons that open the palette name it with <code>commandfor</code>, and its input, its list and its options take their ids from it.</ParameterRow>
+            <ParameterRow Name="Items" Type="IReadOnlyList<FlCommandPaletteItem>" Default="empty">What the palette offers before anything is typed. Without <code>Search</code> the typed text filters their labels.</ParameterRow>
+            <ParameterRow Name="Search" Type="Func<string, CancellationToken, ValueTask<IReadOnlyList<FlCommandPaletteItem>>>?" Default="null">Returns the results for a typed text. Only the answer to the latest text is shown; the token is cancelled when a newer text replaces it. It is not called for an empty text.</ParameterRow>
+            <ParameterRow Name="OnRun" Type="EventCallback<FlCommandPaletteItem>" Default="None">Called once for the result that was chosen, after the palette has closed. A result with an <code>Href</code> is also followed by the browser.</ParameterRow>
+            <ParameterRow Name="Open / OpenChanged" Type="bool" Default="false">Use <code>@@bind-Open</code> to open or close the palette from .NET. A button that opens it stays an invoker.</ParameterRow>
+            <ParameterRow Name="Shortcut" Type="string?" Default="Control+K">The keys that open the palette and close it again, written as <code>aria-keyshortcuts</code> writes them; several are separated by spaces. Control also stands for the Command key of a Mac. <code>null</code> gives the palette no shortcut. One palette on a page has a given shortcut.</ParameterRow>
+            <ParameterRow Name="Label" Type="string?" Default="Command palette">The name of the dialog.</ParameterRow>
+            <ParameterRow Name="InputLabel" Type="string?" Default="Search or run a command">The name of the search box.</ParameterRow>
+            <ParameterRow Name="Placeholder" Type="string?" Default="null">Shown in the empty search box.</ParameterRow>
+            <ParameterRow Name="EmptyHint" Type="string?" Default="null">A sentence under “Nothing matches”, that says what to try.</ParameterRow>
+            <ParameterRow Name="LoadingText" Type="string?" Default="Searching…">What the palette says while a search runs.</ParameterRow>
+            <ParameterRow Name="SearchAction" Type="string?" Default="null">The address of the page of results. With it, static rendering draws the palette as a search form that goes there.</ParameterRow>
+            <ParameterRow Name="SearchName" Type="string" Default="q">The name the typed text is sent under.</ParameterRow>
+            <ParameterRow Name="SearchFields" Type="RenderFragment?" Default="null">More fields of that form, such as hidden inputs for what the address of the page keeps.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>dialog</code>; your class is added to the block.</ParameterRow>
+        </ParameterTable>
+        <p>An item is a <code>FlCommandPaletteItem</code> with a unique <code>Id</code> and a <code>Label</code>, and optionally an <code>Icon</code>, a <code>Meta</code> after the label, a <code>Group</code>, the <code>Keys</code> of a shortcut the host has, an <code>Href</code> and <code>Disabled</code>. Consecutive items of one group are listed under its name.</p>
+        <SpecTable>
+            <SpecRow Name="Element">A <code>dialog</code> opened as a modal. The search box is an <code>input</code> with <code>role="combobox"</code>; the results are a <code>listbox</code> with a <code>group</code> for each group and an <code>option</code> for each result, which is an <code>a</code> where the result has an address. A <code>status</code> stands in place of the list while a search runs and when nothing matches.</SpecRow>
+            <SpecRow Name="ARIA and keys">The combobox pattern with a list box, in a modal dialog named with <code>aria-label</code>. The box has <code>aria-controls</code>, <code>aria-autocomplete="list"</code>, <code>aria-expanded</code>, which is false while there is no result to show, and <code>aria-activedescendant</code> on the active option, which has <code>aria-selected="true"</code>. A result that cannot run has <code>aria-disabled="true"</code>. Arrow down and up move the active result around the ends and pass over a result that cannot run; Enter runs it; Escape closes.</SpecRow>
+            <SpecRow Name="Level">Interactive. The script of the package opens the palette on its shortcut, moves the active result and keeps focus in the box; the items, the filter and the results of a search are in .NET. In static rendering it is a search form in the same dialog.</SpecRow>
+            <SpecRow Name="Classes">fl-command-palette; parts fl-command-palette__search, __input, __list, __group, __label, __option, __text, __meta, __shortcut, __empty and __footer. Keys are fl-kbd.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private const string PaletteCode = """
+        <FlButton command="show-modal" commandfor="palette" aria-keyshortcuts="Control+K">Search</FlButton>
+
+        <FlCommandPalette id="palette" Items="_items" OnRun="Run" Placeholder="Find anything" SearchAction="search" />
+
+        @code {
+            private readonly FlCommandPaletteItem[] _items =
+            [
+                new("articles", "Articles") { Group = "Go to", Icon = FlIcons.FileText, Href = "content-list" },
+                new("note", "Add a note") { Group = "Commands", Icon = FlIcons.Plus },
+                new("export", "Export the members") { Group = "Commands", Meta = "Needs the owner role", Disabled = true },
+            ];
+
+            // Called for a link too, before the browser follows it.
+            private void Run(FlCommandPaletteItem item)
+            {
+                if (item.Id == "note")
+                {
+                    AddNote();
+                }
+            }
+        }
+        """;
+
+    private const string SearchCode = """
+        <FlCommandPalette id="find" Label="Search the articles" Shortcut="@null" Items="_suggested" Search="FindAsync"
+                          OnRun="Open" @bind-Open="_open" />
+
+        @code {
+            private bool _open;
+
+            // An answer to an older text is dropped, whether or not this observes the token.
+            private async ValueTask<IReadOnlyList<FlCommandPaletteItem>> FindAsync(string text, CancellationToken cancellation) =>
+                [.. (await Articles.FindAsync(text, cancellation)).Select(article => new FlCommandPaletteItem(article.Id, article.Title) { Href = article.Address })];
+        }
+        """;
+
+    private const string StaticCode = """
+        <!-- In a static page this is the same dialog with a search form in it: Enter sends "q" to the page of results. -->
+        <FlCommandPalette id="palette" Items="_items" OnRun="Run" SearchAction="search" />
+
+        <!-- The search of the header needs no code and no palette. -->
+        <form role="search" method="get" action="search">
+            <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" name="q" @bind-Value="_text"
+                         aria-label="Search content, media and settings" aria-keyshortcuts="Control+K" />
+        </form>
+        """;
+
+    private readonly List<string> _answers = [];
+    private IReadOnlyList<FlCommandPaletteItem> _items = [];
+    private IReadOnlyList<FlCommandPaletteItem> _suggested = [];
+    private string? _ran;
+    private string? _found;
+    private string? _header;
+    private int _runs;
+    private int _notes;
+    private bool _findOpen;
+
+    [CascadingParameter] private GalleryContext Context { get; set; } = default!;
+
+    protected override void OnParametersSet()
+    {
+        _items =
+        [
+            new("go-button", "Button") { Group = "Go to", Icon = FlIcons.Layers, Href = Context.Href("button"), Keys = ["G", "B"] },
+            new("go-dialog", "Dialog") { Group = "Go to", Icon = FlIcons.PanelLeft, Href = Context.Href("dialog"), Keys = ["G", "D"] },
+            new("go-articles", "Articles") { Group = "Go to", Icon = FlIcons.FileText, Href = Context.Href("content-list"), Meta = "Sample screen" },
+            new("go-settings", "Site settings") { Group = "Go to", Icon = FlIcons.Settings, Href = Context.Href("settings"), Meta = "Sample screen" },
+            new("note-add", "Add a note") { Group = "Commands", Icon = FlIcons.Plus },
+            new("note-clear", "Clear the notes") { Group = "Commands", Icon = FlIcons.Trash2 },
+            new("export", "Export the members") { Group = "Commands", Icon = FlIcons.Download, Meta = "Needs the owner role", Disabled = true },
+            .. SampleContent.Articles.Take(3).Select(article => Result(article, "Recent")),
+        ];
+        _suggested = [.. SampleContent.Articles.Take(4).Select(article => Result(article, "Suggested"))];
+    }
+
+    private FlCommandPaletteItem Result(Article article, string group) => new(article.Id, article.Title)
+    {
+        Group = group,
+        Icon = FlIcons.FileText,
+        Meta = article.Category,
+        Href = $"{Context.Href("content-list")}{(Context.Settings.Query.Length == 0 ? "?" : "&")}q={Uri.EscapeDataString(article.Title)}",
+    };
+
+    private void Run(FlCommandPaletteItem item)
+    {
+        _ran = item.Label;
+        _runs++;
+        _notes = item.Id switch { "note-add" => _notes + 1, "note-clear" => 0, _ => _notes };
+    }
+
+    // The first letter is answered late and does not observe the token: the component alone keeps its answer out.
+    private async ValueTask<IReadOnlyList<FlCommandPaletteItem>> FindAsync(string text, CancellationToken cancellation)
+    {
+        if (text.Length == 1)
+        {
+            await Task.Delay(1500, CancellationToken.None);
+        }
+        else
+        {
+            await Task.Delay(500, cancellation);
+        }
+        _answers.Add(text);
+        StateHasChanged();
+        return [.. SampleContent.Articles.Where(article => article.Title.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(8).Select(article => Result(article, "Articles"))];
+    }
+}

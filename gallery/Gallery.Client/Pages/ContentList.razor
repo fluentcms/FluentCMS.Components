@@ -127,11 +127,20 @@
                                 <FlButton id="list-columns" IconOnly Icon="FlIcons.Columns3" Label="Columns" popovertarget="list-columns-menu" aria-haspopup="menu" @attributes="tip.Attributes" />
                             </FlTooltip>
                             <FlMenu id="list-columns-menu" Label="Columns" Align="FlMenuAlign.End">
-                                <FlMenuItem Checked="true" Disabled>Title</FlMenuItem>
-                                @foreach ((string key, string name) in OptionalColumns)
+                                @* Which columns show, in the order they have. That order is another question, with a dialog of its own. *@
+                                @foreach (ColumnChoice column in _order)
                                 {
-                                    @Check(name, !_hidden.Contains(key), ViewOptionUrl("hide", Join(Toggled(_hidden, key))))
+                                    if (column.Key == "title")
+                                    {
+                                        <FlMenuItem @key="column.Key" Checked="true" Disabled>Title</FlMenuItem>
+                                    }
+                                    else
+                                    {
+                                        @Check(column.Name, !_hidden.Contains(column.Key), ViewOptionUrl("hide", Join(Toggled(_hidden, column.Key))))
+                                    }
                                 }
+                                <FlMenuSeparator />
+                                <FlMenuItem id="list-order-item" Icon="FlIcons.ArrowUpDown" command="show-modal" commandfor="list-order" aria-haspopup="dialog">Order of the columns…</FlMenuItem>
                             </FlMenu>
                         </div>
                     </form>
@@ -248,6 +257,39 @@
             </ChildContent>
             <Footer><FlButton id="list-schema-close" command="close" commandfor="list-schema">Close</FlButton></Footer>
         </FlDialog>
+
+        @* The order of the columns is kept in the address, as the rest of the view is. A page that is not interactive posts
+           the button of a move and is answered with the address of the new order; an interactive one goes there itself. *@
+        <FlDialog id="list-order" Size="FlSize.Small" Title="Order of the columns" Description="Move a column up or down. The table follows, and the address keeps the order.">
+            <ChildContent>
+                <form method="post" id="list-order-form" @formname="column-order" @onsubmit="ApplyPostedOrder">
+                    <AntiforgeryToken />
+                    <FlSortableList id="list-order-list" Label="Columns, in their order" Name="move" Items="_order" ItemId="column => column.Key" ItemLabel="column => column.Name"
+                                    OnReorder="SaveOrder">
+                        <ItemTemplate Context="column">
+                            <span class="fl-cluster fl-cluster--between">
+                                <span>@column.Name</span>
+                                @if (column.Key == "title")
+                                {
+                                    <FlBadge>Always shown</FlBadge>
+                                }
+                                else if (_hidden.Contains(column.Key))
+                                {
+                                    <FlBadge>Hidden</FlBadge>
+                                }
+                            </span>
+                        </ItemTemplate>
+                    </FlSortableList>
+                </form>
+            </ChildContent>
+            <Footer>
+                @if (_orderText is not null)
+                {
+                    <FlButton id="list-order-reset" Variant="FlButtonVariant.Subtle" Href="@ViewOptionUrl("cols", null)">Default order</FlButton>
+                }
+                <FlButton id="list-order-close" command="close" commandfor="list-order">Done</FlButton>
+            </Footer>
+        </FlDialog>
     </ChildContent>
     <About>
         <p>Composed from <code>FlCard</code>, <code>FlTabs</code> as pages, <code>FlTable</code>, <code>FlPagination</code>, <code>FlEmptyState</code>, <code>FlMenu</code>, <code>FlDialog</code>, <code>FlDrawer</code>, <code>FlTooltip</code>, <code>FlProgress</code>, the toasts of the shell and the toolbar and page header patterns. The table is used as <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/decisions/0005-table-scope.md">decision 0005</a> scopes it. An action changes this sample until the page is loaded again.</p>
@@ -256,7 +298,7 @@
             <li>An action answers with a toast that can undo it where the page is interactive, and with an alert above the list where the form is posted. With <code>delay</code> in the address an action on the checked articles shows its progress.</li>
             <li>Select all that match, and Delete in the menu of a row, need a page that holds its selection: they show where the page is interactive.</li>
             <li>Save view and Import entries are left out: they need a store, which this sample does not have.</li>
-            <li>The columns have one order. Putting them in another order is the sortable list of <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/issues/96">#96</a>, as is the command palette behind the search of the header.</li>
+            <li>The Columns menu chooses which columns show, and its last item opens their order: a <code>FlSortableList</code> in a dialog. The address keeps both, as <code>hide</code> and <code>cols</code>, so the table has the same columns in the same order after a reload. Where the page is not interactive a move is a submit button, and the page answers with the address of the new order.</li>
         </ul>
     </About>
 </ScreenShell>
@@ -267,13 +309,15 @@
     private static readonly string MinSchedule = SampleContent.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
 
     // What the search form sends beside its own fields, so that a search keeps the view, the filters, the order and the frame.
-    private static readonly string[] CarriedKeys = [.. ScreenUrl.FrameKeys, "view", "sort", "delay", "status", "author", "category", "more", "locales", "hide"];
+    private static readonly string[] CarriedKeys = [.. ScreenUrl.FrameKeys, "view", "sort", "delay", "status", "author", "category", "more", "locales", "hide", "cols"];
 
     private static readonly FlSelectOption[] Statuses =
         [new("published", "Published"), new("modified", "Modified"), new("draft", "Draft"), new("unpublished", "Unpublished")];
     private static readonly FlSelectOption[] Authors = [.. SampleContent.Authors.Select(author => new FlSelectOption(author.Key, author.Name))];
     private static readonly FlSelectOption[] Categories = [.. SampleContent.Categories.Select(category => new FlSelectOption(category.ToLowerInvariant(), category))];
     private static readonly (string Key, string Name)[] OptionalColumns = [("status", "Status"), ("author", "Author"), ("category", "Category"), ("updated", "Updated")];
+    // The columns a user puts in order. The checkbox of a row and its actions keep the two ends of the table.
+    private static readonly ColumnChoice[] DefaultOrder = [new("title", "Title"), .. OptionalColumns.Select(column => new ColumnChoice(column.Key, column.Name))];
 
     private static readonly (string Field, string Kind)[] Schema =
     [
@@ -290,6 +334,7 @@
     private IReadOnlyList<FlSortKey> _sort = DefaultSort;
     private IReadOnlyList<string> _selection = [];
     private IReadOnlyList<string> _hidden = [];
+    private IReadOnlyList<ColumnChoice> _order = DefaultOrder;
     private ActionResult? _result;
     private Work? _working;
     private ElementReference _heading;
@@ -301,6 +346,7 @@
     private string? _locales;
     private string? _sortText;
     private string? _hiddenText;
+    private string? _orderText;
     private string _export = "";
     private string? _scheduleAction = "publish";
     private DateTime? _scheduleAt = new DateTime(2026, 12, 1, 9, 0, 0);
@@ -330,6 +376,7 @@
     [SupplyParameterFromQuery(Name = "more")] private string? MoreQuery { get; set; }
     [SupplyParameterFromQuery(Name = "locales")] private string? LocalesQuery { get; set; }
     [SupplyParameterFromQuery(Name = "hide")] private string? HideQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "cols")] private string? ColsQuery { get; set; }
     [SupplyParameterFromQuery(Name = "sort")] private string? SortQuery { get; set; }
     [SupplyParameterFromQuery(Name = "page")] private string? PageQuery { get; set; }
     [SupplyParameterFromQuery(Name = "size")] private string? SizeQuery { get; set; }
@@ -343,6 +390,7 @@
     [SupplyParameterFromForm(FormName = "article-actions", Name = "row")] private string? PostedRow { get; set; }
     [SupplyParameterFromForm(FormName = "article-actions", Name = "schedule-action")] private string? PostedScheduleAction { get; set; }
     [SupplyParameterFromForm(FormName = "article-actions", Name = "schedule-at")] private string? PostedScheduleAt { get; set; }
+    [SupplyParameterFromForm(FormName = "column-order", Name = "move")] private string? PostedMove { get; set; }
 
     // The mode the address names, which is the same before and after the page turns interactive.
     private bool IsStatic => GalleryMode.FromBase(Location.BaseUri) == GalleryMode.Static;
@@ -395,11 +443,16 @@
             _sortText = SortQuery;
             _sort = SortQuery is null ? DefaultSort : ParseSort(SortQuery);
         }
-        if (_columns.Count == 0 || _hiddenText != HideQuery)
+        if (_columns.Count == 0 || _hiddenText != HideQuery || _orderText != ColsQuery)
         {
             _hiddenText = HideQuery;
             _hidden = Known(HideQuery, OptionalColumns.Select(column => column.Key));
-            _columns = [.. AllColumns().Where(column => !_hidden.Contains(column.Key))];
+            // The order the address names, as far as it names columns; a column it leaves out keeps its place after them.
+            _orderText = ColsQuery;
+            string[] named = Known(ColsQuery, DefaultOrder.Select(column => column.Key));
+            _order = [.. named.Select(key => DefaultOrder.First(column => column.Key == key)), .. DefaultOrder.Where(column => !named.Contains(column.Key))];
+            FlColumn<Article>[] all = AllColumns();
+            _columns = [.. _order.Select(choice => all.First(column => column.Key == choice.Key)).Where(column => !_hidden.Contains(column.Key)), all[^1]];
         }
         _trail = [new("Home", Screen("dashboard")), new("Articles")];
 
@@ -497,6 +550,30 @@
     private string ToggleUrl(string key, IReadOnlyList<string> keys, string value) => FilterUrl(key, Join(Toggled(keys, value)));
 
     private string ViewOptionUrl(string key, string? value) => ScreenUrl.With(Location.Uri, Route, (key, value));
+
+    // The order as the address holds it, or nothing for the order of the sample, so that a plain address stays plain.
+    private string OrderUrl(IReadOnlyList<ColumnChoice> order) =>
+        ViewOptionUrl("cols", order.SequenceEqual(DefaultOrder) ? null : string.Join(',', order.Select(column => column.Key)));
+
+    // Where the page is interactive the list has moved the column, and the page goes to the address of the new order.
+    private void SaveOrder(FlSortableMove move)
+    {
+        if (move.TryApply(_order, column => column.Key, out IReadOnlyList<ColumnChoice>? moved))
+        {
+            Location.NavigateTo(OrderUrl(moved));
+        }
+    }
+
+    // The native submission of a page that is not interactive: the button of the move, answered with the new address.
+    // A move that does not fit the order in the address came from an older page, and changes nothing.
+    private void ApplyPostedOrder()
+    {
+        if (!RendererInfo.IsInteractive && FlSortableMove.TryParse(PostedMove, out FlSortableMove? move)
+            && move.TryApply(_order, column => column.Key, out IReadOnlyList<ColumnChoice>? moved))
+        {
+            Location.NavigateTo(OrderUrl(moved));
+        }
+    }
 
     private string PageUrl(int page) =>
         ScreenUrl.With(Location.Uri, Route, ("page", page == 1 ? null : page.ToString(CultureInfo.InvariantCulture)));
@@ -831,6 +908,8 @@
     private static string StateText(LocaleState state) => state == LocaleState.Missing ? "No translation" : state.ToString();
 
     private sealed record ActionResult(FlBadgeTone Tone, string Title, string Text);
+
+    private sealed record ColumnChoice(string Key, string Name);
 
     private sealed record Filters(string? Search, string? Status, IReadOnlyList<string> Authors, IReadOnlyList<string> Categories, IReadOnlyList<string> More);
 

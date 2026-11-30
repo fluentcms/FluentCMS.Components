@@ -68,15 +68,15 @@ public sealed class DashboardTests(GalleryFixture gallery)
         await Expect(page.Locator("#screen")).ToContainClassAsync("fl-app-shell--collapsed");
         await Expect(page.Locator("#screen-rail")).ToHaveAccessibleNameAsync("Expand sidebar");
 
-        // The search is a native form: Enter in the field asks the list for the term, and the frame stays as it was.
+        // The search is a native form: Enter in the field asks the page of results for the term, and the frame stays as it was.
         await page.Locator("#screen-search-input").FocusAsync();
         await keys.TypeAsync("spring");
         await keys.PressAsync("Enter");
-        await Expect(page).ToHaveURLAsync(Address(mode, "content-list?theme=dark&dir=rtl&rail=1&q=spring"));
-        await Expect(page.Rows()).ToHaveCountAsync(1);
-        await Expect(page.Rows()).ToContainTextAsync("What's new in the spring release");
+        await Expect(page).ToHaveURLAsync(Address(mode, "search?theme=dark&dir=rtl&rail=1&q=spring"));
+        await Expect(page.Locator("#search-summary")).ToHaveTextAsync("1 result for “spring”");
+        await Expect(page.Locator("#search-articles .gallery-results a")).ToHaveTextAsync(["What's new in the spring release"]);
         await Expect(page.Locator("#screen-search-input")).ToHaveValueAsync("spring");
-        await Expect(page.Locator("#list-search")).ToHaveValueAsync("spring");
+        await Expect(page.Locator("#search-input")).ToHaveValueAsync("spring");
         await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-theme", "dark");
         await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
         await Expect(page.Locator("#screen")).ToContainClassAsync("fl-app-shell--collapsed");
@@ -108,8 +108,8 @@ public sealed class DashboardTests(GalleryFixture gallery)
 
         await page.Locator("#screen-search-input").FillAsync("spring");
         await page.Locator("#screen-search-input").PressAsync("Enter");
-        await Expect(page).ToHaveURLAsync(Address(mode, "content-list?theme=dark&rail=1&q=spring"));
-        await Expect(page.Rows()).ToHaveCountAsync(1);
+        await Expect(page).ToHaveURLAsync(Address(mode, "search?theme=dark&rail=1&q=spring"));
+        await Expect(page.Locator("#search-articles .gallery-results a")).ToHaveCountAsync(1);
 
         await page.Locator("#screen-nav .fl-navigation__link", new() { HasText = "Home" }).ClickAsync();
         await Expect(page).ToHaveURLAsync(Address(mode, "dashboard?theme=dark&rail=1"));

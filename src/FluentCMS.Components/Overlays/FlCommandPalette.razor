@@ -1,0 +1,125 @@
+@namespace FluentCMS.Components
+@implements IDisposable
+@using FluentCMS.Components.OverlayEvents
+@using Microsoft.AspNetCore.Components.Web
+
+@if (IsLive)
+{
+    IReadOnlyList<FlCommandPaletteItem> listed = Listed;
+    bool empty = !_loading && listed.Count == 0 && _query.Trim().Length > 0;
+    <dialog @attributes="HostAttributes" class="@CssClass" closedby="any" aria-label="@Name" data-fl-shortcut="@ShortcutAttribute"
+            data-fl-overlay-open="@State" @onfloverlaytoggle="OnToggleAsync" @onfloverlaytoggle:stopPropagation="@RendererInfo.IsInteractive">
+        <div class="fl-command-palette__search">
+            <FlIcon Icon="FlIcons.Search" Size="FlSize.Large" />
+            <input class="fl-command-palette__input" type="text" role="combobox" id="@InputId" aria-label="@InputName"
+                   aria-expanded="@(listed.Count > 0 ? "true" : "false")" aria-controls="@ListId" aria-autocomplete="list" placeholder="@Placeholder"
+                   autocomplete="off" spellcheck="false" autofocus @bind:get="_text" @bind:set="OnTextAsync" @bind:event="oninput" />
+            <kbd class="fl-kbd">Esc</kbd>
+        </div>
+        <div class="fl-command-palette__list" role="listbox" id="@ListId" aria-label="@Services.GetText(FlText.CommandPaletteResults)"
+             aria-busy="@(_loading ? "true" : null)" data-fl-query="@_answeredText" hidden="@(listed.Count == 0)">
+            @foreach (ItemRun run in Runs(listed))
+            {
+                if (run.Group is { } group)
+                {
+                    string groupId = GroupId(run);
+                    <div class="fl-command-palette__group" role="group" aria-labelledby="@groupId" @key="groupId">
+                        <div class="fl-command-palette__label" id="@groupId">@group</div>
+                        @foreach (FlCommandPaletteItem item in run.Items)
+                        {
+                            @Option(item)
+                        }
+                    </div>
+                }
+                else
+                {
+                    foreach (FlCommandPaletteItem item in run.Items)
+                    {
+                        @Option(item)
+                    }
+                }
+            }
+        </div>
+        <p class="fl-command-palette__empty" role="status" hidden="@(!_loading && !empty)">
+            @if (_loading)
+            {
+                <FlIcon Icon="FlIcons.LoaderCircle" Size="FlSize.Large" Spin />
+                <strong>@(LoadingText ?? Services.GetText(FlText.CommandPaletteSearching))</strong>
+            }
+            else if (empty)
+            {
+                <FlIcon Icon="FlIcons.Search" Size="FlSize.Large" />
+                <strong>@Services.GetText(FlText.CommandPaletteEmpty, _query.Trim())</strong>
+                @if (!string.IsNullOrWhiteSpace(EmptyHint))
+                {
+                    <span>@EmptyHint</span>
+                }
+            }
+        </p>
+        <footer class="fl-command-palette__footer">
+            <span><kbd class="fl-kbd"><FlIcon Icon="FlIcons.ArrowUp" Size="FlSize.Small" /></kbd><kbd class="fl-kbd"><FlIcon Icon="FlIcons.ArrowDown" Size="FlSize.Small" /></kbd> @Services.GetText(FlText.CommandPaletteMove)</span>
+            <span><kbd class="fl-kbd">Enter</kbd> @Services.GetText(FlText.CommandPaletteRun)</span>
+            <span><kbd class="fl-kbd">Esc</kbd> @Services.GetText(FlText.CommandPaletteClose)</span>
+        </footer>
+    </dialog>
+}
+else if (!string.IsNullOrWhiteSpace(SearchAction))
+{
+    // Where no code runs there is nothing to filter the results, so the palette is a search form: the text goes to the page of results.
+    <dialog @attributes="HostAttributes" class="@CssClass" closedby="any" aria-label="@Name" data-fl-shortcut="@ShortcutAttribute" data-fl-overlay-open="@State">
+        <form class="fl-command-palette__search" role="search" method="get" action="@SearchAction">
+            <FlIcon Icon="FlIcons.Search" Size="FlSize.Large" />
+            <input class="fl-command-palette__input" type="search" id="@InputId" name="@SearchName" aria-label="@InputName" placeholder="@Placeholder"
+                   autocomplete="off" spellcheck="false" autofocus />
+            @SearchFields
+            <kbd class="fl-kbd">Esc</kbd>
+        </form>
+        <footer class="fl-command-palette__footer">
+            <span><kbd class="fl-kbd">Enter</kbd> @Services.GetText(FlText.CommandPaletteSubmit)</span>
+            <span><kbd class="fl-kbd">Esc</kbd> @Services.GetText(FlText.CommandPaletteClose)</span>
+        </footer>
+    </dialog>
+}
+
+@code {
+    private RenderFragment<FlCommandPaletteItem> Option => item =>
+        @<text>
+            @if (item.Disabled || string.IsNullOrWhiteSpace(item.Href))
+            {
+                <div class="fl-command-palette__option" role="option" id="@OptionId(item)" aria-disabled="@(item.Disabled ? "true" : null)"
+                     @onclick="RunHandler(item)" @key="item.Id">@Content(item)</div>
+            }
+            else
+            {
+                // A destination is a link, so that the browser follows it. It is not a stop for Tab: focus stays in the input.
+                <a class="fl-command-palette__option" role="option" id="@OptionId(item)" href="@item.Href" tabindex="-1"
+                   @onclick="RunHandler(item)" @key="item.Id">@Content(item)</a>
+            }
+        </text>;
+
+    private RenderFragment<FlCommandPaletteItem> Content => item =>
+        @<text>
+            @if (item.Icon is { } icon)
+            {
+                <FlIcon Icon="icon" />
+            }
+            <span class="fl-command-palette__text">@(item.Label)@Meta(item)</span>
+            @if (item.Keys.Count > 0)
+            {
+                <span class="fl-command-palette__shortcut">
+                    @foreach (string key in item.Keys)
+                    {
+                        <kbd class="fl-kbd">@key</kbd>
+                    }
+                </span>
+            }
+        </text>;
+
+    private RenderFragment<FlCommandPaletteItem> Meta => item =>
+        @<text>
+            @if (!string.IsNullOrWhiteSpace(item.Meta))
+            {
+                <span class="fl-command-palette__meta">@item.Meta</span>
+            }
+        </text>;
+}
