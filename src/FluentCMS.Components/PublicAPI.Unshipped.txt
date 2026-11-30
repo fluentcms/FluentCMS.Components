@@ -347,6 +347,49 @@ FluentCMS.Components.FlField.Label.get -> string!
 FluentCMS.Components.FlField.Label.set -> void
 FluentCMS.Components.FlField.Required.get -> bool
 FluentCMS.Components.FlField.Required.set -> void
+FluentCMS.Components.FlFile
+FluentCMS.Components.FlFile.BrowserFile.get -> Microsoft.AspNetCore.Components.Forms.IBrowserFile?
+FluentCMS.Components.FlFile.BrowserFile.init -> void
+FluentCMS.Components.FlFile.ContentType.get -> string?
+FluentCMS.Components.FlFile.ContentType.init -> void
+FluentCMS.Components.FlFile.Error.get -> string?
+FluentCMS.Components.FlFile.Error.set -> void
+FluentCMS.Components.FlFile.FlFile(string! id, string! name, long size) -> void
+FluentCMS.Components.FlFile.Id.get -> string!
+FluentCMS.Components.FlFile.Name.get -> string!
+FluentCMS.Components.FlFile.Progress.get -> double?
+FluentCMS.Components.FlFile.Progress.set -> void
+FluentCMS.Components.FlFile.Size.get -> long
+FluentCMS.Components.FlFile.Status.get -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFile.Status.set -> void
+FluentCMS.Components.FlFileDropZone
+FluentCMS.Components.FlFileDropZone.Accept.get -> string?
+FluentCMS.Components.FlFileDropZone.Accept.set -> void
+FluentCMS.Components.FlFileDropZone.Disabled.get -> bool
+FluentCMS.Components.FlFileDropZone.Disabled.set -> void
+FluentCMS.Components.FlFileDropZone.FlFileDropZone() -> void
+FluentCMS.Components.FlFileDropZone.Hint.get -> string?
+FluentCMS.Components.FlFileDropZone.Hint.set -> void
+FluentCMS.Components.FlFileDropZone.MaxFiles.get -> int?
+FluentCMS.Components.FlFileDropZone.MaxFiles.set -> void
+FluentCMS.Components.FlFileDropZone.MaxSize.get -> long?
+FluentCMS.Components.FlFileDropZone.MaxSize.set -> void
+FluentCMS.Components.FlFileDropZone.Multiple.get -> bool
+FluentCMS.Components.FlFileDropZone.Multiple.set -> void
+FluentCMS.Components.FlFileDropZone.OnFilesAdded.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlFile!>!>
+FluentCMS.Components.FlFileDropZone.OnFilesAdded.set -> void
+FluentCMS.Components.FlFileDropZone.OnRemove.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlFile!>
+FluentCMS.Components.FlFileDropZone.OnRemove.set -> void
+FluentCMS.Components.FlFileDropZone.OnRetry.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlFile!>
+FluentCMS.Components.FlFileDropZone.OnRetry.set -> void
+FluentCMS.Components.FlFileDropZone.Title.get -> string?
+FluentCMS.Components.FlFileDropZone.Title.set -> void
+FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Added = 0 -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Done = 2 -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Failed = 3 -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Rejected = 4 -> FluentCMS.Components.FlFileStatus
+FluentCMS.Components.FlFileStatus.Sending = 1 -> FluentCMS.Components.FlFileStatus
 FluentCMS.Components.FlIcon
 FluentCMS.Components.FlIcon.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlIcon.AdditionalAttributes.set -> void
@@ -782,6 +825,22 @@ FluentCMS.Components.FlText.ComboboxOptions = 31 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxSearching = 32 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxShowOptions = 33 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Decrease = 4 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileBrowse = 40 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileCancel = 41 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileDrop = 42 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileDropOne = 43 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileDropOver = 44 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileDropOverOne = 45 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileFailed = 46 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileList = 47 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileRetry = 48 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileSending = 49 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileSent = 50 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileSizeKilobytes = 51 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileSizeMegabytes = 52 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileTooLarge = 53 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileTooMany = 54 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileTypeRejected = 55 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Increase = 5 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidDate = 6 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.InvalidDateTime = 7 -> FluentCMS.Components.FlText

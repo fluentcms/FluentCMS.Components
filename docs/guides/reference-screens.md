@@ -120,6 +120,7 @@ Each row was a fallback of the screens of C1 and C2. It is listed here because t
 | Content list | Every column shows. | The Columns menu chooses the columns that show. |
 | Entry editor | Not in the gallery. | The route `content-list/entry`. |
 | Settings | Select and checkbox choices, a harmless delete preview, alerts in the page. | Two `FlCombobox`, an alert dialog with a typed name, and toasts. See [Settings reference](settings-reference.md#what-was-staged-and-what-replaced-it). |
+| Settings | A labelled native logo chooser with no name; nothing was sent. | `FlFileDropZone` for one file, in the form. Where the page is interactive, Save reads a new logo from the browser. Where it is not, the zone is a plain file input and the form posts the file as `multipart/form-data`; the host checks it again and answers with its name and length. Nothing is stored. |
 
 ## Remaining fallbacks and their owners
 
@@ -130,7 +131,6 @@ Each row is something the design reference has and these screens replace or leav
 | Frame | A native search form that opens the content list with `q`. It shows no shortcut, since none works. | Search across content, media and settings, and the command palette with its shortcut. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
 | Content list | The columns have one order. | Putting the columns in another order, with the sortable list. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
 | Entry editor | The blocks are an ordered list in a fixed order, with no handle and no Move, Duplicate, Remove or Add a block. | The sortable list, with the menu of a block. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
-| Settings | A labelled native logo chooser; nothing is uploaded. | The file drop zone. | [#95](https://github.com/fluentcms/FluentCMS.Components/issues/95) |
 | Every screen | The four screens are compared with their references by measurement, as [below](#comparison-with-the-design-reference). | Reviewed visual baselines and the closing of this register. | [#97](https://github.com/fluentcms/FluentCMS.Components/issues/97) |
 
 Left out because the sample has nothing behind them, with no owner:
@@ -188,8 +188,8 @@ Measured on the actual pages over HTTP, in CSS pixels, at 1280 and at 320 wide, 
 | Content list, 320 | Page header 288 by 91, tabs 286 by 44, footer 286 by 137, pagination 254 by 64; neither the page nor the main region scrolls sideways. | Toolbar 218 against 178: the Search button takes a line of its own. |
 | Entry editor, 1280 | Header band 1009 by 76, tabs band 1009 by 44, page 961, columns of 630 and 315, the Title field 596 by 65 with an input of 40, the SEO card 422 and the Status card 444. | Content is 515 high against 680: a text area, where the reference draws a rich text editor with a toolbar. Sections 658 against 672 and Hero image 359 against 338. Version history 314 against 331 and Info 262 against 307: no View all link, no copy button and one fact fewer. Details is 405 against 430 where the page is interactive, with no help under Category, and 567 where the tags are checkboxes. |
 | Entry editor, 320 | Tabs band 320 by 44, page and cards 288, the Title field 255 by 65. | Header band 134 against 174: Save draft is in the bar at the foot of the window (320 by 49), and there is no Preview. |
-| Settings, 1280 | Header band 1009 by 76, tabs band 44 high under it, page 800, first field 767 by 73, both comboboxes 495 by 32. | Identity 380 against 495: a native file chooser, where the reference has a drop zone. Language and region 490 against 503, Content 517 against 519, Access 410 against 418, Danger zone 163 against 154. |
-| Settings, 320 | Tabs band 320 by 44, page 288; where the page is interactive, Language and region 634 and the two comboboxes 255 by 57 and 255 by 32. | Header band 116 against 134: one line under the title, where the reference wraps three facts. Identity 518 against 651, Content 685 against 708, Access 617 against 645, Danger zone 201 against 179. |
+| Settings, 1280 | Header band 1009 by 76, tabs band 44 high under it, page 800, first field 767 by 73, both comboboxes 495 by 32. | Identity is 495 as in the reference where the page is interactive, the logo field included (zone 495 by 181, area 119, row 54), and 434 where the zone is the plain file input. Language and region 490 against 503, Content 517 against 519, Access 410 against 418, Danger zone 163 against 154. |
+| Settings, 320 | Tabs band 320 by 44, page 288; where the page is interactive, Language and region 634 and the two comboboxes 255 by 57 and 255 by 32. | Header band 116 against 134: one line under the title, where the reference wraps three facts. Identity 675 against 651 where the page is interactive, with the drop zone 255 wide, and 613 where the zone is the plain file input. Content 685 against 708, Access 617 against 645, Danger zone 201 against 179. |
 
 ## Automated checks
 

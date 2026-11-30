@@ -49,8 +49,8 @@ public sealed class SiteSettingsPrerenderTests(GalleryFixture gallery)
                         input.removeAttribute('checked');
                         input.setAttribute('data-live-checked', originals[i].checked);
                       }
-                      // InputNumber captures the framework ElementReference only in interactive mode.
-                      if (input.type === 'number') {
+                      // InputNumber and InputFile capture the framework ElementReference only in interactive mode.
+                      if (input.type === 'number' || input.type === 'file') {
                         for (const attr of [...input.attributes]) if (attr.name.startsWith('_bl_')) input.removeAttribute(attr.name);
                       }
                     });

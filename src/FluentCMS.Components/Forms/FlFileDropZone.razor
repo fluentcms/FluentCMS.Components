@@ -1,0 +1,83 @@
+@namespace FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<IReadOnlyList<FlFile>>
+
+<div class="@RootClass">
+    @if (IsStatic)
+    {
+        <input type="file" @attributes="InputAttributes()" />
+        @if (!string.IsNullOrWhiteSpace(Hint))
+        {
+            <p class="fl-file-drop-zone__hint" id="@HintId">@Hint</p>
+        }
+    }
+    else
+    {
+        (string before, string after) = TitleParts;
+        <div class="fl-file-drop-zone__area">
+            <FlIcon Icon="FlIcons.Upload" Size="FlSize.Large" class="fl-file-drop-zone__icon" />
+            <FlIcon Icon="FlIcons.Download" Size="FlSize.Large" class="fl-file-drop-zone__icon fl-file-drop-zone__icon--over" />
+            @if (Title is not null)
+            {
+                <p class="fl-file-drop-zone__title">@Title</p>
+            }
+            else
+            {
+                <p class="fl-file-drop-zone__title">@before<span class="fl-file-drop-zone__browse">@Services.GetText(FlText.FileBrowse)</span>@after</p>
+            }
+            <p class="fl-file-drop-zone__title fl-file-drop-zone__title--over">@Services.GetText(Multiple ? FlText.FileDropOver : FlText.FileDropOverOne)</p>
+            @if (!string.IsNullOrWhiteSpace(Hint))
+            {
+                <p class="fl-file-drop-zone__hint" id="@HintId">@Hint</p>
+            }
+            @foreach (int generation in Generations)
+            {
+                <InputFile @key="generation" OnChange="OnChosenAsync" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
+            }
+        </div>
+    }
+    @if (!IsStatic || Files.Count > 0)
+    {
+        <ul class="fl-file-drop-zone__list" aria-label="@Services.GetText(FlText.FileList)" aria-live="@(IsStatic ? null : "polite")">
+            @foreach (FlFile file in Files)
+            {
+                <li class="@FileClass(file)" aria-busy="@(file.Status == FlFileStatus.Sending ? "true" : null)" @key="file.Id">
+                    <FlIcon Icon="Mark(file)" class="fl-file-drop-zone__status" />
+                    <span class="fl-file-drop-zone__name">@file.Name</span>
+                    @switch (file.Status)
+                    {
+                        case FlFileStatus.Sending:
+                            double? progress = Fraction(file);
+                            <span class="fl-file-drop-zone__meta">
+                                <FlProgress Value="progress" Max="1" Label="@Services.GetText(FlText.FileSending, file.Name)" class="fl-file-drop-zone__progress" />
+                                <span aria-hidden="@(progress is null ? null : "true")">@(progress is double done ? Percent(done) : SizeText(file.Size))</span>
+                            </span>
+                            break;
+                        case FlFileStatus.Failed or FlFileStatus.Rejected:
+                            <p class="fl-file-drop-zone__error">@(string.IsNullOrWhiteSpace(file.Error) ? Services.GetText(FlText.FileFailed) : file.Error)</p>
+                            break;
+                        case FlFileStatus.Done:
+                            <span class="fl-file-drop-zone__meta">@Services.GetText(FlText.FileSent, SizeText(file.Size))</span>
+                            break;
+                        default:
+                            <span class="fl-file-drop-zone__meta">@SizeText(file.Size)</span>
+                            break;
+                    }
+                    @if (!IsStatic)
+                    {
+                        <span class="fl-file-drop-zone__actions">
+                            @if (file.Status == FlFileStatus.Failed && OnRetry.HasDelegate)
+                            {
+                                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.RefreshCw" Disabled="Disabled"
+                                          Label="@Services.GetText(FlText.FileRetry, file.Name)" OnClick="() => RetryAsync(file)" />
+                            }
+                            <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="@(file.Status == FlFileStatus.Added || file.Status == FlFileStatus.Done ? FlIcons.Trash2 : FlIcons.X)" Disabled="Disabled"
+                                      Label="@Services.GetText(file.Status == FlFileStatus.Sending ? FlText.FileCancel : FlText.Remove, file.Name)" OnClick="() => RemoveAsync(file)" />
+                        </span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
