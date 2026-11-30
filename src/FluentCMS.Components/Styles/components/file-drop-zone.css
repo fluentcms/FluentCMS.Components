@@ -58,6 +58,13 @@
         font-size: var(--fl-font-size-xs);
       }
 
+      /* The area holds two icons and two titles: one pair at rest, and one
+         for files held over it. A pair shows in place of the other. */
+      &:not([data-fl-dragover]) > :is(.fl-file-drop-zone__icon--over, .fl-file-drop-zone__title--over),
+      &[data-fl-dragover] > :is(.fl-file-drop-zone__icon, .fl-file-drop-zone__title):not(.fl-file-drop-zone__icon--over, .fl-file-drop-zone__title--over) {
+        display: none;
+      }
+
       & > .fl-file-drop-zone__input {
         position: absolute;
         inset: 0;
@@ -177,6 +184,13 @@
       }
     }
 
+    /* The hint of the plain control, under it. */
+    & > .fl-file-drop-zone__hint {
+      margin: 0;
+      color: var(--fl-color-text-subtle);
+      font-size: var(--fl-font-size-xs);
+    }
+
     /* The list of files */
     & > .fl-file-drop-zone__list {
       display: grid;
@@ -242,6 +256,11 @@
         unicode-bidi: plaintext;
       }
 
+      /* The figure beside the bar is a box of its own, and keeps its order too. */
+      & > .fl-file-drop-zone__meta > span {
+        unicode-bidi: plaintext;
+      }
+
       & > .fl-file-drop-zone__error {
         color: var(--fl-color-danger-text);
         font-weight: var(--fl-font-weight-medium);
@@ -256,15 +275,19 @@
     }
 
     /* Progress: a native <progress> in the line under the name. Its border is
-       transparent, and carries the shape in forced colours. */
+       transparent, and carries the shape in forced colours. On a progress bar
+       of the library these rules win: the bar keeps its own travelling fill
+       for a task without a value, and gives up its outline for the border. */
     & .fl-file-drop-zone__progress {
       appearance: none;
       flex: 1;
       min-inline-size: 0;
       block-size: var(--fl-space-1-5);
       border: var(--fl-border-width) solid transparent;
+      outline: 0;
       border-radius: var(--fl-radius-full);
-      background: var(--fl-color-surface-muted) padding-box;
+      background-color: var(--fl-color-surface-muted);
+      background-clip: padding-box;
       color: var(--fl-color-accent);
       overflow: hidden;
 
@@ -297,6 +320,7 @@
 
       & .fl-file-drop-zone__progress {
         border-color: ButtonText;
+        background-color: Canvas;
         color: Highlight;
       }
     }

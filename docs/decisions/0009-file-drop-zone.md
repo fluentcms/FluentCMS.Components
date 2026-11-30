@@ -1,0 +1,68 @@
+# 0009. The file drop zone: what is bound, who sends, and what the script adds
+
+Status: accepted, 30 November 2026.
+
+## Context
+
+`FlFileDropZone` is the last form control of the [implementation plan](../planning/implementation-plan.md) (C-43, issue 95). The design system draws it on `design/system/forms.html`: a dashed area with a file input over all of it, and a list of files with a status, a progress bar and actions. Its spec names `Files` with `@bind-Files`, a `Name`, and a native `<progress>`. Three records already bind it:
+
+- [Record 0004](0004-forms-model.md) gives every input one bound value on `InputBase<TValue>`, with a name that the framework derives or the host supplies.
+- [Record 0003](0003-script-policy.md) gives the script one line for this component: `data-fl-dragover` while files are held over the area. It also says that for an Interactive component the script owns the focus and .NET owns the data.
+- [Record 0001](0001-render-mode-contract.md) asks for a static fallback that is honest about what it does.
+
+The issue adds what the component must not become: an upload transport, a security boundary in the browser, or a model of the media of a CMS.
+
+## Decision
+
+### One bound value, as every input
+
+- `FlFileDropZone` derives from `InputBase<IReadOnlyList<FlFile>>`. `@bind-Value` holds the files of the zone in the order they came. The name of the input is the one the framework derives from the expression, or the `name` of the host, which wins. An `EditContext` hears each change and marks the input, and `FlField` names and describes it, as for any input.
+- This is where the component leaves the drawn spec: `Value` in place of `Files`, and no `Name` parameter. Both follow record 0004, so that a host learns one way to bind and to name.
+- `FlFile` has an `Id`, a `Name`, a `Size` and a `ContentType`, which never change, and a `Status`, a `Progress` and an `Error`, which the host sets while it sends the file. The host changes a file and renders again; the list is replaced only when a file comes or goes. The statuses are `Added`, `Sending`, `Done`, `Failed` and `Rejected`. The zone sets the last one and the host the others.
+- A host lists a file it already holds by making an `FlFile` itself. Ids are unique in a zone, and a zone that is given two files with one id throws.
+
+### The browser takes the files, the framework reads them, the host sends them
+
+- In an interactive mode the input is the `InputFile` of the framework. A file the user chose is in `FlFile.BrowserFile`, and the host reads it with `OpenReadStream`, whose own size limit the host sets. The library has no script that reads a file and no code that sends one.
+- `OnFilesAdded` hands over the files of one choice that were not refused. `OnRetry` says that the user asked for a failed file again; a failed file has that action only when the callback is set. `OnRemove` says that a file left the zone: removed, cancelled while it was sent, or replaced where the zone holds one file. The zone takes the file out of the bound value itself, so the button works with a plain `@bind-Value`, and then tells the host, which stops what it was doing with the file.
+- **Each choice retires its input.** The script of the framework keeps the files of an `InputFile` on its element, and forgets them when that element takes new files. A file of an earlier choice could then not be read again, which is exactly what Try again does. So after a choice the zone renders a new input in the place of the one that took it, and keeps the old one in the page, hidden and disabled, for as long as the bound value holds a file it brought. A browser test adds a file that fails, adds another, and tries the first again.
+- The input of an interactive zone is therefore empty after each choice. It keeps its `name`, but **a form does not carry the files of an interactive zone**: the host sends them. The input is `required` only while the zone holds no file, so that the browser does not ask for a file the zone already has.
+
+### What the zone checks, and what it does not
+
+- `Accept` is the `accept` of the input. The dialog of a browser filters by it, and a drop does not, so the zone reads it the same way (an extension, a media type, or a family such as `image/*`) and refuses a file that does not match.
+- `MaxSize` is the largest file in bytes, and `MaxFiles` is how many files the zone holds when it takes several. A file that is too large, or one too many, is refused. Refused files do not count towards `MaxFiles`.
+- A refused file is added to the bound value with the status `Rejected` and the reason in `Error`. It is drawn as a failed row with one action, Remove, and is never handed to the host: it is not in `OnFilesAdded`, and removing it raises no `OnRemove`. The user sees which file was refused and why, which a file that silently disappears would not tell.
+- Without `Multiple` a new file takes the place of the one held. A refused file leaves the held one where it is.
+- **These checks are a courtesy.** They spare the user a wait. The name, the size and the type of a file are what the browser says, and a request can be made without the page. A server checks the type, the size and the number of what it is sent, and the host passes its own limit to `OpenReadStream`.
+
+### Without an interactive mode: the plain input
+
+- Where no code runs and none will, the block holds the file input alone, with its `id`, `name`, `accept`, `multiple`, `disabled` and `required`, and the hint under it. The browser writes the chosen names beside its button, and the files go with the form, which needs `method="post"` and `enctype="multipart/form-data"`. Nothing pretends to be a drop area: an area whose input is unseen would take a file and show nothing.
+- The files the host passes in `Value` are still listed, without buttons, so that a page that comes back after a post can say what was received.
+- In the prerender of an interactive mode the area is rendered, so the first interactive render changes nothing. A file chosen in that moment is lost with the rest of the prerendered page, as record 0001 says of every uncaptured edit.
+- The gallery proves the post with an address of its own, `upload-check`, which answers with the field, the name and the length of each file. It keeps nothing, and refuses a body over 48 KB, which is less than ASP.NET Core holds of a posted file in memory.
+
+### Progress and what is read
+
+- The bar is an `FlProgress` with the class the zone draws, `fl-file-drop-zone__progress`. The rules of the zone win over those of the bar, so it has the boxes of the design page; from the bar come the name ("Sending site-plan.pdf"), the value, and the travelling fill of a file whose end is not known, which stands still under reduced motion. This is the one place where the markup differs from the drawing, which has a bare `<progress>`. `file-drop-zone.css` sets the track with `background-color` and gives the bar no outline, so that the two sets of rules do not depend on the order of the files, and the bar has one border in forced colours.
+- `Progress` is a fraction from 0 to 1, or null.
+- The list is named and is a polite live region, and it is in the page before any file. A file that is added is read. The figure beside the bar is hidden from assistive technology, since the bar says the same, so a file on its way does not speak at every step. A file that is being sent has `aria-busy`.
+
+### What the script adds
+
+Record 0003 keeps its line, and gains one.
+
+- **`data-fl-dragover`** is set on the area while a drag that carries files is over it and the input is not disabled, and is taken away when the drag leaves the area or ends in a drop. The stylesheet shows the second icon and title of the area for it. The drop itself is the browser's: the input lies under the pointer.
+- **Focus stays in the zone.** A choice retires the input that had focus, and Remove takes away the button that had it. The script moves focus to the file that is now in the place of the removed one, or to the input when none follows, and from a retired input to the new one. It does so only when focus was on the element that went. This is focus, which record 0003 gives to the script; a call from .NET for each press is what that record forbids.
+- The script reads, sends and refuses no file, and holds no list.
+
+## Consequences
+
+- A host has one question to answer: how to send. The zone gives it the file and the three moments, and draws what the host says. Nothing in the library has to change when a host moves from a form post to a chunked upload.
+- The bound value holds refused files. A host that counts files, or validates the value, filters on `Status`.
+- A page with several choices holds several inputs. They are hidden, disabled and without a name, so they are no controls of a form, and they leave when their files do.
+- The area has two classes more than the design page lists: `fl-file-drop-zone__icon--over` and `fl-file-drop-zone__title--over`. The drawing of files held over the area changes the icon and the words in its markup; a component cannot change markup at a drag without a call to .NET, so both pairs are rendered and the stylesheet shows one.
+- **Not run.** A person dragging files from the desktop with a mouse, a touch drag, and any screen reader. In browser tests the drag events carry a real file, and in Chromium the protocol of the browser performs a real drop of a file from disk; neither is a hand on a pointer. Real Safari was not at hand, as for every record since 0003.
+
+A requirement that would change this record: a form that must carry the files of an interactive zone in a native post. The zone would then keep one input and give up reading an earlier choice again.

@@ -1,0 +1,462 @@
+using AngleSharp.Dom;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FluentCMS.Components.Tests.Forms;
+
+public sealed class FlFileDropZoneTests : IDisposable
+{
+    private readonly BunitContext _context = new();
+    private readonly Upload _model = new();
+    private readonly List<string> _heard = [];
+
+    public FlFileDropZoneTests() => _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+
+    [Fact]
+    public void RendersTheAreaAroundALabelledNativeFileInput()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Attachments").Add(f => f.Help, "Up to five files.")
+            .AddChildContent<FlFileDropZone>(c => Zone(c).Add(z => z.Multiple, true).Add(z => z.Accept, ".png,.pdf").Add(z => z.Hint, "PNG or PDF, up to 10 MB each")
+                .AddUnmatched("id", "files").AddUnmatched("class", "host-zone").AddUnmatched("data-host", "kept")));
+
+        IElement zone = cut.Find("div.fl-file-drop-zone");
+        Assert.Equal("fl-file-drop-zone host-zone", zone.ClassName);
+        IElement input = Assert.Single(cut.FindAll("div.fl-file-drop-zone > div.fl-file-drop-zone__area > input"));
+        Assert.Equal("file", input.GetAttribute("type"));
+        Assert.Equal("fl-file-drop-zone__input", input.ClassName);
+        Assert.Equal("files", input.Id);
+        Assert.Equal("_model.Files", input.GetAttribute("name"));
+        Assert.True(input.HasAttribute("multiple"));
+        Assert.Equal(".png,.pdf", input.GetAttribute("accept"));
+        Assert.Equal("kept", input.GetAttribute("data-host"));
+        Assert.Equal("files__help files__hint", input.GetAttribute("aria-describedby"));
+        Assert.False(input.HasAttribute("disabled"));
+        Assert.False(input.HasAttribute("required"));
+        Assert.False(input.HasAttribute("aria-invalid"));
+        Assert.Equal("files", cut.Find("label.fl-field__label").GetAttribute("for"));
+
+        Assert.Equal(["Drop files here, or browse", "Drop the files to add them"], cut.FindAll(".fl-file-drop-zone__area > p.fl-file-drop-zone__title").Select(title => title.TextContent));
+        Assert.Equal("browse", cut.Find(".fl-file-drop-zone__title > span.fl-file-drop-zone__browse").TextContent);
+        Assert.Equal("fl-file-drop-zone__title fl-file-drop-zone__title--over", cut.FindAll(".fl-file-drop-zone__title")[1].ClassName);
+        Assert.Equal(2, cut.FindAll(".fl-file-drop-zone__area > svg.fl-icon.fl-icon--l.fl-file-drop-zone__icon[aria-hidden=true]").Count);
+        Assert.Single(cut.FindAll("svg.fl-file-drop-zone__icon--over"));
+        Assert.Equal("PNG or PDF, up to 10 MB each", cut.Find("p.fl-file-drop-zone__hint#files__hint").TextContent);
+
+        IElement list = cut.Find("div.fl-file-drop-zone > ul.fl-file-drop-zone__list");
+        Assert.Equal("Files", list.GetAttribute("aria-label"));
+        Assert.Equal("polite", list.GetAttribute("aria-live"));
+        Assert.Empty(list.Children);
+        FieldAssert.Wired(cut.Find(".fl-field"));
+    }
+
+    [Fact]
+    public void OneFileHasItsOwnWordsAndNoMultiple()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Zone(p).AddUnmatched("aria-label", "Logo").AddUnmatched("name", "logo"));
+
+        IElement input = cut.Find("input[type=file]");
+        Assert.False(input.HasAttribute("multiple"));
+        Assert.False(input.HasAttribute("accept"));
+        Assert.Equal("logo", input.GetAttribute("name"));
+        Assert.Equal("Logo", input.GetAttribute("aria-label"));
+        Assert.False(input.HasAttribute("aria-describedby"));
+        Assert.Equal(["Drop a file here, or browse", "Drop the file to add it"], cut.FindAll("p.fl-file-drop-zone__title").Select(title => title.TextContent));
+        Assert.Empty(cut.FindAll(".fl-file-drop-zone__hint"));
+    }
+
+    [Fact]
+    public void ATitleOfTheHostReplacesTheWordsAtRest()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Title, "Add the signed contract").AddUnmatched("aria-label", "Contract"));
+
+        Assert.Equal("Add the signed contract", cut.FindAll("p.fl-file-drop-zone__title")[0].TextContent);
+        Assert.Empty(cut.FindAll(".fl-file-drop-zone__browse"));
+    }
+
+    [Fact]
+    public void WithoutAnInteractiveModeItIsThePlainInputThatPostsWithItsForm()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Attachments").Add(f => f.Required, true)
+            .AddChildContent<FlFileDropZone>(c => Zone(c).Add(z => z.Multiple, true).Add(z => z.Accept, "image/*").Add(z => z.Hint, "Images only")
+                .AddUnmatched("id", "files").AddUnmatched("NAME", "attachments")));
+
+        IElement input = Assert.Single(cut.FindAll("div.fl-file-drop-zone > input.fl-file-drop-zone__input[type=file]"));
+        Assert.Equal("files", input.Id);
+        Assert.Equal("attachments", input.GetAttribute("name"));
+        Assert.True(input.HasAttribute("multiple"));
+        Assert.True(input.HasAttribute("required"));
+        Assert.Equal("image/*", input.GetAttribute("accept"));
+        Assert.Equal("files__hint", input.GetAttribute("aria-describedby"));
+        Assert.Equal("Images only", cut.Find("div.fl-file-drop-zone > p.fl-file-drop-zone__hint#files__hint").TextContent);
+        Assert.Empty(cut.FindAll(".fl-file-drop-zone__area, .fl-file-drop-zone__list, .fl-file-drop-zone__title, button"));
+        Assert.Empty(cut.FindComponents<InputFile>());
+        FieldAssert.Wired(cut.Find(".fl-field"));
+    }
+
+    [Fact]
+    public void WithoutAnInteractiveModeTheFilesOfTheHostAreListedWithoutActions()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        _model.Files = [new("a", "report.pdf", 2048) { Status = FlFileStatus.Done }, new("b", "photo.png", 10) { Status = FlFileStatus.Failed, Error = "Not a PDF." }];
+        var cut = _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Multiple, true).Add(z => z.OnRetry, _ => { }).AddUnmatched("aria-label", "Files"));
+
+        IElement list = cut.Find("ul.fl-file-drop-zone__list");
+        Assert.False(list.HasAttribute("aria-live"));
+        Assert.Equal(["report.pdf", "photo.png"], cut.FindAll(".fl-file-drop-zone__name").Select(name => name.TextContent));
+        Assert.Equal("Not a PDF.", cut.Find(".fl-file-drop-zone__error").TextContent);
+        Assert.Empty(cut.FindAll("button, .fl-file-drop-zone__actions"));
+    }
+
+    [Fact]
+    public void ChoosingFilesAddsThemToTheBoundValueAndHandsThemToTheHost()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.Multiple, true).AddUnmatched("id", "files"));
+
+        Choose(cut, File("notes.txt", 26), File("plan.pdf", 3 * 1048576 / 2, "application/pdf"));
+
+        Assert.Equal(["notes.txt", "plan.pdf"], _model.Files.Select(file => file.Name));
+        Assert.All(_model.Files, file => Assert.Equal(FlFileStatus.Added, file.Status));
+        Assert.All(_model.Files, file => Assert.NotNull(file.BrowserFile));
+        Assert.Equal(["text/plain", "application/pdf"], _model.Files.Select(file => file.ContentType));
+        Assert.Equal(26, _model.Files[0].Size);
+        Assert.Equal(2, _model.Files.Select(file => file.Id).Distinct().Count());
+        Assert.Equal(["added notes.txt, plan.pdf"], _heard);
+
+        Assert.Equal(["notes.txt", "plan.pdf"], cut.FindAll("li.fl-file-drop-zone__file > .fl-file-drop-zone__name").Select(name => name.TextContent));
+        Assert.Equal(["1 KB", "1.5 MB"], cut.FindAll("li > span.fl-file-drop-zone__meta").Select(meta => meta.TextContent));
+        Assert.Equal(["Remove notes.txt", "Remove plan.pdf"], cut.FindAll("li button").Select(button => button.GetAttribute("aria-label")));
+        Assert.All(cut.FindAll("li button"), button => Assert.Equal("button", button.GetAttribute("type")));
+
+        // A later choice is added after the files held.
+        Choose(cut, File("more.txt", 1));
+        Assert.Equal(["notes.txt", "plan.pdf", "more.txt"], _model.Files.Select(file => file.Name));
+        Assert.Equal(["added notes.txt, plan.pdf", "added more.txt"], _heard);
+    }
+
+    [Fact]
+    public void EachChoiceRetiresItsInputAndKeepsItWhileTheZoneHoldsOneOfItsFiles()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Multiple, true).AddUnmatched("id", "files").AddUnmatched("name", "attachments"));
+        InputFile first = cut.FindComponent<InputFile>().Instance;
+
+        Choose(cut, File("a.txt", 1), File("b.txt", 1));
+
+        IReadOnlyList<IElement> inputs = cut.FindAll(".fl-file-drop-zone__area > input[type=file]");
+        Assert.Equal(2, inputs.Count);
+        // The retired input keeps its files for the host to read, and is no control of the form any more.
+        Assert.True(inputs[0].HasAttribute("hidden"));
+        Assert.True(inputs[0].HasAttribute("disabled"));
+        Assert.False(inputs[0].HasAttribute("id"));
+        Assert.False(inputs[0].HasAttribute("name"));
+        Assert.False(inputs[0].HasAttribute("class"));
+        Assert.Equal("files", inputs[1].Id);
+        Assert.Equal("attachments", inputs[1].GetAttribute("name"));
+        Assert.False(inputs[1].HasAttribute("hidden"));
+        Assert.Same(first, cut.FindComponents<InputFile>()[0].Instance);
+
+        cut.Find("button[aria-label='Remove a.txt']").Click();
+        Assert.Equal(2, cut.FindAll("input[type=file]").Count);
+        cut.Find("button[aria-label='Remove b.txt']").Click();
+        Assert.Equal("files", Assert.Single(cut.FindAll("input[type=file]")).Id);
+        Assert.NotSame(first, cut.FindComponent<InputFile>().Instance);
+    }
+
+    [Fact]
+    public void AFileThatIsTooLargeOfAnotherTypeOrOneTooManyIsListedAsRefusedAndNotHandedOver()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.Multiple, true).Add(z => z.Accept, ".txt, image/*,application/pdf")
+            .Add(z => z.MaxSize, 2048).Add(z => z.MaxFiles, 3).AddUnmatched("aria-label", "Files"));
+
+        Choose(cut, File("ok.TXT", 2048), File("large.txt", 2049), File("run.exe", 10, "application/octet-stream"), File("photo.png", 5, "image/png"),
+            File("doc.bin", 5, "application/pdf"), File("fourth.txt", 1));
+
+        Assert.Equal(
+            [FlFileStatus.Added, FlFileStatus.Rejected, FlFileStatus.Rejected, FlFileStatus.Added, FlFileStatus.Added, FlFileStatus.Rejected],
+            _model.Files.Select(file => file.Status));
+        Assert.Equal(["Larger than 2 KB.", "This type of file is not accepted.", "No more than 3 files."], cut.FindAll("p.fl-file-drop-zone__error").Select(error => error.TextContent));
+        Assert.Equal(["added ok.TXT, photo.png, doc.bin"], _heard);
+        Assert.Equal(3, cut.FindAll("li.fl-file-drop-zone__file--failed").Count);
+        // A refused file can only be taken out of the list, and the host hears nothing of it.
+        Assert.Equal(["Remove large.txt"], cut.FindAll("li.fl-file-drop-zone__file--failed")[0].QuerySelectorAll("button").Select(button => button.GetAttribute("aria-label")));
+        cut.Find("button[aria-label='Remove large.txt']").Click();
+        Assert.Equal(5, _model.Files.Count);
+        Assert.Single(_heard);
+
+        // Refused files do not count: with one of the three removed there is room for one more, and no further.
+        cut.Find("button[aria-label='Remove ok.TXT']").Click();
+        Choose(cut, File("fifth.txt", 1), File("sixth.txt", 1));
+        Assert.Equal([FlFileStatus.Added, FlFileStatus.Rejected], _model.Files.TakeLast(2).Select(file => file.Status));
+    }
+
+    [Fact]
+    public void OneFileIsReplacedByANewChoiceAndKeptWhenTheNewOneIsRefused()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.MaxSize, 100).AddUnmatched("aria-label", "Logo"));
+
+        Choose(cut, File("first.png", 10, "image/png"));
+        Choose(cut, File("second.png", 20, "image/png"));
+        Assert.Equal("second.png", Assert.Single(_model.Files).Name);
+        Assert.Equal(["added first.png", "removed first.png", "added second.png"], _heard);
+
+        Choose(cut, File("huge.png", 101, "image/png"));
+        Assert.Equal(["second.png Added", "huge.png Rejected"], _model.Files.Select(file => $"{file.Name} {file.Status}"));
+        Choose(cut, File("vast.png", 102, "image/png"));
+        Assert.Equal(["second.png Added", "vast.png Rejected"], _model.Files.Select(file => $"{file.Name} {file.Status}"));
+        Assert.Equal(3, _heard.Count);
+
+        // A drop can bring several files to an input that takes one: the first is taken.
+        Choose(cut, File("third.png", 1, "image/png"), File("fourth.png", 1, "image/png"));
+        Assert.Equal("third.png", Assert.Single(_model.Files).Name);
+    }
+
+    [Fact]
+    public void EachStatusHasItsRowItsMarkAndItsActions()
+    {
+        _model.Files =
+        [
+            new("w", "waiting.txt", 100),
+            new("s", "sending.pdf", 5000) { Status = FlFileStatus.Sending, Progress = 0.64 },
+            new("u", "unknown.pdf", 3 * 1048576) { Status = FlFileStatus.Sending },
+            new("d", "done.pdf", 188416) { Status = FlFileStatus.Done },
+            new("f", "failed.png", 10) { Status = FlFileStatus.Failed, Error = "The connection was lost." },
+            new("n", "silent.png", 10) { Status = FlFileStatus.Failed },
+            new("r", "refused.zip", 10) { Status = FlFileStatus.Rejected, Error = "Larger than 10 MB." },
+        ];
+        var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.Multiple, true).AddUnmatched("aria-label", "Files"));
+
+        IReadOnlyList<IElement> rows = cut.FindAll("ul.fl-file-drop-zone__list > li");
+        Assert.Equal(
+            ["fl-file-drop-zone__file", "fl-file-drop-zone__file", "fl-file-drop-zone__file", "fl-file-drop-zone__file fl-file-drop-zone__file--done",
+                "fl-file-drop-zone__file fl-file-drop-zone__file--failed", "fl-file-drop-zone__file fl-file-drop-zone__file--failed", "fl-file-drop-zone__file fl-file-drop-zone__file--failed"],
+            rows.Select(row => row.ClassName));
+        Assert.Equal([null, "true", "true", null, null, null, null], rows.Select(row => row.GetAttribute("aria-busy")));
+        Assert.All(rows, row => Assert.Equal("true", row.QuerySelector(":scope > svg.fl-file-drop-zone__status")!.GetAttribute("aria-hidden")));
+
+        Assert.Equal("1 KB", rows[0].QuerySelector(".fl-file-drop-zone__meta")!.TextContent);
+        IElement bar = rows[1].QuerySelector(".fl-file-drop-zone__meta > progress.fl-progress.fl-file-drop-zone__progress")!;
+        Assert.Equal("Sending sending.pdf", bar.GetAttribute("aria-label"));
+        Assert.Equal("0.64", bar.GetAttribute("value"));
+        Assert.Equal("1", bar.GetAttribute("max"));
+        IElement figure = rows[1].QuerySelector(".fl-file-drop-zone__meta > span")!;
+        Assert.Equal("64%", figure.TextContent);
+        Assert.Equal("true", figure.GetAttribute("aria-hidden"));
+        // Without a Progress the bar has no value, and the size stands where the figure would.
+        IElement running = rows[2].QuerySelector("progress")!;
+        Assert.False(running.HasAttribute("value"));
+        Assert.Equal("Sending unknown.pdf", running.GetAttribute("aria-label"));
+        Assert.Equal("3 MB", rows[2].QuerySelector(".fl-file-drop-zone__meta > span")!.TextContent);
+        Assert.False(rows[2].QuerySelector(".fl-file-drop-zone__meta > span")!.HasAttribute("aria-hidden"));
+        Assert.Equal("184 KB · Sent", rows[3].QuerySelector(".fl-file-drop-zone__meta")!.TextContent);
+        Assert.Equal("The connection was lost.", rows[4].QuerySelector("p.fl-file-drop-zone__error")!.TextContent);
+        Assert.Equal("Could not be sent.", rows[5].QuerySelector("p.fl-file-drop-zone__error")!.TextContent);
+        Assert.Equal("Larger than 10 MB.", rows[6].QuerySelector("p.fl-file-drop-zone__error")!.TextContent);
+
+        string[][] actions = [.. rows.Select(row => row.QuerySelectorAll(".fl-file-drop-zone__actions > button.fl-button--subtle.fl-button--s.fl-button--icon")
+            .Select(button => button.GetAttribute("aria-label")!).ToArray())];
+        Assert.Equal(["Remove waiting.txt"], actions[0]);
+        Assert.Equal(["Cancel sending.pdf"], actions[1]);
+        Assert.Equal(["Remove done.pdf"], actions[3]);
+        Assert.Equal(["Try failed.png again", "Remove failed.png"], actions[4]);
+        Assert.Equal(["Remove refused.zip"], actions[6]);
+    }
+
+    [Fact]
+    public void RemoveCancelAndRetryAreTheHostsToAnswer()
+    {
+        _model.Files =
+        [
+            new("s", "sending.pdf", 5000) { Status = FlFileStatus.Sending, Progress = 2 },
+            new("f", "failed.png", 10) { Status = FlFileStatus.Failed },
+            new("d", "done.pdf", 10) { Status = FlFileStatus.Done },
+        ];
+        var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.Multiple, true).AddUnmatched("aria-label", "Files"));
+        // A progress past the end is drawn as the end, and never throws.
+        Assert.Equal("1", cut.Find("progress").GetAttribute("value"));
+
+        cut.Find("button[aria-label='Try failed.png again']").Click();
+        Assert.Equal(["retry failed.png"], _heard);
+        Assert.Equal(3, _model.Files.Count);
+
+        cut.Find("button[aria-label='Cancel sending.pdf']").Click();
+        Assert.Equal(["retry failed.png", "removed sending.pdf"], _heard);
+        Assert.Equal(["failed.png", "done.pdf"], _model.Files.Select(file => file.Name));
+        Assert.Equal(["failed.png", "done.pdf"], cut.FindAll(".fl-file-drop-zone__name").Select(name => name.TextContent));
+
+        cut.Find("button[aria-label='Remove done.pdf']").Click();
+        Assert.Equal("failed.png", Assert.Single(_model.Files).Name);
+        Assert.Equal("removed done.pdf", _heard[^1]);
+    }
+
+    [Fact]
+    public void AFailedFileHasNoRetryWithoutAHostThatAnswersIt()
+    {
+        _model.Files = [new("f", "failed.png", 10) { Status = FlFileStatus.Failed }];
+        var cut = _context.Render<FlFileDropZone>(p => Zone(p).AddUnmatched("aria-label", "Files"));
+
+        Assert.Equal(["Remove failed.png"], cut.FindAll("li button").Select(button => button.GetAttribute("aria-label")));
+    }
+
+    [Fact]
+    public void DisabledTurnsOffTheInputAndTheActionsAndTakesNoFile()
+    {
+        _model.Files = [new("f", "failed.png", 10) { Status = FlFileStatus.Failed }];
+        var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.Disabled, true).AddUnmatched("aria-label", "Files"));
+
+        Assert.True(cut.Find("input[type=file]").HasAttribute("disabled"));
+        Assert.All(cut.FindAll("li button"), button => Assert.True(button.HasAttribute("disabled")));
+        Choose(cut, File("late.txt", 1));
+        Assert.Equal("failed.png", Assert.Single(_model.Files).Name);
+        Assert.Empty(_heard);
+    }
+
+    [Fact]
+    public void ARequiredZoneAsksTheBrowserForAFileOnlyWhileItHoldsNone()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Contract").Add(f => f.Required, true).Add(f => f.Error, "Add the signed contract.")
+            .AddChildContent<FlFileDropZone>(c => Zone(c).Add(z => z.MaxSize, 10).Add(z => z.Hint, "One PDF").AddUnmatched("id", "contract")));
+
+        IElement input = cut.Find("input#contract");
+        Assert.True(input.HasAttribute("required"));
+        Assert.Equal("true", input.GetAttribute("aria-invalid"));
+        Assert.Equal("contract__error contract__hint", input.GetAttribute("aria-describedby"));
+        Assert.Equal("Add the signed contract.", cut.Find("#contract__error").TextContent);
+
+        // A refused file is not a file held: the next input is still required.
+        ChooseIn(cut, File("large.pdf", 11));
+        Assert.True(cut.Find("input#contract").HasAttribute("required"));
+        ChooseIn(cut, File("signed.pdf", 5));
+        Assert.False(cut.Find("input#contract").HasAttribute("required"));
+        FieldAssert.Wired(cut.Find(".fl-field"));
+    }
+
+    [Fact]
+    public void TheEditContextMarksTheInputAndHearsEachChange()
+    {
+        var editContext = new EditContext(_model);
+        var messages = new ValidationMessageStore(editContext);
+        var changed = new List<string>();
+        editContext.OnFieldChanged += (_, args) => changed.Add(args.FieldIdentifier.FieldName);
+        var cut = _context.Render<EditForm>(p => p.Add(f => f.EditContext, editContext)
+            .Add(f => f.ChildContent, (RenderFragment<EditContext>)(_ => builder =>
+            {
+                builder.OpenComponent<FlField>(0);
+                builder.AddAttribute(1, nameof(FlField.Label), "Attachments");
+                builder.AddAttribute(2, nameof(FlField.ChildContent), (RenderFragment)(field =>
+                {
+                    field.OpenComponent<FlFileDropZone>(0);
+                    field.AddAttribute(1, nameof(FlFileDropZone.Value), _model.Files);
+                    field.AddAttribute(2, nameof(FlFileDropZone.ValueChanged), EventCallback.Factory.Create<IReadOnlyList<FlFile>>(this, files => _model.Files = files));
+                    field.AddAttribute(3, nameof(FlFileDropZone.ValueExpression), (System.Linq.Expressions.Expression<Func<IReadOnlyList<FlFile>>>)(() => _model.Files));
+                    field.CloseComponent();
+                }));
+                builder.CloseComponent();
+            })));
+
+        IElement input = cut.Find("input[type=file]");
+        Assert.Equal("_model.Files", input.GetAttribute("name"));
+        Assert.False(input.HasAttribute("aria-invalid"));
+
+        cut.FindComponent<InputFile>().UploadFiles(File("a.txt", 1));
+        Assert.Equal(["Files"], changed);
+
+        messages.Add(editContext.Field(nameof(Upload.Files)), "Add at least two files.");
+        cut.InvokeAsync(editContext.NotifyValidationStateChanged);
+        input = cut.Find("input.fl-file-drop-zone__input");
+        Assert.Equal("true", input.GetAttribute("aria-invalid"));
+        Assert.Equal("Add at least two files.", cut.Find($"#{input.Id}__error").TextContent);
+        Assert.Contains($"{input.Id}__error", input.GetAttribute("aria-describedby"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AHostAttributeCannotUndoWhatTheZoneOwns()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Zone(p).AddUnmatched("TYPE", "text").AddUnmatched("hidden", true).AddUnmatched("OnChange", "alert(1)")
+            .AddUnmatched("aria-label", "Contract"));
+
+        IElement input = cut.Find("input");
+        Assert.Equal("file", input.GetAttribute("type"));
+        Assert.False(input.HasAttribute("hidden"));
+        Assert.False(input.HasAttribute("onchange"));
+    }
+
+    [Fact]
+    public void TextsComeFromTheProvider()
+    {
+        using var context = new BunitContext();
+        context.Services.AddSingleton<IFlTextProvider>(new French());
+        context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        _model.Files =
+        [
+            new("s", "plan.pdf", 2048) { Status = FlFileStatus.Sending },
+            new("d", "fait.pdf", 2048) { Status = FlFileStatus.Done },
+            new("f", "photo.png", 10) { Status = FlFileStatus.Failed },
+        ];
+        var cut = context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.Multiple, true).Add(z => z.MaxSize, 1024).AddUnmatched("aria-label", "Fichiers"));
+
+        Assert.Equal("Déposez des fichiers ici, ou parcourez", cut.FindAll("p.fl-file-drop-zone__title")[0].TextContent);
+        Assert.Equal("parcourez", cut.Find(".fl-file-drop-zone__browse").TextContent);
+        Assert.Equal("Fichiers", cut.Find("ul").GetAttribute("aria-label"));
+        Assert.Equal("Envoi de plan.pdf", cut.Find("progress").GetAttribute("aria-label"));
+        Assert.Equal("2 Ko · Envoyé", cut.FindAll("li")[1].QuerySelector(".fl-file-drop-zone__meta")!.TextContent);
+        Assert.Equal(["Annuler plan.pdf", "Supprimer fait.pdf", "Réessayer photo.png", "Supprimer photo.png"], cut.FindAll("li button").Select(button => button.GetAttribute("aria-label")));
+        Choose(cut, File("gros.txt", 1025));
+        Assert.Equal("Plus de 1 Ko.", cut.FindAll("p.fl-file-drop-zone__error")[^1].TextContent);
+    }
+
+    [Fact]
+    public void RejectsContradictoryParametersAndFilesThatShareAnId()
+    {
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.MaxFiles, 2)));
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Multiple, true).Add(z => z.MaxFiles, 0)));
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.MaxSize, 0)));
+        _model.Files = [new("same", "a.txt", 1), new("same", "b.txt", 1)];
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Multiple, true)));
+        Assert.Throws<ArgumentException>(() => new FlFile(" ", "a.txt", 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new FlFile("a", "a.txt", -1));
+    }
+
+    public void Dispose() => _context.Dispose();
+
+    private static InputFileContent File(string name, int size, string contentType = "text/plain") =>
+        InputFileContent.CreateFromBinary(new byte[size], name, contentType: contentType);
+
+    private static void Choose(IRenderedComponent<FlFileDropZone> cut, params InputFileContent[] files) =>
+        cut.FindComponents<InputFile>()[^1].UploadFiles(files);
+
+    private static void ChooseIn(IRenderedComponent<FlField> cut, params InputFileContent[] files) =>
+        cut.FindComponents<InputFile>()[^1].UploadFiles(files);
+
+    private ComponentParameterCollectionBuilder<FlFileDropZone> Zone(ComponentParameterCollectionBuilder<FlFileDropZone> parameters) =>
+        parameters.Add(z => z.Value, _model.Files).Add(z => z.ValueExpression, () => _model.Files).Add(z => z.ValueChanged, files => _model.Files = files);
+
+    private ComponentParameterCollectionBuilder<FlFileDropZone> Heard(ComponentParameterCollectionBuilder<FlFileDropZone> parameters) =>
+        parameters.Add(z => z.OnFilesAdded, added => _heard.Add($"added {string.Join(", ", added.Select(file => file.Name))}"))
+            .Add(z => z.OnRetry, file => _heard.Add($"retry {file.Name}"))
+            .Add(z => z.OnRemove, file => _heard.Add($"removed {file.Name}"));
+
+    private sealed class Upload
+    {
+        public IReadOnlyList<FlFile> Files { get; set; } = [];
+    }
+
+    private sealed class French : IFlTextProvider
+    {
+        public string? GetText(FlText text) => text switch
+        {
+            FlText.FileDrop => "Déposez des fichiers ici, ou {0}",
+            FlText.FileBrowse => "parcourez",
+            FlText.FileList => "Fichiers",
+            FlText.FileSending => "Envoi de {0}",
+            FlText.FileSent => "{0} · Envoyé",
+            FlText.FileCancel => "Annuler {0}",
+            FlText.FileRetry => "Réessayer {0}",
+            FlText.Remove => "Supprimer {0}",
+            FlText.FileSizeKilobytes => "{0:N0} Ko",
+            FlText.FileTooLarge => "Plus de {0}.",
+            _ => null,
+        };
+    }
+}
