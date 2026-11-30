@@ -12,6 +12,10 @@ public sealed class DrawerTests(GalleryFixture gallery)
     private const string PlacesOpen = "#drawer-places-open";
     private const string Bound = "#drawer-bound";
     private const string Model = "#drawer-bound-model";
+    private const string Entry = "#drawer-entry";
+    private const string EntryOpen = "#drawer-entry-open";
+    private const string EntryCancel = "#drawer-entry-cancel";
+    private const string Discard = "#drawer-discard";
 
     // The script of the package is a module that Blazor loads after the page is shown. Where a press gives a button
     // no focus, focus comes back through it.
@@ -316,6 +320,136 @@ public sealed class DrawerTests(GalleryFixture gallery)
         await Expect(drawer).ToBeHiddenAsync();
         await Expect(model).ToHaveTextAsync("Drawer closed · Changes heard: 3 · Closed by the page: 2");
         await keys.AssertFocusAsync("#drawer-bound-open");
+    }
+
+    // While it has changes, the drawer is never closed to be shown again: Escape and the backdrop do nothing, and the
+    // confirmation over it can be declined with every change in place.
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task ADrawerWithUnsavedChangesDeclinesDismissalAndAsksBeforeDiscarding(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "drawer");
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator drawer = page.Locator(Entry);
+        ILocator discard = page.Locator(Discard);
+        ILocator title = page.Locator("#drawer-entry-heading");
+        ILocator model = page.Locator("#drawer-entry-model");
+        await Expect(model).ToHaveTextAsync("Entry: Quarterly report · No changes · Saved: 0 · Discarded: 0");
+
+        await PressOnAsync(page, EntryOpen);
+        await Expect(drawer).ToBeVisibleAsync();
+        await Expect(drawer).ToHaveAttributeAsync("data-fl-overlay-open", "1:1");
+        await Expect(drawer).ToHaveAttributeAsync("closedby", "any");
+        await keys.AssertFocusAsync("#drawer-entry-heading");
+        await keys.PressAsync("End");
+        await keys.TypeAsync(" draft");
+        await Expect(model).ToContainTextAsync("Unsaved changes");
+        await Expect(drawer).ToHaveAttributeAsync("closedby", "none");
+        await Expect(drawer.Locator(".fl-drawer__close")).ToHaveCountAsync(0);
+
+        await keys.PressAsync("Escape");
+        await Overlay.SettledAsync(page);
+        await Expect(drawer).ToBeVisibleAsync();
+        Assert.True(await Overlay.IsModalAsync(drawer));
+        await keys.AssertFocusAsync("#drawer-entry-heading");
+        await page.Mouse.ClickAsync(8, 400);
+        await Overlay.SettledAsync(page);
+        await Expect(drawer).ToBeVisibleAsync();
+        Assert.True(await page.EvaluateAsync<bool>("selector => !!document.activeElement?.closest(selector)", Entry), "The backdrop took focus out of the drawer.");
+        await Expect(title).ToHaveValueAsync("Quarterly report draft");
+
+        // Cancel asks. Escape in the question declines it, and focus goes back to Cancel in the drawer.
+        await keys.TabToAsync(EntryCancel);
+        await keys.PressAsync("Enter");
+        await Expect(discard).ToBeVisibleAsync();
+        Assert.True(await Overlay.IsModalAsync(discard));
+        await Expect(discard).ToHaveRoleAsync(AriaRole.Alertdialog);
+        await keys.AssertFocusAsync("#drawer-discard-keep");
+        Assert.True(await Overlay.IsInertAsync(title), "The drawer under the question takes focus.");
+        await Expect(discard).ToHaveAttributeAsync("data-fl-overlay-open", "1:1");
+        await keys.PressAsync("Escape");
+        await Expect(discard).ToBeHiddenAsync();
+        await keys.AssertFocusAsync(EntryCancel);
+        Assert.True(await Overlay.IsModalAsync(drawer));
+        await Expect(title).ToHaveValueAsync("Quarterly report draft");
+
+        // Keep editing, by the pointer, declines it as well.
+        await page.Locator(EntryCancel).ClickAsync();
+        await Expect(discard).ToBeVisibleAsync();
+        await Expect(discard).ToHaveAttributeAsync("data-fl-overlay-open", "1:3");
+        await page.Locator("#drawer-discard-keep").ClickAsync();
+        await Expect(discard).ToBeHiddenAsync();
+        await keys.AssertFocusAsync(EntryCancel);
+        await Expect(drawer).ToBeVisibleAsync();
+        await Expect(title).ToHaveValueAsync("Quarterly report draft");
+        // The drawer was never closed and shown again: .NET heard its opening and nothing since.
+        await Expect(drawer).ToHaveAttributeAsync("data-fl-overlay-open", "1:1");
+        await Expect(model).ToHaveTextAsync("Entry: Quarterly report · Unsaved changes · Saved: 0 · Discarded: 0");
+
+        // Discard closes both, and focus goes back to the button that opened the drawer.
+        await keys.PressAsync("Enter");
+        await Expect(discard).ToBeVisibleAsync();
+        // A person is slower than the task that reports the opening: .NET hears it before the answer.
+        await Expect(discard).ToHaveAttributeAsync("data-fl-overlay-open", "1:5");
+        await keys.TabAsync();
+        await keys.AssertFocusAsync("#drawer-discard-confirm");
+        await keys.PressAsync("Enter");
+        await Expect(discard).ToBeHiddenAsync();
+        await Expect(drawer).ToBeHiddenAsync();
+        Assert.False(await Overlay.IsModalAsync(drawer));
+        await keys.AssertFocusAsync(EntryOpen);
+        await Expect(model).ToHaveTextAsync("Entry: Quarterly report · No changes · Saved: 0 · Discarded: 1");
+
+        // With nothing to lose it is an ordinary drawer again.
+        await keys.PressAsync("Enter");
+        await Expect(drawer).ToBeVisibleAsync();
+        await Expect(title).ToHaveValueAsync("Quarterly report");
+        await Expect(drawer).ToHaveAttributeAsync("closedby", "any");
+        await keys.PressAsync("Escape");
+        await Expect(drawer).ToBeHiddenAsync();
+        await keys.AssertFocusAsync(EntryOpen);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task SavingADrawerWithUnsavedChangesClosesItOnceAndGivesFocusBack(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "drawer");
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator drawer = page.Locator(Entry);
+        ILocator model = page.Locator("#drawer-entry-model");
+
+        await page.Locator(EntryOpen).ClickAsync();
+        await keys.AssertFocusAsync("#drawer-entry-heading");
+        await keys.PressAsync("End");
+        await keys.TypeAsync(" Q3");
+        await Expect(drawer).ToHaveAttributeAsync("closedby", "none");
+        await page.Locator("#drawer-entry-save").ClickAsync();
+        await Expect(drawer).ToBeHiddenAsync();
+        await keys.AssertFocusAsync(EntryOpen);
+        await Overlay.SettledAsync(page);
+        await Expect(model).ToHaveTextAsync("Entry: Quarterly report Q3 · No changes · Saved: 1 · Discarded: 0");
+    }
+
+    // .NET knows what changed, so in static rendering the drawer is an ordinary one.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task InStaticRenderingTheEntryDrawerIsAnOrdinaryDrawer(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "drawer");
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator drawer = page.Locator(Entry);
+
+        await PressOnAsync(page, EntryOpen);
+        await Expect(drawer).ToBeVisibleAsync();
+        await keys.TypeAsync("x");
+        await Expect(drawer).ToHaveAttributeAsync("closedby", "any");
+        await keys.PressAsync("Escape");
+        await Expect(drawer).ToBeHiddenAsync();
+        await keys.AssertFocusAsync(EntryOpen);
     }
 
     [Theory]

@@ -62,7 +62,7 @@ public sealed class TextAreaTests(GalleryFixture gallery)
         await Expect(description).ToHaveAccessibleDescriptionAsync(mode.IsInteractive() ? "Shown under the name in lists. 9 / 500" : "Shown under the name in lists. 72 / 500");
         ILocator reason = page.GetByRole(AriaRole.Textbox, new() { Name = "Reason", Exact = true });
         await Expect(reason).ToHaveAttributeAsync("aria-invalid", "true");
-        await Expect(reason).ToHaveAccessibleDescriptionAsync("Shorten the reason to 80 characters. 110 / 80");
+        await Expect(reason).ToHaveAccessibleDescriptionAsync("Shorten the reason to 80 characters. 110 / 80 (30 over the limit)");
     }
 
     [Theory]

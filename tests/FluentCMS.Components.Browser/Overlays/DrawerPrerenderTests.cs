@@ -28,15 +28,17 @@ public sealed class DrawerPrerenderTests(GalleryFixture gallery)
             Assert.True((await page.GotoAsync(address.AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit }))?.Ok);
             await intercepted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             await Expect(page.Locator($"main[data-render-mode='{mode.Segment()}']")).ToHaveAttributeAsync("data-interactive", "false");
-            await Expect(page.Locator("main dialog.fl-drawer")).ToHaveCountAsync(6);
+            await Expect(page.Locator("main dialog.fl-drawer")).ToHaveCountAsync(8);
             before = await page.EvaluateAsync<string[]>("""
                 () => {
                   // The drawers and the buttons that name them.
                   const trees = () => [...document.querySelectorAll('main dialog.fl-drawer, main button[commandfor]')];
                   const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
-                    // The gallery disables the controls in this drawer until .NET runs; the parts around them are the drawer's.
-                    if (copy.id === 'drawer-bound') {
+                    // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
+                    // The gallery disables the controls in these drawers until .NET runs; the parts around them are the drawer's.
+                    if (['drawer-bound', 'drawer-entry', 'drawer-post'].includes(copy.id)) {
                       for (const part of copy.querySelectorAll(':scope > .fl-drawer__body, :scope > .fl-drawer__footer')) part.replaceChildren();
                     }
                     // Blazor sets the host's input values as properties after takeover.

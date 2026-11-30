@@ -11,6 +11,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FluentCMS.Components\FluentCMS.Components.csproj" />
     <None Include="..\..\design\system\icons\lucide.svg" Link="lucide.svg" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The editing-culture recipe of the gallery is plain .NET; its tests compile the one file rather than reference the client. -->
+    <Compile Include="..\..\gallery\Gallery.Client\Recipes\EditingFormats.cs" Link="Recipes\EditingFormats.cs" />
   </ItemGroup>
 
   <ItemGroup>

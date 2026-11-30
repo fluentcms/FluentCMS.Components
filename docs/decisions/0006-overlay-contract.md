@@ -100,3 +100,7 @@ The proof is in `tests/FluentCMS.Components.Browser/Layout/AppShellDrawerTests.c
 ## Update: the pass in real Safari
 
 The pass that the consequences above leave to issue 93 was not run there, since no Apple hardware was at hand. It is [issue 142](https://github.com/fluentcms/FluentCMS.Components/issues/142), which lists each case of this record and of [record 0003](0003-script-policy.md) as not run.
+
+## Update: dismissal that requires an action
+
+[Record 0013](0013-dialogs-that-require-an-action.md) adds `RequireAction` to `FlDialog` and `FlDrawer` (issue 152). Such an overlay renders `closedby="none"` and no close button, so the browser closes it for no close request and only a button of its footer closes it. The rules above for openers, focus back and a state of .NET are unchanged, and an overlay without the parameter is dismissed as this record says.

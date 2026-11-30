@@ -19,6 +19,12 @@ public sealed class MenuTests(GalleryFixture gallery)
     // The script gives a menu button its aria-expanded after it has added its listeners.
     private static async Task<IPage> OpenAsync(GalleryPage sample)
     {
+        // FocusOnNavigate puts focus on the heading after the first interactive render. A menu opened before that
+        // loses focus to the heading, so wait for it first.
+        if (sample.Mode is { } mode && mode.IsInteractive())
+        {
+            await Expect(sample.Page.Locator("main h1")).ToBeFocusedAsync();
+        }
         await Expect(sample.Page.Locator(ActionsButton)).ToHaveAttributeAsync("aria-expanded", "false");
         return sample.Page;
     }

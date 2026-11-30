@@ -16,6 +16,7 @@ public sealed partial class FlField : IDisposable
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [CascadingParameter] private EditContext? CascadedEditContext { get; set; }
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {

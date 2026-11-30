@@ -146,6 +146,30 @@ public sealed class FlDrawerTests : IDisposable
     }
 
     [Fact]
+    public void ADrawerThatRequiresAnActionHasNoCloseButtonAndOverridesTheHostsDismissal()
+    {
+        var cut = Render(p => p.Add(d => d.RequireAction, true).AddUnmatched("closedby", "any")
+            .AddChildContent("<p>Body</p>").Add(d => d.Footer, "<button>Cancel</button>"));
+
+        var dialog = cut.Find("dialog#edit");
+        Assert.Equal("none", dialog.GetAttribute("closedby"));
+        Assert.Empty(cut.FindAll(".fl-drawer__close"));
+        Assert.Equal(["h2"], cut.Find(".fl-drawer__header").Children.Select(c => c.LocalName));
+
+        // A dirty form asks for the action only while it is dirty: then the host's dismissal and the close button are back.
+        cut.Render(p => p.Add(d => d.RequireAction, false));
+        Assert.Equal("any", cut.Find("dialog#edit").GetAttribute("closedby"));
+        Assert.Single(cut.FindAll(".fl-drawer__close"));
+    }
+
+    [Fact]
+    public void ADrawerThatRequiresAnActionAndHasNoFooterIsRefused()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(p => p.Add(d => d.RequireAction, true).AddChildContent("<p>Body</p>")));
+        Assert.Contains("Footer", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task WithoutABindingThePageTogglesTheDrawerAndTheParameterMovesItOnlyWhenItChanges()
     {
         int closes = 0;

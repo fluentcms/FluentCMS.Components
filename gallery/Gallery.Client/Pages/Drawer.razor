@@ -88,6 +88,58 @@
         <Example Code="@BoundCode" />
     </Section>
 
+    <Section Title="Unsaved changes" Id="unsaved">
+        <p>A drawer with changes that are not saved sets <code>RequireAction</code> while it has them. It then has <code>closedby="none"</code> and no close button, so Escape and the backdrop lose nothing, and the drawer never closes only to be shown again. Cancel opens a confirmation over it. Keep editing, or Escape there, closes only the confirmation, and focus goes back to Cancel with every change in place. Discard changes closes both, and focus goes back to the button that opened the drawer. .NET knows what has changed, so this needs an interactive mode; in static rendering the drawer is an ordinary one.</p>
+        <Demo Column>
+            <div class="fl-cluster">
+                <FlButton id="drawer-entry-open" Icon="FlIcons.Pencil" command="show-modal" commandfor="drawer-entry">Edit the entry</FlButton>
+            </div>
+            <FlDrawer id="drawer-entry" Title="Edit the entry" RequireAction="@_entryDirty" @bind-Open="_entryOpen">
+                <ChildContent>
+                    <div class="fl-stack" @oninput="@(() => _entryDirty = true)">
+                        <FlField Label="Title">
+                            <FlTextInput id="drawer-entry-heading" name="title" autofocus @bind-Value="_entryTitle" />
+                        </FlField>
+                        <FlField Label="Summary">
+                            <FlTextInput id="drawer-entry-summary" name="summary" @bind-Value="_entrySummary" />
+                        </FlField>
+                    </div>
+                </ChildContent>
+                <Footer>
+                    @if (_entryDirty)
+                    {
+                        <FlButton id="drawer-entry-cancel" command="show-modal" commandfor="drawer-discard">Cancel</FlButton>
+                    }
+                    else
+                    {
+                        <FlButton id="drawer-entry-cancel" command="close" commandfor="drawer-entry">Cancel</FlButton>
+                    }
+                    <FlButton id="drawer-entry-save" Variant="FlButtonVariant.Primary" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@SaveEntry">Save</FlButton>
+                </Footer>
+            </FlDrawer>
+            <FlDialog id="drawer-discard" Alert Size="FlSize.Small" Title="Discard your changes?"
+                      Description="The changes to this entry are lost. The entry keeps what was saved last." @bind-Open="_discardOpen">
+                <Footer>
+                    <FlButton id="drawer-discard-keep" autofocus command="close" commandfor="drawer-discard">Keep editing</FlButton>
+                    <FlButton id="drawer-discard-confirm" Variant="FlButtonVariant.Primary" Danger OnClick="@DiscardEntry">Discard changes</FlButton>
+                </Footer>
+            </FlDialog>
+            <p id="drawer-entry-model" role="status">Entry: @_savedTitle · @(_entryDirty ? "Unsaved changes" : "No changes") · Saved: @_entrySaves · Discarded: @_entryDiscards</p>
+        </Demo>
+        <Example Code="@UnsavedCode" />
+    </Section>
+
+    <Section Title="Picker in a drawer" Id="picker">
+        <p>The picker of the <PageLink Page="dialog">dialog page</PageLink>, inside a drawer. Its dialog opens over the drawer, and when it closes focus goes back to the button in the drawer, which stays open. A choice takes that button away, and the field puts focus on the chosen image. The drawer does not take a close of the dialog inside it for its own: its <code>OnClose</code> counts only the drawer.</p>
+        <Demo>
+            <FlButton id="drawer-post-open" Icon="FlIcons.Pencil" command="show-modal" commandfor="drawer-post">Edit the post</FlButton>
+            <FlDrawer id="drawer-post" Title="Edit the post" OnClose="@(() => _postClosed++)">
+                <ImageField Id="drawer-cover" Label="Cover image" />
+            </FlDrawer>
+        </Demo>
+        <p id="drawer-post-model" role="status">Drawer closed: @_postClosed</p>
+    </Section>
+
     <Section Title="Parameters">
         <ParameterTable>
             <ParameterRow Name="id" Type="string (attribute)" Default="required">The button that opens the drawer names it, and the title takes its id from it.</ParameterRow>
@@ -96,6 +148,7 @@
             <ParameterRow Name="Footer" Type="RenderFragment?" Default="null">The actions under the body. Without it the drawer has no footer.</ParameterRow>
             <ParameterRow Name="Side" Type="FlDrawerSide" Default="End">The logical side the drawer comes from: <code>End</code> or <code>Start</code>.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">The width: 20, 30 or 40 rem.</ParameterRow>
+            <ParameterRow Name="RequireAction" Type="bool" Default="false">Escape, the backdrop and the close button do not close it, whatever <code>closedby</code> the host sets: only a button of the <code>Footer</code> does, which it then needs. Set it while there is something to lose.</ParameterRow>
             <ParameterRow Name="Open" Type="bool" Default="false">Whether the drawer is open. The script of the package carries it out, so a page can start with it open in static rendering too.</ParameterRow>
             <ParameterRow Name="OpenChanged" Type="EventCallback&lt;bool&gt;" Default="None">Tells an interactive host that the page opened or closed the drawer. Keep <code>Open</code> unchanged to refuse.</ParameterRow>
             <ParameterRow Name="OnClose" Type="EventCallback" Default="None">Called in an interactive mode each time the page closes the drawer: Escape, the backdrop or a close button. A change the host made itself is not reported.</ParameterRow>
@@ -124,6 +177,16 @@
     private bool _keep;
     private int _changes;
     private int _closes;
+    private const string SavedSummary = "Totals of the third quarter";
+    private string _savedTitle = "Quarterly report";
+    private string? _entryTitle = "Quarterly report";
+    private string? _entrySummary = SavedSummary;
+    private bool _entryOpen;
+    private bool _entryDirty;
+    private bool _discardOpen;
+    private int _entrySaves;
+    private int _entryDiscards;
+    private int _postClosed;
 
     private void OnOpenChanged(bool open)
     {
@@ -133,6 +196,66 @@
             _open = open;
         }
     }
+
+    private void SaveEntry()
+    {
+        _savedTitle = _entryTitle ?? "";
+        _entrySaves++;
+        _entryDirty = false;
+        _entryOpen = false;
+    }
+
+    private void DiscardEntry()
+    {
+        _entryTitle = _savedTitle;
+        _entrySummary = SavedSummary;
+        _entryDiscards++;
+        _entryDirty = false;
+        _discardOpen = false;
+        _entryOpen = false;
+    }
+
+    private const string UnsavedCode = """
+        <FlButton command="show-modal" commandfor="entry">Edit the entry</FlButton>
+
+        <FlDrawer id="entry" Title="Edit the entry" RequireAction="@_dirty" @bind-Open="_open">
+            <ChildContent>
+                <div class="fl-stack" @oninput="@(() => _dirty = true)">…</div>
+            </ChildContent>
+            <Footer>
+                @if (_dirty)
+                {
+                    <FlButton command="show-modal" commandfor="discard">Cancel</FlButton>
+                }
+                else
+                {
+                    <FlButton command="close" commandfor="entry">Cancel</FlButton>
+                }
+                <FlButton Variant="FlButtonVariant.Primary" OnClick="Save">Save</FlButton>
+            </Footer>
+        </FlDrawer>
+
+        <FlDialog id="discard" Alert Size="FlSize.Small" Title="Discard your changes?"
+                  Description="The changes to this entry are lost." @bind-Open="_discardOpen">
+            <Footer>
+                <FlButton autofocus command="close" commandfor="discard">Keep editing</FlButton>
+                <FlButton Variant="FlButtonVariant.Primary" Danger OnClick="Discard">Discard changes</FlButton>
+            </Footer>
+        </FlDialog>
+
+        @code {
+            private bool _open, _dirty, _discardOpen;
+
+            // Closes the confirmation and the drawer in one render.
+            private void Discard()
+            {
+                …
+                _dirty = false;
+                _discardOpen = false;
+                _open = false;
+            }
+        }
+        """;
 
     private const string EndCode = """
         <FlButton command="show-modal" commandfor="edit-member">Edit member</FlButton>

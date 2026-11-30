@@ -28,13 +28,15 @@ public sealed class DialogPrerenderTests(GalleryFixture gallery)
             Assert.True((await page.GotoAsync(address.AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit }))?.Ok);
             await intercepted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             await Expect(page.Locator($"main[data-render-mode='{mode.Segment()}']")).ToHaveAttributeAsync("data-interactive", "false");
-            await Expect(page.Locator("main dialog.fl-dialog")).ToHaveCountAsync(7);
+            await Expect(page.Locator("main dialog.fl-dialog")).ToHaveCountAsync(9);
             await Expect(page.Locator("#dialog-terms-accept")).ToBeAttachedAsync();
             before = await page.EvaluateAsync<string[]>("""
                 () => {
                   const trees = () => [...document.querySelectorAll('main dialog.fl-dialog, main button[commandfor]:not(dialog *)')];
                   const snapshot = els => els.map(el => {
                     const copy = el.cloneNode(true);
+                    // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
+                    for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
                     // Blazor sets the host's input values and checked states as properties after takeover.
                     const inputs = el.querySelectorAll('input:not([type=hidden])');
                     copy.querySelectorAll('input:not([type=hidden])').forEach((input, i) => {
@@ -78,7 +80,7 @@ public sealed class DialogPrerenderTests(GalleryFixture gallery)
         await page.WaitForFunctionAsync("() => !!window.firstInteractiveDialogs", null, new() { Timeout = 10_000 });
         Assert.True(await page.EvaluateAsync<bool>("() => window.firstInteractiveDialogs.replaced"));
         string[] after = await page.EvaluateAsync<string[]>("() => window.firstInteractiveDialogs.markup");
-        Assert.Equal(14, before.Length);
+        Assert.Equal(17, before.Length);
         Assert.Contains(before, markup => markup.Contains("id=\"dialog-delete-title\"", StringComparison.Ordinal)
             && markup.Contains("aria-describedby=\"dialog-delete-description\"", StringComparison.Ordinal));
         Assert.Equal(before, after);
