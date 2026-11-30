@@ -1,0 +1,101 @@
+using FluentCMS.Components.Browser.Harness;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace FluentCMS.Components.Browser.Screens;
+
+// Checks the reference screens share: the frame around them, and what a short window must not do to focus.
+internal static class ScreenChecks
+{
+    // The sample the screens are drawn from: gallery/Gallery.Client/Screens/SampleContent.cs.
+    public const int Articles = 128;
+    public const int Drafts = 7;
+    public const int Scheduled = 3;
+    public const int Untranslated = 18;
+
+    public static ILocator Rows(this IPage page) => page.Locator("#list-table > tbody > tr[data-fl-table-row]");
+
+    public static ILocator Row(this IPage page, string id) => page.Locator($"#list-table > tbody > tr[data-fl-table-row='{id}']");
+
+    public static ILocator Range(this IPage page) => page.Locator("#list-pages .fl-pagination__range");
+
+    // The screen is drawn in the shared shell, in the mode asked for, with its link of the navigation marked.
+    public static async Task AssertFrameAsync(IPage page, RenderMode mode, string heading, string current)
+    {
+        await Expect(page.Locator("#screen.fl-app-shell")).ToHaveAttributeAsync("data-render-mode", mode.Segment());
+        await Expect(page.GetByRole(AriaRole.Main)).ToHaveCountAsync(1);
+        await Expect(page.GetByRole(AriaRole.Main).GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync(heading);
+        // By its id, since a narrow window keeps the navigation in the closed drawer, out of the accessibility tree.
+        ILocator navigation = page.Locator("nav#screen-nav[aria-label=Main]");
+        await Expect(navigation.Locator("[aria-current=page]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^" + current));
+        await Expect(page.GetByRole(AriaRole.Search)).ToHaveCountAsync(1);
+    }
+
+    // The main region of the shell scrolls, not the document, so content that is too wide scrolls that region sideways
+    // and Wcag.AssertNoHorizontalScrollAsync does not see it. Call this at the width under test.
+    public static async Task AssertMainDoesNotScrollSidewaysAsync(IPage page)
+    {
+        int[] widths = await page.Locator(".fl-app-shell__main").EvaluateAsync<int[]>("main => [main.scrollWidth, main.clientWidth]");
+        Assert.True(widths[0] <= widths[1], $"The main region scrolls sideways: its content is {widths[0]} wide in {widths[1]} (WCAG 2.2, 1.4.10).");
+    }
+
+    // WCAG 2.2, 2.4.11: goes through the page with Tab and comes back with Shift+Tab. Each stop must be in the window
+    // and must not lie under the header of the shell or a band that stays in view.
+    public static async Task AssertFocusIsNeverObscuredAsync(IPage page, int maxStops = 160)
+    {
+        KeyboardDriver keys = page.Keys();
+        await keys.StartAtTopAsync();
+        List<string> findings = [];
+        int stops = 0;
+        for (; stops < maxStops; stops++)
+        {
+            await keys.TabAsync();
+            string? finding = await page.EvaluateAsync<string?>(Probe);
+            if (finding == "end")
+            {
+                break;
+            }
+            if (finding is not null)
+            {
+                findings.Add("Tab: " + finding);
+            }
+        }
+        Assert.True(stops > 10, $"Expected the screen to have more than ten Tab stops, found {stops}.");
+
+        for (int back = 0; back < stops; back++)
+        {
+            await keys.ShiftTabAsync();
+            string? finding = await page.EvaluateAsync<string?>(Probe);
+            if (finding == "end")
+            {
+                break;
+            }
+            if (finding is not null)
+            {
+                findings.Add("Shift+Tab: " + finding);
+            }
+        }
+
+        if (findings.Count > 0)
+        {
+            Assert.Fail(string.Join(Environment.NewLine, ["Focus was obscured (WCAG 2.2, 2.4.11):", .. findings.Distinct().Select(finding => "  " + finding)]));
+        }
+    }
+
+    private const string Probe = """
+        () => {
+          const el = document.activeElement;
+          if (!el || el === document.body || el === document.documentElement) return 'end';
+          const label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+          const name = `${el.localName}${el.id ? '#' + el.id : ''} "${label}"`;
+          const box = el.getBoundingClientRect();
+          if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) {
+            return `${name} is outside the window (${Math.round(box.top)} to ${Math.round(box.bottom)} of ${innerHeight})`;
+          }
+          const x = Math.min(Math.max((Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2, 0), innerWidth - 1);
+          const y = Math.min(Math.max((Math.max(box.top, 0) + Math.min(box.bottom, innerHeight)) / 2, 0), innerHeight - 1);
+          const cover = document.elementFromPoint(x, y)?.closest('.fl-app-shell__header, .fl-app-shell__sidebar, .gallery-screen-band--sticky');
+          return cover && !cover.contains(el) ? `${name} is under ${cover.className}` : null;
+        }
+        """;
+}

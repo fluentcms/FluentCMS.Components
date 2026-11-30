@@ -1,6 +1,6 @@
 # Staged settings reference
 
-Run the gallery and open `/static/settings`, `/server/settings` or `/wasm/settings` at its printed address. The five sections are Identity, Language and region, Content, Access and Danger zone. This is the C1 gallery route for [#76](https://github.com/fluentcms/FluentCMS.Components/issues/76), not the CMS and not a preview of the later controls.
+Run the gallery and open `/static/settings`, `/server/settings` or `/wasm/settings` at its printed address. The five sections are Identity, Language and region, Content, Access and Danger zone. This is the C1 gallery route for [#76](https://github.com/fluentcms/FluentCMS.Components/issues/76), not the CMS and not a preview of the later controls. Since [#85](https://github.com/fluentcms/FluentCMS.Components/issues/85) it is drawn in the shell that the [reference screens](reference-screens.md) share: the page header is a band that stays in view from 48rem, with Save and Discard in it, and the tabs under it are `FlTabs` as pages. General is the page in view; Domains, Email, Search engines and Backups are not part of this sample, so their tabs are disabled.
 
 ## Try the save workflow
 
@@ -9,7 +9,7 @@ Run the gallery and open `/static/settings`, `/server/settings` or `/wasm/settin
 3. Before submitting, **Discard changes** in a script-free browser resets to the values of the current document. After a response, those defaults are the ones in that response. In Server and WASM, Discard instead restores the last accepted in-memory sample, clears validation, and replaces the form's edit context. A full reload starts a new sample.
 4. **Preview deleting the site** opens a native disclosure with a confirmation message. There is no delete command or endpoint. The logo input opens the browser's real chooser but has no form name: it sends no file or filename. The browser does not restore a selected file after a document is replaced, and this route makes no promise to keep file handles.
 
-The form uses `DataAnnotationsValidator` on its sample model, not a component validator. Radio groups keep one label and help description on their field; individual options keep their own labels and descriptions. A native POST sends one choice per radio group, `true` for checked checkboxes and switches, and no entry for unchecked or disabled toggles. The badge marks values different from the last accepted sample. A successful save or interactive Discard clears it. A native reset without JavaScript restores the current document's inputs; it cannot remove a badge rendered on an invalid response. In the interactive host a small same-origin gallery module focuses the correction target; Blazor's fragment navigation otherwise only scrolls. Without JavaScript the same link is an ordinary browser fragment. Neither path promises to retain focus or an uncommitted edit across interactive takeover.
+The form uses `DataAnnotationsValidator` on its sample model, not a component validator. Radio groups keep one label and help description on their field; individual options keep their own labels and descriptions. A native POST sends one choice per radio group, `true` for checked checkboxes and switches, and no entry for unchecked or disabled toggles. The badge marks values different from the last accepted sample. A successful save or interactive Discard clears it. A native reset without JavaScript restores the current document's inputs; it cannot remove a badge rendered on an invalid response. In the interactive host a small same-origin gallery module focuses the correction target; Blazor's fragment navigation otherwise only scrolls. On the static route the link carries `data-enhance-nav="false"`, so the browser follows it as an ordinary fragment, with or without JavaScript, and moves focus to the field. The main region keeps what it scrolls to clear of the band. Neither path promises to retain focus or an uncommitted edit across interactive takeover.
 
 **Windows Playwright WebKit limitation.** This build uses a text fallback for publication time. With JavaScript disabled, a valid typed time can be posted; malformed text was posted and received as an empty optional time without a field error. In interactive modes, editing to `10:15` left the receiver at `09:00` because the fallback's change did not reach Blazor. The keyboard correction check without a time edit verifies focus and the page-size save, not temporal binding. This is not a Safari result.
 
@@ -17,20 +17,21 @@ The form uses `DataAnnotationsValidator` on its sample model, not a component va
 
 | In this gallery | Replacement owner |
 | --- | --- |
-| Gallery chrome, native section links and an inline validation summary. No new shell, sticky band or tabs component. | [#85 — shared shell, navigation, tabs and persistent alert](https://github.com/fluentcms/FluentCMS.Components/issues/85). |
-| Named inline save status; locale checkboxes and zone select instead of searchable choices; harmless deletion disclosure. | [#93 — notification, combobox and dialog retrofits](https://github.com/fluentcms/FluentCMS.Components/issues/93). |
+| Named save, error and reset alerts in the page; locale checkboxes and zone select instead of searchable choices; harmless deletion disclosure. | [#93 — notification, combobox and dialog retrofits](https://github.com/fluentcms/FluentCMS.Components/issues/93). |
+| The site and the user of the frame as text, with no locale or notifications button. | [#93 — the menus of the frame](https://github.com/fluentcms/FluentCMS.Components/issues/93). |
 | Labelled native logo chooser; no upload or storage. | [#95 — file drop zone and actual logo-upload retrofit](https://github.com/fluentcms/FluentCMS.Components/issues/95). |
-| Existing gallery page navigation, with no imitation global search. | [#85 — native search in the shared shell](https://github.com/fluentcms/FluentCMS.Components/issues/85), then [#96 — global search and command palette parity](https://github.com/fluentcms/FluentCMS.Components/issues/96). |
+| A native search form in the header that opens the content list. | [#96 — global search and command palette parity](https://github.com/fluentcms/FluentCMS.Components/issues/96). |
 
 ## Relevant reference workarounds
 
-The reference at [design/system/screens/settings.html](../../design/system/screens/settings.html) loads [screens.css](../../design/system/screens/screens.css). This gallery keeps the following ownership record for [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27), without copying the complete reference stylesheet:
+The reference at [design/system/screens/settings.html](../../design/system/screens/settings.html) loads [screens.css](../../design/system/screens/screens.css). This gallery keeps the following ownership record for [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27), without copying the complete reference stylesheet. The rules the three screens share are listed in [Reference screens](reference-screens.md#screen-only-css).
 
 | Reference rule | In the staged route | Owner |
 | --- | --- | --- |
-| `screen-page`, `screen-form` | The gallery has a local 50rem reading measure for these five cards. | Shared shell and page measure in #85; page-container item in #27. |
-| `screen-band`, `screen-band--sticky`, `screen-band--tabs` | A normal page header and section links. Save is not in a sticky shell band. | #85. |
-| `screen-wide`, `screen-narrow`, `screen-search`, `screen-identity` | Not copied: the gallery has no application search/locale/avatar frame to collapse or truncate. | #85 for the frame and narrow header, #96 for search parity; shell and avatar notes in #27. |
+| `screen-page`, `screen-form` | `gallery-screen-page` with `gallery-screen-form`: the 50rem measure of a form. | Page-container item in #27. |
+| `screen-band`, `screen-band--sticky`, `screen-band--tabs` | `gallery-screen-band` and its modifiers: the header band stays in view from 48rem, and the tabs are a band under it. | Shell-bar item in #27. |
+| `screen-wide`, `screen-narrow`, `screen-identity` | `gallery-screen-wide` and `gallery-screen-identity` for the user of the header, which is text. | Header and avatar items in #27; #93 for the menus. |
+| `screen-search` | Not copied: the trail of two levels fits beside the search. | #96 for search parity. |
 | `screen-short` | Scoped maximum width only for Items per page and Time of a publication. | Input width follow-up under #27. |
 | `screen-tall`, `screen-tall--start` | Scoped horizontal tall-row layout keeps a label and its help together. The native logo chooser is short and does not need the drop-zone offset. | Horizontal field behavior under #27; #95 for the logo retrofit. |
 | Danger card/action | The card is ordinary; the native preview trigger carries danger styling. | #93 for the confirmation dialog, with the card tone/action question tracked in #27. |
@@ -41,4 +42,4 @@ The reference at [design/system/screens/settings.html](../../design/system/scree
 dotnet test --project tests/FluentCMS.Components.Browser --filter-class 'FluentCMS.Components.Browser.Forms.SiteSettings*'
 ```
 
-Run with `FLUENTCMS_MODES` unset to cover all three render modes. The scoped tests check the actual posted and retained values, range validation, native and interactive reset, keyboard focus, first interactive markup, axe and small-width targets. The visual comparison uses actual HTTP pages and records differences due to the staged controls and gallery chrome; it does not claim full reference parity.
+Run with `FLUENTCMS_MODES` unset to cover all three render modes. The scoped tests check the actual posted and retained values, range validation, native and interactive reset, keyboard focus, first interactive markup, the shell, the tabs and the band in a window 400 pixels high, axe and small-width targets. The visual comparison uses actual HTTP pages and records differences due to the staged controls and gallery chrome; it does not claim full reference parity.

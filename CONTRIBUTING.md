@@ -67,7 +67,7 @@ Then open `http://localhost:5610`.
 - **The first part of an address is the render mode**: `/static/tokens`, `/server/tokens` and `/wasm/tokens` are the one page that declares `@page "/tokens"`. The host takes that part off as the base of the application (`Program.cs`), and `App.razor` sets the render mode from it. That is the only place where a mode is set: a page never names one, and the library never does. An address with no mode goes to the static one.
 - **A link to another mode leaves the base**, so the browser loads a new document. Links inside the gallery are relative, with no slash in front (`tokens`, not `/tokens`), so they stay in the mode.
 - **Theme, density and direction are in the query string**: `?theme=dark&density=compact&dir=rtl`, with `auto`, `light` or `dark`, `comfortable` or `compact`, and `ltr` or `rtl`. They become `data-fl-theme`, `data-fl-density` and `dir` on `<html>`. The switches in the header are links that change them, so they work with no script, and every link the gallery writes keeps them. A link to another page inside a page is a `<PageLink>` for that reason.
-- **For a test**, `<main>` carries `data-render-mode` (`static`, `server` or `wasm`) and `data-interactive`, which turns to `true` once the page is interactive.
+- **For a test**, `<main>` carries `data-render-mode` (`static`, `server` or `wasm`) and `data-interactive`, which turns to `true` once the page is interactive. On a page that brings its own shell, the shell carries them.
 
 ### Writing a page
 
@@ -118,6 +118,7 @@ A page is one file in `gallery/Gallery.Client/Pages` and one line in `GalleryPag
 - A page has no `@rendermode`, no inline `style` attribute and no inline script, so the gallery runs under the content security policy the library is made for.
 - The gallery's own classes start with `gallery-` and are in `wwwroot/gallery.css`. The `fl-` prefix is the library's.
 - What a page shows must hold in the three modes, in dark, in compact density, in right to left and at 320 pixels wide.
+- A reference screen is a page that brings its own shell, so its line in `GalleryPages.cs` is marked `Bare`. [Reference screens](docs/guides/reference-screens.md) says what the dashboard, the content list and the settings share, and lists the parts that stand in for later components.
 
 ### The static site
 
