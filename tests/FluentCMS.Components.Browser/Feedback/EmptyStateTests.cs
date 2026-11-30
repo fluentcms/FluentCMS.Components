@@ -54,7 +54,10 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
 
         await page.Locator("#empty-search-term").FillAsync("zz");
         await page.Keyboard.PressAsync("Enter");
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex(@"[?&]q=zz"));
+        // The search is a GET form, so a new document loads. WaitForURLAsync after the press could miss a navigation
+        // the client heard between its URL check and its wait; the link below needs the new document interactive.
+        await Expect(page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"[?&]q=zz"));
+        await GalleryFixture.WaitUntilReadyAsync(page, mode);
         var query = HttpUtility.ParseQueryString(new Uri(page.Url).Query);
         Assert.Equal("dark", query["theme"]);
         Assert.Equal("rtl", query["dir"]);

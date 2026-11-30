@@ -73,8 +73,13 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
         }
 
         // The pointer rests on the control that was pressed, and an overlay may open under it. When the
-        // browser then moves the hover is a matter of timing, so the pointer goes to the corner of the window.
+        // browser then moves the hover is a matter of timing, so the pointer goes to the corner of the window,
+        // and where the control is in the capture, the capture waits until the browser has taken the hover off it.
         await page.Mouse.MoveAsync(0, 0);
+        if (state.Anchor is not null)
+        {
+            await page.WaitForFunctionAsync("anchor => !document.querySelector(anchor).matches(':hover, :has(:hover)')", state.Anchor);
+        }
         if (state.Backdrop)
         {
             // The toasts lie over the page with gaps between them. The backdrop of their layer is painted, so
