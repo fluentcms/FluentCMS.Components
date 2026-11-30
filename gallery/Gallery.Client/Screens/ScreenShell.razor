@@ -60,7 +60,8 @@
         <FlBreadcrumb Items="Trail" MaxItems="3" />
     </HeaderStart>
     <HeaderCenter>
-        <form role="search" method="get" action="content-list" id="screen-search" @onsubmit="SubmitSearch">
+        @* From 80rem the search is in the header. Below, the header has no room for it beside its buttons, and a button opens it in a popover. *@
+        <form role="search" method="get" action="content-list" id="screen-search" class="gallery-screen-wide" @onsubmit="SubmitSearch">
             @foreach (string key in ScreenUrl.FrameKeys)
             {
                 if (_query[key] is { Length: > 0 } value)
@@ -73,6 +74,21 @@
         </form>
     </HeaderCenter>
     <HeaderEnd>
+        <FlButton id="screen-search-open" class="gallery-screen-narrow" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Search" Label="Search"
+                  popovertarget="screen-search-panel" aria-haspopup="dialog" />
+        <FlPopover id="screen-search-panel" Label="Search" Align="FlPopoverAlign.End">
+            <form role="search" method="get" action="content-list" id="screen-search-narrow" @onsubmit="SubmitSearch">
+                @foreach (string key in ScreenUrl.FrameKeys)
+                {
+                    if (_query[key] is { Length: > 0 } value)
+                    {
+                        <input type="hidden" name="@key" value="@value" />
+                    }
+                }
+                <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" name="q" id="screen-search-narrow-input" @bind-Value="_search"
+                             placeholder="Search articles…" aria-label="Search all articles" autofocus />
+            </form>
+        </FlPopover>
         <FlButton id="screen-locale" Icon="FlIcons.Globe" popovertarget="screen-locale-menu" aria-haspopup="menu"
                   aria-label="@($"Content locale: {_locale.Code.ToUpperInvariant()}, {_locale.Name}")">
             <span class="gallery-screen-wide">@_locale.Code.ToUpperInvariant()</span>

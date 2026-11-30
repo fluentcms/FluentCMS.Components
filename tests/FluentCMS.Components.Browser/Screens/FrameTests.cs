@@ -19,8 +19,7 @@ public sealed class FrameTests(GalleryFixture gallery)
         // The user menu: Enter opens it on its first item, End and Home move, Escape gives focus back to its button.
         ILocator user = page.GetByRole(AriaRole.Menu, new() { Name = "Elena Marsh" });
         await Expect(page.Locator("#screen-user")).ToHaveAccessibleNameAsync("Elena Marsh, Super Admin. Open the user menu");
-        await page.Locator("#screen-user").FocusAsync();
-        await keys.PressAsync("Enter");
+        await page.OpenWithKeyAsync("#screen-user");
         await Expect(user.GetByRole(AriaRole.Menuitem, new() { Name = "Preferences" })).ToBeFocusedAsync();
         await Expect(page.Locator("#screen-user")).ToHaveAttributeAsync("aria-expanded", "true");
         await keys.PressAsync("End");
@@ -37,8 +36,7 @@ public sealed class FrameTests(GalleryFixture gallery)
         // The content locale is a choice of one: its items are radio items, and the address keeps the choice on every screen.
         ILocator locale = page.GetByRole(AriaRole.Menu, new() { Name = "Content locale" });
         await Expect(page.Locator("#screen-locale")).ToHaveAccessibleNameAsync("Content locale: EN, English");
-        await page.Locator("#screen-locale").FocusAsync();
-        await keys.PressAsync("ArrowDown");
+        await page.OpenWithKeyAsync("#screen-locale", "ArrowDown");
         await Expect(locale.GetByRole(AriaRole.Menuitemradio, new() { Name = "English" })).ToBeFocusedAsync();
         await Expect(locale.GetByRole(AriaRole.Menuitemradio, new() { Name = "English" })).ToHaveAttributeAsync("aria-checked", "true");
         await keys.PressAsync("ArrowDown");
@@ -82,6 +80,7 @@ public sealed class FrameTests(GalleryFixture gallery)
         await Expect(tip).ToHaveTextAsync("Notifications");
 
         // Keyboard focus shows the tooltip, and opening the popover takes it away.
+        await Expect(button).ToHaveAttributeAsync("aria-expanded", "false");
         await page.Locator("#screen-locale").FocusAsync();
         await keys.TabAsync();
         await keys.AssertFocusAsync("#screen-notifications");
@@ -118,8 +117,7 @@ public sealed class FrameTests(GalleryFixture gallery)
 
         // The menu of content types, with the keyboard alone. Each item is a link.
         ILocator menu = page.GetByRole(AriaRole.Menu, new() { Name = "Choose a content type" });
-        await page.Locator("#dashboard-new__toggle").FocusAsync();
-        await keys.PressAsync("Enter");
+        await page.OpenWithKeyAsync("#dashboard-new__toggle");
         await Expect(menu.GetByRole(AriaRole.Menuitem)).ToHaveTextAsync(["Article", "Author", "Page", "Event", "Tag"]);
         await Expect(menu.GetByRole(AriaRole.Menuitem, new() { Name = "Article" })).ToBeFocusedAsync();
         await keys.PressAsync("p");
@@ -143,6 +141,29 @@ public sealed class FrameTests(GalleryFixture gallery)
         await Expect(page).ToHaveURLAsync(Address(mode, "content-list/entry?dir=rtl&id=release-notes-1-0"));
         await Expect(page.Locator("#entry-title")).ToHaveValueAsync("Release notes 1.0");
         await Expect(page.Locator("#entry-schedule-note")).ToContainTextAsync("Publishes 1 Dec, 09:00 · EN");
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task SearchIsInAPopoverWhereTheHeaderIsNarrowAndTheHeaderStaysOneRow(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "dashboard", new() { Width = 320, Height = 700, Direction = "rtl" });
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        await Expect(page.Locator("#screen-search")).ToBeHiddenAsync();
+        // The menu button, the search, the locale, the notifications and the user fit in one row of the header.
+        Assert.InRange((await page.Locator(".fl-app-shell__header").BoundingBoxAsync())!.Height, 48, 64);
+        await Wcag.AssertNoHorizontalScrollAsync(page);
+
+        await page.OpenWithKeyAsync("#screen-search-open");
+        await Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Search" })).ToBeVisibleAsync();
+        await Expect(page.Locator("#screen-search-narrow-input")).ToBeFocusedAsync();
+        await Wcag.AssertTargetSizesAsync(page);
+        await keys.TypeAsync("spring");
+        await keys.PressAsync("Enter");
+        await Expect(page).ToHaveURLAsync(Address(mode, "content-list?dir=rtl&q=spring"));
+        await Expect(page.Rows()).ToHaveCountAsync(1);
+        await ScreenChecks.AssertFrameAsync(page, mode, "Articles", "Articles");
     }
 
     [Theory]

@@ -91,8 +91,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
 
         // The menu of the split button, with the keyboard alone: Enter opens it, the arrows move in it.
         ILocator menu = page.GetByRole(AriaRole.Menu, new() { Name = "More publishing actions" });
-        await page.Locator("#entry-publish__toggle").FocusAsync();
-        await keys.PressAsync("Enter");
+        await page.OpenWithKeyAsync("#entry-publish__toggle");
         await Expect(menu.GetByRole(AriaRole.Menuitem, new() { Name = "Publish now" })).ToBeFocusedAsync();
         await keys.PressAsync("ArrowDown");
         await Expect(menu.GetByRole(AriaRole.Menuitem, new() { Name = "Unpublish EN" })).ToBeFocusedAsync();
@@ -143,8 +142,8 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await Expect(opener).ToHaveTextAsync("Schedule");
 
         // Cancel changes nothing, and focus is back on the button that opened the popover.
-        await opener.FocusAsync();
-        await keys.PressAsync("Enter");
+        await page.OpenWithKeyAsync("#entry-schedule-open");
+        await Expect(popover).ToBeVisibleAsync();
         Assert.True(await Overlay.IsOpenAsync(popover));
         await Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Schedule EN" })).ToBeVisibleAsync();
         await keys.AssertFocusAsync("#entry-schedule-open");
@@ -214,8 +213,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         ILocator dialog = page.GetByRole(AriaRole.Alertdialog, new() { Name = "Move this article to the trash?" });
 
         // The last item of the entry menu opens the dialog. Its first focus is the safe button.
-        await page.Locator("#entry-more").FocusAsync();
-        await keys.PressAsync("Enter");
+        await page.OpenWithKeyAsync("#entry-more");
         await Expect(page.GetByRole(AriaRole.Menu, new() { Name = "Entry actions" }).GetByRole(AriaRole.Menuitem).First).ToBeFocusedAsync();
         await keys.PressAsync("End");
         await Expect(page.Locator("#entry-trash-item")).ToBeFocusedAsync();
@@ -316,13 +314,16 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await Expect(author).ToHaveValueAsync("Jonas Weber");
         await author.FillAsync("mar");
         await Expect(page.Locator("#entry-author__list [role=option]")).ToHaveTextAsync([new Regex("^Elena Marsh"), new Regex("^Marta Okafor")]);
+        await page.AssertActiveOptionAsync("#entry-author__list", "Elena Marsh");
         await keys.PressAsync("ArrowDown");
+        await page.AssertActiveOptionAsync("#entry-author__list", "Marta Okafor");
         await keys.PressAsync("Enter");
         await Expect(author).ToHaveValueAsync("Marta Okafor");
         ILocator tags = page.GetByRole(AriaRole.Combobox, new() { Name = "Tags" });
         await tags.FocusAsync();
         await keys.TypeAsync("sched");
         await Expect(page.Locator("#entry-tags__list [role=option]")).ToHaveTextAsync(["Scheduling"]);
+        await page.AssertActiveOptionAsync("#entry-tags__list", "Scheduling");
         await keys.PressAsync("Enter");
         await AssertTagsAsync(page, "releases", "product", "editor", "scheduling");
         await Expect(page.Locator("#entry-unsaved")).ToHaveTextAsync("Unsaved changes");
@@ -475,12 +476,30 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData]
-    public async Task OverlaysOpenAndCloseWithoutMotionWhenMotionIsReduced(RenderMode mode)
+    public async Task OverlaysHaveTheirTransitionsAndNothingMovesWhenMotionIsReduced(RenderMode mode)
     {
+        string[] overlays = ["#entry-publish__menu", "#entry-schedule", "#entry-trash"];
+
+        // With motion allowed, each overlay opens and closes with the transition of its component.
+        await using (GalleryPage moving = await gallery.OpenAsync(mode, Path))
+        {
+            await moving.Page.Locator("#entry-schedule-open").ClickAsync();
+            await Expect(moving.Page.Locator("#entry-schedule")).ToBeVisibleAsync();
+            foreach (string overlay in overlays)
+            {
+                Assert.True(await LongestTransitionAsync(moving.Page.Locator(overlay)) > 0, $"{overlay} has no transition.");
+            }
+        }
+
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { ReducedMotion = true });
         IPage page = sample.Page;
         KeyboardDriver keys = page.Keys();
+        foreach (string overlay in overlays)
+        {
+            Assert.Equal(0, await LongestTransitionAsync(page.Locator(overlay)));
+        }
 
+        await Expect(page.Locator("#entry-publish__toggle")).ToHaveAttributeAsync("aria-expanded", "false");
         await page.Locator("#entry-publish__toggle").FocusAsync();
         await Wcag.AssertNoMotionAsync(page, async () =>
         {
@@ -506,6 +525,10 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
             await Expect(page.GetByRole(AriaRole.Alertdialog)).ToBeHiddenAsync();
         });
     }
+
+    // The longest transition of an element, in seconds. The duration tokens of the library are zero under reduced motion.
+    private static Task<double> LongestTransitionAsync(ILocator overlay) => overlay.EvaluateAsync<double>(
+        "el => Math.max(...getComputedStyle(el).transitionDuration.split(',').map(parseFloat))");
 
     // Where the page is interactive an action answers with a toast; where its form is posted, with the alert of the page.
     private static ILocator Result(IPage page, RenderMode mode, string title) => mode.IsInteractive()

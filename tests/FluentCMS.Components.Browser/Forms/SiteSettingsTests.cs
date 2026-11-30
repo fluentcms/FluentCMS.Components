@@ -241,6 +241,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await keys.TypeAsync("sv");
         await Expect(page.GetByRole(AriaRole.Option, new() { Name = "Svenska" })).ToBeVisibleAsync();
         await Expect(page.Locator("#set-locales__list [role=option]")).ToHaveCountAsync(1);
+        await page.AssertActiveOptionAsync("#set-locales__list", "Svenska");
         await keys.PressAsync("Enter");
         await AssertLocalesAsync(page, "en", "fr", "de", "sv");
         await keys.PressAsync("Escape");
@@ -256,7 +257,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await zone.FillAsync("Atlantis");
         await Expect(page.GetByText("No city matches.")).ToBeVisibleAsync();
         await zone.FillAsync("tok");
-        await Expect(page.GetByRole(AriaRole.Option, new() { Name = "Asia/Tokyo" })).ToBeVisibleAsync();
+        await page.AssertActiveOptionAsync("#set-zone__list", "Asia/Tokyo");
         await keys.PressAsync("Enter");
         await Expect(zone).ToHaveValueAsync("Asia/Tokyo");
 
@@ -447,8 +448,9 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
             // The searchable choices: a tag is taken out with its button, and a typed text finds a city.
             await page.GetByRole(AriaRole.Button, new() { Name = "Remove Deutsch" }).ClickAsync();
             await page.Locator("#set-zone").FillAsync("lis");
-            await Expect(page.GetByRole(AriaRole.Option, new() { Name = "Europe/Lisbon" })).ToBeVisibleAsync();
+            await page.AssertActiveOptionAsync("#set-zone__list", "Europe/Lisbon");
             await page.Locator("#set-zone").PressAsync("Enter");
+            await Expect(page.Locator("#set-zone")).ToHaveValueAsync("Europe/Lisbon");
         }
         else
         {

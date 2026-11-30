@@ -259,6 +259,18 @@ body.gallery {
   .gallery-screen-wide {
     display: none;
   }
+
+  /* The search left the centre of the header, and so does the room the shell keeps for it. */
+  .fl-app-shell__center:has(> .gallery-screen-wide) {
+    display: none;
+  }
+}
+
+/* Frame: the button that opens the search in a popover, where the header has no room for the field. */
+@container fl-app-shell (inline-size >= 80rem) {
+  .gallery-screen-narrow {
+    display: none;
+  }
 }
 
 /* Entry editor: under 48rem the band of the page header scrolls away with the page, so its Save action leaves the

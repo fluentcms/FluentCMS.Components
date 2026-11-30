@@ -118,7 +118,7 @@ A page is one file in `gallery/Gallery.Client/Pages` and one line in `GalleryPag
 - A page has no `@rendermode`, no inline `style` attribute and no inline script, so the gallery runs under the content security policy the library is made for.
 - The gallery's own classes start with `gallery-` and are in `wwwroot/gallery.css`. The `fl-` prefix is the library's.
 - What a page shows must hold in the three modes, in dark, in compact density, in right to left and at 320 pixels wide.
-- A reference screen is a page that brings its own shell, so its line in `GalleryPages.cs` is marked `Bare`. [Reference screens](docs/guides/reference-screens.md) says what the dashboard, the content list and the settings share, and lists the parts that stand in for later components.
+- A reference screen is a page that brings its own shell, so its line in `GalleryPages.cs` is marked `Bare`. [Reference screens](docs/guides/reference-screens.md) says what the dashboard, the content list, the entry editor and the settings share, and lists the parts that stand in for later components.
 
 ### The static site
 
@@ -234,7 +234,7 @@ In the WebKit build that Playwright installs on Windows, links are left out of t
 
 ## Continuous integration
 
-Every pull request and push to `main` runs these checks in parallel on Ubuntu: **Build, pack and size report**, **Component tests (bUnit)**, **Browser tests (Chromium)**, and **Design system**. The browser check is three jobs, one per render mode: static SSR, interactive server and WebAssembly. The nightly workflow runs all three modes in one job per engine, Firefox and WebKit; a Linux WebKit run is not a Safari run. Both workflows can also be started from the Actions tab. A new push to a pull request cancels the run still going for its older commit; runs on `main` are never cancelled.
+Every pull request and push to `main` runs these checks in parallel on Ubuntu: **Build, pack and size report**, **Component tests (bUnit)**, **Browser tests (Chromium)**, and **Design system**. The browser check is a job per render mode: static SSR, interactive server and WebAssembly. The WebAssembly rows take the longest, so they run as two jobs, the forms and the reference screens in one and every other test in the other; a test in a new namespace joins the second. The nightly workflow runs all three modes in one job per engine, Firefox and WebKit; a Linux WebKit run is not a Safari run. Both workflows can also be started from the Actions tab. A new push to a pull request cancels the run still going for its older commit; runs on `main` are never cancelled.
 
 All jobs share one NuGet package cache per SDK version and set of project files. A job that misses it restores the whole solution, so the cache holds every package no matter which job saves it.
 

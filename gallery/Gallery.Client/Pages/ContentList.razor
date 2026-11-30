@@ -551,9 +551,10 @@
         _selection = [];
     }
 
-    // The articles an action of the bar is for: every match when that was asked for, the row of a menu, or the checked rows.
-    private Article[] Chosen() => _everyMatch ? [.. SampleContent.Query(_articles, Query(1, int.MaxValue)).Rows]
-        : _deleteOpen && _deleteRow is { } row ? [.. _articles.Where(article => article.Id == row)]
+    // The articles an action is for: the row whose menu asked for the deletion, every match when that was asked for, or
+    // the checked rows.
+    private Article[] Chosen() => _deleteRow is { } row ? [.. _articles.Where(article => article.Id == row)]
+        : _everyMatch ? [.. SampleContent.Query(_articles, Query(1, int.MaxValue)).Rows]
         : [.. _rows.Where(article => _selection.Contains(article.Id))];
 
     private async Task RunAsync(string? action)
@@ -627,7 +628,8 @@
                 _articles.RemoveAll(article => chosen.Contains(article));
                 break;
         }
-        _everyMatch = false;
+        // A row that was deleted from its own menu leaves the selection of the bar as it is.
+        _everyMatch &= _deleteRow is not null;
         _deleteRow = null;
         string text = chosen.Length <= 3 ? string.Join(", ", chosen.Select(article => article.Title))
             : $"{string.Join(", ", chosen.Take(2).Select(article => article.Title))} and {chosen.Length - 2} more";

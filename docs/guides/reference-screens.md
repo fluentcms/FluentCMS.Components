@@ -1,20 +1,24 @@
 # Reference screens
 
-The gallery holds three of the four [reference screens](../planning/implementation-plan.md#48-reference-screens) as real routes: the dashboard, the content list and the settings form. They are built from the shipped components and the [CSS-only patterns](css-patterns.md) alone, with sample data, and they run in the three render modes. The entry editor comes with [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93).
+The gallery holds the four [reference screens](../planning/implementation-plan.md#48-reference-screens) as real routes: the dashboard, the content list, the entry editor and the settings form. They are built from the shipped components and the [CSS-only patterns](css-patterns.md) alone, with sample data, and they run in the three render modes. [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) added the entry editor and replaced the native stand-ins of the other three with the overlays, the combobox and the toasts of milestone C3.
 
 | Screen | Route | Page | Design reference |
 | --- | --- | --- | --- |
 | Dashboard | `dashboard` | `gallery/Gallery.Client/Pages/Dashboard.razor` | [dashboard.html](../../design/system/screens/dashboard.html) |
 | Content list | `content-list` | `gallery/Gallery.Client/Pages/ContentList.razor` | [content-list.html](../../design/system/screens/content-list.html) |
-| Settings | `settings` | `gallery/Gallery.Client/Pages/SiteSettings.razor` | [settings.html](../../design/system/screens/settings.html); see [Staged settings reference](settings-reference.md) |
+| Entry editor | `content-list/entry` | `gallery/Gallery.Client/Pages/EntryEditor.razor` | [entry-editor.html](../../design/system/screens/entry-editor.html) |
+| Settings | `settings` | `gallery/Gallery.Client/Pages/SiteSettings.razor` | [settings.html](../../design/system/screens/settings.html); see [Settings reference](settings-reference.md) |
 
-Run the gallery and put a render mode in front of a route: `/static/dashboard`, `/server/content-list`, `/wasm/settings`.
+Run the gallery and put a render mode in front of a route: `/static/dashboard`, `/server/content-list`, `/wasm/content-list/entry`, `/wasm/settings`.
 
 ## What the screens share
 
 - **The frame** is `gallery/Gallery.Client/Screens/ScreenShell.razor`: one `FlAppShell` with an `FlNavigation`, an `FlBreadcrumb` and a native search form. A screen brings its own header and main region, so its line in `GalleryPages.cs` is marked `Bare` and the gallery draws no frame of its own around it. The switches of the gallery (render mode, theme, density, direction) are in the About section at the end of each screen.
-- **The sample data** is `gallery/Gallery.Client/Screens/SampleContent.cs`: 128 articles of one site, the same on every run and in every mode. The first ten are the rows of the design reference. The dashboard counts its figures from this sample, and each figure links to the list that shows the same articles.
-- **The address holds the state.** `gallery/Gallery.Client/Screens/ScreenUrl.cs` writes each address from the one in view. A link, a native form and an interactive handler therefore ask for the same result, and the theme, the density, the direction and the rail stay in the query from screen to screen.
+- **The menus of the frame** are `FlMenu` with items that are links: the site switcher, the content locale and the user menu. The notifications are an `FlPopover` whose button has an `FlTooltip`. Below 80rem the search leaves the header and a button opens it in a popover. None of them needs code in the browser.
+- **The toasts** have one `FlToastRegion`, in the frame. A screen raises a toast through `IFlToastService`.
+- **The sample data** is `gallery/Gallery.Client/Screens/SampleContent.cs`: 128 articles of one site, the same on every run and in every mode. The first ten are the rows of the design reference. `SampleEntry.cs` beside it holds what the editor adds to an article: the texts of an entry in each locale, its versions, the authors, the tags and the content types. The dashboard counts its figures from this sample, and each figure links to the list that shows the same articles.
+- **The address holds the state.** `gallery/Gallery.Client/Screens/ScreenUrl.cs` writes each address from the one in view. A link, an item of a menu, a native form and an interactive handler therefore ask for the same result, and the theme, the density, the direction, the rail and the content locale stay in the query from screen to screen.
+- **An action is a submit button of a form, with a name.** Where the page is not interactive the browser posts the form, and the answer is a new document with an `FlAlert` that says what happened. Where it is, the handler of the same button runs, and the answer is a toast; an action that can be taken back offers **Undo** in it. Nothing is stored: an action changes the copy of the sample that the page holds, until the page is loaded again, and a posted page answers from that one request.
 
 ## Sample inputs of the content list
 
@@ -23,32 +27,95 @@ Run the gallery and put a render mode in front of a route: `/static/dashboard`, 
 | `view` | `drafts`, `scheduled`, `translation` | The saved view. Without it, all articles. A view starts without filters. |
 | `q` | text | The title or the slug contains it. The search of the header sends the same key. |
 | `status` | `published`, `modified`, `draft`, `unpublished` | The state of the English entry. |
-| `author` | `ada`, `elena`, `jonas`, `priya`, `agent` | The author. |
-| `category` | `engineering`, `guide`, `news`, `video` | The category. |
+| `author` | `ada`, `elena`, `jonas`, `priya`, `agent`; several, separated by commas | One of the authors. |
+| `category` | `engineering`, `guide`, `news`, `video`; several, separated by commas | One of the categories. |
+| `more` | `scheduled`, `mcp`; both, separated by a comma | The filters of the Add filter menu: an article that has a schedule, and one that an agent wrote. |
+| `locales` | `en`, `fr`, `de` | The one locale the Status column shows. Without it, all three. |
+| `hide` | `status`, `author`, `category`, `updated`; several, separated by commas | The columns that do not show. |
 | `sort` | `key:asc` or `key:desc`, separated by commas; keys `title`, `author`, `category`, `updated` | The ordered sort keys. Without it, `updated:desc`. Empty, the order of the store. |
 | `page`, `size` | a number; 10, 25, 50 or 100 | The page and its size. A page past the end shows the last one. |
-| `delay` | milliseconds, at most 5000 | The time the sample store takes to answer, so that the loading state can be seen. It counts only where the page is interactive: a static page is drawn when its rows are ready. |
+| `delay` | milliseconds, at most 5000 | The time the sample store takes, so that the loading state and the progress of an action can be seen. It counts only where the page is interactive. |
 | `rail` | `1` | The sidebar as a rail, on every screen. |
+| `locale` | `fr`, `de` | The content locale of the frame, on every screen. Without it, English. |
 
 Try these:
 
 1. `/static/content-list?view=translation&sort=title:asc` shows the 18 articles that lack a translation, by title. A click on a sort header loads the ordered list; where the page is interactive, Shift adds a second key.
-2. Choose a status and an author and activate **Apply filters**. With a search that matches nothing the table shows its empty state, whose **Reset filters** takes the filters out and keeps the view, the order and the size of a page.
-3. Check two rows. The bar of the checked articles appears; **Publish** changes them and the alert above the card names them. **Delete…** opens a native disclosure that asks first.
-4. `/server/content-list?delay=1500` shows the loading rows before the articles, and again on each page.
+2. Open **Status** with Enter, go to **Draft** with the arrow keys and press Enter: the list shows the 11 drafts. Open **Author** and choose two authors. Where the page is interactive the menu stays open while the list follows; where it is not, each choice is a link to the list it asks for. **Reset filters** takes the filters out and keeps the view, the order and the size of a page.
+3. Check two rows. The bar of the checked articles appears. **Publish** changes them and a toast names them, with **Undo**. **Schedule** opens a dialog with a time; **Delete** opens an alert dialog that starts on **Cancel**.
+4. The panel button of a row opens a drawer with the article. **Unpublish EN** in it raises a toast inside the drawer, whose **Undo** can be reached with Tab and pressed while the page behind the drawer is inert.
+5. `/server/content-list?status=modified&delay=600`: check every row of the page, choose **Select all 12 that match** and **Publish**. The bar shows the progress of the action.
+6. **More actions** in the page header saves the list the filters show as a CSV file, and shows the fields of the type in a dialog.
 
-An action changes the copy of the sample that the page holds, until the page is loaded again. On a static page the answer to a submission is drawn from that one request, with nothing checked.
+## Sample inputs of the entry editor
+
+| Query | Values | Effect |
+| --- | --- | --- |
+| `id` | the slug of an article of the sample | The entry. Without it, the entry of the design reference, `whats-new-spring-release`. An unknown one shows an empty state. |
+| `new` | `article`, `author`, `page`, `event`, `tag` | An entry that does not exist yet, of that content type. Only articles are in the sample; another type is the same form. |
+| `locale` | `fr`, `de` | The locale of the entry, which is also the content locale of the frame. The tabs of the editor change it. |
+
+Try these:
+
+1. `/wasm/content-list/entry`: change the title and choose **Save draft**. The toast says version 15, the page header says who saved, and Version history has a new line. **Publish** makes the entry live; the toast offers **Undo**.
+2. The arrow beside **Publish** opens the rest of the publishing actions. **Schedule** in Status and schedule opens a popover: Cancel changes nothing, **Schedule** sets the time, and both give focus back to the button.
+3. **More entry actions**, then **Move to trash**, asks in an alert dialog. Confirming shows the article as in the trash, with **Restore the article**.
+4. Empty the title and save: the alert names the field and leads to it, and the other edits stay.
+5. `/static/content-list/entry` with JavaScript disabled: every action above is a form submission or a link, the popover and the dialog open from their buttons, and the answer to an action is an alert in the page.
+6. At 320 pixels wide the band of the page header scrolls away with the page. **Save draft** is then in a bar that stays at the foot of the window.
+
+The body is a plain text area on purpose: a rich text editor is [out of the scope](../planning/implementation-plan.md#not-in-scope) of the library, and this is what a host has without one. The blocks are an ordered list of disclosures in a fixed order.
 
 ## How the table is used
 
 The list follows [decision 0005](../decisions/0005-table-scope.md), and decides nothing about the component:
 
 - The page owns the sort keys and reads them from the address. `SortHref` gives each header a real destination; `SortChanged` goes to the same address without a new document.
-- The page owns the selection. Here it is the checked rows of the page in view: a row that leaves the page, through another page, order, filter or view, leaves the selection, and a row that only moves within the page in a sort stays selected. The header checkbox selects the visible page.
-- In a page that is not interactive the checkboxes are native fields of a form, and the pressed button says which action is asked for.
+- The page owns the selection. Here it is the checked rows of the page in view: a row that leaves the page, through another page, order, filter or view, leaves the selection, and a row that only moves within the page in a sort stays selected. The header checkbox selects the visible page. **Select all that match** makes the next action of the bar run on every article the filters show; it needs a page that holds its selection, so it shows where the page is interactive.
+- In a page that is not interactive the checkboxes are native fields of a form, and the pressed button says which action is asked for. The two dialogs of the bar are inside that form, so their fields and their buttons are posted with the checked rows.
 - Enter in a checkbox presses the first enabled submit button of its form, which would be **Publish**. The form of the list therefore starts with a hidden button that submits nowhere.
+- A column that the Columns menu hides is left out of the list of columns the page gives the table.
 - **Reset filters** takes its own link away. Where the page is not interactive it loads a new document; where it is, focus goes to the heading of the page.
-- Pagination is `FlPagination` with links. Its size is a native select of the filter form, or a request in place where the page is interactive.
+- Pagination is `FlPagination` with links. Its size is a native select of the search form, or a request in place where the page is interactive.
+
+## Overlays on the screens and where focus goes
+
+Every opener is a native invoker, so the browser and the [overlay contract](../decisions/0006-overlay-contract.md) name it, and the screens add no focus code for an overlay.
+
+| Screen | Overlay | Opener | After it closes |
+| --- | --- | --- | --- |
+| Frame | Site, content locale and user menus | Their buttons | Focus is on the button, or the link of the item is followed. |
+| Frame | Notifications popover | The bell button, which has a tooltip | Focus is on the button. |
+| Dashboard | Menu of the **New entry** split button | Its arrow | Focus is on the arrow, or the editor opens. |
+| Content list | Filter, Locales, Columns and page menus | Their buttons | Focus is on the button. A menu of several choices stays open where the page is interactive. |
+| Content list | Schema dialog | An item of the page menu | Focus is on the button of the page menu, since the item is hidden again. |
+| Content list | Schedule dialog | **Schedule** of the bar | Focus is on **Schedule**, after Cancel and after saving. |
+| Content list | Delete alert dialog | **Delete** of the bar, or **Delete…** in the menu of a row | After Cancel or Escape, focus is on the opener, or on the button of the row's menu. After the deletion the bar has left with the selection, and focus is on the main region. |
+| Content list | Menu of a row, side panel of a row | The two buttons of the row | Focus is on the button of that row. |
+| Entry editor | Publishing menu, entry menu | The arrow of the split button, the More button | Focus is on the button. |
+| Entry editor | Schedule popover | **Schedule** or **Change the schedule**, one button | Focus is on that button, after Cancel and after saving. |
+| Entry editor | Trash alert dialog | An item of the entry menu | After Cancel or Escape, focus is on the More button. After the move the form has left, and focus is on the main region. |
+| Settings | Delete alert dialog | **Delete the site…** | After Cancel or Escape, focus is on the button. After the deletion the form has left, and focus is on the main region. |
+
+## Replaced in the gallery
+
+Each row was a fallback of the screens of C1 and C2. It is listed here because the replacement was used in the gallery in the three render modes, by the tests under [Automated checks](#automated-checks).
+
+| Screen | Was | Is now |
+| --- | --- | --- |
+| Frame | The site as text in the switcher slot. | The site switcher: a button and an `FlMenu` of radio items. The sample holds one site, so the other two are disabled. |
+| Frame | No content locale button and no notifications button. | The content locale menu, whose choice the address keeps on every screen; the notifications button with its tooltip and a popover of two links. |
+| Frame | The user as an avatar and text. | The user menu: Preferences opens the settings, and Sign out leaves the sample for the gallery. |
+| Dashboard | **Site settings** and **All articles** links in the page header. | **All articles**, and the **New entry** split button with its menu of content types. |
+| Dashboard | An entry opens the content list filtered to it. | An entry opens in the entry editor. |
+| Content list | Native selects for status, author and category in a form with **Apply filters**. | The Status, Author and Category menus, **Add filter** and the Locales menu. The search field keeps its form, with a **Search** button. |
+| Content list | **Publish** and **Unpublish** as buttons of the bar; no **Schedule** and no "Select all that match". | **Schedule** with its dialog, **Select all that match**, the progress of a slow action, and a toast with **Undo**. |
+| Content list | **Delete…** asks in a native `<details>` before its submit button. | An alert dialog that starts on **Cancel**; only its own button deletes. |
+| Content list | One visible action in a row, which publishes or unpublishes it. | The menu of a row, and the side panel of an article in an `FlDrawer`. |
+| Content list | A title is text; no **New article** and no page menu. | A title opens the entry editor; **New article**; the page menu with Export as CSV and the schema of the type. |
+| Content list | Every column shows. | The Columns menu chooses the columns that show. |
+| Entry editor | Not in the gallery. | The route `content-list/entry`. |
+| Settings | Select and checkbox choices, a harmless delete preview, alerts in the page. | Two `FlCombobox`, an alert dialog with a typed name, and toasts. See [Settings reference](settings-reference.md#what-was-staged-and-what-replaced-it). |
 
 ## Remaining fallbacks and their owners
 
@@ -56,21 +123,28 @@ Each row is something the design reference has and these screens replace or leav
 
 | Screen | In the gallery now | Replaced by | Owner |
 | --- | --- | --- | --- |
-| Frame | The site as text in the switcher slot. | The site switcher menu. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Frame | No content locale button and no notifications button. | The locale menu; the notifications button with its tooltip. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Frame | The user as an avatar and text. | The user menu. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
 | Frame | A native search form that opens the content list with `q`. It shows no shortcut, since none works. | Search across content, media and settings, and the command palette with its shortcut. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
-| Dashboard | **Site settings** and **All articles** links in the page header. | **Open site**, and the **New entry** split button with its menu of content types. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Dashboard | An entry opens the content list filtered to it. | The entry editor. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Content list | Native selects for status, author and category in a form with **Apply filters**. | The filter menus, **Add filter** and the Locales menu. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Content list | The saved views are tabs that are pages; there is no **Save view**. | The **Save view** action. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Content list | **Publish** and **Unpublish** as buttons of the bar; no **Schedule** and no "Select all that match". | The remaining bulk actions, which need a dialog or a host query. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Content list | **Delete…** asks in a native `<details>` before its submit button. | The confirmation dialog. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Content list | One visible action in a row, which publishes or unpublishes it. | The menu of a row and the side panel of an article. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Content list | A title is text; no **New article** and no page menu (import, export, schema). | The entry editor and the menu of the page. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Content list | Every column shows, in one order. The density of the rows follows the density switch of the gallery. | The Columns menu, which chooses the columns that show. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93) |
-| Content list | The same. | Putting the columns in another order, with the sortable list. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
-| Settings | See [Staged settings reference](settings-reference.md#what-is-staged-and-who-replaces-it). | Searchable choices, the dialog, the toast and the logo upload. | [#93](https://github.com/fluentcms/FluentCMS.Components/issues/93), [#95](https://github.com/fluentcms/FluentCMS.Components/issues/95) |
+| Content list | The columns have one order. | Putting the columns in another order, with the sortable list. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
+| Entry editor | The blocks are an ordered list in a fixed order, with no handle and no Move, Duplicate, Remove or Add a block. | The sortable list, with the menu of a block. | [#96](https://github.com/fluentcms/FluentCMS.Components/issues/96) |
+| Settings | A labelled native logo chooser; nothing is uploaded. | The file drop zone. | [#95](https://github.com/fluentcms/FluentCMS.Components/issues/95) |
+| Every screen | The four screens are compared with their references by measurement, as [below](#comparison-with-the-design-reference). | Reviewed visual baselines and the closing of this register. | [#97](https://github.com/fluentcms/FluentCMS.Components/issues/97) |
+
+Left out because the sample has nothing behind them, with no owner:
+
+- **Open site** on the dashboard: there is no public site.
+- **Save view** and **Import entries** on the content list: they need a store.
+- The other two sites of the switcher, and the profile, API keys and keyboard shortcuts of the user menu.
+- **Preview**, **Duplicate**, **Copy from locale**, **Compare locales** and **Replace** (the picture) in the entry editor, the lock of the slug, the copy button of the ID and the dynamic Video URL field.
+- The toolbar of the body and **AI assist**: a rich text editor is not part of the library.
+- The row density control of the list: the density of the rows follows the density switch of the gallery.
+- The tabs Domains, Email, Search engines and Backups of the settings.
+
+Parts of the reference that the components do not draw yet are open design points of [#27](https://github.com/fluentcms/FluentCMS.Components/issues/27): a note and a neutral dot in a tab (the locale tabs say "(draft)" in their text instead), an action at the end of a row of tabs, an icon in the label of a field ("a value per locale"), a trailing badge in an item of a menu (the code of a locale is the description of its item), a way to hide the header row of a table, and a directional icon in a button.
+
+## Outstanding manual gates
+
+- **Real Safari.** [Record 0003](../decisions/0003-script-policy.md) and [record 0006](../decisions/0006-overlay-contract.md) owe a pass in real Safari on macOS and on iOS before the overlays of C3 are called done. No Apple hardware was available, so it was **not run**. [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) lists every case: pointer focus return, the tooltip under touch, the pickers, the on-screen keyboard and placement, overscroll, the handle of a text area, the cases the tooltip and popover work deferred, and the manual cases of records 0006 to 0008. The engineering work of C3 is complete; the gate is open. A run in the WebKit build that Playwright installs on Windows or Linux is not a Safari result.
+- **Screen readers.** What NVDA and VoiceOver say on these screens was not heard. The pass is [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99).
 
 ## Screen-only CSS
 
@@ -80,32 +154,38 @@ The screens need layout rules that the library does not have. They are in `galle
 | --- | --- | --- |
 | `gallery-screen-page`, `gallery-screen-form` | `screen-page`, `screen-form` | #27: a page container in the main region of the shell, with two measures. |
 | `gallery-screen-band`, `--sticky`, `--tabs` | `screen-band` and its modifiers | #27: a bar of the shell between the header and the main region, or a sticky form of the page header. |
+| `gallery-screen-bar`, `gallery-screen-from-m` | none | #27: the same bar at the foot of a narrow window. The reference keeps Save in the page header, which scrolls away below 48rem. |
 | `gallery-screen-columns` | `screen-columns` | #27: a main and side column layout in `base.css`. |
-| `gallery-screen-identity`, `gallery-screen-site`, `gallery-screen-user` | `screen-identity` | #27: a text part on the avatar. The two wrappers go with the menus of #93. |
-| `gallery-screen-wide` | `screen-wide`, `screen-narrow` | #27: a header whose search, locale button and user button fold by themselves. |
+| `gallery-screen-identity` | `screen-identity` | #27: a text part on the avatar. |
+| `gallery-screen-wide`, `gallery-screen-narrow` | `screen-wide`, `screen-narrow` | #27: a header whose search, locale button and user button fold by themselves. |
 | `gallery-screen-chart--pending`, `--warning` | `screen-chart--pending`, `--warning` | #27: tones for the chart of a stat tile. [Decided](css-patterns.md#open-design-points): they stay host CSS. |
 | `gallery-screen-facts` | `screen-facts` | #27: an inline modifier of the description list. [Decided](css-patterns.md#open-design-points): it stays a Dashboard exception. |
 | `gallery-screen-badge-missing` | `screen-badge-missing` | #27: an outline variant of the badge. |
 | `gallery-settings-short`, `gallery-settings-tall` | `screen-short`, `screen-tall` | #27: a width modifier of the input; label and help together in a horizontal field. |
-| `gallery-list-filter` | none | #93: a filter menu is as wide as its button. A native select fills its row. |
-| `gallery-list-selection`, `gallery-list-confirm` | the script of the reference | The host. The bar shows through `:has(:checked)` with no script; the disclosure goes with the dialog of #93. |
+| `gallery-editor-blocks`, `gallery-editor-note` | `screen-blocks`, `screen-blocks__note` | #96 for the list; #27: a part for a note in the summary of a disclosure. |
+| `gallery-editor-media`, `gallery-editor-preview` | `screen-media`, `screen-preview` | None: a media thumbnail and a search preview belong to a host. |
+| `gallery-editor-count`, `gallery-editor-empty` | none | The gallery: the count in the link to a group of fields, and the text of an empty version history. |
+| `gallery-list-selection`, `gallery-list-progress` | the script of the reference | The host. The bar shows through `:has(:checked)` with no script; the progress is this sample's. |
+| `gallery-settings-note` | none | #27: the Danger card of the reference. |
 | `gallery-screen-about` | none | The gallery: its notes under a screen. |
 
-Not copied: `screen-search`, since the two-level trails of these screens fit at 1280 px beside the search; `screen-tabs-action`, since there is no Save view; and the rules of the entry editor.
+Not copied: `screen-search` and `screen-crumb-current`, since the trail gives way to the search without them; `screen-tabs-action`, `screen-tab-note` and `screen-tab-dot--neutral`, which need parts the tabs do not have; and `screen-editor`, the frame of the rich text editor.
 
 ## Comparison with the design reference
 
-Measured on the actual pages over HTTP, in CSS pixels, at 1280 and at 320 wide. The frames differ as the table of fallbacks says; what follows is the layout.
+Measured on the actual pages over HTTP, in CSS pixels, at 1280 and at 320 wide, in Chrome. The parts that are left out are listed above; what follows is the layout.
 
 | Screen | Same as the reference | Differs |
 | --- | --- | --- |
-| Every screen | The frame, as the table of fallbacks says. | The arrow of an icon button and the icon of the rail toggle do not turn in right to left: `FlButton` has no directional icon, where the reference marks them `fl-icon--directional`. |
-| Dashboard, 1280 | Sidebar 256, main region 1024, page 961, heading, four tiles of 228 by 123, columns of 630 and 315, the width of every card, timeline rows of 60, the height of five of the seven cards. | Shell header 56 against 57. Continue editing is 249 high against 219: `FlTable` shows its header row (36), where the reference hides it, and its body rows are 53 to 56 against 56 to 57. Recent activity is 415 against 427, with one badge fewer. |
-| Dashboard, 320 | Page and cards 288, tiles stacked at 288 by 123, timeline rows of 98; neither the page nor the main region scrolls sideways. | The same two cards. |
-| Content list, 1280 | Page and card 961, tabs 959 by 44, toolbar 959 by 57, footer 53, pagination 602 by 28. | Table header 36 against 37. Rows 49 to 51 against 57: a title is text here and a link there, and a row has one action in place of two. |
-| Content list, 320 | Tabs 287 by 44, footer 137, pagination 255 by 64; neither the page nor the main region scrolls sideways. | Toolbar 217 against 177: three native selects take a line each, where the menu buttons share lines. |
-| Settings, 1280 | Header band 1009 by 76, tabs band 44 high under it, page 800 at 360, first field 767 by 73. | As the [settings reference](settings-reference.md#relevant-reference-workarounds) lists. |
-| Settings, 320 | Tabs band 320 by 44, page 288. | Header band 116 against 134: one line under the title, where the reference wraps three facts. |
+| Every screen | Sidebar 256, shell header 1024 by 57, main region 1009; at 320 a header of 320 by 57 with the search behind a button. | The arrow of an icon button and the icon of the rail toggle do not turn in right to left: `FlButton` has no directional icon, where the reference marks them `fl-icon--directional`. |
+| Dashboard, 1280 | Page header 961 by 51, four tiles of 228 by 123, columns of 630 and 315, the width of every card, the height of five of the seven cards. | Continue editing is 249 high against 219: `FlTable` shows its header row, where the reference hides it. Recent activity is 415 against 427, with one badge fewer. |
+| Dashboard, 320 | Page header 288 by 91, page and cards 288, tiles stacked at 288 by 123; neither the page nor the main region scrolls sideways. | The same two cards: 249 against 219, and 644 against 656. |
+| Content list, 1280 | Page header 961 by 51, card 961 wide, tabs 959 by 44, footer 53, pagination 28 high. | Toolbar 57 against 58, table header 36 against 37, rows 54 to 56 against 57. Pagination 602 wide against 599. |
+| Content list, 320 | Page header 288 by 91, tabs 286 by 44, footer 286 by 137, pagination 254 by 64; neither the page nor the main region scrolls sideways. | Toolbar 218 against 178: the Search button takes a line of its own. |
+| Entry editor, 1280 | Header band 1009 by 76, tabs band 1009 by 44, page 961, columns of 630 and 315, the Title field 596 by 65 with an input of 40, the SEO card 422 and the Status card 444. | Content is 515 high against 680: a text area, where the reference draws a rich text editor with a toolbar. Sections 658 against 672 and Hero image 359 against 338. Version history 314 against 331 and Info 262 against 307: no View all link, no copy button and one fact fewer. Details is 405 against 430 where the page is interactive, with no help under Category, and 567 where the tags are checkboxes. |
+| Entry editor, 320 | Tabs band 320 by 44, page and cards 288, the Title field 255 by 65. | Header band 134 against 174: Save draft is in the bar at the foot of the window (320 by 49), and there is no Preview. |
+| Settings, 1280 | Header band 1009 by 76, tabs band 44 high under it, page 800, first field 767 by 73, both comboboxes 495 by 32. | Identity 380 against 495: a native file chooser, where the reference has a drop zone. Language and region 490 against 503, Content 517 against 519, Access 410 against 418, Danger zone 163 against 154. |
+| Settings, 320 | Tabs band 320 by 44, page 288; where the page is interactive, Language and region 634 and the two comboboxes 255 by 57 and 255 by 32. | Header band 116 against 134: one line under the title, where the reference wraps three facts. Identity 518 against 651, Content 685 against 708, Access 617 against 645, Danger zone 201 against 179. |
 
 ## Automated checks
 
@@ -114,4 +194,15 @@ dotnet test --project tests/FluentCMS.Components.Browser --filter-class 'FluentC
 dotnet test --project tests/FluentCMS.Components.Browser --filter-class 'FluentCMS.Components.Browser.Forms.SiteSettings*'
 ```
 
-Run with `FLUENTCMS_MODES` unset to cover the three render modes. The tests open the actual routes and check the data, the pagination, the order, the filters, the empty state and its reset, the sample actions, the loading state, a run with JavaScript off, axe in light, dark and right to left, the 24 pixel targets and the reflow at 320 pixels in both densities and in forced colours, and that a window 400 pixels high never hides the element that has focus.
+Run with `FLUENTCMS_MODES` unset to cover the three render modes. The tests open the actual routes and check:
+
+- the data, the pagination, the order, the empty state and its reset, and the loading state;
+- a filter menu, the menu of a row, the split buttons and the menus of the frame with the keyboard alone;
+- save and cancel of the schedule dialog, the schedule popover and the three alert dialogs, with focus back on the control that opened each;
+- the sample outcome of every action in the three modes, as a toast or as the alert of a posted page, and Undo;
+- a toast raised while the side panel of a row is modal, reached with Tab and used from the keyboard;
+- every screen with JavaScript off: links, native submissions with their posted fields, and popovers and dialogs opened by their buttons;
+- axe in light, dark and right to left, and with a menu, a popover, a dialog and a drawer open;
+- the 24 pixel targets and the reflow at 320 pixels in both densities, in right to left and in forced colours;
+- that a window 400 pixels high never hides the element that has focus, nor does the Save bar at 320 by 500;
+- that nothing moves when a menu, a popover or a dialog opens and closes under reduced motion.

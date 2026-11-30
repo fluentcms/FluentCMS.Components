@@ -120,8 +120,7 @@ public sealed class ContentListTests(GalleryFixture gallery)
 
         // One choice of several: a menu of radio items that are links. Enter opens it and the arrow keys move in it.
         ILocator status = page.GetByRole(AriaRole.Menu, new() { Name = "Status" });
-        await page.Locator("#list-status").FocusAsync();
-        await keys.PressAsync("Enter");
+        await page.OpenWithKeyAsync("#list-status");
         await Expect(status.GetByRole(AriaRole.Menuitemradio, new() { Name = "Any" })).ToBeFocusedAsync();
         await Expect(status.GetByRole(AriaRole.Menuitemradio, new() { Name = "Any" })).ToHaveAttributeAsync("aria-checked", "true");
         for (int press = 0; press < 3; press++)
@@ -157,8 +156,7 @@ public sealed class ContentListTests(GalleryFixture gallery)
         // Several choices: a menu of checkbox items. Arrow down on its button opens it.
         ILocator author = page.GetByRole(AriaRole.Menu, new() { Name = "Author" });
         ILocator elena = author.GetByRole(AriaRole.Menuitemcheckbox, new() { Name = "Elena Marsh" });
-        await page.Locator("#list-author").FocusAsync();
-        await keys.PressAsync("ArrowDown");
+        await page.OpenWithKeyAsync("#list-author", "ArrowDown");
         await Expect(author.GetByRole(AriaRole.Menuitemcheckbox, new() { Name = "Ada Lindqvist" })).ToBeFocusedAsync();
         await keys.PressAsync("ArrowDown");
         await Expect(elena).ToBeFocusedAsync();
@@ -307,8 +305,8 @@ public sealed class ContentListTests(GalleryFixture gallery)
         }
 
         // The menu of one row, with the keyboard alone. Its action closes the menu and gives focus back to its button.
-        await page.GetByRole(AriaRole.Button, new() { Name = "More actions for Designing a content model that lasts" }).FocusAsync();
-        await keys.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Button, new() { Name = "More actions for Designing a content model that lasts" })).ToHaveAttributeAsync("id", $"list-row-{ContentModel}");
+        await page.OpenWithKeyAsync($"#list-row-{ContentModel}");
         ILocator menu = page.GetByRole(AriaRole.Menu, new() { Name = "Designing a content model that lasts" });
         await Expect(menu.GetByRole(AriaRole.Menuitem, new() { Name = "Edit" })).ToBeFocusedAsync();
         await keys.PressAsync("ArrowDown");
@@ -366,6 +364,53 @@ public sealed class ContentListTests(GalleryFixture gallery)
             await keys.AssertFocusAsync("#screen-main");
             await Expect(Result(page, mode, "Deleted 2 articles").GetByRole(AriaRole.Button, new() { Name = "Undo" })).ToHaveCountAsync(0);
         }
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task DeleteInTheMenuOfARowDeletesThatRowAloneAndLeavesTheSelection(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator menu = page.GetByRole(AriaRole.Menu, new() { Name = "Designing a content model that lasts" });
+        ILocator dialog = page.GetByRole(AriaRole.Alertdialog);
+        foreach (string name in new[] { "What's new in the spring release", "Release notes 1.0" })
+        {
+            await page.GetByRole(AriaRole.Checkbox, new() { Name = $"Select {name}" }).CheckAsync();
+        }
+        await Expect(page.Locator("#list-selected")).ToHaveTextAsync("2 selected");
+
+        // The last item of the row's menu opens the same dialog for that row alone.
+        await page.OpenWithKeyAsync($"#list-row-{ContentModel}");
+        await Expect(menu.GetByRole(AriaRole.Menuitem, new() { Name = "Edit" })).ToBeFocusedAsync();
+        await keys.PressAsync("End");
+        await Expect(menu.GetByRole(AriaRole.Menuitem, new() { Name = "Delete…" })).ToBeFocusedAsync();
+        await keys.PressAsync("Enter");
+        await Expect(dialog).ToHaveAccessibleNameAsync("Delete “Designing a content model that lasts”?");
+        await Expect(page.Locator("#list-delete-cancel")).ToBeFocusedAsync();
+
+        // Cancel deletes nothing. The item is hidden again with its menu, so focus is on the button of that menu.
+        await keys.PressAsync("Enter");
+        await Expect(dialog).ToBeHiddenAsync();
+        await keys.AssertFocusAsync($"#list-row-{ContentModel}");
+        await Expect(page.Row(ContentModel)).ToHaveCountAsync(1);
+
+        await keys.PressAsync("Enter");
+        await Expect(menu.GetByRole(AriaRole.Menuitem, new() { Name = "Edit" })).ToBeFocusedAsync();
+        await keys.PressAsync("End");
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#list-delete-cancel")).ToBeFocusedAsync();
+        await keys.TabAsync();
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator(".fl-toast", new() { HasText = "Deleted 1 article" })).ToContainTextAsync("Designing a content model that lasts");
+        await Expect(page.Row(ContentModel)).ToHaveCountAsync(0);
+        await Expect(page.Locator("#list-count")).ToHaveTextAsync("127 articles");
+        // The checked rows are not what was deleted, and they stay checked.
+        await Expect(page.Locator("#list-selected")).ToHaveTextAsync("2 selected");
+        await Expect(page.GetByRole(AriaRole.Checkbox, new() { Name = "Select Release notes 1.0" })).ToBeCheckedAsync();
+        // The button of the row went with it; focus is on a region around its place, not lost on the page.
+        Assert.NotEqual("BODY", await page.EvaluateAsync<string>("document.activeElement.tagName"));
     }
 
     [Theory]
