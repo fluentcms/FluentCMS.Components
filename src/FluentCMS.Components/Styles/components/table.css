@@ -44,6 +44,13 @@
       font-weight: var(--fl-font-weight-regular);
       text-align: start;
       vertical-align: middle;
+      /* What a cell holds takes the direction of its own text (record 0015): its elements, and those of its title and
+         its line of meta. The cell itself keeps the direction of the page, so that a number, a badge or a control
+         keeps its place in the column. */
+      & > :not(.fl-table__title, .fl-table__meta),
+      & > :is(.fl-table__title, .fl-table__meta) > * {
+        unicode-bidi: plaintext;
+      }
     }
 
     /* The first and the last cell line up with the padding of a card. */

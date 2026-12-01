@@ -1,0 +1,145 @@
+using FluentCMS.Components.Browser.Harness;
+using Microsoft.Playwright;
+
+namespace FluentCMS.Components.Browser.Foundations;
+
+// Record 0015: a value takes its direction from its own text. Each case puts text in the other direction into a specimen
+// of the gallery, an English title in a right-to-left page and an Arabic one in a left-to-right page, and reads where its
+// first and its last character are drawn. Static alone: the text is put in by script, which a render would not know of.
+public sealed class TextDirectionTests(GalleryFixture gallery)
+{
+    private const string English = "What's new in the spring release, our guide to publishing in many languages and regions?";
+    private const string Arabic = "ما الجديد في إصدار الربيع، دليلنا إلى النشر بلغات ومناطق كثيرة!";
+
+    // A value in a cell, in a description list, among the actions of a card and in a tag keeps the order of its own text.
+    private static readonly (string Page, string Selector)[] Values =
+    [
+        ("table", "#table-reviews > tbody > tr:first-child .fl-table__title > a"),
+        ("table", "#table-reviews > tbody > tr:first-child .fl-table__meta > *"),
+        ("patterns", "#description-list dd > *"),
+        ("card", "#card-text-action .fl-card__actions > a"),
+        ("tag", "#tag-plain .fl-tag__label"),
+    ];
+
+    // A part that cuts its text keeps the beginning of a value in the other direction.
+    private static readonly (string Page, string Selector)[] Cuts =
+    [
+        ("patterns", "#page-header .fl-page-header__title"),
+        ("breadcrumb", "#breadcrumb-narrow .fl-breadcrumb__current"),
+        ("tag", "#tag-plain .fl-tag__label"),
+    ];
+
+    private const string Measure = """
+        ([selector, text, ltr]) => {
+          // An element of a cell or of a value is what holds a value there: one is made where the specimen has text alone.
+          const [outer, inner] = selector.split(' > *');
+          let el = document.querySelector(inner === undefined ? selector : outer + ' > *');
+          if (inner !== undefined && !el) {
+            const host = document.querySelector(outer);
+            if (host) { host.textContent = ''; el = host.appendChild(document.createElement('span')); }
+          }
+          if (!el) return [true, false, false, false];
+          el.textContent = text;
+          const node = el.firstChild;
+          const at = i => { const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1); return range.getBoundingClientRect(); };
+          const first = at(0), last = at(text.length - 1), box = el.getBoundingClientRect();
+          // Missing, laid out in its own direction, beginning shown, cut.
+          return [false, ltr ? last.left > first.left : last.left < first.left,
+                  first.left >= box.left - 1 && first.right <= box.right + 1, el.scrollWidth > el.clientWidth + 1];
+        }
+        """;
+
+    private sealed record Seen(bool Missing, bool Ordered, bool StartShown, bool Cut);
+
+    private async Task<List<string>> CheckAsync(RenderMode mode, (string Page, string Selector)[] cases, int width, bool mustCut)
+    {
+        List<string> faults = [];
+        foreach ((string direction, string text, bool ltr) in new[] { ("rtl", English, true), ("ltr", Arabic, false) })
+        {
+            foreach (IGrouping<string, (string Page, string Selector)> page in cases.GroupBy(c => c.Page))
+            {
+                await using GalleryPage sample = await gallery.OpenAsync(mode, page.Key, new() { Direction = direction, Width = width });
+                foreach ((_, string selector) in page)
+                {
+                    bool[] read = await sample.Page.EvaluateAsync<bool[]>(Measure, new object[] { selector, text, ltr });
+                    Seen seen = new(read[0], read[1], read[2], read[3]);
+                    string where = $"{selector} on {page.Key}, page {direction}";
+                    if (seen.Missing)
+                    {
+                        faults.Add($"{where}: no such element");
+                        continue;
+                    }
+                    if (!seen.Ordered)
+                    {
+                        faults.Add($"{where}: the text is not laid out in its own direction");
+                    }
+                    if (mustCut && !seen.Cut)
+                    {
+                        faults.Add($"{where}: the text is not cut, so the case proves nothing");
+                    }
+                    if (seen.Cut && !seen.StartShown)
+                    {
+                        faults.Add($"{where}: the cut took the beginning of the text");
+                    }
+                }
+            }
+        }
+        return faults;
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task AValueKeepsTheOrderOfItsOwnText(RenderMode mode) => AssertNone(await CheckAsync(mode, Values, 1280, mustCut: false));
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ACutValueLosesItsOwnEnd(RenderMode mode) => AssertNone(await CheckAsync(mode, Cuts, 320, mustCut: true));
+
+    // In the page's own language a cell keeps the direction of the page: a number stays at the end of its column, and
+    // a badge and the link of a title at its start, though each of them takes the direction of its own text.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ACellKeepsThePlaceOfWhatItHoldsInThePagesDirection(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table", new() { Direction = "rtl" });
+        bool[] read = await sample.Page.EvaluateAsync<bool[]>("""
+            () => {
+              const row = document.querySelector('#table-reviews > tbody > tr:first-child');
+              row.querySelector('.fl-table__title > a').textContent = 'الربيع';
+              // Where a box sits in its cell of a right-to-left table: nearer its right edge is the start. Only a clear margin counts.
+              const box = el => { if (el.nodeType === Node.ELEMENT_NODE && !el.matches('td, th')) return el.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+              const side = (cell, el) => { const c = cell.getBoundingClientRect(), b = box(el), start = c.right - b.right, end = b.left - c.left; return start + 8 < end ? 'start' : end + 8 < start ? 'end' : 'unclear'; };
+              const number = row.querySelector('.fl-table__num');
+              const numberText = number;
+              const title = row.querySelector('.fl-table__title > a');
+              const badge = row.querySelector('td .fl-badge');
+              return [side(number, numberText) === 'end', side(title.closest('td, th'), title) === 'start', side(badge.closest('td'), badge) === 'start'];
+            }
+            """);
+        Assert.True(read[0], "The number left the end of its column.");
+        Assert.True(read[1], "The title in the page's language left the start of its cell.");
+        Assert.True(read[2], "The badge left the start of its cell.");
+    }
+
+    // A box that stretches across its row keeps the page's direction, so a short name in the other language stays at
+    // the start of its row, beside its icon (record 0015).
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task AStretchedLabelKeepsItsTextAtTheStartOfItsRow(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "tree", new() { Direction = "rtl" });
+        bool atStart = await sample.Page.Locator("#tree-files .fl-tree__label").First.EvaluateAsync<bool>("""
+            label => { label.textContent = 'Projects'; const r = document.createRange(); r.selectNodeContents(label);
+                       const text = r.getBoundingClientRect(), box = label.getBoundingClientRect(); return box.right - text.right < 1; }
+            """);
+        Assert.True(atStart, "A short English name in a right-to-left tree left the start of its row.");
+    }
+
+    private static void AssertNone(List<string> faults)
+    {
+        if (faults.Count > 0)
+        {
+            Assert.Fail(string.Join(Environment.NewLine, faults));
+        }
+    }
+}

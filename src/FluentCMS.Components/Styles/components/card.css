@@ -48,6 +48,11 @@
         gap: var(--fl-space-1);
         flex: none;
         font-size: var(--fl-font-size-s);
+
+        /* A link or a note among the actions takes the direction of its own text (record 0015). */
+        & > * {
+          unicode-bidi: plaintext;
+        }
       }
     }
 
