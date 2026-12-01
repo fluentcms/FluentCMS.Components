@@ -167,14 +167,14 @@
                                     @* The order of the blocks is a value of the draft: the hidden field carries it in a native submission, a move
                                        changes it, and Save draft keeps it. An item keeps its disclosure when it moves. *@
                                     <InputText type="hidden" id="entry-blocks-value" @bind-Value="Draft!.Blocks" />
-                                    <FlSortableList id="entry-blocks" class="gallery-editor-blocks" Label="Blocks, in their order" Name="move" Items="SampleEntry.BlockOrder(Draft!.Blocks)"
+                                    <FlSortableList id="entry-blocks" Label="Blocks, in their order" Name="move" Items="SampleEntry.BlockOrder(Draft!.Blocks)"
                                                     ItemId="block => block.Key" ItemLabel="block => block.Name" OnReorder="MoveBlock">
                                         <ItemTemplate Context="block">
                                             @switch (block.Key)
                                             {
                                                 case "hero":
                                                 <FlDisclosure id="entry-block-hero" Open>
-                                                    <Summary><FlIcon Icon="FlIcons.Image" />Hero<span class="gallery-editor-note">@Draft!.HeroHeading</span></Summary>
+                                                    <Summary><FlIcon Icon="FlIcons.Image" /> Hero</Summary>
                                                     <ChildContent>
                                                         <div class="fl-stack">
                                                             <FlField Label="Heading"><FlTextInput id="entry-hero-heading" @bind-Value="Draft!.HeroHeading" /></FlField>
@@ -189,7 +189,7 @@
                                                     break;
                                                 case "quote":
                                                 <FlDisclosure id="entry-block-quote">
-                                                    <Summary><FlIcon Icon="FlIcons.Quote" />Quote<span class="gallery-editor-note">@Draft!.QuoteText @Draft!.QuoteBy</span></Summary>
+                                                    <Summary><FlIcon Icon="FlIcons.Quote" /> Quote</Summary>
                                                     <ChildContent>
                                                         <div class="fl-stack">
                                                             <FlField Label="Quote"><FlTextArea id="entry-quote-text" @bind-Value="Draft!.QuoteText" Rows="2" AutoGrow /></FlField>
@@ -200,11 +200,11 @@
                                                     break;
                                                 default:
                                                 <FlDisclosure id="entry-block-gallery">
-                                                    <Summary><FlIcon Icon="FlIcons.Images" />Gallery<span class="gallery-editor-note">@Draft!.GalleryTitle · @Draft!.GalleryColumns columns</span></Summary>
+                                                    <Summary><FlIcon Icon="FlIcons.Images" /> Gallery</Summary>
                                                     <ChildContent>
                                                         <div class="fl-stack">
                                                             <FlField Label="Title"><FlTextInput id="entry-gallery-title" @bind-Value="Draft!.GalleryTitle" /></FlField>
-                                                            <FlField Label="Columns"><FlNumberInput id="entry-gallery-columns" @bind-Value="Draft!.GalleryColumns" Min="1" Max="6" class="gallery-settings-short" /></FlField>
+                                                            <FlField Label="Columns"><FlNumberInput id="entry-gallery-columns" @bind-Value="Draft!.GalleryColumns" Min="1" Max="6" class="fl-input--short" /></FlField>
                                                         </div>
                                                     </ChildContent>
                                                 </FlDisclosure>

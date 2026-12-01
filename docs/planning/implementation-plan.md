@@ -187,7 +187,7 @@ What the design system fixed about this list:
 
 - The text, number, date and time inputs and the search field share one box, `fl-input`, which holds the icon, the affixes and the action. Each adds only its own parts.
 - The section and the link of the navigation, the tab of the tabs and the item of the menu are parts of their parent in the stylesheet, not blocks of their own. The child components render those parts.
-- The four reference screens needed layout rules that the library did not have. The layout parts came with [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170): a page with two measures, bands of the main region, one of which stays in view, a bar at the foot of a narrow shell and a header that folds are parts of the app shell, and columns are a class of `base.css`. The rules left in `design/system/screens/screens.css` are the candidates for the parts of components, [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171): a text part on the avatar, an outline badge, actions at the end of the tabs, a width modifier on the input, and a sortable item that holds a disclosure. They land before C5.
+- The four reference screens needed layout rules that the library did not have. The layout parts came with [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170): a page with two measures, bands of the main region, one of which stays in view, a bar at the foot of a narrow shell and a header that folds are parts of the app shell, and columns are a class of `base.css`. The parts of components came with [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171): a text part beside the avatar, actions at the end of the tabs, a short width of the input, the help of a horizontal field beside a tall control, a level of the breadcrumb that is not a link, a trailing badge in a menu item and a directional icon in a button. The parts that one screen alone draws were declined, below. What is left in `design/system/screens/screens.css` is host CSS by decision: the tones of a chart, an inline description list, the rich text editor, a media thumbnail and a search preview; and `screen-crumb-current`, which [#173](https://github.com/fluentcms/FluentCMS.Components/issues/173) removes.
 
 ### Declined until a second screen needs them
 
@@ -199,6 +199,7 @@ These were asked for while the design system was drawn (issue 27) and are not bu
 - A list item pattern (media, title, meta, action), a meter, and text utilities (quiet, small, monospace).
 - A dot on an icon button, for a count such as notifications.
 - An inline modifier of the description list and tones for the chart of a stat tile: both stay host CSS, as [the CSS patterns guide](../guides/css-patterns.md#open-design-points) says.
+- Declined in [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171), each drawn by one reference screen alone: a note and a neutral dot in a tab (the entry editor), an outline badge (the content list), an item of the sortable list with a header row and a body, and a note in the summary of a disclosure (the entry editor), an icon in the label of a field (the entry editor), a way to hide the header row of a table and the truncation of a long title (the dashboard).
 
 ### Rules every overlay and control follows
 

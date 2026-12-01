@@ -93,6 +93,23 @@
         <Example Code="@PagesCode" />
     </Section>
 
+    <Section Title="Actions at the end" Id="actions">
+        <p><code>Actions</code> puts buttons at the end of the row of tabs, such as Save view. They stand beside the list, on its line, and not in it: a list of tabs holds tabs alone. Where the tabs are too many, the list scrolls and the actions stay.</p>
+        <Demo Column>
+            <FlTabs id="tabs-actions" Label="Views of articles" Value="all">
+                <ChildContent>
+                    <FlTab Value="all" Text="All" Count="128" Href="@Context.Href("tabs", "actions")" />
+                    <FlTab Value="drafts" Text="Drafts" Count="7" Href="@Context.Href("tabs", "actions")" />
+                    <FlTab Value="scheduled" Text="Scheduled" Count="3" Href="@Context.Href("tabs", "actions")" />
+                </ChildContent>
+                <Actions>
+                    <FlButton id="tabs-save-view" Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Plus">Save view</FlButton>
+                </Actions>
+            </FlTabs>
+        </Demo>
+        <Example Code="@ActionsCode" />
+    </Section>
+
     <Section Title="In a card" Id="in-a-card">
         <p>Contained: the list takes the inset of the card and the panel starts under the line.</p>
         <Demo Canvas Column>
@@ -181,6 +198,7 @@
             <ParameterRow Name="Label" Type="string?" Default="null">The name of the list of tabs. Without it, an <code>aria-labelledby</code> of your own names it.</ParameterRow>
             <ParameterRow Name="Value" Type="string?" Default="null">The value of the selected tab, or of the current page. Bind with <code>@@bind-Value</code>. When no tab has the value, tabs with panels show the first enabled tab, in the order the host gives; pages have no current page then.</ParameterRow>
             <ParameterRow Name="ValueChanged" Type="EventCallback<string?>" Default="none">The value of a tab that was chosen, in an interactive mode, once for each change of the tab the page shows and in order, including a turn back to the current tab while an earlier choice is still being decided; a press on the tab already shown is not a change. With it the host owns the value and may refuse a change, or await its decision; the page shows the user's latest choice until every decision is in, and then the host's value. Without it the tabs keep the choice themselves.</ParameterRow>
+            <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Buttons at the end of the row of tabs, beside the list and not in it.</ParameterRow>
             <ParameterRow Name="Contained" Type="bool" Default="false">At the top of a card or a panel: the list takes the inset of the region, and the panel starts under the line.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The <code>FlTab</code> components, in order.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the outer element. An <code>id</code> of your own is the stem of the ids of the tabs and panels. Without one, the stem comes from the name; a second set with the same name in the same render root gets <code>_2</code>. Two sets with the same name in different render roots, such as two interactive islands of one page, cannot tell each other apart: give each an <code>id</code>.</ParameterRow>
@@ -207,7 +225,7 @@
             <SpecRow Name="Order">The host's children are rendered twice, once in the list, where each <code>FlTab</code> draws its tab, and once after it, where each draws its panel, so tabs and panels keep the host's order and keys. Put only <code>FlTab</code> components in a <code>FlTabs</code>.</SpecRow>
             <SpecRow Name="Ownership">The component renders the ids, the links, <code>aria-controls</code>, <code>aria-disabled</code>, the selected panel's <code>data-fl-selected</code> and <code>data-fl-tabs</code>, which counts the presses .NET has answered. The script owns <code>role</code>, <code>aria-selected</code>, <code>tabindex</code>, <code>hidden</code> and the panel's <code>aria-labelledby</code>. It shows a press at once; in an interactive mode, once the host has decided every press, it shows the tab .NET rendered, so a host that refuses a change wins without a race, and focus that is still in the list moves with it. When the tabs become pages, the script takes its roles back.</SpecRow>
             <SpecRow Name="Level">Native. The script makes the tabs in static rendering, in the interactive modes and on a plain page. Without a script, the tabs are links to panels that are all in the page. Pages are links and need no script.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-tabs</code>; <code>--contained</code>; parts <code>fl-tabs__list</code>, <code>__tab</code> (with <code>__count</code>, <code>__dot</code> and its tones <code>--success</code>, <code>--warning</code>, <code>--danger</code>), <code>__panel</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-tabs</code>; <code>--contained</code>; parts <code>fl-tabs__list</code>, <code>__actions</code>, <code>__tab</code> (with <code>__count</code>, <code>__dot</code> and its tones <code>--success</code>, <code>--warning</code>, <code>--danger</code>), <code>__panel</code>.</SpecRow>
             <SpecRow Name="Tokens">Row height, inset and gap; the text, muted text, border, hover, pressed, accent, accent soft, accent text, neutral soft and text, the solids of success, warning and danger, and the disabled colours; the focus ring inside the tab. Own: <code>--fl-tabs-height</code>, <code>-inset</code>, <code>-gap</code>, <code>-fg</code>, <code>-fg-hover</code>, <code>-wash</code>, <code>-wash-pressed</code>, <code>-indicator</code>, <code>-count-bg</code>, <code>-count-fg</code>, <code>-dot</code>.</SpecRow>
         </SpecTable>
     </Section>
@@ -315,6 +333,18 @@
         <FlTab Value="overview" Text="Overview" Icon="FlIcons.LayoutDashboard">…</FlTab>
         <FlTab Value="all" Text="All" Count="128">…</FlTab>
         <FlTab Value="access" Text="Access" Status="FlTabStatus.Danger" StatusText="has errors">…</FlTab>
+        """;
+
+    private const string ActionsCode = """
+        <FlTabs Label="Views of articles" Value="all">
+            <ChildContent>
+                <FlTab Value="all" Text="All" Count="128" Href="/articles" />
+                <FlTab Value="drafts" Text="Drafts" Count="7" Href="/articles?view=drafts" />
+            </ChildContent>
+            <Actions>
+                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Plus">Save view</FlButton>
+            </Actions>
+        </FlTabs>
         """;
 
     private const string PagesCode = """

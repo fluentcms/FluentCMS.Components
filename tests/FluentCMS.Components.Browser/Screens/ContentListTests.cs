@@ -33,7 +33,7 @@ public sealed class ContentListTests(GalleryFixture gallery)
         await Expect(page.Rows().First.Locator("th")).ToContainTextAsync(Spring);
         await Expect(page.Row(Spring).Locator("[data-locale=en]")).ToHaveTextAsync("ENModified");
         await Expect(page.Row(ReleaseNotes)).ToContainTextAsync("Publishes 1 Dec, 09:00");
-        await Expect(page.Row(ContentModel).Locator("td:nth-child(3) .gallery-screen-badge-missing")).ToHaveTextAsync("DE No translation");
+        await Expect(page.Row(ContentModel).Locator("td:nth-child(3) .fl-badge--info")).ToHaveTextAsync("DE No translation");
         await Expect(page.Range()).ToHaveTextAsync("1 to 10 of 128");
         await Expect(page.Locator("#list-table th[aria-sort]")).ToHaveTextAsync(new System.Text.RegularExpressions.Regex("^Updated"));
         await Expect(page.Locator("#list-table th[aria-sort]")).ToHaveAttributeAsync("aria-sort", "descending");

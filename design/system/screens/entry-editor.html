@@ -238,11 +238,13 @@
 
     <nav class="fl-tabs fl-app-shell__band" aria-label="Locale of this entry">
       <div class="fl-tabs__list">
-        <a class="fl-tabs__tab" href="entry-editor.html" aria-current="page"><span class="fl-tabs__dot fl-tabs__dot--warning"></span><b>EN</b>English<span class="screen-tab-note">Modified</span></a>
-        <a class="fl-tabs__tab" href="#"><span class="fl-tabs__dot screen-tab-dot--neutral"></span><b>FR</b>French<span class="screen-tab-note">Draft</span></a>
-        <a class="fl-tabs__tab" href="#"><span class="fl-tabs__dot fl-tabs__dot--success"></span><b>DE</b>German<span class="screen-tab-note">Published</span></a>
-        <button class="fl-button fl-button--subtle fl-button--s screen-tabs-action" type="button"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#copy"/></svg>Copy from locale</button>
-        <button class="fl-button fl-button--s screen-tabs-action" type="button"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#columns-3"/></svg>Compare locales</button>
+        <a class="fl-tabs__tab" href="entry-editor.html" aria-current="page"><span class="fl-tabs__dot fl-tabs__dot--warning"></span><b>EN</b>English<span class="fl-visually-hidden">, modified</span></a>
+        <a class="fl-tabs__tab" href="#"><b>FR</b>French (draft)</a>
+        <a class="fl-tabs__tab" href="#"><span class="fl-tabs__dot fl-tabs__dot--success"></span><b>DE</b>German<span class="fl-visually-hidden">, published</span></a>
+      </div>
+      <div class="fl-tabs__actions">
+        <button class="fl-button fl-button--subtle fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#copy"/></svg>Copy from locale</button>
+        <button class="fl-button fl-button--s" type="button"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#columns-3"/></svg>Compare locales</button>
       </div>
     </nav>
 
@@ -328,12 +330,12 @@
                    place are in the menu of the block: as a column beside the
                    content they would take their width from the fields of an
                    open block. -->
-              <ol class="fl-sortable-list screen-blocks" aria-label="Blocks, in their order">
+              <ol class="fl-sortable-list" id="blocks" aria-label="Blocks, in their order">
                 <li class="fl-sortable-list__item" data-name="Hero">
                   <button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Hero" aria-describedby="blocks-help"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#grip-vertical"/></svg></button>
                   <div class="fl-sortable-list__content">
                     <details class="fl-disclosure" open>
-                      <summary class="fl-disclosure__summary"><svg class="fl-icon fl-icon--directional fl-disclosure__chevron" aria-hidden="true"><use href="../icons/lucide.svg#chevron-right"/></svg><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#image"/></svg>Hero<span class="screen-blocks__note">Spring is here</span></summary>
+                      <summary class="fl-disclosure__summary"><svg class="fl-icon fl-icon--directional fl-disclosure__chevron" aria-hidden="true"><use href="../icons/lucide.svg#chevron-right"/></svg><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#image"/></svg>Hero</summary>
                       <div class="fl-disclosure__actions"><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="Actions for the Hero block" aria-haspopup="menu" popovertarget="block-hero-menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#ellipsis"/></svg></button>
                         <div class="fl-menu fl-menu--end" id="block-hero-menu" popover role="menu" aria-label="Hero block">
                           <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#copy"/></svg><span class="fl-menu__text">Duplicate</span></button>
@@ -366,7 +368,7 @@
                   <button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Quote" aria-describedby="blocks-help"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#grip-vertical"/></svg></button>
                   <div class="fl-sortable-list__content">
                     <details class="fl-disclosure">
-                      <summary class="fl-disclosure__summary"><svg class="fl-icon fl-icon--directional fl-disclosure__chevron" aria-hidden="true"><use href="../icons/lucide.svg#chevron-right"/></svg><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#quote"/></svg>Quote<span class="screen-blocks__note">“We rebuilt the editor around the way teams really publish.” Ada Lindqvist</span></summary>
+                      <summary class="fl-disclosure__summary"><svg class="fl-icon fl-icon--directional fl-disclosure__chevron" aria-hidden="true"><use href="../icons/lucide.svg#chevron-right"/></svg><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#quote"/></svg>Quote</summary>
                       <div class="fl-disclosure__actions"><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="Actions for the Quote block" aria-haspopup="menu" popovertarget="block-quote-menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#ellipsis"/></svg></button>
                         <div class="fl-menu fl-menu--end" id="block-quote-menu" popover role="menu" aria-label="Quote block">
                           <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#copy"/></svg><span class="fl-menu__text">Duplicate</span></button>
@@ -395,7 +397,7 @@
                   <button class="fl-sortable-list__handle" type="button" aria-pressed="false" aria-label="Reorder Gallery" aria-describedby="blocks-help"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#grip-vertical"/></svg></button>
                   <div class="fl-sortable-list__content">
                     <details class="fl-disclosure">
-                      <summary class="fl-disclosure__summary"><svg class="fl-icon fl-icon--directional fl-disclosure__chevron" aria-hidden="true"><use href="../icons/lucide.svg#chevron-right"/></svg><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#images"/></svg>Gallery<span class="screen-blocks__note">Behind the release · 3 columns · 6 images</span></summary>
+                      <summary class="fl-disclosure__summary"><svg class="fl-icon fl-icon--directional fl-disclosure__chevron" aria-hidden="true"><use href="../icons/lucide.svg#chevron-right"/></svg><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#images"/></svg>Gallery</summary>
                       <div class="fl-disclosure__actions"><button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="Actions for the Gallery block" aria-haspopup="menu" popovertarget="block-gallery-menu" aria-expanded="false"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#ellipsis"/></svg></button>
                         <div class="fl-menu fl-menu--end" id="block-gallery-menu" popover role="menu" aria-label="Gallery block">
                           <button class="fl-menu__item" type="button" role="menuitem"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#copy"/></svg><span class="fl-menu__text">Duplicate</span></button>
@@ -413,7 +415,7 @@
                           </div>
                           <div class="fl-field">
                             <label class="fl-field__label" for="gallery-columns">Columns</label>
-                            <span class="fl-input fl-number-input screen-short"><input class="fl-input__control fl-number-input__control" type="number" id="gallery-columns" value="3" min="1" max="6"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#plus"/></svg></button></span>
+                            <span class="fl-input fl-number-input fl-input--short"><input class="fl-input__control fl-number-input__control" type="number" id="gallery-columns" value="3" min="1" max="6"><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Decrease"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#minus"/></svg></button><button class="fl-number-input__step" type="button" tabindex="-1" aria-label="Increase"><svg class="fl-icon" aria-hidden="true"><use href="../icons/lucide.svg#plus"/></svg></button></span>
                           </div>
                         </div>
                       </div>
@@ -674,7 +676,7 @@
 
   // Sections: all blocks closed, or all open.
   const all = document.querySelector('[data-screen="collapse-blocks"]');
-  const blocks = [...document.querySelectorAll('.screen-blocks details')];
+  const blocks = [...document.querySelectorAll('#blocks details')];
   const label = () => { all.textContent = blocks.some(block => block.open) ? 'Collapse all' : 'Expand all'; };
   all.addEventListener('click', () => {
     const open = !blocks.some(block => block.open);

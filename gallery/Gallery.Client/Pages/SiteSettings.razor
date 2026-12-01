@@ -119,12 +119,12 @@
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="Description" Horizontal Help="One or two sentences for search engines and link previews.">
-                            <FlTextArea id="set-description" @bind-Value="Settings!.Description" Rows="3" MaxLength="160" class="gallery-settings-tall" />
+                            <FlTextArea id="set-description" @bind-Value="Settings!.Description" Rows="3" MaxLength="160" />
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="Logo" Horizontal Help="Shown in the header of the site and in emails. At least 256 px wide.">
                             <FlFileDropZone id="set-logo" name="logo" @bind-Value="_logo" Accept=".svg,.png" MaxSize="LogoLimit" Hint="SVG or PNG, up to 1 MB"
-                                            class="gallery-settings-tall" />
+                                            />
                         </FlField>
                     </div>
                 </FlCard>
@@ -137,7 +137,7 @@
                         <hr class="fl-divider" />
                         <FlField Label="Locales" Horizontal Help="The languages that editors can write an entry in.">
                             <FlCombobox TValue="string[]" id="set-locales" @bind-Value="Settings!.Locales" Options="LocaleChoices" Placeholder="Add a locale"
-                                        EmptyText="No locale matches." class="gallery-settings-tall" />
+                                        EmptyText="No locale matches." />
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="Time zone" Horizontal Help="Schedules and the dates of the admin are in this zone.">
@@ -145,7 +145,7 @@
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="Date format" Horizontal Help="How a date is written in lists and in the editor.">
-                            <FlRadioGroup id="set-date-style" Options="DateFormats" @bind-Value="Settings!.DateFormat" class="gallery-settings-tall" />
+                            <FlRadioGroup id="set-date-style" Options="DateFormats" @bind-Value="Settings!.DateFormat" />
                         </FlField>
                     </div>
                 </FlCard>
@@ -153,15 +153,15 @@
                 <FlCard id="settings-content" Title="Content">
                     <div class="fl-stack">
                         <FlField Label="Items per page" Required Horizontal Help="The length of a list of entries, in the admin and in the API.">
-                            <FlNumberInput id="set-page-size" @bind-Value="Settings!.ItemsPerPage" Min="5" Max="100" Step="5" Suffix="items" class="gallery-settings-short" />
+                            <FlNumberInput id="set-page-size" @bind-Value="Settings!.ItemsPerPage" Min="5" Max="100" Step="5" Suffix="items" class="fl-input--short" />
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="Time of a publication" Horizontal Help="The time an entry gets when its schedule names a day only. In the time zone of the site.">
-                            <FlTimeInput id="set-publish-time" @bind-Value="Settings!.PublishTime" Step="900" class="gallery-settings-short" />
+                            <FlTimeInput id="set-publish-time" @bind-Value="Settings!.PublishTime" Step="900" class="fl-input--short" />
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="For editors" Horizontal Help="What the editor of an entry offers.">
-                            <div class="fl-stack fl-stack--gap-3 gallery-settings-tall">
+                            <div class="fl-stack fl-stack--gap-3">
                                 <FlSwitch id="set-versions" Value="VersionHistory" ValueExpression="() => VersionHistory" name="locked_versions" Label="Version history"
                                           LabelStart Disabled Description="Always on. A version is kept on every save." />
                                 <hr class="fl-divider" />
@@ -181,11 +181,11 @@
                 <FlCard id="settings-access" Title="Access">
                     <div class="fl-stack">
                         <FlField Label="Who can sign up" Horizontal Help="For the admin of this site. Readers of the site need no account.">
-                            <FlRadioGroup id="set-signup" Options="SignupChoices" @bind-Value="Settings!.Signup" class="gallery-settings-tall" />
+                            <FlRadioGroup id="set-signup" Options="SignupChoices" @bind-Value="Settings!.Signup" />
                         </FlField>
                         <hr class="fl-divider" />
                         <FlField Label="Email the owners when" Horizontal Help="Sent to the owners of the site, at most once an hour.">
-                            <div class="fl-stack fl-stack--gap-1 gallery-settings-tall">
+                            <div class="fl-stack fl-stack--gap-1">
                                 <FlCheckbox id="set-mail-signup" @bind-Value="Settings!.MailSignup" Label="Somebody signs up" />
                                 <FlCheckbox id="set-mail-failure" @bind-Value="Settings!.MailFailure" Label="A scheduled publication fails" />
                                 <FlCheckbox id="set-mail-key" @bind-Value="Settings!.MailApiKey" Label="An API key is created or rotated" />

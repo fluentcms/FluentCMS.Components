@@ -8,6 +8,11 @@
             <CascadingValue Value="this">@ChildContent</CascadingValue>
         </CascadingValue>
     </nav>
+    @if (Actions is not null)
+    {
+        @* Beside the list, not in it: a list of tabs holds tabs alone. *@
+        <div class="fl-tabs__actions">@Actions</div>
+    }
     <CascadingValue Value="FlTabPart.Panel" IsFixed="true">
         <CascadingValue Value="this">@ChildContent</CascadingValue>
     </CascadingValue>

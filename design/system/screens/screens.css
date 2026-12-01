@@ -22,26 +22,6 @@
   align-items: baseline;
 }
 
-/* Content list (Save view), entry editor (Copy from locale, Compare locales):
-   actions at the end of the row of tabs. The first one takes the room
-   before it. Unnecessary with a part for actions in fl-tabs. */
-.screen-tabs-action {
-  align-self: center;
-  margin-inline-start: auto;
-
-  & ~ .screen-tabs-action {
-    margin-inline-start: var(--fl-space-1);
-  }
-}
-
-/* Content list: a locale that has no translation: an empty chip with a
-   dashed outline. Unnecessary with an outline variant of fl-badge. */
-.screen-badge-missing {
-  --fl-badge-bg: var(--fl-color-surface);
-  --fl-badge-border: var(--fl-color-border-strong);
-  border-style: dashed;
-}
-
 /* Frame (entry editor): the trail ends with the title of the entry, which
    is long. Every level of the breadcrumb gives way in proportion to its
    width, so a short level such as Content loses a part of a pixel and shows
@@ -52,19 +32,6 @@
    smallest. */
 .screen-crumb-current {
   flex-shrink: 99999;
-}
-
-/* Entry editor: the tab of a locale says the state of that locale in a
-   second, quieter text, and a draft has a dot without a tone. Unnecessary
-   with a part for a note in fl-tabs__tab and a neutral fl-tabs__dot. */
-.screen-tab-note {
-  color: var(--fl-color-text-subtle);
-  font-size: var(--fl-font-size-xs);
-  font-weight: var(--fl-font-weight-regular);
-}
-
-.screen-tab-dot--neutral {
-  --fl-tabs-dot: var(--fl-color-neutral-solid);
 }
 
 /* Entry editor (Body): the rich text editor, which is out of the scope of
@@ -143,39 +110,6 @@
     & > * {
       unicode-bidi: plaintext;
     }
-  }
-}
-
-/* Entry editor (Sections): a sortable list whose items open. The item of
-   the list is one row: it centres its handle on the whole item, and what
-   opens is in the column beside the handle. Here the handle stays on the row
-   of the summary, and the content of the block goes back under the handle,
-   so that its fields have the width of the block. The summary has a second,
-   quieter text that says what the block holds, cut where the row ends.
-   Unnecessary with an item of fl-sortable-list that has a header row and a
-   body under it, and a part for a note in fl-disclosure__summary. */
-.screen-blocks {
-  & > .fl-sortable-list__item {
-    align-items: flex-start;
-  }
-
-  & > .fl-sortable-list__item > .fl-sortable-list__handle {
-    margin-block: calc((var(--fl-control-height-m) - var(--fl-target-min)) / 2);
-  }
-
-  & .fl-disclosure__content {
-    margin-inline-start: calc(-1 * (var(--fl-target-min) + var(--fl-gap-s)));
-    padding-inline-start: calc(var(--fl-space-2) + var(--fl-inset-s) - var(--fl-space-1-5));
-  }
-
-  & .screen-blocks__note {
-    flex: 1;
-    min-inline-size: 0;
-    overflow: hidden;
-    color: var(--fl-color-text-subtle);
-    font-weight: var(--fl-font-weight-regular);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 
@@ -262,42 +196,5 @@
   & > .screen-preview__text {
     color: var(--fl-color-text-muted);
     font-size: var(--fl-font-size-s);
-  }
-}
-
-/* Entry editor (Columns of a block), settings (Items per page, the time of
-   a publication): a control whose value is short does not fill the row of
-   its field. Unnecessary with a width on fl-input, such as a modifier for a
-   short value; the documentation pages needed the same and have docs-narrow
-   for it. */
-.screen-short {
-  max-inline-size: var(--fl-size-2xs);
-}
-
-/* Settings: a horizontal field whose control is higher than one line (a
-   text area, a group of radios, a list of switches, a drop zone). The field
-   puts its help in the second row of its grid, which starts under the whole
-   control, so the help lands at the foot of the control, far from its label.
-   Here the control spans the rows of the label and the help, the second row
-   takes the height that is left, and the help follows its label. The drop
-   zone starts at the top as well: its first baseline is the text inside its
-   area, which would bring the label down to it. Unnecessary if
-   fl-field--horizontal kept the label and the help together at the start,
-   whatever the height of the control. */
-.fl-field--horizontal:has(> .screen-tall) {
-  grid-template-rows: auto 1fr;
-}
-
-@container (min-inline-size: 30rem) {
-  .fl-field--horizontal > .screen-tall {
-    grid-row: 1 / span 2;
-  }
-
-  .fl-field--horizontal:has(> .screen-tall) > .fl-field__help {
-    grid-row: 2;
-  }
-
-  .fl-field--horizontal > .screen-tall--start {
-    align-self: start;
   }
 }
