@@ -105,7 +105,9 @@
           grid-row: 1;
         }
 
-        & > :not(.fl-field__label, .fl-field__help, .fl-field__error, .fl-field__meta) {
+        /* The first control, where it is not a box of one line: a text
+           area, a group of radios or switches, a drop zone. */
+        & > :nth-child(1 of :not(.fl-field__label, .fl-field__help, .fl-field__error, .fl-field__meta)):not(.fl-input, .fl-select, .fl-segmented, .fl-switch, .fl-checkbox) {
           grid-row: 1 / span 2;
         }
 
@@ -117,6 +119,10 @@
 
         & > .fl-field__help {
           grid-column: 1;
+          grid-row: 2 / span 2;
+        }
+
+        &:has(> :nth-child(1 of :not(.fl-field__label, .fl-field__help, .fl-field__error, .fl-field__meta)):not(.fl-input, .fl-select, .fl-segmented, .fl-switch, .fl-checkbox)) > .fl-field__help {
           grid-row: 2;
         }
 

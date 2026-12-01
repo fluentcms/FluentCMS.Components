@@ -89,6 +89,17 @@ public sealed class ComponentPartsTests(GalleryFixture gallery)
             """), "The help is not under its label beside the tall control.");
     }
 
+    // A box of one line keeps the help in the rows of the error: the error stays right under its control.
+    [Theory]
+    [ModeData(Check = PageCheck.Look, Page = "field")]
+    public async Task TheErrorOfAShortControlInAHorizontalFieldStaysUnderIt(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "field", new() { Width = 1440 });
+        double gap = await sample.Page.GetByLabel("Support address").EvaluateAsync<double>(
+            "el => { const field = el.closest('.fl-field'); return field.querySelector('.fl-field__error').getBoundingClientRect().top - el.closest('.fl-input').getBoundingClientRect().bottom; }");
+        Assert.InRange(gap, 0, 12);
+    }
+
     [Theory]
     [ModeData]
     public async Task ShowingTheLevelsLeftOutPutsFocusOnTheFirstEvenWhenItIsText(RenderMode mode)

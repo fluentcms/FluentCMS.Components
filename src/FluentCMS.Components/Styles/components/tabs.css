@@ -218,7 +218,7 @@
     }
 
     @media (forced-colors: active) {
-      & > .fl-tabs__list {
+      & > :is(.fl-tabs__list, .fl-tabs__actions) {
         border-block-end: var(--fl-border-width) solid CanvasText;
         background: none;
       }

@@ -43,6 +43,10 @@
                 <FlButton Size="size">Apply</FlButton>
             }
         </Demo>
+        <p>For a short value, such as a number of items, <code>class="fl-input--short"</code> keeps the box to 12 rem, so that it does not fill the row of its field.</p>
+        <Demo Column>
+            <FlField Label="Items per page"><FlNumberInput id="number-short" Value="25" ValueExpression="() => _sample" name="short" Suffix="items" class="fl-input--short" /></FlField>
+        </Demo>
     </Section>
 
     <Section Title="States" Id="number-matrix">
@@ -145,7 +149,7 @@
             <SpecRow Name="ARIA and keys">A native spin button with <code>min</code>, <code>max</code> and <code>step</code>. Arrow up and down step the value. The step buttons are named Decrease and Increase, have <code>tabindex="-1"</code> and are <code>disabled</code> at a limit. In a field the affix is in <code>aria-describedby</code>, after the help.</SpecRow>
             <SpecRow Name="Level">Static. The input types, steps with the arrow keys and posts. The step buttons use the library's script and are left out where scripting is off.</SpecRow>
             <SpecRow Name="Ids">In a field the affixes are <code>&lt;control id&gt;__prefix</code> and <code>__suffix</code>, beside the field's own parts.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-number-input</code> beside <code>fl-input</code>, <code>--end</code>; parts <code>fl-number-input__control</code>, <code>__step</code>. Sizes and affixes are those of <code>fl-input</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-number-input</code> beside <code>fl-input</code>, <code>--end</code>; <code>fl-input--short</code> for a short value; parts <code>fl-number-input__control</code>, <code>__step</code>. Sizes and affixes are those of <code>fl-input</code>.</SpecRow>
             <SpecRow Name="Tokens">The box's tokens, and <code>--fl-number-input-step-size</code> and <code>-align</code> of its own.</SpecRow>
         </SpecTable>
     </Section>
