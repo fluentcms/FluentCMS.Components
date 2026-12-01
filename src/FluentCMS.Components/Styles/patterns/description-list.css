@@ -39,7 +39,12 @@
       min-inline-size: 0;
       margin: 0;
       overflow-wrap: anywhere;
-      unicode-bidi: plaintext;
+
+      /* An element of the value takes the direction of its own text; the value keeps the direction of the page
+         (record 0015). */
+      & > * {
+        unicode-bidi: plaintext;
+      }
     }
 
     @container (min-inline-size: 30rem) {

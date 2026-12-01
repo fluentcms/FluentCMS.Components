@@ -44,11 +44,10 @@
       font-weight: var(--fl-font-weight-regular);
       text-align: start;
       vertical-align: middle;
-      /* A cell holds a value, which takes its direction from its own text (record 0015). A box in the cell, such as a
-         link, is a paragraph of its own, which the cell does not reach. */
-      unicode-bidi: plaintext;
-
-      & > *,
+      /* What a cell holds takes the direction of its own text (record 0015): its elements, and those of its title and
+         its line of meta. The cell itself keeps the direction of the page, so that a number, a badge or a control
+         keeps its place in the column. */
+      & > :not(.fl-table__title, .fl-table__meta),
       & > :is(.fl-table__title, .fl-table__meta) > * {
         unicode-bidi: plaintext;
       }
@@ -162,7 +161,6 @@
     & .fl-table__title,
     & .fl-table__meta {
       display: block;
-      unicode-bidi: plaintext;
     }
 
     & .fl-table__title {

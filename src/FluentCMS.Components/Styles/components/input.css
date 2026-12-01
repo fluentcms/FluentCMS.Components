@@ -42,7 +42,6 @@
       color: inherit;
       font: inherit;
       text-overflow: ellipsis;
-      unicode-bidi: plaintext;
 
       &::placeholder {
         color: var(--fl-color-text-subtle);

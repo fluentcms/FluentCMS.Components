@@ -15,8 +15,8 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
     private static readonly (string Page, string Selector)[] Values =
     [
         ("table", "#table-reviews > tbody > tr:first-child .fl-table__title > a"),
-        ("table", "#table-reviews > tbody > tr:first-child .fl-table__meta"),
-        ("patterns", "#description-list dd"),
+        ("table", "#table-reviews > tbody > tr:first-child .fl-table__meta > *"),
+        ("patterns", "#description-list dd > *"),
         ("card", "#card-text-action .fl-card__actions > a"),
         ("tag", "#tag-plain .fl-tag__label"),
     ];
@@ -33,7 +33,13 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
 
     private const string Measure = """
         ([selector, text, ltr]) => {
-          const el = document.querySelector(selector);
+          // An element of a cell or of a value is what holds a value there: one is made where the specimen has text alone.
+          const [outer, inner] = selector.split(' > *');
+          let el = document.querySelector(inner === undefined ? selector : outer + ' > *');
+          if (inner !== undefined && !el) {
+            const host = document.querySelector(outer);
+            if (host) { host.textContent = ''; el = host.appendChild(document.createElement('span')); }
+          }
           if (!el) return [true, false, false, false];
           el.textContent = text;
           const node = el.firstChild;
@@ -90,6 +96,32 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
     [Theory]
     [ModeData(RenderMode.Static)]
     public async Task ACutValueLosesItsOwnEnd(RenderMode mode) => AssertNone(await CheckAsync(mode, Cuts, 320, mustCut: true));
+
+    // In the page's own language a cell keeps the direction of the page: a number stays at the end of its column, and
+    // a badge and the link of a title at its start, though each of them takes the direction of its own text.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ACellKeepsThePlaceOfWhatItHoldsInThePagesDirection(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table", new() { Direction = "rtl" });
+        bool[] read = await sample.Page.EvaluateAsync<bool[]>("""
+            () => {
+              const row = document.querySelector('#table-reviews > tbody > tr:first-child');
+              row.querySelector('.fl-table__title > a').textContent = 'الربيع';
+              // Where a box sits in its cell of a right-to-left table: nearer its right edge is the start. Only a clear margin counts.
+              const box = el => { if (el.nodeType === Node.ELEMENT_NODE && !el.matches('td, th')) return el.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+              const side = (cell, el) => { const c = cell.getBoundingClientRect(), b = box(el), start = c.right - b.right, end = b.left - c.left; return start + 8 < end ? 'start' : end + 8 < start ? 'end' : 'unclear'; };
+              const number = row.querySelector('.fl-table__num');
+              const numberText = number;
+              const title = row.querySelector('.fl-table__title > a');
+              const badge = row.querySelector('td .fl-badge');
+              return [side(number, numberText) === 'end', side(title.closest('td, th'), title) === 'start', side(badge.closest('td'), badge) === 'start'];
+            }
+            """);
+        Assert.True(read[0], "The number left the end of its column.");
+        Assert.True(read[1], "The title in the page's language left the start of its cell.");
+        Assert.True(read[2], "The badge left the start of its cell.");
+    }
 
     private static void AssertNone(List<string> faults)
     {

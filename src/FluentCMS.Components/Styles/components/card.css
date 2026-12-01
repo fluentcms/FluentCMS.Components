@@ -48,9 +48,8 @@
         gap: var(--fl-space-1);
         flex: none;
         font-size: var(--fl-font-size-s);
-        unicode-bidi: plaintext;
 
-        /* A link or a note among the actions is a box of its own, which the line above does not reach. */
+        /* A link or a note among the actions takes the direction of its own text (record 0015). */
         & > * {
           unicode-bidi: plaintext;
         }
