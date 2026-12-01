@@ -31,6 +31,7 @@ public sealed class GalleryFixture : IAsyncLifetime
         {
             BaseAddress = await StartGalleryAsync();
             _playwright = await Playwright.CreateAsync();
+            await KeyboardDriver.RegisterAsync(_playwright);
             Browser = await LaunchAsync();
         }
         catch

@@ -27,7 +27,26 @@ public static class KeyboardDriverExtensions
 public sealed class KeyboardDriver(IPage page)
 {
     private const float FocusTimeoutMs = 3000;
-    private ILocator Focused => page.Locator(":light(:focus:not(html, body))");
+
+    // Focus is read from document.activeElement, as AssertFocusAsync and TabToAsync read it. Playwright's Firefox can leave
+    // an element that lost focus without a blur and still matching :focus, so :focus may match two elements (#197).
+    private const string ActiveEngine = "fl-active";
+    private ILocator Focused => page.Locator($"{ActiveEngine}=element");
+
+    // The fixture registers the engine once, before it launches a browser.
+    internal static Task RegisterAsync(IPlaywright playwright) => playwright.Selectors.RegisterAsync(ActiveEngine, new()
+    {
+        Script = """
+            {
+              query(root) { return this.queryAll(root)[0] ?? null; },
+              queryAll(root) {
+                const doc = root.ownerDocument ?? root;
+                const el = doc.activeElement;
+                return el && el !== doc.body && el !== doc.documentElement && root.contains(el) ? [el] : [];
+              }
+            }
+            """,
+    });
 
     // Puts focus and the point where the next Tab starts at the top of the document. A page may
     // move focus when it loads (the gallery puts it on the heading), and browsers then differ

@@ -401,4 +401,19 @@ public sealed class HelperFaultTests(GalleryFixture gallery)
         await keys.TabAsync();
         await keys.AssertFocusAsync("#second");
     }
+
+    // Playwright's Firefox has left an element that lost focus still matching :focus (#197). Every read follows
+    // document.activeElement; here the page reports an active element that :focus does not match.
+    [Fact]
+    public async Task KeyboardReadsFocusFromTheActiveElementWhereFocusMatchesAnother()
+    {
+        await using GalleryPage page = await gallery.OpenBlankAsync($"{Head}<body><button>First</button><button id='second'>Second</button></body></html>");
+        KeyboardDriver keys = page.Page.Keys();
+        await keys.TabAsync();
+        await page.Page.EvaluateAsync("() => { const second = document.getElementById('second'); Object.defineProperty(document, 'activeElement', { get: () => second }); }");
+
+        await keys.AssertFocusNameAsync("Second");
+        Assert.Equal("second", (await keys.FocusAsync()).Id);
+        await keys.AssertFocusAsync("#second");
+    }
 }
