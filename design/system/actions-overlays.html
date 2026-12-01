@@ -27,61 +27,6 @@
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/command-palette.css">
 <link rel="stylesheet" href="docs/docs.css">
 <script src="docs/docs.js"></script>
-<style>
-/* Helpers of the demos of this page. They are not part of the library. */
-
-/* Stage: a piece of a view that holds an overlay drawn open and still. It is
-   the box that a fixed or absolute thing inside it is placed in. */
-.demo-stage {
-  position: relative;
-  contain: layout;
-  flex: none;
-  inline-size: 100%;
-  block-size: 24rem;
-  margin-block-end: var(--fl-space-3);
-  border: 1px solid var(--fl-color-border);
-  border-radius: var(--fl-radius-l);
-  background: linear-gradient(var(--fl-color-backdrop) 0 0) var(--fl-color-canvas);
-  overflow: hidden;
-}
-
-.demo-stage--page { background: var(--fl-color-canvas); }
-.demo-stage--short { block-size: 16rem; }
-.demo-stage--medium { block-size: 20rem; }
-.demo-stage--tall { block-size: 30rem; }
-.docs-mode .demo-stage { margin-block-end: 0; }
-
-/* A button with its overlay drawn open under it, or over it. */
-.demo-open {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--fl-space-1);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
-.demo-open--end { align-items: flex-end; }
-.demo-open--over { flex-direction: column-reverse; align-items: center; }
-
-/* A stand-in for the card of the layout lane. */
-.demo-card {
-  display: grid;
-  gap: var(--fl-space-3);
-  inline-size: 100%;
-  max-inline-size: 26rem;
-  padding: var(--fl-inset-m);
-  border: 1px solid var(--fl-color-border);
-  border-radius: var(--fl-radius-l);
-  background-color: var(--fl-color-surface);
-}
-
-.demo-card > strong { font-weight: var(--fl-font-weight-semibold); }
-.demo-card > p { margin: 0; color: var(--fl-color-text-muted); font-size: var(--fl-font-size-s); }
-
-.demo-fill { inline-size: 100%; }
-.demo-end { margin-inline-start: auto; }
-</style>
 </head>
 <body class="fl-root docs">
 <div class="docs-layout">
@@ -1157,32 +1102,10 @@
 </div>
 <script>
 // The script of this page's demos. It stands in for the script of the library
-// (the keys of a menu, the toasts, the command palette) and for what a browser
-// without the newest features lacks. It is not part of the library.
+// (the keys of a menu, the toasts, the command palette). It is not part of the
+// library.
 (() => {
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
-
-  // Buttons with command and commandfor, for a browser without them.
-  if (!('commandForElement' in HTMLButtonElement.prototype)) {
-    document.addEventListener('click', event => {
-      const button = event.target.closest('button[commandfor]');
-      const target = button && document.getElementById(button.getAttribute('commandfor'));
-      if (!target) return;
-      if (button.getAttribute('command') === 'show-modal') target.showModal();
-      if (button.getAttribute('command') === 'close') target.close();
-    });
-  }
-
-  // closedby="any", for a browser without it: a click on the backdrop closes.
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
-    document.addEventListener('click', event => {
-      const dialog = event.target;
-      if (!(dialog instanceof HTMLDialogElement) || dialog.getAttribute('closedby') !== 'any') return;
-      const box = dialog.getBoundingClientRect();
-      const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-      if (!inside) dialog.close();
-    });
-  }
 
   // Menu: the expanded state of its button, roving focus and the keys.
   for (const menu of all('.fl-menu[popover]')) {
