@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.Text.RegularExpressions;
 using System.Web;
+using FluentCMS.Components.Browser.Forms;
 using FluentCMS.Components.Browser.Harness;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
@@ -138,6 +139,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         KeyboardDriver keys = page.Keys();
         ILocator opener = page.Locator("#entry-schedule-open");
         ILocator popover = page.Locator("#entry-schedule");
@@ -200,6 +202,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         {
             await Expect(page.Locator("#screen")).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         }
+        await FormsPage.FocusSettledAsync(page, mode);
         await Expect(note).ToContainTextAsync("Publishes 1 Dec, 09:00 · EN");
         await page.Locator("#entry-unschedule").FocusAsync();
         await keys.PressAsync("Enter");
