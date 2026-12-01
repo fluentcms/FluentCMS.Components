@@ -56,6 +56,28 @@ public sealed class CommandPaletteAccessibilityTests(GalleryFixture gallery)
         }
     }
 
+    // The meta of an option that the pointer is on, or presses, stays legible on the hover and pressed backgrounds of the
+    // dialog (#178). The option chosen is not the selected one, whose meta takes the colour of its text.
+    [Theory]
+    [ModeData(RenderMode.Server)]
+    public async Task AHoveredOrPressedOptionKeepsItsMetaLegible(RenderMode mode)
+    {
+        foreach (string theme in new[] { "light", "dark" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, "command-palette", new GalleryOptions { ReducedMotion = true, Theme = theme });
+            IPage page = await OpenPaletteAsync(sample, mode);
+            ILocator option = page.Locator("#palette [role=option][aria-selected=false]:not([aria-disabled=true]):has(.fl-command-palette__meta)").First;
+            await option.HoverAsync();
+            await Expect(option).ToHaveAttributeAsync("aria-selected", "false");
+            await Accessibility.AssertNoViolationsAsync(page);
+
+            await page.Mouse.DownAsync();
+            await Accessibility.AssertNoViolationsAsync(page);
+            await page.Keyboard.PressAsync("Escape");
+            await page.Mouse.UpAsync();
+        }
+    }
+
     [Theory]
     [ModeData(RenderMode.Server)]
     public async Task TheSearchingStatePassesAxe(RenderMode mode)
