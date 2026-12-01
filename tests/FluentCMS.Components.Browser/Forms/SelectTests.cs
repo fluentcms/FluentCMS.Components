@@ -78,7 +78,7 @@ public sealed class SelectTests(GalleryFixture gallery)
         IPage page = sample.Page;
         KeyboardDriver keys = page.Keys();
         await keys.StartAtTopAsync();
-        await keys.TabToAndAssertPaintChangeAsync(Binding, 0, page.Locator(".fl-select:has(> #select-binding)"));
+        await keys.TabToAndAssertPaintChangeAsync(Binding, -1, page.Locator(".fl-select:has(> #select-binding)"));
         await keys.AssertFocusNameAsync("Project role");
         ILocator binding = page.Locator(Binding);
         await Expect(binding.Locator("option[value=owner]")).ToBeDisabledAsync();

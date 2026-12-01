@@ -32,13 +32,23 @@ public sealed class KeyboardIndicatorTests(GalleryFixture gallery)
         Assert.Contains("stayed", failure.Message);
     }
 
+    // A ring of 2 per cent black changes the pixel, but nobody sees it.
+    [Fact]
+    public async Task KeyboardDoesNotShowAnIndicatorThatCannotBeSeen()
+    {
+        await using GalleryPage page = await gallery.OpenBlankAsync("<style>button { outline: none } button:focus-visible { outline: 2px solid rgb(0 0 0 / 0.02) }</style><button>Save</button>");
+        KeyboardDriver keys = page.Page.Keys();
+        XunitException failure = await Assert.ThrowsAnyAsync<XunitException>(() => keys.TabToAndAssertPaintChangeAsync("button", xFromLeft: -1));
+        Assert.Contains("where 3:1 is needed", failure.Message);
+    }
+
     [Fact]
     public async Task KeyboardShowsABackgroundOnlyIndicator()
     {
         await using GalleryPage page = await gallery.OpenBlankAsync("""
             <style>
               button { background: white; outline: none; padding: 8px }
-              button:focus-visible { background: gold }
+              button:focus-visible { background: navy }
             </style>
             <button>Save</button>
             """);

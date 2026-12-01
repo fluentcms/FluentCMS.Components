@@ -16,7 +16,7 @@ public sealed class TextInputTests(GalleryFixture gallery)
         await FormsPage.FocusSettledAsync(page, mode);
         KeyboardDriver keys = page.Keys();
         await keys.StartAtTopAsync();
-        await keys.TabToAndAssertPaintChangeAsync("#input-clear", xFromLeft: 0, indicator: page.Locator("#parts .fl-input:has(> #input-clear)"));
+        await keys.TabToAndAssertPaintChangeAsync("#input-clear", xFromLeft: -1, indicator: page.Locator("#parts .fl-input:has(> #input-clear)"));
         await keys.AssertFocusNameAsync("With a clear action");
         await keys.TabAsync();
         await keys.AssertFocusAsync("#parts .fl-input:has(> #input-clear) > button.fl-input__action");
