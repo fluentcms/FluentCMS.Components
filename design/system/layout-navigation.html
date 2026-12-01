@@ -12,6 +12,10 @@
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/field.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/input.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/card.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/avatar.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/menu.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/drawer.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/segmented.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/app-shell.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/navigation.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/breadcrumb.css">
@@ -24,128 +28,6 @@
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/toolbar.css">
 <link rel="stylesheet" href="docs/docs.css">
 <script src="docs/docs.js"></script>
-<style>
-/* Helpers of this page only, not part of the library: the frames that show a
-   shell inside the page, and placeholders for components of other lanes. */
-
-/* A frame stands for the window: the shell fills it, and what the shell fixes
-   to the window is fixed to the frame. */
-.ln-frame {
-  contain: layout;
-  flex: 1 1 auto;
-  inline-size: 100%;
-  block-size: 42rem;
-  border: 1px solid var(--fl-color-border-strong);
-  border-radius: var(--fl-radius-l);
-  overflow: hidden;
-}
-
-.ln-frame > .fl-app-shell { --fl-app-shell-block-size: 100%; }
-.ln-frame--wide { min-inline-size: 60rem; }
-/* A shell of 80rem, where the header unfolds; the frame adds its border. */
-.ln-frame--xwide { min-inline-size: calc(80rem + 2px); }
-.ln-tall { min-block-size: 16rem; }
-.ln-frame--short { block-size: 27rem; }
-.ln-frame--narrow { flex: none; inline-size: 22.5rem; max-inline-size: 100%; block-size: 34rem; }
-
-.ln-frames {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--fl-space-6);
-  margin-block-end: var(--fl-space-3);
-}
-
-.ln-frames > figure {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  margin: 0;
-}
-
-.ln-frames figcaption {
-  margin-block-start: var(--fl-space-2);
-  color: var(--fl-color-text-muted);
-  font-size: var(--fl-font-size-xs);
-  font-weight: var(--fl-font-weight-semibold);
-}
-
-/* The backdrop of the drawer that is drawn open: a modal one has its own. */
-.ln-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background-color: var(--fl-color-backdrop);
-}
-
-/* A modal drawer is in the top layer; the one drawn open is lifted by hand. */
-.ln-backdrop + .fl-app-shell__drawer { z-index: 2; }
-
-/* A sidebar without a shell. */
-.ln-side {
-  flex: none;
-  inline-size: 16rem;
-  max-inline-size: 100%;
-  block-size: 42rem;
-  border: 1px solid var(--fl-color-border);
-  border-radius: var(--fl-radius-l);
-  background-color: var(--fl-color-surface);
-  overflow: hidden;
-}
-
-.ln-side--rail { inline-size: 3.5rem; }
-.ln-side--short { block-size: auto; }
-
-/* Stands for the list or the table of the data lane. */
-.ln-rows {
-  margin: 0;
-  padding: 0;
-  font-size: var(--fl-font-size-s);
-  list-style: none;
-}
-
-.ln-rows > li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--fl-space-4);
-  min-block-size: var(--fl-row-height);
-  padding-inline: var(--fl-inset-m);
-  border-block-start: 1px solid var(--fl-color-border);
-}
-
-.ln-rows > li > span:first-child {
-  min-inline-size: 0;
-  font-weight: var(--fl-font-weight-medium);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ln-rows > li > span:last-child {
-  flex: none;
-  color: var(--fl-color-text-subtle);
-  unicode-bidi: plaintext;
-}
-
-/* Stands for the badge of the data lane. */
-.ln-badge {
-  padding: 2px var(--fl-space-2);
-  border: 1px solid var(--fl-color-warning-border);
-  border-radius: var(--fl-radius-full);
-  background-color: var(--fl-color-warning-soft);
-  color: var(--fl-color-warning-text);
-  font-size: var(--fl-font-size-xs);
-  font-weight: var(--fl-font-weight-medium);
-  white-space: nowrap;
-}
-
-.ln-muted { color: var(--fl-color-text-muted); }
-.ln-top { align-items: flex-start; }
-.ln-fill { flex: 1 1 100%; min-inline-size: 0; }
-.ln-wide { flex: 1 1 26rem; min-inline-size: 0; }
-
-/* The shell alone in the window: layout-navigation.html?shell */
-:root[data-ln-full] .docs-header { display: none; }
-</style>
 </head>
 <body class="fl-root docs">
 <div class="docs-layout">
@@ -356,9 +238,12 @@
       </section>
     </div>
   </main>
-  <dialog class="fl-app-shell__drawer" id="shell-drawer" aria-label="Navigation" closedby="any">
-    <!-- the navigation, a second time -->
-    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__close" type="button" aria-label="Close navigation" commandfor="shell-drawer" command="close"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#x"/></svg></button>
+  <dialog class="fl-drawer fl-drawer--start fl-app-shell__drawer" id="shell-drawer" aria-labelledby="shell-drawer-title" closedby="any">
+    <header class="fl-drawer__header">
+      <h2 class="fl-drawer__title" id="shell-drawer-title">Navigation</h2>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close navigation" commandfor="shell-drawer" command="close"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#x"/></svg></button>
+    </header>
+    <div class="fl-drawer__body"><!-- the navigation, a second time --></div>
   </dialog>
 </div>
 </template>
@@ -442,9 +327,12 @@
       <span>Saved 12 min ago</span>
     </div>
   </main>
-  <dialog class="fl-app-shell__drawer" id="shell-drawer" aria-label="Navigation" closedby="any">
-    <!-- the navigation, a second time -->
-    <button class="fl-button fl-button--subtle fl-button--icon fl-app-shell__close" type="button" aria-label="Close navigation" commandfor="shell-drawer" command="close"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#x"/></svg></button>
+  <dialog class="fl-drawer fl-drawer--start fl-app-shell__drawer" id="shell-drawer" aria-labelledby="shell-drawer-title" closedby="any">
+    <header class="fl-drawer__header">
+      <h2 class="fl-drawer__title" id="shell-drawer-title">Navigation</h2>
+      <button class="fl-button fl-button--subtle fl-button--icon fl-drawer__close" type="button" aria-label="Close navigation" commandfor="shell-drawer" command="close"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#x"/></svg></button>
+    </header>
+    <div class="fl-drawer__body"><!-- the navigation, a second time --></div>
   </dialog>
 </div>
 </template>
@@ -492,7 +380,7 @@
 </tbody>
 </table>
 <p class="docs-note"><strong>The component draws one navigation, not two.</strong> This page clones the navigation into the sidebar and into the drawer. <code>FlAppShell</code> renders it once, in a <code>&lt;dialog&gt;</code> inside the <code>&lt;aside&gt;</code>: from 48 rem the dialog, closed, is drawn as the sidebar, and below that it is the drawer. The rules of <code>app-shell.css</code> serve both drawings: a drawer that is a sibling of the sidebar, as here, keeps its own place.</p>
-<p class="docs-note"><strong>The drawer and the tooltip are placeholders.</strong> The drawer is a plain <code>&lt;dialog&gt;</code> with no motion, and the name of a link in the rail is a native <code>title</code>. The drawer and the tooltip of the actions and overlays lane take their place at integration.</p>
+<p class="docs-note"><strong>The drawer is the drawer of the library, and the name in the rail is a native <code>title</code>.</strong> The narrow shell opens <code>fl-drawer</code> at the inline start, with its header and close button, as <code>FlAppShell</code> does. A link of the rail carries its name in <code>title</code>, as <code>FlNavigationLink</code> renders it.</p>
 </section>
 
 <section class="docs-section" id="navigation">
@@ -505,7 +393,12 @@
 <nav class="fl-navigation" id="nav-sample" aria-label="Main">
   <a class="fl-navigation__brand" href="#navigation"><svg class="fl-icon fl-icon--l fl-navigation__logo" aria-hidden="true"><use href="icons/lucide.svg#layers"/></svg><span class="fl-navigation__name">Northwind</span></a>
   <div class="fl-navigation__switcher">
-    <span class="fl-input"><select class="fl-input__control" aria-label="Workspace"><option>Marketing</option><option>Engineering</option><option>Operations</option></select></span>
+    <button class="fl-button fl-button--l fl-button--block" type="button" popovertarget="nav-workspaces" aria-haspopup="menu" aria-expanded="false" aria-label="Workspace: Marketing. Switch workspace"><span class="fl-avatar fl-avatar--s fl-avatar--category-2" aria-hidden="true">MK</span><span class="fl-avatar__text" aria-hidden="true"><span>Marketing</span><small>Workspace · 12 members</small></span><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#chevrons-up-down"/></svg></button>
+    <div class="fl-menu" id="nav-workspaces" popover role="menu" aria-label="Workspaces">
+      <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="true"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="icons/lucide.svg#check"/></svg><span class="fl-menu__text">Marketing</span></button>
+      <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="icons/lucide.svg#check"/></svg><span class="fl-menu__text">Engineering</span></button>
+      <button class="fl-menu__item" type="button" role="menuitemradio" aria-checked="false"><svg class="fl-icon fl-menu__mark" aria-hidden="true"><use href="icons/lucide.svg#check"/></svg><span class="fl-menu__text">Operations</span></button>
+    </div>
   </div>
   <div class="fl-navigation__body">
     <ul class="fl-navigation__list">
@@ -1179,10 +1072,7 @@
     </div>
     <div class="fl-toolbar__end">
       <button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#columns-3"/></svg>Columns</button>
-      <div class="fl-cluster fl-cluster--gap-1 fl-cluster--nowrap" role="group" aria-label="View">
-        <button class="fl-button fl-button--icon" type="button" aria-label="Rows" aria-pressed="true"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#rows-3"/></svg></button>
-        <button class="fl-button fl-button--icon" type="button" aria-label="Grid" aria-pressed="false"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#layout-grid"/></svg></button>
-      </div>
+      <div class="fl-segmented fl-segmented--icon" role="radiogroup" aria-label="View"><label class="fl-segmented__item"><input class="fl-segmented__control" type="radio" name="toolbar-view" aria-label="Rows" checked><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#rows-3"/></svg></label><label class="fl-segmented__item"><input class="fl-segmented__control" type="radio" name="toolbar-view" aria-label="Grid"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#layout-grid"/></svg></label></div>
     </div>
   </div>
 </div>
@@ -1333,7 +1223,7 @@
     node.querySelector('.fl-app-shell__sidebar').append(stamp(sample, `-${key}`));
     const inDrawer = stamp(sample, `-${key}-drawer`);
     inDrawer.querySelector('[data-ln="collapse"]').remove();
-    node.querySelector('.fl-app-shell__drawer').prepend(inDrawer);
+    node.querySelector('.fl-app-shell__drawer > .fl-drawer__body').append(inDrawer);
     return node;
   }
 
@@ -1392,14 +1282,6 @@
       event.preventDefault();
       collapse(summary.closest('.fl-navigation'), false);
       summary.parentElement.open = true;
-    }
-
-    // The commands of the drawer, where the browser has no invoker commands.
-    const invoker = target.closest('[commandfor]');
-    if (invoker && !('commandForElement' in HTMLButtonElement.prototype)) {
-      const dialog = document.getElementById(invoker.getAttribute('commandfor'));
-      if (invoker.getAttribute('command') === 'show-modal') dialog.showModal();
-      else dialog.close();
     }
 
     const tab = target.closest('[role="tab"]');

@@ -813,3 +813,182 @@ body:has(> .docs-bar) .fl-app-shell__page {
   color: var(--fl-color-text-subtle);
   font-size: var(--fl-font-size-xs);
 }
+
+/* The actions and overlays page: helpers of its demos. */
+
+/* Helpers of the demos of this page. They are not part of the library. */
+
+/* Stage: a piece of a view that holds an overlay drawn open and still. It is
+   the box that a fixed or absolute thing inside it is placed in. */
+.demo-stage {
+  position: relative;
+  contain: layout;
+  flex: none;
+  inline-size: 100%;
+  block-size: 24rem;
+  margin-block-end: var(--fl-space-3);
+  border: 1px solid var(--fl-color-border);
+  border-radius: var(--fl-radius-l);
+  background: linear-gradient(var(--fl-color-backdrop) 0 0) var(--fl-color-canvas);
+  overflow: hidden;
+}
+
+.demo-stage--page { background: var(--fl-color-canvas); }
+.demo-stage--short { block-size: 16rem; }
+.demo-stage--medium { block-size: 20rem; }
+.demo-stage--tall { block-size: 30rem; }
+.docs-mode .demo-stage { margin-block-end: 0; }
+
+/* A button with its overlay drawn open under it, or over it. */
+.demo-open {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--fl-space-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.demo-open--end { align-items: flex-end; }
+.demo-open--over { flex-direction: column-reverse; align-items: center; }
+
+/* A stand-in for the card of the layout lane. */
+.demo-card {
+  display: grid;
+  gap: var(--fl-space-3);
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  padding: var(--fl-inset-m);
+  border: 1px solid var(--fl-color-border);
+  border-radius: var(--fl-radius-l);
+  background-color: var(--fl-color-surface);
+}
+
+.demo-card > strong { font-weight: var(--fl-font-weight-semibold); }
+.demo-card > p { margin: 0; color: var(--fl-color-text-muted); font-size: var(--fl-font-size-s); }
+
+.demo-fill { inline-size: 100%; }
+.demo-end { margin-inline-start: auto; }
+
+/* The layout and navigation page: helpers of its demos. */
+
+/* Helpers of this page only, not part of the library: the frames that show a
+   shell inside the page, and placeholders for components of other lanes. */
+
+/* A frame stands for the window: the shell fills it, and what the shell fixes
+   to the window is fixed to the frame. */
+.ln-frame {
+  contain: layout;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  block-size: 42rem;
+  border: 1px solid var(--fl-color-border-strong);
+  border-radius: var(--fl-radius-l);
+  overflow: hidden;
+}
+
+.ln-frame > .fl-app-shell { --fl-app-shell-block-size: 100%; }
+.ln-frame--wide { min-inline-size: 60rem; }
+/* A shell of 80rem, where the header unfolds; the frame adds its border. */
+.ln-frame--xwide { min-inline-size: calc(80rem + 2px); }
+.ln-tall { min-block-size: 16rem; }
+.ln-frame--short { block-size: 27rem; }
+.ln-frame--narrow { flex: none; inline-size: 22.5rem; max-inline-size: 100%; block-size: 34rem; }
+
+.ln-frames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fl-space-6);
+  margin-block-end: var(--fl-space-3);
+}
+
+.ln-frames > figure {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+}
+
+.ln-frames figcaption {
+  margin-block-start: var(--fl-space-2);
+  color: var(--fl-color-text-muted);
+  font-size: var(--fl-font-size-xs);
+  font-weight: var(--fl-font-weight-semibold);
+}
+
+/* The backdrop of the drawer that is drawn open: a modal one has its own. */
+.ln-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background-color: var(--fl-color-backdrop);
+}
+
+/* A modal drawer is in the top layer; the one drawn open is lifted by hand. */
+.ln-backdrop + .fl-app-shell__drawer { z-index: 2; }
+
+/* A sidebar without a shell. */
+.ln-side {
+  flex: none;
+  inline-size: 16rem;
+  max-inline-size: 100%;
+  block-size: 42rem;
+  border: 1px solid var(--fl-color-border);
+  border-radius: var(--fl-radius-l);
+  background-color: var(--fl-color-surface);
+  overflow: hidden;
+}
+
+.ln-side--rail { inline-size: 3.5rem; }
+.ln-side--short { block-size: auto; }
+
+/* Stands for the list or the table of the data lane. */
+.ln-rows {
+  margin: 0;
+  padding: 0;
+  font-size: var(--fl-font-size-s);
+  list-style: none;
+}
+
+.ln-rows > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fl-space-4);
+  min-block-size: var(--fl-row-height);
+  padding-inline: var(--fl-inset-m);
+  border-block-start: 1px solid var(--fl-color-border);
+}
+
+.ln-rows > li > span:first-child {
+  min-inline-size: 0;
+  font-weight: var(--fl-font-weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ln-rows > li > span:last-child {
+  flex: none;
+  color: var(--fl-color-text-subtle);
+  unicode-bidi: plaintext;
+}
+
+/* Stands for the badge of the data lane. */
+.ln-badge {
+  padding: 2px var(--fl-space-2);
+  border: 1px solid var(--fl-color-warning-border);
+  border-radius: var(--fl-radius-full);
+  background-color: var(--fl-color-warning-soft);
+  color: var(--fl-color-warning-text);
+  font-size: var(--fl-font-size-xs);
+  font-weight: var(--fl-font-weight-medium);
+  white-space: nowrap;
+}
+
+.ln-muted { color: var(--fl-color-text-muted); }
+.ln-top { align-items: flex-start; }
+.ln-fill { flex: 1 1 100%; min-inline-size: 0; }
+.ln-wide { flex: 1 1 26rem; min-inline-size: 0; }
+
+/* The shell alone in the window: layout-navigation.html?shell */
+:root[data-ln-full] .docs-header { display: none; }

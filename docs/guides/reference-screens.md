@@ -195,7 +195,7 @@ The screens need layout rules that the library does not have. They are in `galle
 | `gallery-settings-note` | none | None for now: the danger tone of a card is declined until a second screen needs it ([the plan](../planning/implementation-plan.md#declined-until-a-second-screen-needs-them)). |
 | `gallery-screen-about` | none | The gallery: its notes under a screen. |
 
-Not copied: `screen-crumb-current`, since the trail gives way to the search without it; and `screen-editor`, the frame of the rich text editor.
+Not copied: `screen-editor`, the frame of the rich text editor. `screen-crumb-current` was removed from the reference in [#173](https://github.com/fluentcms/FluentCMS.Components/issues/173): the breadcrumb lets its current page give way first by itself.
 
 ### Replaced by the library
 

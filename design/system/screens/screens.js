@@ -60,14 +60,6 @@
       summary.parentElement.open = true;
     }
 
-    // Buttons with command and commandfor, for a browser without them.
-    const command = target.closest('button[commandfor]');
-    if (command && !('commandForElement' in HTMLButtonElement.prototype)) {
-      const dialog = document.getElementById(command.getAttribute('commandfor'));
-      if (command.getAttribute('command') === 'show-modal') dialog.showModal();
-      else dialog.close();
-    }
-
     // An item of a menu: a choice is marked, an action closes the menu.
     const item = target.closest('.fl-menu[popover] .fl-menu__item');
     const role = item && item.getAttribute('role');

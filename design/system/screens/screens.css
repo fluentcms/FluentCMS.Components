@@ -28,18 +28,6 @@
   }
 }
 
-/* Frame (entry editor): the trail ends with the title of the entry, which
-   is long. Every level of the breadcrumb gives way in proportion to its
-   width, so a short level such as Content loses a part of a pixel and shows
-   an ellipsis while the title still has room to give. Here the title takes
-   all of it, down to its smallest width; the factor is this large so that
-   the share of the other levels is nothing at all. Unnecessary if the levels
-   that lead to the page kept their width until the current page is at its
-   smallest. */
-.screen-crumb-current {
-  flex-shrink: 99999;
-}
-
 /* Entry editor (Body): the rich text editor, which is out of the scope of
    the library by plan. A bordered region as a text control draws it, with a
    row of buttons over the text and a line of facts under it. Unnecessary
