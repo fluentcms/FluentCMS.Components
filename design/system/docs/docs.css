@@ -814,9 +814,7 @@ body:has(> .docs-bar) .fl-app-shell__page {
   font-size: var(--fl-font-size-xs);
 }
 
-/* The actions and overlays page: helpers of its demos. */
-
-/* Helpers of the demos of this page. They are not part of the library. */
+/* The actions and overlays page: helpers of its demos, not part of the library. */
 
 /* Stage: a piece of a view that holds an overlay drawn open and still. It is
    the box that a fixed or absolute thing inside it is placed in. */
@@ -867,13 +865,10 @@ body:has(> .docs-bar) .fl-app-shell__page {
 .demo-card > strong { font-weight: var(--fl-font-weight-semibold); }
 .demo-card > p { margin: 0; color: var(--fl-color-text-muted); font-size: var(--fl-font-size-s); }
 
-.demo-fill { inline-size: 100%; }
 .demo-end { margin-inline-start: auto; }
 
-/* The layout and navigation page: helpers of its demos. */
-
-/* Helpers of this page only, not part of the library: the frames that show a
-   shell inside the page, and placeholders for components of other lanes. */
+/* The layout and navigation page, not part of the library: the frames that show
+   a shell inside the page, and placeholders for components of other lanes. */
 
 /* A frame stands for the window: the shell fills it, and what the shell fixes
    to the window is fixed to the frame. */
@@ -987,8 +982,6 @@ body:has(> .docs-bar) .fl-app-shell__page {
 
 .ln-muted { color: var(--fl-color-text-muted); }
 .ln-top { align-items: flex-start; }
-.ln-fill { flex: 1 1 100%; min-inline-size: 0; }
-.ln-wide { flex: 1 1 26rem; min-inline-size: 0; }
 
 /* The shell alone in the window: layout-navigation.html?shell */
 :root[data-ln-full] .docs-header { display: none; }
