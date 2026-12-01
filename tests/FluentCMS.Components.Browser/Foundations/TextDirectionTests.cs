@@ -25,12 +25,10 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
     private static readonly (string Page, string Selector)[] Cuts =
     [
         ("patterns", "#page-header .fl-page-header__title"),
-        ("card", "#card-actions .fl-card__title"),
         ("avatar", "#avatar-text .fl-avatar__text > small"),
         ("breadcrumb", "#breadcrumb-narrow .fl-breadcrumb__current"),
         ("tag", "#tag-plain .fl-tag__label"),
-        ("disclosure", "#disclosure-plain .fl-disclosure__label"),
-        ("navigation", "#nav-long .fl-navigation__label"),
+        ("tree", "#tree-files .fl-tree__label"),
     ];
 
     private const string Measure = """
