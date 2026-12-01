@@ -86,6 +86,7 @@ internal static class ScreenChecks
         for (; stops < maxStops; stops++)
         {
             await keys.TabAsync();
+            await PaceAsync(page);
             string? finding = await ProbeAtRestAsync(page);
             if (finding == "end")
             {
@@ -101,6 +102,7 @@ internal static class ScreenChecks
         for (int back = 0; back < stops; back++)
         {
             await keys.ShiftTabAsync();
+            await PaceAsync(page);
             string? finding = await ProbeAtRestAsync(page);
             if (finding == "end")
             {
@@ -117,6 +119,11 @@ internal static class ScreenChecks
             Assert.Fail(string.Join(Environment.NewLine, ["Focus was obscured (WCAG 2.2, 2.4.11):", .. findings.Distinct().Select(finding => "  " + finding)]));
         }
     }
+
+    // Firefox animates the scroll to a control that takes focus, and a Tab pressed while it runs is judged against a
+    // region still moving: the animation then carries on past the new stop. So in Firefox and WebKit each stop waits
+    // for the page to come to rest before the next key, as a person waits to see where focus went.
+    private static Task PaceAsync(IPage page) => RunSettings.Browser == "chromium" ? Task.CompletedTask : Scrolling.AtRestAsync(page);
 
     // Firefox and WebKit may scroll to a control that takes focus over several frames, after the key has been handled.
     // A stop that looks obscured is judged again once no scroll container of the page has moved for ten frames.
@@ -156,8 +163,17 @@ internal static class ScreenChecks
           }
           const x = Math.min(Math.max((Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2, 0), innerWidth - 1);
           const y = Math.min(Math.max((top + bottom) / 2, 0), innerHeight - 1);
-          const cover = document.elementFromPoint(x, y)?.closest('.fl-app-shell__header, .fl-app-shell__sidebar, .fl-app-shell__band--sticky, .fl-app-shell__bar');
-          return cover && !cover.contains(el) ? `${name} is under ${cover.className}` : null;
+          const covers = '.fl-app-shell__header, .fl-app-shell__sidebar, .fl-app-shell__band--sticky, .fl-app-shell__bar';
+          const cover = document.elementFromPoint(x, y)?.closest(covers);
+          if (!cover || cover.contains(el)) return null;
+          // WebKit brings the line of a text area's caret into view, clear of the bar, and not the whole box. Focus shows
+          // there, so a text area whose caret line is in view and not covered passes.
+          if (el.localName === 'textarea' && el.selectionStart === 0) {
+            const style = getComputedStyle(el);
+            const line = box.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop) + (parseFloat(style.lineHeight) || 20) / 2;
+            if (line > 0 && line < innerHeight && !document.elementFromPoint(x, line)?.closest(covers)) return null;
+          }
+          return `${name} is under ${cover.className}`;
         }
         """;
 }
