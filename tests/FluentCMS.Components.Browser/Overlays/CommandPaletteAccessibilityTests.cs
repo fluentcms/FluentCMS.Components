@@ -56,6 +56,32 @@ public sealed class CommandPaletteAccessibilityTests(GalleryFixture gallery)
         }
     }
 
+    // The meta of an option that the pointer is on, or presses, stays legible on the hover and pressed backgrounds of the
+    // dialog (#178). The option chosen is not the selected one, whose meta takes the colour of its text.
+    [Theory]
+    [ModeData(RenderMode.Server)]
+    public async Task AHoveredOrPressedOptionKeepsItsMetaLegible(RenderMode mode)
+    {
+        foreach (string theme in new[] { "light", "dark" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, "command-palette", new GalleryOptions { ReducedMotion = true, Theme = theme });
+            IPage page = await OpenPaletteAsync(sample, mode);
+            string id = await page.Locator("#palette [role=option][aria-selected=false]:not([aria-disabled=true]):has(.fl-command-palette__meta)").First.GetAttributeAsync("id")
+                ?? throw new InvalidOperationException("The option has no id.");
+            ILocator option = page.Locator($"[id='{id}']");
+            await option.HoverAsync();
+            await Expect(option).ToHaveAttributeAsync("aria-selected", "false");
+            Assert.True(await option.EvaluateAsync<bool>("el => el.matches(':hover')"), "The option is not hovered.");
+            await Accessibility.AssertNoViolationsAsync(page);
+
+            await page.Mouse.DownAsync();
+            Assert.True(await option.EvaluateAsync<bool>("el => el.matches(':active')"), "The option is not pressed.");
+            await Accessibility.AssertNoViolationsAsync(page);
+            await page.Keyboard.PressAsync("Escape");
+            await page.Mouse.UpAsync();
+        }
+    }
+
     [Theory]
     [ModeData(RenderMode.Server)]
     public async Task TheSearchingStatePassesAxe(RenderMode mode)
