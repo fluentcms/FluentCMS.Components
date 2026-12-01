@@ -15,6 +15,9 @@
     font-family: var(--fl-font-family);
     font-size: var(--fl-font-size-s);
     line-height: var(--fl-line-height-normal);
+    /* A drag moves the items under the pointer; a browser that anchors its scroll on one of them would scroll the page
+       in the middle of the drag (#179). */
+    overflow-anchor: none;
 
     & > .fl-sortable-list__item {
       display: flex;
