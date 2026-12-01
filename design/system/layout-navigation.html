@@ -729,6 +729,19 @@
 </table>
 </div>
 
+<h3>A level that is not a page</h3>
+<div class="docs-demo docs-demo--column">
+  <nav class="fl-breadcrumb" aria-label="Breadcrumb, with a section">
+    <ol class="fl-breadcrumb__list">
+      <li class="fl-breadcrumb__item"><a class="fl-breadcrumb__link" href="#breadcrumb">Home</a></li>
+      <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="icons/lucide.svg#chevron-right"/></svg><span class="fl-breadcrumb__text">Content</span></li>
+      <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="icons/lucide.svg#chevron-right"/></svg><a class="fl-breadcrumb__link" href="#breadcrumb">Articles</a></li>
+      <li class="fl-breadcrumb__item"><svg class="fl-icon fl-icon--s fl-icon--directional fl-breadcrumb__separator" aria-hidden="true"><use href="icons/lucide.svg#chevron-right"/></svg><span class="fl-breadcrumb__current" aria-current="page">What's new</span></li>
+    </ol>
+  </nav>
+</div>
+<h4>An ancestor with no page of its own, such as a section of the navigation, is text: no link, no target, no hover.</h4>
+
 <h3>Dark, compact, right to left</h3>
 <div class="docs-modes docs-demo--column">
   <nav class="fl-breadcrumb" aria-label="Breadcrumb">
@@ -747,8 +760,8 @@
 <tr><th scope="row">Element</th><td><code>&lt;nav aria-label="Breadcrumb"&gt;</code> around an <code>&lt;ol&gt;</code>. A level is an <code>&lt;li&gt;</code> with an <code>&lt;a&gt;</code>; the last holds a <code>&lt;span aria-current="page"&gt;</code>. The separator is an icon inside the <code>&lt;li&gt;</code> it comes before, hidden from a screen reader.</td></tr>
 <tr><th scope="row">ARIA and keys</th><td><ul><li>The breadcrumb pattern: a navigation landmark with an ordered list; <code>aria-current="page"</code> on the last level.</li><li>Native links: Tab and Enter.</li><li>The button for the left-out levels is named with their number, and carries <code>aria-expanded</code>. On activation the levels appear in place and focus moves to the first of them.</li></ul></td></tr>
 <tr><th scope="row">Level</th><td>Native. The markup holds every level as a link, so a reader with no script reaches the whole trail and its levels truncate. The library script shortens a long trail and shows the left-out levels again in place, with no call to .NET, in any render mode.</td></tr>
-<tr><th scope="row">Parameters</th><td><ul><li><code>Items</code>: text and address of each level, the last one being the current page, which is not a link</li><li><code>MaxItems</code>: the number of levels past which the middle is left out; none by default</li><li><code>Label</code>: Breadcrumb by default</li></ul></td></tr>
-<tr><th scope="row">Classes</th><td><code>fl-breadcrumb</code>; parts <code>fl-breadcrumb__list</code>, <code>__item</code>, <code>__separator</code>, <code>__link</code>, <code>__current</code>, <code>__more</code></td></tr>
+<tr><th scope="row">Parameters</th><td><ul><li><code>Items</code>: text and address of each level, the last one being the current page, which is not a link; an ancestor without an address is text</li><li><code>MaxItems</code>: the number of levels past which the middle is left out; none by default</li><li><code>Label</code>: Breadcrumb by default</li></ul></td></tr>
+<tr><th scope="row">Classes</th><td><code>fl-breadcrumb</code>; parts <code>fl-breadcrumb__list</code>, <code>__item</code>, <code>__separator</code>, <code>__link</code>, <code>__text</code>, <code>__current</code>, <code>__more</code></td></tr>
 <tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>text</code>, <code>text-muted</code>, <code>text-subtle</code>, <code>hover</code>, <code>pressed</code></li><li>Size: <code>--fl-target-min</code>, <code>--fl-space-0-5</code>, <code>-1</code>, <code>--fl-icon-size-s</code>, <code>--fl-radius-s</code></li><li>Type: <code>--fl-font-size-s</code>, <code>--fl-font-weight-medium</code>, <code>--fl-line-height-tight</code></li><li>Focus: <code>--fl-focus-ring</code>, drawn inside the level</li></ul></td></tr>
 </tbody>
 </table>

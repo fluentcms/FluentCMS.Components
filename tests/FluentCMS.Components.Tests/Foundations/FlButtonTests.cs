@@ -34,6 +34,18 @@ public sealed class FlButtonTests : IDisposable
     }
 
     [Fact]
+    public void ADirectionalIconTurnsWithTheReadingDirectionAndTheSpinnerDoesNot()
+    {
+        var plain = _context.Render<FlButton>(p => p.Add(b => b.Icon, FlIcons.ArrowLeft).AddChildContent("Back"));
+        Assert.Empty(plain.FindAll(".fl-icon--directional"));
+
+        var cut = _context.Render<FlButton>(p => p.Add(b => b.Icon, FlIcons.ArrowLeft).Add(b => b.IconEnd, FlIcons.ArrowRight)
+            .Add(b => b.DirectionalIcon, true).Add(b => b.Busy, true).AddChildContent("Next"));
+        Assert.Equal(2, cut.FindAll("button > svg.fl-icon.fl-icon--directional").Count);
+        Assert.Empty(cut.FindAll(".fl-button__spinner.fl-icon--directional"));
+    }
+
+    [Fact]
     public void BusyOverlaysADecorativeSpinnerWithoutReplacingTheActionOrEitherIcon()
     {
         var cut = _context.Render<FlButton>(p => p.Add(b => b.Icon, FlIcons.Save).AddChildContent("Save")

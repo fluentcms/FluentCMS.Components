@@ -110,7 +110,7 @@
                             </FlNavigationSection>
                         </ChildContent>
                         <Footer>
-                            <FlButton id="nav-shell-toggle" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft" Label="Collapse sidebar"
+                            <FlButton id="nav-shell-toggle" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft" DirectionalIcon Label="Collapse sidebar"
                                       aria-expanded="@(_collapsed ? "false" : "true")" OnClick="Toggle" />
                         </Footer>
                     </FlNavigation>
@@ -407,7 +407,7 @@
         <FlNavigation Label="Main" Collapsed="collapsed" CollapsedChanged="value => collapsed = value">
             <ChildContent>…the sections…</ChildContent>
             <Footer>
-                <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft"
+                <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft" DirectionalIcon
                           Label="Collapse sidebar" aria-expanded="@(collapsed ? "false" : "true")"
                           OnClick="() => collapsed = !collapsed" />
             </Footer>

@@ -103,6 +103,12 @@
         font-weight: var(--fl-font-weight-regular);
       }
 
+      /* A short code at the end, such as the code of a locale, as a badge. */
+      & > .fl-menu__badge {
+        flex: none;
+        margin-inline-start: var(--fl-space-4);
+      }
+
       /* A <kbd> at the end, as quiet text on the line of the label. */
       & > .fl-menu__shortcut {
         flex: none;
@@ -153,6 +159,12 @@
         & .fl-menu__description {
           color: currentColor;
         }
+
+        & > .fl-menu__badge {
+          border-color: currentColor;
+          background-color: transparent;
+          color: currentColor;
+        }
       }
 
       @media (forced-colors: active) {
@@ -164,6 +176,12 @@
           & > .fl-icon,
           & > .fl-menu__shortcut,
           & .fl-menu__description {
+            color: currentColor;
+          }
+
+          & > .fl-menu__badge {
+            border-color: currentColor;
+            background-color: transparent;
             color: currentColor;
           }
         }

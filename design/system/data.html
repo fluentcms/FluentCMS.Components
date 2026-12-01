@@ -178,6 +178,13 @@
 </div>
 <h4>A group overlaps its avatars and ends with a count of the rest; each has a ring in the colour of the surface below</h4>
 
+<h3>With a name</h3>
+<div class="docs-demo docs-demo--column">
+  <div class="docs-medium"><button class="fl-button fl-button--l fl-button--block" type="button" aria-label="Site: Northwind Journal, 3 locales. Switch site"><span class="fl-avatar fl-avatar--s fl-avatar--category-6" aria-hidden="true">NJ</span><span class="fl-avatar__text" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#chevrons-up-down"/></svg></button></div>
+  <div class="docs-narrow"><div class="fl-cluster fl-cluster--nowrap"><span class="fl-avatar fl-avatar--category-2" aria-hidden="true">AL</span><span class="fl-avatar__text"><span>Ada Lovelace, a name too long for its place</span><small>Editor · 3 drafts this week</small></span></div></div>
+</div>
+<h4>A name over a quieter line, beside the avatar: <code>fl-avatar__text</code> after it. The text takes the room the row leaves, and each line is cut where the row ends.</h4>
+
 <h3>Dark, compact, right to left</h3>
 <div class="docs-modes">
   <span class="fl-avatar fl-avatar--s fl-avatar--category-1" role="img" aria-label="Jonas Weber">JW</span> <span class="fl-avatar fl-avatar--category-2" role="img" aria-label="Ada Lindqvist">AL</span> <span class="fl-avatar fl-avatar--l fl-avatar--category-3" role="img" aria-label="Priya Nair">PN</span> <span class="fl-avatar" role="img" aria-label="Automation"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#bot"/></svg></span> <span class="fl-avatar" role="img" aria-label="Rin Sato">RS</span>
@@ -192,7 +199,7 @@
 <tr><th scope="row">ARIA and keys</th><td><ul><li>Beside the name it stands for: <code>aria-hidden="true"</code>.</li><li>Alone: <code>role="img"</code> and the name in <code>aria-label</code>; the image inside has an empty <code>alt</code>.</li><li>A group is <code>role="group"</code> with a name that says how many there are; the count at its end is an avatar with its own name.</li><li>It takes no focus. An avatar that opens a profile sits inside a link or a button, which has the name and the focus ring.</li></ul></td></tr>
 <tr><th scope="row">Level</th><td>Static</td></tr>
 <tr><th scope="row">Parameters</th><td><ul><li><code>Name</code>: gives the initials, the label and the category</li><li><code>Src</code>: the image; the initials show while it loads and when it fails</li><li><code>Icon</code>: in the place of initials</li><li><code>Size</code>: Small, Medium (default), Large, ExtraLarge</li><li><code>Category</code>: 1 to 6, or none; taken from the name when absent</li><li><code>Decorative</code>: hides it from assistive technology</li><li>Group: <code>Max</code>: how many show before the count</li></ul></td></tr>
-<tr><th scope="row">Classes</th><td><code>fl-avatar</code>; <code>--s</code>, <code>--l</code>, <code>--xl</code>; <code>--category-1</code> to <code>--category-6</code>; part <code>fl-avatar__image</code>; <code>fl-avatar-group</code></td></tr>
+<tr><th scope="row">Classes</th><td><code>fl-avatar</code>; <code>--s</code>, <code>--l</code>, <code>--xl</code>; <code>--category-1</code> to <code>--category-6</code>; part <code>fl-avatar__image</code>; <code>fl-avatar__text</code>, a <code>&lt;span&gt;</code> beside the avatar with a name and a <code>&lt;small&gt;</code> line; <code>fl-avatar-group</code></td></tr>
 <tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>neutral-soft</code>, <code>neutral-text</code>, <code>category-1</code> to <code>-6</code>, <code>on-category</code>, <code>surface</code> for the ring of a group</li><li>Size: <code>--fl-space-6</code>, <code>-8</code>, <code>-10</code>, <code>-14</code>, <code>--fl-radius-full</code>, <code>--fl-border-width</code>, <code>-strong</code></li><li>Type: <code>--fl-font-size-2xs</code>, <code>-xs</code>, <code>-m</code>, <code>-xl</code>, <code>--fl-font-weight-semibold</code></li><li>Own: <code>--fl-avatar-size</code>, <code>-font-size</code>, <code>-bg</code>, <code>-fg</code>; <code>--fl-avatar-group-ring</code>, set where a group sits on another surface</li></ul></td></tr>
 </tbody>
 </table>

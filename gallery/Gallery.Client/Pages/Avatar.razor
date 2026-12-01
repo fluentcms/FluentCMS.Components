@@ -53,10 +53,11 @@
     </Section>
 
     <Section Title="Beside a name" Id="names">
-        <p>Beside the name it stands for, the avatar is <code>Decorative</code>: hidden from assistive technology, so the name is not read twice. A name over a quieter line is your own markup around the avatar.</p>
+        <p>Beside the name it stands for, the avatar is <code>Decorative</code>: hidden from assistive technology, so the name is not read twice. A name over a quieter line is a <code>span</code> with <code>fl-avatar__text</code> after the avatar: the name first, then a <code>small</code>. It takes the room the row leaves, and each line is cut where the row ends.</p>
         <Demo>
             <span class="fl-cluster fl-cluster--nowrap" id="avatar-with-name"><FlAvatar Name="Jonas Weber" Category="1" Size="FlAvatarSize.Small" Decorative />Jonas Weber</span>
             <span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-3"><FlAvatar Name="Ada Lindqvist" Category="2" Size="FlAvatarSize.Large" Decorative /><span class="fl-stack fl-stack--gap-1"><strong>Ada Lindqvist</strong><span>ada@example.com</span></span></span>
+            <span class="fl-cluster fl-cluster--nowrap gallery-avatar-row" id="avatar-text"><FlAvatar Name="Elena Marsh" Category="4" Decorative /><span class="fl-avatar__text"><span>Elena Marsh</span><small>Super Admin · Northwind Journal</small></span></span>
         </Demo>
         <p>When the avatar is the only thing in a link, name the link with hidden text and keep the avatar decorative. An <code>aria-label</code> would not contain the initials a person sees, which voice control needs. The link has the name and the focus ring.</p>
         <Demo>
@@ -108,7 +109,7 @@
             <SpecRow Name="Element">A <code>span</code> around the initials or an icon, with an optional <code>img.fl-avatar__image</code> that has an empty <code>alt</code>. The image sizes itself to the width of the avatar and is centred: a square picture fills the avatar, a taller one is cropped, a wider one leaves a band of the avatar's fill. It has no height of its own because, in measured runs, an <code>img</code> with a definite height drew the browser's broken-image glyph over the initials when it failed, and in WebKit a box that hid them; one that sizes itself drew nothing. It uses no inline style, so it paints under a policy of <code>style-src 'self'; style-src-attr 'none'; img-src 'self'</code> with script off. Checked in the Playwright builds of Chromium, Firefox and WebKit, not Safari.</SpecRow>
             <SpecRow Name="ARIA and keys">Alone: <code>role="img"</code> with the name in <code>aria-label</code>, so the initials and the image are not spoken again. Decorative: <code>aria-hidden="true"</code>. It takes no focus and has no keys.</SpecRow>
             <SpecRow Name="Level">Static. It renders the same markup in every render mode; the category comes from the name by a fixed rule, so it does not change at interactive takeover.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-avatar</code>; <code>--s</code>, <code>--l</code>, <code>--xl</code>; <code>--category-1</code> to <code>--category-6</code>; part <code>fl-avatar__image</code>; <code>fl-avatar-group</code> for your own group markup.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-avatar</code>; <code>--s</code>, <code>--l</code>, <code>--xl</code>; <code>--category-1</code> to <code>--category-6</code>; part <code>fl-avatar__image</code>; <code>fl-avatar__text</code> beside it, for your own name and line; <code>fl-avatar-group</code> for your own group markup.</SpecRow>
             <SpecRow Name="Tokens">Neutral and category colours, and <code>--fl-avatar-size</code>, <code>-font-size</code>, <code>-bg</code> and <code>-fg</code>; <code>--fl-avatar-group-ring</code> for a group on another surface.</SpecRow>
         </SpecTable>
     </Section>

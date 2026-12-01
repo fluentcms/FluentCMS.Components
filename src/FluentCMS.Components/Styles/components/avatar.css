@@ -102,4 +102,36 @@
       }
     }
   }
+
+  /* Text beside an avatar: a name over a second, quieter line, such as a
+     role or a count. On a <span> after the avatar, in a row such as a button
+     or a list item. It takes the room the row leaves, and each line is cut
+     where the row ends. The first child is the name, a <small> the line. */
+  .fl-avatar__text {
+    flex: 1;
+    min-inline-size: 0;
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-s);
+    font-weight: var(--fl-font-weight-medium);
+    line-height: var(--fl-line-height-tight);
+    text-align: start;
+
+    & > * {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & > small {
+      color: var(--fl-color-text-subtle);
+      font-size: var(--fl-font-size-xs);
+      font-weight: var(--fl-font-weight-regular);
+    }
+
+    /* In a control that is disabled or busy, the line takes the colour of the control, which hides it under a spinner. */
+    :is(:disabled, [aria-disabled="true"], [aria-busy="true"]) > & > small {
+      color: inherit;
+    }
+  }
 }

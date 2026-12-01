@@ -1592,8 +1592,8 @@ function recoverFileFocus() {
   (next ?? zone.querySelector(`${dropInput}:not(:disabled)`))?.focus();
 }
 
-// The server renders every ancestor as a link. A trail with a button starts shortened, and the button shows the levels
-// in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
+// The server renders every ancestor as a link, or as text where it has no page. A trail with a button starts shortened,
+// and the button shows the levels in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
 // is shortened again by the attribute observer.
 function onCrumbMore({ target }) {
   const button = target.closest?.(crumbMore);
@@ -1601,7 +1601,10 @@ function onCrumbMore({ target }) {
   if (!nav || nav.getAttribute(crumbState) !== 'collapsed') return;
   nav.setAttribute(crumbState, 'expanded');
   button.setAttribute('aria-expanded', 'true');
-  nav.querySelector('[data-fl-overflow] a.fl-breadcrumb__link')?.focus();
+  // The button leaves with the shortening, so focus goes to the first level it showed, also when that level is text.
+  const first = nav.querySelector('[data-fl-overflow] :is(a.fl-breadcrumb__link, .fl-breadcrumb__text)');
+  if (first && !first.matches('a')) first.tabIndex = -1;
+  first?.focus();
 }
 
 // Tooltip. A control names its tooltip with interestfor, and a browser with interest invokers shows and hides the hint

@@ -854,7 +854,7 @@
         string panel = "list-panel-" + article.Id;
         string menu = "list-row-menu-" + article.Id;
         return @<span class="fl-cluster fl-cluster--nowrap fl-cluster--gap-1 fl-cluster--end">
-            <FlButton id="@($"list-open-{article.Id}")" Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelRight"
+            <FlButton id="@($"list-open-{article.Id}")" Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelRight" DirectionalIcon
                       Label="@($"Open {article.Title} in a side panel")" command="show-modal" commandfor="@panel" aria-haspopup="dialog" />
             <FlButton id="@($"list-row-{article.Id}")" Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Ellipsis"
                       Label="@($"More actions for {article.Title}")" popovertarget="@menu" aria-haspopup="menu" />

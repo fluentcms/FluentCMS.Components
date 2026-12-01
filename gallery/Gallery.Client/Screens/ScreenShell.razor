@@ -20,7 +20,7 @@
                 @* The name of the button is its hidden text. With an aria-label the initials of the avatar would be visible text that the name lacks. *@
                 <FlButton id="screen-site" Size="FlSize.Large" Block IconEnd="FlIcons.ChevronsUpDown" popovertarget="screen-site-menu" aria-haspopup="menu">
                     <FlAvatar Size="FlAvatarSize.Small" Category="6" Initials="NJ" Decorative />
-                    <span class="gallery-screen-identity" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span>
+                    <span class="fl-avatar__text" aria-hidden="true"><span>Northwind Journal</span><small>Site · 3 locales</small></span>
                     <span class="fl-visually-hidden">Site: Northwind Journal, 3 locales. Switch site</span>
                 </FlButton>
                 <FlMenu id="screen-site-menu" Label="Sites">
@@ -52,7 +52,7 @@
                 </FlNavigationSection>
             </ChildContent>
             <Footer>
-                <FlButton id="screen-rail" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft"
+                <FlButton id="screen-rail" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft" DirectionalIcon
                           Label="@(_rail ? "Expand sidebar" : "Collapse sidebar")" Href="@ScreenUrl.With(Location.Uri, Context.Page, ("rail", _rail ? null : "1"))" />
             </Footer>
         </FlNavigation>
@@ -88,7 +88,7 @@
             <FlMenuGroup Label="Content locale" Value="@_locale.Code">
                 @foreach (SampleLocale locale in SampleEntry.Locales)
                 {
-                    <FlMenuItem @key="locale.Code" Choice="@locale.Code" Description="@locale.Code.ToUpperInvariant()"
+                    <FlMenuItem @key="locale.Code" Choice="@locale.Code" Badge="@locale.Code.ToUpperInvariant()"
                                 Href="@ScreenUrl.With(Location.Uri, Context.Page, ("locale", locale.Code == "en" ? null : locale.Code))">@locale.NativeName</FlMenuItem>
                 }
             </FlMenuGroup>
@@ -113,7 +113,7 @@
         <span class="fl-divider fl-divider--vertical fl-app-shell__detail" role="separator" aria-orientation="vertical"></span>
         <FlButton id="screen-user" Variant="FlButtonVariant.Subtle" Size="FlSize.Large" popovertarget="screen-user-menu" aria-haspopup="menu">
             <FlAvatar Initials="EM" Category="4" Decorative />
-            <span class="gallery-screen-identity fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Super Admin</small></span>
+            <span class="fl-avatar__text fl-app-shell__detail" aria-hidden="true"><span>Elena Marsh</span><small>Super Admin</small></span>
             <span class="fl-visually-hidden">Elena Marsh, Super Admin. Open the user menu</span>
             <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="fl-app-shell__detail" />
         </FlButton>

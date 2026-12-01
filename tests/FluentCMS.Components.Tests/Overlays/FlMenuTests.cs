@@ -117,6 +117,23 @@ public sealed class FlMenuTests : IDisposable
     }
 
     [Fact]
+    public void ABadgeComesAfterTheTextAndBeforeTheShortcutAndIsPartOfTheName()
+    {
+        var cut = Menu(Item("Deutsch", ("Badge", "DE"), ("Shortcut", "Ctrl 3")));
+
+        var item = cut.Find("button.fl-menu__item");
+        Assert.Equal(["span", "span", "kbd"], item.Children.Select(child => child.LocalName));
+        var badge = item.QuerySelector(":scope > .fl-menu__badge")!;
+        Assert.Contains("fl-badge", badge.ClassList);
+        Assert.Contains("fl-badge--square", badge.ClassList);
+        Assert.Equal("DE", badge.TextContent);
+        Assert.False(badge.HasAttribute("aria-hidden"));
+
+        var none = Menu(Item("English", ("Badge", " ")));
+        Assert.Empty(none.FindAll(".fl-menu__badge"));
+    }
+
+    [Fact]
     public async Task ADisabledItemKeepsItsPlaceAndItsFocusAndLosesEveryAction()
     {
         int clicks = 0;
