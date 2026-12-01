@@ -14,12 +14,18 @@
   color: var(--fl-color-warning-solid);
 }
 
-/* Dashboard (System): the term and its value on one line in a card of a side
-   column. The description list puts them side by side only from 30rem of its
-   own width. Unnecessary with a modifier that keeps a pair on one line. */
+/* Dashboard (System), entry editor (Status, Info): the term and its value on
+   one line in a card of a side column. The description list puts them side by
+   side only from 30rem of its own width. The term keeps its width, and the
+   value takes the rest, at its end, and wraps when it is long. Unnecessary
+   with a modifier that keeps a pair on one line. */
 .screen-facts > .fl-description-list__item {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
+
+  & > dd {
+    text-align: end;
+  }
 }
 
 /* Frame (entry editor): the trail ends with the title of the entry, which
