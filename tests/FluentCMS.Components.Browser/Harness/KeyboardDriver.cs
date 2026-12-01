@@ -169,13 +169,18 @@ public sealed class KeyboardDriver(IPage page)
 
     private async Task<string> ReadPixelAsync(ILocator indicator, int xFromLeft)
     {
+        // Firefox scrolls to the caret of typed text after the type has returned; under load that scroll can land after
+        // the one below and take the indicator out of the window again (#193).
+        await Scrolling.AtRestAsync(page);
         await indicator.ScrollIntoViewIfNeededAsync();
         // The scroll that the Tab before may have started can still be moving the indicator.
         await Scrolling.AtRestAsync(page);
         var box = await indicator.BoundingBoxAsync() ?? throw Fail($"No visible box for {indicator}.");
+        float y = MathF.Floor(box.Y + box.Height / 2);
+        Scrolling.AssertInWindow(page, y, $"The point read on {indicator}");
         byte[] png = await page.ScreenshotAsync(new()
         {
-            Clip = new() { X = MathF.Floor(box.X + xFromLeft), Y = MathF.Floor(box.Y + box.Height / 2), Width = 1, Height = 1 },
+            Clip = new() { X = MathF.Floor(box.X + xFromLeft), Y = y, Width = 1, Height = 1 },
             Scale = ScreenshotScale.Css,
         });
         return await page.EvaluateAsync<string>("""
