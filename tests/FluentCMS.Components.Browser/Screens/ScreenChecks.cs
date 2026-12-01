@@ -122,24 +122,25 @@ internal static class ScreenChecks
 
     // Firefox animates the scroll to a control that takes focus, and a Tab pressed while it runs is judged against a
     // region still moving: the animation then carries on past the new stop. So in Firefox and WebKit each stop waits
-    // for the page to come to rest before the next key, as a person waits to see where focus went.
+    // for the page to come to rest before the next key, as a person waits to see where focus went. The animation starts
+    // in the frame of the key, so three still frames are rest; a stop that looks obscured is still judged after ten.
     private static Task PaceAsync(IPage page) => RunSettings.Browser == "chromium" ? Task.CompletedTask : Scrolling.AtRestAsync(page);
 
     // Firefox and WebKit may scroll to a control that takes focus over several frames, after the key has been handled.
     // A stop that looks obscured is judged again once no scroll container of the page has moved for ten frames.
     private static async Task<string?> ProbeAtRestAsync(IPage page)
     {
-        string? finding = await page.EvaluateAsync<string?>(Probe);
+        string? finding = await page.EvaluateAsync<string?>(Probe, RunSettings.Browser == "webkit");
         if (finding is null or "end")
         {
             return finding;
         }
         await Scrolling.AtRestAsync(page, stillFrames: 10);
-        return await page.EvaluateAsync<string?>(Probe);
+        return await page.EvaluateAsync<string?>(Probe, RunSettings.Browser == "webkit");
     }
 
     private const string Probe = """
-        () => {
+        webkit => {
           const el = document.activeElement;
           if (!el || el === document.body || el === document.documentElement) return 'end';
           const label = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -166,12 +167,13 @@ internal static class ScreenChecks
           const covers = '.fl-app-shell__header, .fl-app-shell__sidebar, .fl-app-shell__band--sticky, .fl-app-shell__bar';
           const cover = document.elementFromPoint(x, y)?.closest(covers);
           if (!cover || cover.contains(el)) return null;
-          // WebKit brings the line of a text area's caret into view, clear of the bar, and not the whole box. Focus shows
-          // there, so a text area whose caret line is in view and not covered passes.
-          if (el.localName === 'textarea' && el.selectionStart === 0) {
+          // WebKit brings the line of a text area's caret into view, clear of the bar, and not the whole box (the other
+          // engines bring the box). There focus shows on that line: after Tab the caret is on the first one, and a text
+          // area whose first line is in view, not covered and its own passes. Only in WebKit.
+          if (webkit && el.localName === 'textarea' && el.selectionStart === 0) {
             const style = getComputedStyle(el);
-            const line = box.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop) + (parseFloat(style.lineHeight) || 20) / 2;
-            if (line > 0 && line < innerHeight && !document.elementFromPoint(x, line)?.closest(covers)) return null;
+            const line = box.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop) + parseFloat(style.lineHeight) / 2;
+            if (line > 0 && line < innerHeight && document.elementFromPoint(x, line) === el) return null;
           }
           return `${name} is under ${cover.className}`;
         }
