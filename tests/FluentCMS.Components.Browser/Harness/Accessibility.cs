@@ -62,7 +62,13 @@ public static class Accessibility
         {
             lines.Add($"  {violation.Id} ({violation.Impact}): {violation.Help}");
             lines.Add($"    help: {violation.HelpUrl}");
-            lines.AddRange(violation.Nodes.Select(node => $"    target: {string.Join(" ", node.Target)}"));
+            foreach (AxeResultNode node in violation.Nodes)
+            {
+                lines.Add($"    target: {string.Join(" ", node.Target)}");
+                // The measured values, such as the colours and the ratio of a contrast failure.
+                lines.AddRange(node.Any.Concat(node.All).Concat(node.None).Select(check => check.Message)
+                    .Where(message => !string.IsNullOrWhiteSpace(message)).Select(message => $"      {message}"));
+            }
         }
 
         return lines;

@@ -366,7 +366,7 @@ public sealed class DrawerTests(GalleryFixture gallery)
         Assert.True(await Overlay.IsModalAsync(discard));
         await Expect(discard).ToHaveRoleAsync(AriaRole.Alertdialog);
         await keys.AssertFocusAsync("#drawer-discard-keep");
-        Assert.True(await Overlay.IsInertAsync(title), "The drawer under the question takes focus.");
+        Assert.True(await Overlay.IsInertUnderAnotherModalAsync(title), "The drawer under the question takes focus.");
         await Expect(discard).ToHaveAttributeAsync("data-fl-overlay-open", "1:1");
         await keys.PressAsync("Escape");
         await Expect(discard).ToBeHiddenAsync();

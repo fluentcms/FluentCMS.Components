@@ -45,6 +45,10 @@ const pairs = [
   ...surfaces.map(s => ['text-subtle', s, TEXT]),
   ['text-subtle', ['hover', 'surface'], TEXT],
   ['text-subtle', ['hover', 'canvas'], TEXT],
+  // No pair of subtle text on a hovered or pressed raised surface: it is under 4.5:1 there (4.48 hovered in dark,
+  // 4.47 pressed in light, 3.84 pressed in dark), so a row of a dialog or a popover that hovers shows its quiet text in
+  // text-muted, as the menu and the combobox do.
+
   ['text-subtle', 'accent-soft', TEXT],
   // The affix of a disabled input keeps its unit or prefix legible on the disabled fill.
   ['text-subtle', 'disabled-fill', TEXT],

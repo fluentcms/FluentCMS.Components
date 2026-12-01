@@ -150,11 +150,16 @@
         direction: ltr;
       }
 
+      /* The meta of a hovered or pressed row is muted: subtle text is under 4.5:1 on those backgrounds of the dialog. */
       &:hover {
+        --fl-command-palette-option-meta: var(--fl-color-text-muted);
+
         background-color: var(--fl-color-hover);
       }
 
       &:active {
+        --fl-command-palette-option-meta: var(--fl-color-text-muted);
+
         background-color: var(--fl-color-pressed);
       }
 

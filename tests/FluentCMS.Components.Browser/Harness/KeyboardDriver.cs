@@ -150,6 +150,8 @@ public sealed class KeyboardDriver(IPage page)
     private async Task<string> ReadPixelAsync(ILocator indicator, int xFromLeft)
     {
         await indicator.ScrollIntoViewIfNeededAsync();
+        // The scroll that the Tab before may have started can still be moving the indicator.
+        await Scrolling.AtRestAsync(page);
         var box = await indicator.BoundingBoxAsync() ?? throw Fail($"No visible box for {indicator}.");
         byte[] png = await page.ScreenshotAsync(new()
         {

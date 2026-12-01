@@ -223,7 +223,7 @@ public sealed class PickerTests(GalleryFixture gallery)
         await PressOnAsync(page, "#drawer-cover-open");
         await Expect(picker).ToBeVisibleAsync();
         Assert.True(await Overlay.IsModalAsync(picker));
-        Assert.True(await Overlay.IsInertAsync(page.Locator("#drawer-cover-open")), "The drawer under the picker takes focus.");
+        Assert.True(await Overlay.IsInertUnderAnotherModalAsync(page.Locator("#drawer-cover-open")), "The drawer under the picker takes focus.");
 
         await keys.PressAsync("Escape");
         await Expect(picker).ToBeHiddenAsync();

@@ -1006,6 +1006,13 @@ function onSortKey(event) {
   }
   const handle = event.target.closest?.(`${sortable} > ${sortItem} > ${sortHandle}`);
   if (!handle || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  // Space presses the handle when it goes down, as Enter does. The browser presses it when the key comes up, and a
+  // render that moves the item before then takes focus from the handle and the press with it.
+  if (event.key === ' ') {
+    event.preventDefault();
+    if (!event.repeat) handle.click();
+    return;
+  }
   if (handle.getAttribute('aria-pressed') === 'true') sortAsked = null;
   else if (handle !== sortAsked) return;
   const action = { ArrowUp: 'up', ArrowDown: 'down', Escape: 'cancel' }[event.key];
