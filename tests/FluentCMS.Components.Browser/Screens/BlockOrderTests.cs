@@ -177,8 +177,12 @@ public sealed class BlockOrderTests(GalleryFixture gallery)
         Scrolling.AssertInWindow(page, grip.Y + grip.Height / 2, "The handle of the block");
         await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(grip.Y + grip.Height / 2));
         await page.Mouse.DownAsync();
+        double scrolled = await page.Locator(".fl-app-shell__main").EvaluateAsync<double>("main => main.scrollTop");
         await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(first.Y + 4), new() { Steps = 15 });
         await Expect(page.Locator($"{Blocks} > li.fl-sortable-list__place")).ToHaveCountAsync(1);
+        // The place of the drop makes the list longer, and the region does not scroll under the pointer for it.
+        await Scrolling.AtRestAsync(page);
+        Assert.Equal(scrolled, await page.Locator(".fl-app-shell__main").EvaluateAsync<double>("main => main.scrollTop"));
         await Expect(page.Locator("#entry-block-order")).ToHaveTextAsync("Hero, Quote, Gallery");
         await page.Mouse.UpAsync();
         await Expect(page.Locator("#entry-block-order")).ToHaveTextAsync("Gallery, Hero, Quote");
