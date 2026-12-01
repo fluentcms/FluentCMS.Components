@@ -147,6 +147,34 @@
       }
     }
 
+    /* Actions at the end of the row of tabs, such as Save view. They are not tabs, so they stand beside the list, on
+       its line. Where the list would be narrower than a few tabs, they go under it, at the end. The panels take the
+       whole width. */
+    &:has(> .fl-tabs__actions) {
+      display: flex;
+      flex-wrap: wrap;
+
+      & > .fl-tabs__list {
+        flex: 1 1 var(--fl-size-2xs);
+      }
+
+      & > :not(.fl-tabs__list, .fl-tabs__actions) {
+        flex: 1 0 100%;
+      }
+    }
+
+    & > .fl-tabs__actions {
+      display: flex;
+      flex: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--fl-space-1);
+      margin-inline-start: auto;
+      padding-inline: var(--fl-space-2) var(--fl-tabs-inset);
+      background: linear-gradient(var(--fl-color-border) 0 0) 0 100% / 100% var(--fl-border-width) no-repeat;
+    }
+
     & > .fl-tabs__panel {
       padding-block-start: var(--fl-tabs-gap);
       border-radius: var(--fl-radius-s);

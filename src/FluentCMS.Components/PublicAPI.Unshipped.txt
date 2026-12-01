@@ -871,6 +871,8 @@ FluentCMS.Components.FlTable<TRow>.SortChanged.set -> void
 FluentCMS.Components.FlTable<TRow>.SortHref.get -> System.Func<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlSortKey!>!, string!>?
 FluentCMS.Components.FlTable<TRow>.SortHref.set -> void
 FluentCMS.Components.FlTabs
+FluentCMS.Components.FlTabs.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlTabs.Actions.set -> void
 FluentCMS.Components.FlTabs.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlTabs.AdditionalAttributes.set -> void
 FluentCMS.Components.FlTabs.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?

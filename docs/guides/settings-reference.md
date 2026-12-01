@@ -43,19 +43,19 @@ Nothing on this route is a stand-in any more: [#97](https://github.com/fluentcms
 
 | In this gallery | What it is | Owner |
 | --- | --- | --- |
-| The button of the delete dialog is enabled before the name is typed; the browser and the host refuse a name that does not match. The reference disables the button until then, with a page script. | Native validation that works with no script, in the shipped dialog. Not a stand-in for a missing component. | [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171) decides: native validation as the pattern, or a text input that reports each keystroke. |
+| The button of the delete dialog is enabled before the name is typed; the browser and the host refuse a name that does not match. The reference disables the button until then, with a page script. | Native validation that works with no script, in the shipped dialog. Not a stand-in for a missing component. [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171) kept it as the pattern: rule 3 of the plan, native first. | None. |
 | Where nothing runs in the browser, Locales is a group of checkboxes, Time zone is a select and the logo is a plain file input. | The static rendering of `FlCombobox` and `FlFileDropZone`, on purpose. | None. |
 | Domains, Email, Search engines and Backups are disabled tabs. | The sample has nothing behind them. | None. |
 
 ## Relevant reference workarounds
 
-The reference at [design/system/screens/settings.html](../../design/system/screens/settings.html) loads [screens.css](../../design/system/screens/screens.css). The page, its bands and the header that folds are parts of the shell since [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170): `fl-app-shell__page--form` gives the page and its bands the 50rem measure of a form, the header band is `fl-app-shell__band--sticky`, and the tabs are a band under it ([Reference screens](reference-screens.md#replaced-by-the-library)). This gallery keeps the following ownership record for [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171), without copying the complete reference stylesheet. The rules the screens share are listed in [Reference screens](reference-screens.md#screen-only-css).
+The reference at [design/system/screens/settings.html](../../design/system/screens/settings.html) loads [screens.css](../../design/system/screens/screens.css). The page, its bands and the header that folds are parts of the shell since [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170): `fl-app-shell__page--form` gives the page and its bands the 50rem measure of a form, the header band is `fl-app-shell__band--sticky`, and the tabs are a band under it ([Reference screens](reference-screens.md#replaced-by-the-library)). This gallery keeps the following record of what [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171) did with the rest, without copying the complete reference stylesheet. The rules the screens share are listed in [Reference screens](reference-screens.md#screen-only-css).
 
 | Reference rule | In the gallery route | Owner |
 | --- | --- | --- |
 | `screen-identity` | `fl-avatar__text` beside the avatar of the user button and of the site switcher. | Built in #171. |
-| `screen-short` | Scoped maximum width only for Items per page and Time of a publication. | Input width item in #171. |
-| `screen-tall`, `screen-tall--start` | `gallery-settings-tall`: a scoped horizontal tall-row layout keeps a label and its help together, for the description and for the drop zone of the logo, which starts level with its label. | Horizontal field item in #171. |
+| `screen-short` | `fl-input--short` on Items per page and Time of a publication. | Built in #171. |
+| `screen-tall`, `screen-tall--start` | Nothing: `fl-field--horizontal` keeps a label and its help together beside a tall control, and a drop zone starts level with its label. | Built in #171. |
 | Danger card/action | The card is ordinary; its button carries the danger styling and opens the dialog. `gallery-settings-note` is the text above it. | None for now: the danger tone of a card is declined until a second screen needs it ([the plan](../planning/implementation-plan.md#declined-until-a-second-screen-needs-them)). |
 
 ## Automated checks

@@ -150,58 +150,11 @@ body.gallery {
   align-items: baseline;
 }
 
-/* Entry editor: the blocks of an entry in their order, each an item of the sortable list that holds a disclosure. The
-   handle and the move buttons stay on the row of the summary, and the content of the block goes back under them, so
-   that its fields have the width of the block. As .screen-blocks of the design, which has no move buttons. */
-.gallery-editor-blocks {
-  & > .fl-sortable-list__item {
-    align-items: flex-start;
-  }
-
-  & > .fl-sortable-list__item > .fl-sortable-list__handle {
-    margin-block: calc((var(--fl-control-height-m) - var(--fl-target-min)) / 2);
-  }
-
-  & > .fl-sortable-list__item > .fl-sortable-list__actions {
-    margin-block: calc((var(--fl-control-height-m) - var(--fl-control-height-s)) / 2);
-  }
-
-  /* Under the move buttons, where the item has them. */
-  & > .fl-sortable-list__item:has(> .fl-sortable-list__actions) .fl-disclosure__content {
-    margin-inline-end: calc(-1 * (2 * var(--fl-control-height-s) + var(--fl-space-0-5) + var(--fl-gap-s)));
-  }
-
-  /* Under the handle, which a page that is not interactive does not have. */
-  & > .fl-sortable-list__item:has(> .fl-sortable-list__handle) .fl-disclosure__content {
-    margin-inline-start: calc(-1 * (var(--fl-target-min) + var(--fl-gap-s)));
-    padding-inline-start: calc(var(--fl-space-2) + var(--fl-inset-s) - var(--fl-space-1-5));
-  }
-}
-
 /* Entry editor: the order of the blocks as the draft holds it, under the list. */
 .gallery-editor-order {
   margin-block: var(--fl-space-3) 0;
   color: var(--fl-color-text-muted);
   font-size: var(--fl-font-size-s);
-}
-
-/* Entry editor: what a block holds, in a second, quieter text of its summary, cut where the row ends. */
-.gallery-editor-note {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  color: var(--fl-color-text-subtle);
-  font-weight: var(--fl-font-weight-regular);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.fl-disclosure__label:has(> .gallery-editor-note) {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--fl-space-2);
-  min-inline-size: 0;
 }
 
 /* Entry editor: the number of blocks, in the link to their group. */
@@ -298,13 +251,6 @@ body.gallery {
   }
 }
 
-/* Content list: a locale that has no translation: an empty chip with a dashed outline. */
-.gallery-screen-badge-missing {
-  --fl-badge-bg: var(--fl-color-surface);
-  --fl-badge-border: var(--fl-color-border-strong);
-  border-style: dashed;
-}
-
 /* Content list: the bar of the checked articles shows while a row of the page is checked, and stays while it holds
    focus, so that clearing the selection does not take the focused button away. */
 .gallery-list:not(:has(.fl-table > tbody .fl-checkbox__control:checked)) .gallery-list-selection:not(:focus-within) {
@@ -350,26 +296,6 @@ body.gallery {
 
   & > ul {
     padding-inline-start: var(--fl-space-5);
-  }
-}
-
-.gallery-settings-short {
-  max-inline-size: var(--fl-size-2xs);
-}
-
-/* Keep help near the label for tall rows, the reference workaround tracked in #171. */
-.gallery-settings .fl-field--horizontal:has(> .gallery-settings-tall) {
-  grid-template-rows: auto 1fr;
-}
-
-@container (min-inline-size: 30rem) {
-  .gallery-settings .fl-field--horizontal > .gallery-settings-tall {
-    grid-row: 1 / span 2;
-    align-self: start;
-  }
-
-  .gallery-settings .fl-field--horizontal:has(> .gallery-settings-tall) > .fl-field__help {
-    grid-row: 2;
   }
 }
 

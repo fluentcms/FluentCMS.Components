@@ -237,7 +237,7 @@
                         <FlBadge Square Tone="FlBadgeTone.Warning">Modified</FlBadge>
                         <FlBadge Square>Draft</FlBadge>
                         <FlBadge Square Tone="FlBadgeTone.Danger">Unpublished</FlBadge>
-                        <FlBadge Square class="gallery-screen-badge-missing">No translation</FlBadge>
+                        <FlBadge Square Tone="FlBadgeTone.Info">No translation</FlBadge>
                     </div>
                     <FlPagination id="list-pages" Label="Pages of articles" Page="_page" PageSize="_size" TotalItems="_total" Href="PageUrl" ShowRange="_loaded"
                                   PageSizes="SampleContent.PageSizes" PageSizeForm="@(RendererInfo.IsInteractive ? null : "list-filters")"
@@ -819,16 +819,15 @@
         }
         else if (_locales == "fr")
         {
-            <FlBadge Square Tone="Tone(article.Fr)" class="@Missing(article.Fr)" data-locale="fr"><span>FR</span>@StateText(article.Fr)</FlBadge>
+            <FlBadge Square Tone="Tone(article.Fr)" data-locale="fr"><span>FR</span>@StateText(article.Fr)</FlBadge>
         }
         else if (_locales == "de")
         {
-            <FlBadge Square Tone="Tone(article.De)" class="@Missing(article.De)" data-locale="de"><span>DE</span>@StateText(article.De)</FlBadge>
+            <FlBadge Square Tone="Tone(article.De)" data-locale="de"><span>DE</span>@StateText(article.De)</FlBadge>
         }
     </span>;
 
-    private static RenderFragment Locale(string locale, LocaleState state) => @<FlBadge Square Tone="Tone(state)"
-        class="@Missing(state)">@locale<span class="fl-visually-hidden">@(" " + StateText(state))</span></FlBadge>;
+    private static RenderFragment Locale(string locale, LocaleState state) => @<FlBadge Square Tone="Tone(state)">@locale<span class="fl-visually-hidden">@(" " + StateText(state))</span></FlBadge>;
 
     private static RenderFragment AuthorCell(Article article) => @<span class="fl-cluster fl-cluster--nowrap">
         @if (article.Author.Initials is { } initials)
@@ -874,8 +873,8 @@
                     <div class="fl-stack">
                         <span class="fl-cluster fl-cluster--gap-1">
                             <FlBadge Square Tone="Tone(article.En)" data-panel-state="en"><span>EN</span>@StateText(article.En)</FlBadge>
-                            <FlBadge Square Tone="Tone(article.Fr)" class="@Missing(article.Fr)"><span>FR</span>@StateText(article.Fr)</FlBadge>
-                            <FlBadge Square Tone="Tone(article.De)" class="@Missing(article.De)"><span>DE</span>@StateText(article.De)</FlBadge>
+                            <FlBadge Square Tone="Tone(article.Fr)"><span>FR</span>@StateText(article.Fr)</FlBadge>
+                            <FlBadge Square Tone="Tone(article.De)"><span>DE</span>@StateText(article.De)</FlBadge>
                         </span>
                         <dl class="fl-description-list">
                             <div class="fl-description-list__item"><dt>Slug</dt><dd>@article.Id</dd></div>
@@ -895,13 +894,12 @@
         </span>;
     }
 
-    private static string? Missing(LocaleState state) => state == LocaleState.Missing ? "gallery-screen-badge-missing" : null;
-
     private static FlBadgeTone Tone(LocaleState state) => state switch
     {
         LocaleState.Published => FlBadgeTone.Success,
         LocaleState.Modified => FlBadgeTone.Warning,
         LocaleState.Unpublished => FlBadgeTone.Danger,
+        LocaleState.Missing => FlBadgeTone.Info,
         _ => FlBadgeTone.Neutral,
     };
 

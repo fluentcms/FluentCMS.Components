@@ -61,6 +61,35 @@ public sealed class ComponentPartsTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(Check = PageCheck.Look, Page = "tabs")]
+    public async Task ActionsOfTheTabsStandOnTheLineOfTheListAndOutsideIt(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "tabs", new() { Direction = "rtl" });
+        IPage page = sample.Page;
+        ILocator tabs = page.Locator("#tabs-actions");
+        await Expect(tabs.Locator(".fl-tabs__list #tabs-save-view")).ToHaveCountAsync(0);
+        Assert.True(await tabs.EvaluateAsync<bool>("""
+            el => { const list = el.querySelector(':scope > .fl-tabs__list').getBoundingClientRect(),
+                          actions = el.querySelector(':scope > .fl-tabs__actions').getBoundingClientRect(), box = el.getBoundingClientRect();
+                    return Math.abs(list.bottom - actions.bottom) < 0.5 && actions.right <= list.left + 0.5 && Math.abs(actions.left - box.left) < 0.5; }
+            """), "The actions are not at the end of the line of the tabs in right to left.");
+    }
+
+    [Theory]
+    [ModeData(Check = PageCheck.Look, Page = "settings")]
+    public async Task AShortValueKeepsItsWidthAndTheHelpOfATallControlFollowsItsLabel(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "settings", new() { Width = 1440 });
+        IPage page = sample.Page;
+        Assert.Equal(192, await page.Locator("#set-page-size").EvaluateAsync<double>("el => el.closest('.fl-input').getBoundingClientRect().width"), 0.5);
+        Assert.True(await page.Locator("#set-description").EvaluateAsync<bool>("""
+            el => { const field = el.closest('.fl-field'), label = field.querySelector('.fl-field__label').getBoundingClientRect(),
+                          help = field.querySelector('.fl-field__help').getBoundingClientRect(), control = el.getBoundingClientRect();
+                    return help.top < control.bottom && help.top - label.bottom < 16; }
+            """), "The help is not under its label beside the tall control.");
+    }
+
+    [Theory]
     [ModeData]
     public async Task ShowingTheLevelsLeftOutPutsFocusOnTheFirstEvenWhenItIsText(RenderMode mode)
     {

@@ -10,11 +10,13 @@
     --fl-input-bg: var(--fl-color-surface);
     --fl-input-border: var(--fl-color-border-control);
     --fl-input-inner-radius: calc(var(--fl-control-radius) - var(--fl-border-width));
+    --fl-input-max-width: none;
 
     display: flex;
     align-items: stretch;
     inline-size: 100%;
     min-inline-size: 0;
+    max-inline-size: var(--fl-input-max-width);
     block-size: var(--fl-input-height);
     border: var(--fl-border-width) solid var(--fl-input-border);
     border-radius: var(--fl-control-radius);
@@ -153,6 +155,12 @@
     &.fl-input--l {
       --fl-input-height: var(--fl-control-height-l);
       --fl-input-padding: var(--fl-control-padding-l);
+    }
+
+    /* For a short value, such as a number of items or a time: the box does not
+       fill the row of its field. */
+    &.fl-input--short {
+      --fl-input-max-width: var(--fl-size-2xs);
     }
 
     /* For a value that is code: a path, a key, an identifier. */

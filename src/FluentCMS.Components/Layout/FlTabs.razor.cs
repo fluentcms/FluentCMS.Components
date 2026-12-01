@@ -19,6 +19,7 @@ public sealed partial class FlTabs
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public bool Contained { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;

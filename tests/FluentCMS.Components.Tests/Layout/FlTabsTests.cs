@@ -67,6 +67,21 @@ public sealed class FlTabsTests : IDisposable
     private NavigationManager Navigation => _context.Services.GetRequiredService<NavigationManager>();
 
     [Fact]
+    public void ActionsStandBesideTheListAndBeforeThePanels()
+    {
+        var cut = RenderTabs(Project, p => p.Add(t => t.Actions, builder => builder.AddMarkupContent(0, "<button type=\"button\">Save view</button>")));
+
+        var children = cut.Find("div.fl-tabs").Children;
+        Assert.Equal("fl-tabs__list", children[0].ClassName);
+        Assert.Equal("fl-tabs__actions", children[1].ClassName);
+        Assert.Contains("fl-tabs__panel", children[2].ClassName);
+        Assert.Empty(cut.FindAll(".fl-tabs__list button"));
+        Assert.Equal("Save view", cut.Find("div.fl-tabs__actions > button").TextContent);
+
+        Assert.Empty(RenderTabs(Project).FindAll(".fl-tabs__actions"));
+    }
+
+    [Fact]
     public void PanelTabsAreJumpLinksToPanelsThatAreAllInThePage()
     {
         Navigation.NavigateTo("tabs?theme=dark&dir=rtl#somewhere");

@@ -76,6 +76,10 @@
     &.fl-field--horizontal {
       container-type: inline-size;
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      /* Beside a control that is taller than a line, the help follows its
+         label: the control spans the first two rows, and the second takes the
+         height that is left. */
+      grid-template-rows: auto 1fr;
       column-gap: var(--fl-gap-l);
 
       & > .fl-field__label,
@@ -101,9 +105,19 @@
           grid-row: 1;
         }
 
+        & > :not(.fl-field__label, .fl-field__help, .fl-field__error, .fl-field__meta) {
+          grid-row: 1 / span 2;
+        }
+
+        /* A drop zone has its first baseline inside its area, which would
+           bring the label down to it. */
+        & > .fl-file-drop-zone {
+          align-self: start;
+        }
+
         & > .fl-field__help {
           grid-column: 1;
-          grid-row: 2 / span 2;
+          grid-row: 2;
         }
 
         & > .fl-field__meta {
