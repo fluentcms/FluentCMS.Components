@@ -79,31 +79,44 @@ public static class Wcag
           '[role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=slider], [role=combobox], ' +
           '[role=treeitem], [contenteditable]:not([contenteditable=false]), [tabindex]:not([tabindex="-1"])';
         const MIN = 24;
-        // An expanded tree item holds the group of its children; its own target is its row.
+        // An expanded tree item holds the group of its children; its own target is its row, and a hit in any group
+        // inside it is not a hit on it.
         const parts = el => el.matches('[role=treeitem]') ? [...el.children].filter(child => !child.matches('[role=group]')) : [el];
-        const owns = (el, node) => !!node && el.contains(node) && !(el.matches('[role=treeitem]') && node.closest('[role=group]')?.closest('[role=treeitem]') === el);
-        // What a pointer can reach of a box: an ancestor that clips its overflow cuts it, also when it scrolls. Only the
-        // ancestors that contain the box clip it: a box in the top layer escapes them all, a fixed one too, and an
-        // absolute one escapes those that are not positioned.
+        const owns = (el, node) => {
+          if (!node || !el.contains(node)) return false;
+          const group = el.matches('[role=treeitem]') ? node.closest('[role=group]') : null;
+          return !(group && el.contains(group));
+        };
+        // Whether an element is the containing block of an absolute or a fixed descendant.
+        const contains = (style, fixed) => (!fixed && style.position !== 'static') || style.transform !== 'none'
+          || style.translate !== 'none' || style.rotate !== 'none' || style.scale !== 'none' || style.filter !== 'none'
+          || style.perspective !== 'none' || style.containerType !== 'normal' || /paint|layout|strict|content/.test(style.contain)
+          || /transform|perspective|filter/.test(style.willChange);
+        // What a pointer can reach of a box: an ancestor that clips its overflow cuts it, on the axis it clips, also when
+        // it scrolls. Only the ancestors that contain the box clip it: a box in the top layer escapes them all, and a fixed
+        // or an absolute one escapes those that are not its containing block or above it.
         const clip = (el, r) => {
           let { left, top, right, bottom } = r;
           for (let node = el; node.parentElement && node.parentElement !== document.documentElement;) {
             if (node.matches(':modal, :popover-open')) break;
             const position = getComputedStyle(node).position;
-            if (position === 'fixed') break;
             let a = node.parentElement;
-            if (position === 'absolute') {
-              while (a && a !== document.documentElement && getComputedStyle(a).position === 'static' && getComputedStyle(a).transform === 'none') a = a.parentElement;
+            if (position === 'absolute' || position === 'fixed') {
+              while (a && a !== document.documentElement && !contains(getComputedStyle(a), position === 'fixed')) a = a.parentElement;
               if (!a || a === document.documentElement) break;
             }
             const style = getComputedStyle(a);
             // An element with display: contents has no box, so it clips nothing.
-            if (style.display !== 'contents' && (style.overflowX !== 'visible' || style.overflowY !== 'visible')) {
+            if (style.display !== 'contents') {
               const box = a.getBoundingClientRect();
-              left = Math.max(left, box.left + a.clientLeft);
-              top = Math.max(top, box.top + a.clientTop);
-              right = Math.min(right, box.left + a.clientLeft + a.clientWidth);
-              bottom = Math.min(bottom, box.top + a.clientTop + a.clientHeight);
+              if (style.overflowX !== 'visible') {
+                left = Math.max(left, box.left + a.clientLeft);
+                right = Math.min(right, box.left + a.clientLeft + a.clientWidth);
+              }
+              if (style.overflowY !== 'visible') {
+                top = Math.max(top, box.top + a.clientTop);
+                bottom = Math.min(bottom, box.top + a.clientTop + a.clientHeight);
+              }
             }
             node = a;
           }
@@ -114,10 +127,13 @@ public static class Wcag
           && getComputedStyle(el).pointerEvents !== 'none';
         const hitRects = el => rendered(el) ? parts(el).flatMap(part => [...part.getClientRects()].map(r => clip(part, r))).filter(r => r.width > 0 && r.height > 0) : [];
         // Where the box is too small, the target is what a pointer hits, as when a pseudo-element widens it: every point
-        // of a grid over the smallest allowed square, centred on the element, must reach it or its label.
+        // of a grid over the smallest allowed square, centred on the element (on the row of a tree item, on the label of a
+        // hidden input), must reach it or its label.
         const hitSquare = (el, labels) => {
-          const box = el.getBoundingClientRect();
-          const x = box.left + box.width / 2, y = box.top + box.height / 2, half = MIN / 2 - 0.5;
+          const own = (rendered(el) ? parts(el) : labels).flatMap(part => [...part.getClientRects()]);
+          const box = own.length ? own.reduce((a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }))
+            : el.getBoundingClientRect();
+          const x = (box.left + box.right) / 2, y = (box.top + box.bottom) / 2, half = MIN / 2 - 0.5;
           for (let i = 0; i < 5; i++) {
             for (let j = 0; j < 5; j++) {
               const hit = document.elementFromPoint(x - half + i * half / 2, y - half + j * half / 2);
@@ -126,16 +142,26 @@ public static class Wcag
           }
           return true;
         };
-        const scrolled = [document.scrollingElement, ...document.querySelectorAll('*')]
-          .filter(el => el && (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth))
-          .map(el => [el, el.scrollLeft, el.scrollTop]);
+        const scrollers = [document.scrollingElement, ...document.querySelectorAll('*')]
+          .filter(el => el && (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth));
+        const scrolled = scrollers.map(el => [el, el.scrollLeft, el.scrollTop]);
+        // A person can scroll a box that scrolls, but not along an axis on which it hides its overflow: there it stays
+        // where the page has it.
+        const hides = value => value === 'hidden' || value === 'clip';
+        const hiding = scrollers.filter(el => el !== document.scrollingElement)
+          .map(el => [el, hides(getComputedStyle(el).overflowX), hides(getComputedStyle(el).overflowY)])
+          .filter(([, x, y]) => x || y);
         const findings = [];
         for (const el of document.querySelectorAll(SELECTOR)) {
-          if (el.matches(':disabled') || el.closest('[inert]') || !rendered(el) || el.getClientRects().length === 0) continue;
+          if (el.matches(':disabled') || el.closest('[inert]')) continue;
+          // A checkbox or a radio that is hidden in favour of its label is the label's target.
+          const labels = el.matches('input[type=checkbox], input[type=radio]') ? [...el.labels].filter(rendered) : [];
+          if (!rendered(el) && labels.length === 0) continue;
+          const kept = hiding.map(([box, x, y]) => [box, x ? box.scrollLeft : null, y ? box.scrollTop : null]);
           // In view, so that what clips it is what a person would meet after scrolling to it.
           el.scrollIntoView({ block: 'center', inline: 'center' });
+          for (const [box, left, top] of kept) box.scrollTo(left ?? box.scrollLeft, top ?? box.scrollTop);
           const rects = hitRects(el);
-          const labels = el.matches('input[type=checkbox], input[type=radio]') ? [...el.labels].filter(rendered) : [];
           for (const label of labels) rects.push(...hitRects(label));
           if (rects.some(r => r.width >= MIN && r.height >= MIN) || hitSquare(el, labels)) continue;
           const sizes = rects.length ? rects.map(r => `${r.width.toFixed(1)} by ${r.height.toFixed(1)} px`) : ['no visible box'];

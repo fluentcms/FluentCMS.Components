@@ -228,7 +228,9 @@ public sealed class GalleryFixture : IAsyncLifetime
         || name.Equals("DOTNET_URLS", StringComparison.OrdinalIgnoreCase)
         || name.Equals("DOTNET_CONTENTROOT", StringComparison.OrdinalIgnoreCase)
         || name.Equals("DOTNET_STARTUP_HOOKS", StringComparison.OrdinalIgnoreCase)
-        || name.Equals("URLS", StringComparison.OrdinalIgnoreCase);
+        || name.Equals("URLS", StringComparison.OrdinalIgnoreCase)
+        // The host also reads DOTNET_ names as configuration, such as DOTNET_Kestrel__Endpoints__Http__Url.
+        || (name.StartsWith("DOTNET_", StringComparison.OrdinalIgnoreCase) && name.Contains("__", StringComparison.Ordinal));
 
     private void OnLine(string? line, TaskCompletionSource<Uri> listening)
     {

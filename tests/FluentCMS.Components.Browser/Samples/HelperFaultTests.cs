@@ -156,6 +156,48 @@ public sealed class HelperFaultTests(GalleryFixture gallery)
         Assert.Contains("li#open", failure.Message);
     }
 
+    // A hit on an item of a nested group is not a hit on the open item above it.
+    [Fact]
+    public async Task TargetSizeDoesNotCountTheItemsOfANestedGroup()
+    {
+        string grandchildren = string.Concat(Enumerable.Repeat("""<li role="treeitem" tabindex="-1" style="height:24px">Grandchild</li>""", 10));
+        await using GalleryPage page = await gallery.OpenBlankAsync(Head + """
+            <body><ul role="tree" style="margin:40px"><li id="root" role="treeitem" aria-expanded="true" tabindex="0"><div style="height:12px">Root</div>
+            <ul role="group"><li role="treeitem" aria-expanded="true" tabindex="-1"><div style="height:12px">Child</div><ul role="group">
+            """ + grandchildren + "</ul></li></ul></li></ul></body></html>");
+
+        XunitException failure = await Assert.ThrowsAnyAsync<XunitException>(() => Wcag.AssertTargetSizesAsync(page.Page));
+
+        Assert.Contains("li#root", failure.Message);
+    }
+
+    // A box that hides its overflow cannot be scrolled by a person, so what it hides stays hidden for the measure.
+    [Fact]
+    public async Task TargetSizeDoesNotScrollABoxThatHidesItsOverflow()
+    {
+        await using GalleryPage page = await gallery.OpenBlankAsync(Head + """
+            <body><div style="height:30px;overflow:hidden"><div style="height:18px"></div><button id="half" style="width:24px;height:24px;padding:0">A</button></div></body></html>
+            """);
+
+        XunitException failure = await Assert.ThrowsAnyAsync<XunitException>(() => Wcag.AssertTargetSizesAsync(page.Page));
+
+        Assert.Contains("button#half", failure.Message);
+    }
+
+    // A radio that is hidden for its label is measured by its label, which here is too short.
+    [Fact]
+    public async Task TargetSizeMeasuresTheLabelOfAHiddenRadio()
+    {
+        await using GalleryPage page = await gallery.OpenBlankAsync(Head + """
+            <body><input id="choice" type="radio" name="a" style="position:absolute;opacity:0;pointer-events:none">
+            <label for="choice" style="display:inline-block;width:80px;height:16px;margin:40px">Choice</label></body></html>
+            """);
+
+        XunitException failure = await Assert.ThrowsAnyAsync<XunitException>(() => Wcag.AssertTargetSizesAsync(page.Page));
+
+        Assert.Contains("input#choice", failure.Message);
+    }
+
     // A control with no box of its own is measured by what a pointer hits, here a pseudo-element of 10 pixels.
     [Fact]
     public async Task TargetSizeProbesAControlWithAnEmptyBox()

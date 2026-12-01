@@ -9,7 +9,13 @@ const cases = ['artifacts', 'environment', 'logging', 'console', 'kestrel'];
 // Settings a parent may hold that would change the host the fixture starts, by case.
 const inherited = {
   console: { Logging__Console__LogLevel__Default: 'Warning', Logging__Console__FormatterName: 'json' },
-  kestrel: { Kestrel__Endpoints__Http__Url: 'http://127.0.0.1:1', ASPNETCORE_URLS: 'http://127.0.0.1:1' },
+  // An address of TEST-NET-3, which no machine has, so a host that takes it fails to start on any system.
+  kestrel: {
+    Kestrel__Endpoints__Http__Url: 'http://203.0.113.1:5000',
+    DOTNET_Kestrel__Endpoints__Http__Url: 'http://203.0.113.1:5000',
+    ASPNETCORE_URLS: 'http://203.0.113.1:5000',
+    DOTNET_Logging__Console__FormatterName: 'json',
+  },
 };
 const selected = process.argv.slice(2);
 const root = fileURLToPath(new URL('../../', import.meta.url));
