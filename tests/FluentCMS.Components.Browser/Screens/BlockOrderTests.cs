@@ -156,7 +156,7 @@ public sealed class BlockOrderTests(GalleryFixture gallery)
     [ModeData(RenderMode.Server)]
     public async Task APointerDragsABlockAndALiftedBlockPassesAxe(RenderMode mode)
     {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { ReducedMotion = true });
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { ReducedMotion = true, CapturesPointer = true });
         IPage page = sample.Page;
         await FormsPage.ScriptReadyAsync(page);
         ILocator handle = Handle(page, "Gallery");
@@ -169,12 +169,20 @@ public sealed class BlockOrderTests(GalleryFixture gallery)
         await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
 
         // The blocks have different heights, one of them open: the place follows the pointer over them all the same.
+        // The list starts at the top of the region, so that the first block and the handle of the last are in the window.
+        await Scrolling.IntoViewAsync(page.Locator(Blocks));
         var grip = await handle.BoundingBoxAsync() ?? throw new InvalidOperationException("The handle has no box.");
         var first = await page.Locator($"{Blocks} > li").First.BoundingBoxAsync() ?? throw new InvalidOperationException("The block has no box.");
+        Scrolling.AssertInWindow(page, first.Y + 4, "The place the block is dragged to");
+        Scrolling.AssertInWindow(page, grip.Y + grip.Height / 2, "The handle of the block");
         await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(grip.Y + grip.Height / 2));
         await page.Mouse.DownAsync();
+        double scrolled = await page.Locator(".fl-app-shell__main").EvaluateAsync<double>("main => main.scrollTop");
         await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(first.Y + 4), new() { Steps = 15 });
         await Expect(page.Locator($"{Blocks} > li.fl-sortable-list__place")).ToHaveCountAsync(1);
+        // The place of the drop makes the list longer, and the region does not scroll under the pointer for it.
+        await Scrolling.AtRestAsync(page);
+        Assert.Equal(scrolled, await page.Locator(".fl-app-shell__main").EvaluateAsync<double>("main => main.scrollTop"));
         await Expect(page.Locator("#entry-block-order")).ToHaveTextAsync("Hero, Quote, Gallery");
         await page.Mouse.UpAsync();
         await Expect(page.Locator("#entry-block-order")).ToHaveTextAsync("Gallery, Hero, Quote");

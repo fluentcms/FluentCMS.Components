@@ -374,6 +374,9 @@ public sealed class DialogTests(GalleryFixture gallery)
 
         await PressOnAsync(page, SiteOpen);
         await keys.AssertFocusAsync(SiteName);
+        // Focus is on the field before the browser reports the opening, and the keys can hold that report back until
+        // after Escape: the page would then report no toggle at all.
+        await HeardAsync(dialog, mode, 1);
         await keys.TypeAsync("Northwind Journal");
         await keys.PressAsync("Escape");
         await Expect(dialog).ToBeHiddenAsync();

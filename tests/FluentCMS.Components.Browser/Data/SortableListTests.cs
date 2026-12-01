@@ -165,6 +165,28 @@ public sealed class SortableListTests(GalleryFixture gallery)
         await keys.AssertFocusAsync("#sortable-fields-reset");
     }
 
+    // The render of a move can come while Space is still down, as it does when the keys are faster than the circuit.
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task SpaceDropsAnItemThatMovesWhileTheKeyIsDown(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list");
+        IPage page = await ReadyAsync(sample, mode);
+        ILocator handle = Handle(page, Columns, "Owner");
+        ILocator status = page.Locator("#sortable-columns-status");
+
+        await handle.FocusAsync();
+        await page.Keyboard.PressAsync("Space");
+        await Expect(status).ToHaveTextAsync("Owner lifted, place 3 of 5");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.Keyboard.DownAsync(" ");
+        await Expect(status).ToHaveTextAsync(new Regex("^Owner(, | dropped, )place 4 of 5$"));
+        await page.Keyboard.UpAsync(" ");
+        await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
+        await Expect(status).ToHaveTextAsync("Owner dropped, place 4 of 5");
+        await Expect(page.Locator("#sortable-columns-order")).ToHaveTextAsync("Project, Status, Budget, Owner, Updated");
+    }
+
     // The listeners are the document's, so a list on a page that a navigation brought needs nothing new.
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
@@ -200,14 +222,16 @@ public sealed class SortableListTests(GalleryFixture gallery)
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task APointerDragsAnItemToItsPlaceAndTheHostHearsOfOneMove(RenderMode mode)
     {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list", new GalleryOptions { ReducedMotion = true });
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list", new GalleryOptions { ReducedMotion = true, CapturesPointer = true });
         IPage page = await ReadyAsync(sample, mode);
         ILocator order = page.Locator("#sortable-columns-order");
         ILocator count = page.Locator("#sortable-columns-count");
         ILocator handle = Handle(page, Columns, "Status");
         ILocator item = page.Locator($"{Columns} > li[data-fl-sortable-item=status]");
         ILocator place = page.Locator($"{Columns} > li.fl-sortable-list__place");
-        await handle.ScrollIntoViewIfNeededAsync();
+        await Scrolling.IntoViewAsync(page.Locator(Columns), "center");
+        // The pointer of the mouse has a number of each engine's choosing: Firefox's is 0, Chromium's and WebKit's 1.
+        await page.EvaluateAsync("() => document.addEventListener('pointerdown', event => window.testPointer = event.pointerId, true)");
 
         var grip = await BoxAsync(handle);
         var updated = await BoxAsync(page.Locator($"{Columns} > li[data-fl-sortable-item=updated]"));
@@ -220,6 +244,7 @@ public sealed class SortableListTests(GalleryFixture gallery)
         // The item keeps its room in the list while it is dragged, and the place takes a row too. So two places down,
         // past the middle of Budget where it then lies, is the lower part of the row that Updated had.
         float target = (float)(updated.Y + updated.Height * 0.75);
+        Scrolling.AssertInWindow(page, target, "The place the item is dragged to");
         await page.Mouse.MoveAsync((float)x, target, new() { Steps = 12 });
 
         // The item stays where it was in the list and follows the pointer; an empty place shows where it would drop.
@@ -267,10 +292,23 @@ public sealed class SortableListTests(GalleryFixture gallery)
         await page.Mouse.DownAsync();
         await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(first.Y + 2), new() { Steps = 12 });
         await Expect(place).ToHaveCountAsync(1);
-        await handle.EvaluateAsync("el => el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true }))");
+        await handle.EvaluateAsync("el => el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: window.testPointer, bubbles: true }))");
         await Expect(place).ToHaveCountAsync(0);
         await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
+        // After a real cancel the browser sends nothing more for that pointer, but the mouse of the test still has to be
+        // released. WebKit sends the click of that release to the handle, which no real cancel does, and .NET would lift
+        // the item for it. So in WebKit the click is stopped before it reaches .NET: the script's own listener, which
+        // comes first on the window, still hears it, and the next press of the test clears what it noted.
+        bool keep = RunSettings.Browser == "webkit";
+        if (keep)
+        {
+            await page.EvaluateAsync("() => { window.testKeep = event => event.stopPropagation(); window.addEventListener('click', window.testKeep, true); }");
+        }
         await page.Mouse.UpAsync();
+        if (keep)
+        {
+            await page.EvaluateAsync("() => window.removeEventListener('click', window.testKeep, true)");
+        }
         await Overlay.SettledAsync(page);
         await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
         await Expect(order).ToHaveTextAsync("Project, Owner, Budget, Status, Updated");

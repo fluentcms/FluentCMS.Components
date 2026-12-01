@@ -56,6 +56,8 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
               for (const [name, content, type] of files) data.items.add(new File([Uint8Array.from(atob(content), c => c.charCodeAt(0))], name, { type }));
               if (kind === 'paste') {
                 const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+                // Firefox leaves out the clipboardData given to the constructor.
+                if (paste.clipboardData !== data) Object.defineProperty(paste, 'clipboardData', { value: data });
                 el.dispatchEvent(paste);
                 return paste.defaultPrevented;
               }

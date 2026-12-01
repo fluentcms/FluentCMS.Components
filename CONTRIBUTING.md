@@ -225,6 +225,7 @@ The helpers are in `tests/FluentCMS.Components.Browser/Harness`:
 | `Wcag.AssertNoHorizontalScrollAsync` | The page does not scroll sideways at 320 pixels (1.4.10) |
 | `Wcag.AssertNoMotionAsync` | Watches for movement under reduced motion before and during the supplied interaction. A colour change alone is not movement |
 | `Overlay.IsOpenAsync`, `IsModalAsync`, `IsInertAsync`, `AssertTabStaysInsideAsync` | A dialog or a popover is open, is modal, leaves the page behind it inert, and keeps Tab inside. `Overlay.SettledAsync` waits past the event of a close before a test says that focus stayed where it was |
+| `Scrolling.AtRestAsync`, `IntoViewAsync`, `AssertInWindow` | Waits until the page has stopped scrolling, which Firefox and WebKit may do over several frames after a key or a call; brings an element into view; checks that a point a pointer is sent to lies in the window |
 
 For a focus ring drawn on a wrapper, pass the wrapper as `indicator` and choose a point on the ring: the offset is measured from the left edge, halfway down. This checks a visible change at that point, not focus contrast across the whole control. For motion, pass the action itself, for example `Wcag.AssertNoMotionAsync(page, () => button.HoverAsync())`. Checking only after the action can miss a transition that has already finished.
 
@@ -237,6 +238,8 @@ node tests/FluentCMS.Components.Browser/test-startup.mjs
 ```
 
 In the WebKit build that Playwright installs on Windows, links are left out of the Tab order, so a keyboard test that needs a link fails there.
+
+Firefox keeps one capture of the mouse for all the pages of a browser, so a drag that captures the pointer can take the presses of a test running beside it. A test that drags opens its page with `CapturesPointer = true`, which gives that page a browser of its own in Firefox. [#148](https://github.com/fluentcms/FluentCMS.Components/issues/148) lists what each row of the first full nightly run turned out to be.
 
 ### Visual baselines
 

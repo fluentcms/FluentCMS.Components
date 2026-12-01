@@ -16,6 +16,9 @@ public sealed record GalleryOptions
 
     public bool ReducedMotion { get; init; }
 
+    // The test drags with the pointer, which the page captures (GalleryFixture.OpenAsync says why this matters).
+    public bool CapturesPointer { get; init; }
+
     // The language of the browser, which a WebAssembly client may take for its culture.
     public string? Locale { get; init; }
 
