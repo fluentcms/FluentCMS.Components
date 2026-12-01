@@ -313,9 +313,9 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await Expect(page.Locator("#entry-title")).ToBeFocusedAsync();
         if (RunSettings.Browser == "webkit" && mode == RenderMode.Static)
         {
-            // The WebKit build focuses the field a link points to, but the keys typed next reach no field until focus is
-            // set again (an engine fault, kept on the list of #142). The interactive modes move focus with script.
-            await page.Locator("#entry-title").FocusAsync();
+            // The WebKit build focuses the field a link points to, but the keys typed next reach no field until focus leaves
+            // it and comes back (an engine fault, kept on the list of #142). The interactive modes move focus with script.
+            await page.Locator("#entry-title").EvaluateAsync("field => { field.blur(); field.focus(); }");
         }
         await keys.TypeAsync("About us");
         await keys.PressAsync("Enter");
