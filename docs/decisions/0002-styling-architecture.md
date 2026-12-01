@@ -22,7 +22,7 @@ The alternatives were weighed in the plan. A CSS framework such as Bootstrap or 
 8. **State comes from the real attribute**, never from a class: `disabled`, `aria-invalid`, `aria-pressed`, `aria-selected`, `aria-current`, `aria-expanded`, `[open]`, `:checked`, `:popover-open`. Where no attribute exists, a `data-fl-` attribute is used, such as `data-fl-active`.
 9. **Names.** Classes are `fl-<block>`, `fl-<block>__<part>` and `fl-<block>--<modifier>`, custom properties are `--fl-…` and data attributes are `data-fl-…`. A modifier names what a thing is, not how it looks.
 10. **No inline script and no injected `<style>` element**, so the library runs under a content security policy that allows scripts from the site alone. Avoiding inline `style` attributes as well, so that a host can refuse those too, is a goal tracked per component.
-11. **One file per component** under `Styles/components/`, and one per CSS-only pattern under `Styles/patterns/`. The token file and the component files of the design system become the library's as they are. The design system pages and the gallery load the same stylesheet the package ships.
+11. **One file per component** under `Styles/components/`, and one per CSS-only pattern under `Styles/patterns/`. The token file and the component files of the design system become the library's as they are. ~~The design system pages and the gallery load the same stylesheet the package ships.~~ They load the same sources, not the same file: the [update below](#update-where-the-files-live-and-how-they-are-joined) supersedes this sentence.
 
 ## Consequences
 
