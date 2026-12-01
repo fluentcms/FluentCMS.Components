@@ -156,7 +156,7 @@ public sealed class BlockOrderTests(GalleryFixture gallery)
     [ModeData(RenderMode.Server)]
     public async Task APointerDragsABlockAndALiftedBlockPassesAxe(RenderMode mode)
     {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { ReducedMotion = true });
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { ReducedMotion = true, CapturesPointer = true });
         IPage page = sample.Page;
         await FormsPage.ScriptReadyAsync(page);
         ILocator handle = Handle(page, "Gallery");
@@ -169,8 +169,12 @@ public sealed class BlockOrderTests(GalleryFixture gallery)
         await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
 
         // The blocks have different heights, one of them open: the place follows the pointer over them all the same.
+        // The list starts at the top of the region, so that the first block and the handle of the last are in the window.
+        await Scrolling.IntoViewAsync(page.Locator(Blocks));
         var grip = await handle.BoundingBoxAsync() ?? throw new InvalidOperationException("The handle has no box.");
         var first = await page.Locator($"{Blocks} > li").First.BoundingBoxAsync() ?? throw new InvalidOperationException("The block has no box.");
+        Scrolling.AssertInWindow(page, first.Y + 4, "The place the block is dragged to");
+        Scrolling.AssertInWindow(page, grip.Y + grip.Height / 2, "The handle of the block");
         await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(grip.Y + grip.Height / 2));
         await page.Mouse.DownAsync();
         await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(first.Y + 4), new() { Steps = 15 });

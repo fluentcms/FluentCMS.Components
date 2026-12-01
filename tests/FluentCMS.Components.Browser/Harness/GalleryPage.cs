@@ -2,8 +2,9 @@ using Microsoft.Playwright;
 
 namespace FluentCMS.Components.Browser.Harness;
 
-// A page of the gallery open in a context of its own. Dispose it to close the context.
-public sealed class GalleryPage(IBrowserContext context, IPage page, RenderMode? mode, string path) : IAsyncDisposable
+// A page of the gallery open in a context of its own. Dispose it to close the context, and the browser if the page has
+// one of its own.
+public sealed class GalleryPage(IBrowserContext context, IPage page, RenderMode? mode, string path, IBrowser? browser = null) : IAsyncDisposable
 {
     public IPage Page { get; } = page;
 
@@ -11,5 +12,12 @@ public sealed class GalleryPage(IBrowserContext context, IPage page, RenderMode?
 
     public string Path { get; } = path;
 
-    public ValueTask DisposeAsync() => new(context.CloseAsync());
+    public async ValueTask DisposeAsync()
+    {
+        await context.CloseAsync();
+        if (browser is not null)
+        {
+            await browser.CloseAsync();
+        }
+    }
 }

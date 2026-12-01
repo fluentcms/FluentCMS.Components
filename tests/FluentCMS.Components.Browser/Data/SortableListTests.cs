@@ -200,14 +200,16 @@ public sealed class SortableListTests(GalleryFixture gallery)
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task APointerDragsAnItemToItsPlaceAndTheHostHearsOfOneMove(RenderMode mode)
     {
-        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list", new GalleryOptions { ReducedMotion = true });
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list", new GalleryOptions { ReducedMotion = true, CapturesPointer = true });
         IPage page = await ReadyAsync(sample, mode);
         ILocator order = page.Locator("#sortable-columns-order");
         ILocator count = page.Locator("#sortable-columns-count");
         ILocator handle = Handle(page, Columns, "Status");
         ILocator item = page.Locator($"{Columns} > li[data-fl-sortable-item=status]");
         ILocator place = page.Locator($"{Columns} > li.fl-sortable-list__place");
-        await handle.ScrollIntoViewIfNeededAsync();
+        await Scrolling.IntoViewAsync(page.Locator(Columns), "center");
+        // The pointer of the mouse has a number of each engine's choosing: Firefox's is 0, Chromium's and WebKit's 1.
+        await page.EvaluateAsync("() => document.addEventListener('pointerdown', event => window.testPointer = event.pointerId, true)");
 
         var grip = await BoxAsync(handle);
         var updated = await BoxAsync(page.Locator($"{Columns} > li[data-fl-sortable-item=updated]"));
@@ -220,6 +222,7 @@ public sealed class SortableListTests(GalleryFixture gallery)
         // The item keeps its room in the list while it is dragged, and the place takes a row too. So two places down,
         // past the middle of Budget where it then lies, is the lower part of the row that Updated had.
         float target = (float)(updated.Y + updated.Height * 0.75);
+        Scrolling.AssertInWindow(page, target, "The place the item is dragged to");
         await page.Mouse.MoveAsync((float)x, target, new() { Steps = 12 });
 
         // The item stays where it was in the list and follows the pointer; an empty place shows where it would drop.
@@ -267,10 +270,15 @@ public sealed class SortableListTests(GalleryFixture gallery)
         await page.Mouse.DownAsync();
         await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(first.Y + 2), new() { Steps = 12 });
         await Expect(place).ToHaveCountAsync(1);
-        await handle.EvaluateAsync("el => el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true }))");
+        await handle.EvaluateAsync("el => el.dispatchEvent(new PointerEvent('pointercancel', { pointerId: window.testPointer, bubbles: true }))");
         await Expect(place).ToHaveCountAsync(0);
         await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
+        // After a real cancel the browser sends nothing more for that pointer, but the mouse of the test still has to be
+        // released. The click of that release is kept from the page: WebKit sends it to the handle, where it would lift
+        // the item, as no real cancel can.
+        await page.EvaluateAsync("() => { window.testKeep = event => event.stopPropagation(); window.addEventListener('click', window.testKeep, true); }");
         await page.Mouse.UpAsync();
+        await page.EvaluateAsync("() => window.removeEventListener('click', window.testKeep, true)");
         await Overlay.SettledAsync(page);
         await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
         await Expect(order).ToHaveTextAsync("Project, Owner, Budget, Status, Updated");

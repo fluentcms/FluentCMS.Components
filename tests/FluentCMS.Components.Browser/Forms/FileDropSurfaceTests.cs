@@ -49,8 +49,10 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
 
     // Drag events, or a paste, as a browser raises them, on the element itself: real File objects, and no default action.
     // Returns whether the script took the event, which is what it marks by preventing the default.
-    private static Task<bool> DispatchAsync(ILocator target, string kind, params (string Name, byte[] Content, string Type)[] files) =>
-        target.EvaluateAsync<bool>("""
+    private static Task<bool> DispatchAsync(ILocator target, string kind, params (string Name, byte[] Content, string Type)[] files)
+    {
+        Assert.SkipWhen(kind == "paste" && RunSettings.Browser == "firefox", "Firefox gives a paste event that a script makes an empty clipboardData, so no file can be pasted there.");
+        return target.EvaluateAsync<bool>("""
             (el, [kind, files]) => {
               const data = new DataTransfer();
               for (const [name, content, type] of files) data.items.add(new File([Uint8Array.from(atob(content), c => c.charCodeAt(0))], name, { type }));
@@ -68,6 +70,7 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
               return taken;
             }
             """, new object[] { kind, files.Select(file => new[] { file.Name, Convert.ToBase64String(file.Content), file.Type }).ToArray() });
+    }
 
     // A real drop of files from disk at the middle of the element, through Chromium's protocol.
     private static async Task RealDropAsync(ILocator target, params string[] paths)

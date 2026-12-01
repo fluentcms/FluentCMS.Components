@@ -31,12 +31,7 @@ public sealed class GalleryFixture : IAsyncLifetime
         {
             BaseAddress = await StartGalleryAsync();
             _playwright = await Playwright.CreateAsync();
-            Browser = await RunSettings.BrowserType(_playwright).LaunchAsync(new BrowserTypeLaunchOptions
-            {
-                ExecutablePath = RunSettings.BrowserPath,
-                // Only a run that compares the visual baselines changes how the browser draws.
-                Args = Visual.VisualRun.Skip is null ? Visual.VisualRun.BrowserArguments : null,
-            });
+            Browser = await LaunchAsync();
         }
         catch
         {
@@ -56,12 +51,23 @@ public sealed class GalleryFixture : IAsyncLifetime
         StopGallery();
     }
 
+    private Task<IBrowser> LaunchAsync() => RunSettings.BrowserType(_playwright!).LaunchAsync(new BrowserTypeLaunchOptions
+    {
+        ExecutablePath = RunSettings.BrowserPath,
+        // Only a run that compares the visual baselines changes how the browser draws.
+        Args = Visual.VisualRun.Skip is null ? Visual.VisualRun.BrowserArguments : null,
+    });
+
     // Opens one page of the gallery in a context of its own, in the way the options say, and
     // returns when the page is ready: in an interactive mode, when it has become interactive.
     public async Task<GalleryPage> OpenAsync(RenderMode mode, string path, GalleryOptions? options = null)
     {
         options ??= new GalleryOptions();
-        IBrowserContext context = await NewContextAsync(options);
+        // Firefox keeps one capture of the mouse for all the pages of a browser: while a page drags with the pointer
+        // captured, a press in a page of another test can land in it, and a press of its own can be lost. A page that
+        // drags gets a browser of its own there.
+        IBrowser? own = options.CapturesPointer && RunSettings.Browser == "firefox" ? await LaunchAsync() : null;
+        IBrowserContext context = await NewContextAsync(options, own ?? Browser);
         try
         {
             IPage page = await context.NewPageAsync();
@@ -84,11 +90,15 @@ public sealed class GalleryFixture : IAsyncLifetime
                 await CheckAppearanceAsync(page, "direction", options.Direction, "direction");
             }
 
-            return new GalleryPage(context, page, mode, path);
+            return new GalleryPage(context, page, mode, path, own);
         }
         catch
         {
             await context.CloseAsync();
+            if (own is not null)
+            {
+                await own.CloseAsync();
+            }
             throw;
         }
     }
@@ -113,13 +123,13 @@ public sealed class GalleryFixture : IAsyncLifetime
     // A page with no address, for markup a test sets itself with SetContentAsync.
     public async Task<GalleryPage> OpenBlankAsync(string html, GalleryOptions? options = null)
     {
-        IBrowserContext context = await NewContextAsync(options ?? new GalleryOptions());
+        IBrowserContext context = await NewContextAsync(options ?? new GalleryOptions(), Browser);
         IPage page = await context.NewPageAsync();
         await page.SetContentAsync(html);
         return new GalleryPage(context, page, null, "");
     }
 
-    private Task<IBrowserContext> NewContextAsync(GalleryOptions options) => Browser.NewContextAsync(new BrowserNewContextOptions
+    private static Task<IBrowserContext> NewContextAsync(GalleryOptions options, IBrowser browser) => browser.NewContextAsync(new BrowserNewContextOptions
     {
         ViewportSize = new ViewportSize { Width = options.Width, Height = options.Height },
         ColorScheme = options.Theme == "dark" ? ColorScheme.Dark : ColorScheme.Light,

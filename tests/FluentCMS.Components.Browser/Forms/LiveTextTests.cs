@@ -70,6 +70,7 @@ public sealed class LiveTextTests(GalleryFixture gallery)
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task APasteOverAnAdvisoryLimitStaysWholeAndSaysByHowMuch(RenderMode mode)
     {
+        Assert.SkipUnless(RunSettings.Browser == "chromium", "The paste reads the real clipboard, which only Chromium lets a test write and read here.");
         await using GalleryPage sample = await gallery.OpenAsync(mode, "field");
         IPage page = sample.Page;
         await FormsPage.FocusSettledAsync(page, mode);
