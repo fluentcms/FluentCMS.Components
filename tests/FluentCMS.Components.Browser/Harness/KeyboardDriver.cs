@@ -176,11 +176,16 @@ public sealed class KeyboardDriver(IPage page)
         // The scroll that the Tab before may have started can still be moving the indicator.
         await Scrolling.AtRestAsync(page);
         var box = await indicator.BoundingBoxAsync() ?? throw Fail($"No visible box for {indicator}.");
-        float y = MathF.Floor(box.Y + box.Height / 2);
-        Scrolling.AssertInWindow(page, y, $"The point read on {indicator}");
+        float x = MathF.Floor(box.X + xFromLeft), y = MathF.Floor(box.Y + box.Height / 2);
+        var window = page.ViewportSize ?? throw Fail("The page has no viewport size.");
+        if (x < 0 || x >= window.Width || y < 0 || y >= window.Height)
+        {
+            throw Fail($"The point read on {indicator} is at ({x}, {y}), outside the window of {window.Width}x{window.Height}.");
+        }
+
         byte[] png = await page.ScreenshotAsync(new()
         {
-            Clip = new() { X = MathF.Floor(box.X + xFromLeft), Y = y, Width = 1, Height = 1 },
+            Clip = new() { X = x, Y = y, Width = 1, Height = 1 },
             Scale = ScreenshotScale.Css,
         });
         return await page.EvaluateAsync<string>("""

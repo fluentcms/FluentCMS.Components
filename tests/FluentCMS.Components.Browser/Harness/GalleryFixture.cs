@@ -136,10 +136,18 @@ public sealed class GalleryFixture : IAsyncLifetime
         {
             // FocusOnNavigate (Selector "h1") focuses the heading through a call that can come after the render that
             // made the page interactive. A key sent before it would lose its focus to the heading (#182, #193).
-            await page.WaitForFunctionAsync(
-                "() => { const heading = document.querySelector('h1'); return !heading || document.activeElement === heading; }",
-                null,
-                new PageWaitForFunctionOptions { Timeout = (float)InteractiveTimeout.TotalMilliseconds });
+            try
+            {
+                await page.WaitForFunctionAsync(
+                    "() => { const heading = document.querySelector('h1'); return !heading || document.activeElement === heading; }",
+                    null,
+                    new PageWaitForFunctionOptions { Timeout = (float)InteractiveTimeout.TotalMilliseconds });
+            }
+            catch (TimeoutException)
+            {
+                string active = await page.EvaluateAsync<string>("() => { const el = document.activeElement; return el ? el.localName + (el.id ? '#' + el.id : '') : 'nothing'; }");
+                throw new InvalidOperationException($"{page.Url}: the router never put focus on the h1; focus is on {active}.");
+            }
         }
     }
 

@@ -86,11 +86,11 @@ public sealed class HarnessGuardTests(GalleryFixture gallery)
             })();
             """);
         IPage page = await context.NewPageAsync();
-        await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/field").AbsoluteUri);
+        Assert.True((await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/field").AbsoluteUri))?.Ok);
 
         await GalleryFixture.WaitUntilReadyAsync(page, mode);
 
-        Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement === document.querySelector('main h1')"));
+        Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement === document.querySelector('main h1')"), "Ready came before the heading had focus.");
     }
 
     [Theory]
