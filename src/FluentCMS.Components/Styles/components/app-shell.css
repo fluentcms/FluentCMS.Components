@@ -133,6 +133,9 @@
       min-inline-size: 0;
       padding: var(--fl-app-shell-inset);
       overflow: auto;
+      /* Firefox scrolls to a control that takes focus only when none of it is in view, and leaves one that the edge
+         cuts where it is. A padding to scroll to makes the edge itself out of view, so that control is brought in. */
+      scroll-padding-block: var(--fl-space-2);
 
       &:focus-visible {
         outline: var(--fl-focus-ring);
