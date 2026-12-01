@@ -86,7 +86,7 @@ internal static class ScreenChecks
         for (; stops < maxStops; stops++)
         {
             await keys.TabAsync();
-            string? finding = await page.EvaluateAsync<string?>(Probe);
+            string? finding = await ProbeAtRestAsync(page);
             if (finding == "end")
             {
                 break;
@@ -101,7 +101,7 @@ internal static class ScreenChecks
         for (int back = 0; back < stops; back++)
         {
             await keys.ShiftTabAsync();
-            string? finding = await page.EvaluateAsync<string?>(Probe);
+            string? finding = await ProbeAtRestAsync(page);
             if (finding == "end")
             {
                 break;
@@ -116,6 +116,19 @@ internal static class ScreenChecks
         {
             Assert.Fail(string.Join(Environment.NewLine, ["Focus was obscured (WCAG 2.2, 2.4.11):", .. findings.Distinct().Select(finding => "  " + finding)]));
         }
+    }
+
+    // Firefox and WebKit may scroll to a control that takes focus over several frames, after the key has been handled.
+    // A stop that looks obscured is judged again once no scroll container of the page has moved for ten frames.
+    private static async Task<string?> ProbeAtRestAsync(IPage page)
+    {
+        string? finding = await page.EvaluateAsync<string?>(Probe);
+        if (finding is null or "end")
+        {
+            return finding;
+        }
+        await Scrolling.AtRestAsync(page, stillFrames: 10);
+        return await page.EvaluateAsync<string?>(Probe);
     }
 
     private const string Probe = """

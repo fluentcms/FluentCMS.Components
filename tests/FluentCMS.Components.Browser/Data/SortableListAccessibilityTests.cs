@@ -38,7 +38,7 @@ public sealed class SortableListAccessibilityTests(GalleryFixture gallery)
     [ModeData(RenderMode.Server)]
     public async Task ALiftedItemAndThePlaceOfADropPassAxeInEachLook(RenderMode mode)
     {
-        foreach (GalleryOptions options in new[] { new GalleryOptions { ReducedMotion = true }, new GalleryOptions { ReducedMotion = true, Theme = "dark", Density = "compact", Direction = "rtl" } })
+        foreach (GalleryOptions options in new[] { new GalleryOptions { ReducedMotion = true, CapturesPointer = true }, new GalleryOptions { ReducedMotion = true, CapturesPointer = true, Theme = "dark", Density = "compact", Direction = "rtl" } })
         {
             await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list", options);
             IPage page = sample.Page;
@@ -55,9 +55,10 @@ public sealed class SortableListAccessibilityTests(GalleryFixture gallery)
             await page.Keyboard.PressAsync("Escape");
             await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
 
-            await handle.ScrollIntoViewIfNeededAsync();
+            await Scrolling.IntoViewAsync(page.Locator(Columns), "center");
             var grip = await BoxAsync(handle);
             var last = await BoxAsync(page.Locator($"{Columns} > li").Last);
+            Scrolling.AssertInWindow(page, last.Y + last.Height - 2, "The place the item is dragged to");
             await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(grip.Y + grip.Height / 2));
             await page.Mouse.DownAsync();
             await page.Mouse.MoveAsync((float)(grip.X + grip.Width / 2), (float)(last.Y + last.Height - 2), new() { Steps = 10 });

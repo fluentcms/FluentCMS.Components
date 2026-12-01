@@ -632,7 +632,7 @@ public sealed class ToastTests(GalleryFixture gallery)
         await page.Locator("#open-second").ClickAsync();
         await InAsync("second");
         Assert.False(await Overlay.IsInertAsync(undo));
-        Assert.True(await Overlay.IsInertAsync(page.Locator("#open-second")));
+        Assert.True(await Overlay.IsInertUnderAnotherModalAsync(page.Locator("#open-second")));
         await page.Keyboard.PressAsync("Escape");
         await InAsync("first");
         Assert.False(await Overlay.IsInertAsync(undo));
