@@ -87,7 +87,6 @@
       min-inline-size: 0;
       overflow: hidden;
       text-overflow: ellipsis;
-      unicode-bidi: plaintext;
       white-space: nowrap;
     }
 

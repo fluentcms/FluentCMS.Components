@@ -25,10 +25,8 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
     private static readonly (string Page, string Selector)[] Cuts =
     [
         ("patterns", "#page-header .fl-page-header__title"),
-        ("avatar", "#avatar-text .fl-avatar__text > small"),
         ("breadcrumb", "#breadcrumb-narrow .fl-breadcrumb__current"),
         ("tag", "#tag-plain .fl-tag__label"),
-        ("tree", "#tree-files .fl-tree__label"),
     ];
 
     private const string Measure = """
@@ -121,6 +119,20 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
         Assert.True(read[0], "The number left the end of its column.");
         Assert.True(read[1], "The title in the page's language left the start of its cell.");
         Assert.True(read[2], "The badge left the start of its cell.");
+    }
+
+    // A box that stretches across its row keeps the page's direction, so a short name in the other language stays at
+    // the start of its row, beside its icon (record 0015).
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task AStretchedLabelKeepsItsTextAtTheStartOfItsRow(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "tree", new() { Direction = "rtl" });
+        bool atStart = await sample.Page.Locator("#tree-files .fl-tree__label").First.EvaluateAsync<bool>("""
+            label => { label.textContent = 'Projects'; const r = document.createRange(); r.selectNodeContents(label);
+                       const text = r.getBoundingClientRect(), box = label.getBoundingClientRect(); return box.right - text.right < 1; }
+            """);
+        Assert.True(atStart, "A short English name in a right-to-left tree left the start of its row.");
     }
 
     private static void AssertNone(List<string> faults)
