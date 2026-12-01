@@ -411,6 +411,7 @@ public sealed class HelperFaultTests(GalleryFixture gallery)
         KeyboardDriver keys = page.Page.Keys();
         await keys.TabAsync();
         await page.Page.EvaluateAsync("() => { const second = document.getElementById('second'); Object.defineProperty(document, 'activeElement', { get: () => second }); }");
+        Assert.Equal("First", await page.Page.Locator("button:focus").InnerTextAsync());
 
         await keys.AssertFocusNameAsync("Second");
         Assert.Equal("second", (await keys.FocusAsync()).Id);
