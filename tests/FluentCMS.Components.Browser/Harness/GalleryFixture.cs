@@ -125,12 +125,22 @@ public sealed class GalleryFixture : IAsyncLifetime
         }
     }
 
-    // Returns when the document in the page is ready: in an interactive mode, when it has become interactive.
-    // A page that is a shell of its own carries the same attributes on its shell, since the main region is the shell's.
-    public static Task WaitUntilReadyAsync(IPage page, RenderMode mode)
+    // Returns when the document in the page is ready: in an interactive mode, when it has become interactive and the
+    // router has put focus on the heading. A page that is a shell of its own carries the same attributes on its shell,
+    // since the main region is the shell's.
+    public static async Task WaitUntilReadyAsync(IPage page, RenderMode mode)
     {
         string ready = $"[data-render-mode='{mode.Segment()}']" + (mode.IsInteractive() ? "[data-interactive='true']" : "");
-        return page.WaitForSelectorAsync(ready, new PageWaitForSelectorOptions { Timeout = (float)InteractiveTimeout.TotalMilliseconds });
+        await page.WaitForSelectorAsync(ready, new PageWaitForSelectorOptions { Timeout = (float)InteractiveTimeout.TotalMilliseconds });
+        if (mode.IsInteractive())
+        {
+            // FocusOnNavigate (Selector "h1") focuses the heading through a call that can come after the render that
+            // made the page interactive. A key sent before it would lose its focus to the heading (#182, #193).
+            await page.WaitForFunctionAsync(
+                "() => { const heading = document.querySelector('h1'); return !heading || document.activeElement === heading; }",
+                null,
+                new PageWaitForFunctionOptions { Timeout = (float)InteractiveTimeout.TotalMilliseconds });
+        }
     }
 
     private static async Task CheckAppearanceAsync(IPage page, string name, string expected, string property)

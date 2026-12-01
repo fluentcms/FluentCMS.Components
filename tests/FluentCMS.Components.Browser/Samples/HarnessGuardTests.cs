@@ -1,4 +1,5 @@
 using FluentCMS.Components.Browser.Harness;
+using Microsoft.Playwright;
 
 namespace FluentCMS.Components.Browser.Samples;
 
@@ -66,6 +67,30 @@ public sealed class HarnessGuardTests(GalleryFixture gallery)
         });
 
         Assert.Contains("density: expected 'compact', got 'comfortable'", error.Message);
+    }
+
+    // The router's focus on the heading is held back here, as a slow circuit or runtime holds it, so the page says it is
+    // interactive well before the heading takes focus. Ready must not come before the heading has it (#193).
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task ReadyWaitsForTheRouterToFocusTheHeading(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync();
+        await context.AddInitScriptAsync("""
+            (() => {
+              const focus = HTMLElement.prototype.focus;
+              HTMLElement.prototype.focus = function (...options) {
+                if (this.localName !== 'h1') return focus.apply(this, options);
+                setTimeout(() => focus.apply(this, options), 1000);
+              };
+            })();
+            """);
+        IPage page = await context.NewPageAsync();
+        await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/field").AbsoluteUri);
+
+        await GalleryFixture.WaitUntilReadyAsync(page, mode);
+
+        Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement === document.querySelector('main h1')"));
     }
 
     [Theory]
