@@ -3,6 +3,13 @@
    so the order never depends on dragging. */
 
 @layer fl.components {
+  /* While an item is lifted, no scroll container of the page anchors its scroll. The list grows by the place of the
+     drop as the item moves, and a browser that kept some node in view would scroll the page under the pointer. */
+  :root:has(.fl-sortable-list > .fl-sortable-list__item > .fl-sortable-list__handle[aria-pressed="true"]),
+  :root:has(.fl-sortable-list > .fl-sortable-list__item > .fl-sortable-list__handle[aria-pressed="true"]) * {
+    overflow-anchor: none;
+  }
+
   .fl-sortable-list {
     display: flex;
     flex-direction: column;
