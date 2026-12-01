@@ -39,6 +39,7 @@
         line-height: var(--fl-line-height-tight);
         overflow: hidden;
         text-overflow: ellipsis;
+        unicode-bidi: plaintext;
         white-space: nowrap;
       }
 
@@ -48,6 +49,12 @@
         gap: var(--fl-space-1);
         flex: none;
         font-size: var(--fl-font-size-s);
+        unicode-bidi: plaintext;
+
+        /* A link or a note among the actions is a box of its own, which the line above does not reach. */
+        & > * {
+          unicode-bidi: plaintext;
+        }
       }
     }
 

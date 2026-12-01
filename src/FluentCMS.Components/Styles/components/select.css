@@ -42,6 +42,7 @@
       color: inherit;
       font: inherit;
       text-overflow: ellipsis;
+      unicode-bidi: plaintext;
       cursor: pointer;
 
       /* An option without a value is the prompt, and reads as a placeholder. */

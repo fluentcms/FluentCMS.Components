@@ -39,6 +39,7 @@
       min-inline-size: 0;
       margin: 0;
       overflow-wrap: anywhere;
+      unicode-bidi: plaintext;
     }
 
     @container (min-inline-size: 30rem) {

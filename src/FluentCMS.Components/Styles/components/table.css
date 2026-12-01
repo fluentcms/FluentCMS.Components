@@ -44,6 +44,14 @@
       font-weight: var(--fl-font-weight-regular);
       text-align: start;
       vertical-align: middle;
+      /* A cell holds a value, which takes its direction from its own text (record 0015). A box in the cell, such as a
+         link, is a paragraph of its own, which the cell does not reach. */
+      unicode-bidi: plaintext;
+
+      & > *,
+      & > :is(.fl-table__title, .fl-table__meta) > * {
+        unicode-bidi: plaintext;
+      }
     }
 
     /* The first and the last cell line up with the padding of a card. */
@@ -154,6 +162,7 @@
     & .fl-table__title,
     & .fl-table__meta {
       display: block;
+      unicode-bidi: plaintext;
     }
 
     & .fl-table__title {

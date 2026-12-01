@@ -150,7 +150,7 @@ States go in a matrix: variants down, states across.
 - Each component ends with a **modes strip**: a `<div class="docs-modes">` that holds one representative group of markup. The page script repeats it three times: in the other theme, the other density and the other direction. Add `docs-demo--column` to stack its content. Ids inside it are renamed in the copies.
 - Dark needs no rule in a component: the tokens carry it. If a component looks wrong in dark, the fault is a raw value or a wrong token.
 - Compact needs no rule either, when heights, paddings and gaps come from the tokens of section 4.
-- Right to left needs logical properties, and `fl-icon--directional` on an icon that points along the reading direction (an arrow, a chevron that means "next"). Use `:dir(rtl)` for the rare rule that must differ. A number with a separator, such as a counter, keeps its order with `unicode-bidi: plaintext`.
+- Right to left needs logical properties, and `fl-icon--directional` on an icon that points along the reading direction (an arrow, a chevron that means "next"). Use `:dir(rtl)` for the rare rule that must differ. A number with a separator, such as a counter, keeps its order with `unicode-bidi: plaintext`. So does every value: a part that cuts its text with an ellipsis, a cell of a table, the value of a description list. Its direction comes from its own text, so text in the other language keeps its punctuation in place and is cut at its own end; words of the interface follow the page. [Record 0015](../../docs/decisions/0015-text-in-the-other-direction.md) holds the rule.
 
 ## 8. The spec block
 

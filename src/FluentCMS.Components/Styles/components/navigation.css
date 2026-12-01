@@ -51,6 +51,7 @@
         min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+        unicode-bidi: plaintext;
       }
 
       &:focus-visible {
@@ -82,6 +83,7 @@
       text-transform: uppercase;
       overflow: hidden;
       text-overflow: ellipsis;
+      unicode-bidi: plaintext;
       white-space: nowrap;
     }
 
@@ -144,6 +146,7 @@
         min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+        unicode-bidi: plaintext;
       }
 
       & > .fl-navigation__count {
@@ -306,6 +309,7 @@
 
           & .fl-navigation__label {
             text-overflow: ellipsis;
+            unicode-bidi: plaintext;
           }
         }
       }
