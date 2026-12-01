@@ -144,10 +144,15 @@ body.gallery {
   color: var(--fl-color-warning-solid);
 }
 
-/* Dashboard (System): the term and its value on one line in a card of a side column. */
+/* Dashboard (System), entry editor (Status, Info): the term and its value on one line in a card of a side column. The
+   term keeps its width, and the value takes the rest, at its end, and wraps when it is long. */
 .gallery-screen-facts > .fl-description-list__item {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
+
+  & > dd {
+    text-align: end;
+  }
 }
 
 /* Entry editor: the order of the blocks as the draft holds it, under the list. */
