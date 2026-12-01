@@ -1,11 +1,16 @@
-// node tests/FluentCMS.Components.Browser/test-startup.mjs [artifacts|environment|logging]
+// node tests/FluentCMS.Components.Browser/test-startup.mjs [artifacts|environment|logging|console|kestrel]
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const cases = ['artifacts', 'environment', 'logging'];
+const cases = ['artifacts', 'environment', 'logging', 'console', 'kestrel'];
+// Settings a parent may hold that would change the host the fixture starts, by case.
+const inherited = {
+  console: { Logging__Console__LogLevel__Default: 'Warning', Logging__Console__FormatterName: 'json' },
+  kestrel: { Kestrel__Endpoints__Http__Url: 'http://127.0.0.1:1', ASPNETCORE_URLS: 'http://127.0.0.1:1' },
+};
 const selected = process.argv.slice(2);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -18,6 +23,7 @@ for (const name of selected.length ? selected : cases) {
     FLUENTCMS_MODES: mode.toLowerCase(),
     DOTNET_ENVIRONMENT: name === 'environment' ? 'Production' : 'Development',
     Logging__LogLevel__Default: name === 'logging' ? 'Warning' : 'Information',
+    ...inherited[name],
   };
   const args = ['test', '--project', 'tests/FluentCMS.Components.Browser',
     '--filter-display-name', `*EveryModeBecomesWhatItsAddressNames(mode: ${mode})`,
@@ -26,7 +32,7 @@ for (const name of selected.length ? selected : cases) {
   try {
     // A fresh configuration means a previous default-bin build cannot mask the bug.
     if (artifacts) args.push('--configuration', basename(artifacts), '--artifacts-path', artifacts);
-    console.log(`[${name}] FLUENTCMS_MODES=${env.FLUENTCMS_MODES} DOTNET_ENVIRONMENT=${env.DOTNET_ENVIRONMENT} Logging__LogLevel__Default=${env.Logging__LogLevel__Default}`);
+    console.log(`[${name}] FLUENTCMS_MODES=${env.FLUENTCMS_MODES} DOTNET_ENVIRONMENT=${env.DOTNET_ENVIRONMENT} Logging__LogLevel__Default=${env.Logging__LogLevel__Default}`, inherited[name] ?? '');
     console.log('dotnet', args.map(arg => arg.includes(' ') ? `"${arg}"` : arg).join(' '));
     const result = spawnSync('dotnet', args, { cwd: root, env, stdio: 'inherit' });
     if (result.error) throw result.error;
