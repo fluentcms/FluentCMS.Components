@@ -42,3 +42,24 @@ jobs:
           browser: ${{ matrix.engine.browser }}
           modes: ${{ matrix.part.mode }}
           filter: ${{ matrix.part.filter }}
+
+  # The fixture must start the gallery that was built, in Development, whatever the parent's environment holds
+  # (CONTRIBUTING.md, Browser tests). Each case runs one browser test under a parent that would break it.
+  startup:
+    name: Gallery startup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-dotnet
+      - name: Build browser tests and gallery
+        shell: bash
+        run: dotnet build tests/FluentCMS.Components.Browser
+      - name: Install Chromium
+        shell: bash
+        run: pwsh tests/FluentCMS.Components.Browser/bin/Debug/net10.0/playwright.ps1 install chromium
+      - name: Start the gallery under each parent environment
+        shell: bash
+        run: node tests/FluentCMS.Components.Browser/test-startup.mjs

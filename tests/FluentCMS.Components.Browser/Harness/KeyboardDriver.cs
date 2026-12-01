@@ -118,6 +118,26 @@ public sealed class KeyboardDriver(IPage page)
         await TabToAsync(selector);
         string after = await ReadPixelAsync(indicator, xFromLeft);
         Assert.True(before != after, $"Tab reached '{selector}', but the indicator pixel on {indicator} at x={xFromLeft} stayed {after}.");
+        // A change has to be seen: RECIPE asks 3:1 of a mark that is needed, and focus is one.
+        double contrast = Contrast(before, after);
+        Assert.True(contrast >= 3, $"Tab reached '{selector}', but the indicator pixel on {indicator} at x={xFromLeft} went from {before} to {after}, {contrast:0.00}:1 where 3:1 is needed.");
+    }
+
+    private static double Contrast(string first, string second)
+    {
+        static double Luminance(string pixel)
+        {
+            double Channel(int start)
+            {
+                double value = Convert.ToInt32(pixel.Substring(start, 2), 16) / 255.0;
+                return value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+            }
+
+            return 0.2126 * Channel(1) + 0.7152 * Channel(3) + 0.0722 * Channel(5);
+        }
+
+        double a = Luminance(first), b = Luminance(second);
+        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
     }
 
     // Waits a moment for focus to settle, since a pattern may move it after the key press.

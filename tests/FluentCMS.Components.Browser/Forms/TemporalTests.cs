@@ -187,7 +187,7 @@ public sealed class TemporalTests(GalleryFixture gallery)
         await keys.StartAtTopAsync();
         // The native controls before this example contribute several real segment stops each.
         await keys.TabToAsync(LiveLocal, maxPresses: 120);
-        await keys.TabToAndAssertPaintChangeAsync(LiveTime, 0, page.Locator(".fl-time-input:has(> #temporal-live-time)"));
+        await keys.TabToAndAssertPaintChangeAsync(LiveTime, -1, page.Locator(".fl-time-input:has(> #temporal-live-time)"));
         await keys.AssertFocusAsync(LiveTime);
         ILocator time = page.Locator(LiveTime);
         await Expect(time).ToHaveAccessibleNameAsync("Reminder time");

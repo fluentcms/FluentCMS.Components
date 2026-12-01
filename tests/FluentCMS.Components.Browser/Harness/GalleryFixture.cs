@@ -72,12 +72,20 @@ public sealed class GalleryFixture : IAsyncLifetime
         {
             context = await NewContextAsync(options, own ?? Browser);
             IPage page = await context.NewPageAsync();
-            var address = new Uri(BaseAddress, $"{mode.Segment()}/{path}{options.Query}");
+            // A path may bring a query of its own, which the options extend.
+            string query = path.Contains('?') && options.Query.Length > 0 ? "&" + options.Query[1..] : options.Query;
+            var address = new Uri(BaseAddress, $"{mode.Segment()}/{path}{query}");
             IResponse? response = await page.GotoAsync(address.AbsoluteUri);
             if (response is null || !response.Ok)
             {
                 string status = response is null ? "no document response" : $"HTTP {response.Status}";
                 throw new InvalidOperationException($"Opening {address} returned {status}.");
+            }
+
+            // A redirect that answers with another page is not the page asked for. The fragment is not compared.
+            if (!new Uri(response.Url).Equals(address))
+            {
+                throw new InvalidOperationException($"Opening {address} ended at {response.Url}.");
             }
 
             await WaitUntilReadyAsync(page, mode);
@@ -89,6 +97,15 @@ public sealed class GalleryFixture : IAsyncLifetime
             if (options.Direction is not null)
             {
                 await CheckAppearanceAsync(page, "direction", options.Direction, "direction");
+            }
+
+            if (options.Density is not null)
+            {
+                string? density = await page.Locator("html").GetAttributeAsync("data-fl-density");
+                if (density != options.Density)
+                {
+                    throw new InvalidOperationException($"{page.Url} density: expected '{options.Density}', got '{density}'.");
+                }
             }
 
             return new GalleryPage(context, page, mode, path, own);
@@ -163,12 +180,19 @@ public sealed class GalleryFixture : IAsyncLifetime
         start.ArgumentList.Add(targetPath);
         start.ArgumentList.Add("--urls");
         start.ArgumentList.Add("http://127.0.0.1:0");
+        // The host reads its settings from the environment too. What the parent has set for its own hosts (an
+        // environment, addresses, logging, startup hooks) would change this one, so none of it is passed on.
+        foreach (string name in start.Environment.Keys.Where(InheritedHostSetting).ToList())
+        {
+            start.Environment.Remove(name);
+        }
+
         // Development, as under dotnet run: the host then finds the static files of the
         // build output through the manifest the build wrote.
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         start.Environment["DOTNET_ENVIRONMENT"] = "Development";
         // Information logging costs every request a line on the pipe; the suite reads none of it.
-        start.Environment.TryAdd("Logging__LogLevel__Default", "Warning");
+        start.Environment["Logging__LogLevel__Default"] = "Warning";
         // The lifetime logger announces the port Kestrel picked, even if the parent logs only warnings.
         start.Environment["Logging__LogLevel__Microsoft.Hosting.Lifetime"] = "Information";
         start.Environment["DOTNET_NOLOGO"] = "1";
@@ -194,6 +218,19 @@ public sealed class GalleryFixture : IAsyncLifetime
             throw new TimeoutException($"The gallery did not listen within {StartTimeout.TotalSeconds:0} seconds.{Environment.NewLine}{Log()}");
         }
     }
+
+    private static bool InheritedHostSetting(string name) =>
+        name.StartsWith("ASPNETCORE_", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("Kestrel__", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("Logging__", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("DOTNET_HOSTINGSTARTUP", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("DOTNET_ENVIRONMENT", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("DOTNET_URLS", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("DOTNET_CONTENTROOT", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("DOTNET_STARTUP_HOOKS", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("URLS", StringComparison.OrdinalIgnoreCase)
+        // The host also reads DOTNET_ names as configuration, such as DOTNET_Kestrel__Endpoints__Http__Url.
+        || (name.StartsWith("DOTNET_", StringComparison.OrdinalIgnoreCase) && name.Contains("__", StringComparison.Ordinal));
 
     private void OnLine(string? line, TaskCompletionSource<Uri> listening)
     {

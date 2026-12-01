@@ -19,6 +19,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Theme = "dark" });
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         // The editor is below Articles, so that link of the navigation is the current one.
         await ScreenChecks.AssertFrameAsync(page, mode, Title, "Articles");
         await Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Breadcrumb" }).GetByRole(AriaRole.Link)).ToHaveTextAsync(["Home", "Articles"]);
@@ -73,6 +74,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         KeyboardDriver keys = page.Keys();
 
         await page.Locator("#entry-title").FillAsync("Spring release, edited");
@@ -222,6 +224,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         KeyboardDriver keys = page.Keys();
         ILocator dialog = page.GetByRole(AriaRole.Alertdialog, new() { Name = "Move this article to the trash?" });
 
@@ -293,6 +296,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "content-list/entry?new=page");
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         KeyboardDriver keys = page.Keys();
         await ScreenChecks.AssertFrameAsync(page, mode, "New page", "Articles");
         await Expect(page.Locator("#entry-state")).ToHaveTextAsync("Not saved yet");
@@ -338,6 +342,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = 1280, Height = 500, ReducedMotion = true });
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         KeyboardDriver keys = page.Keys();
         ILocator groups = page.GetByRole(AriaRole.Navigation, new() { Name = "Groups of fields" });
         await Expect(groups.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Content", "Sections, 3 blocks", "SEO"]);
@@ -365,6 +370,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
         KeyboardDriver keys = page.Keys();
 
         // One choice and several, searched with the keyboard.
@@ -526,6 +532,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         await using (GalleryPage wide = await gallery.OpenAsync(mode, Path, new() { Width = 1280, Height = 400, ReducedMotion = true }))
         {
             IPage page = wide.Page;
+            await FormsPage.FocusSettledAsync(page, mode);
             await Expect(page.Locator("#entry-save-bar")).ToBeHiddenAsync();
             await page.Locator("#entry-info").ScrollIntoViewIfNeededAsync();
             await Expect(page.Locator("#entry-save")).ToBeInViewportAsync();
@@ -534,6 +541,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         }
 
         await using GalleryPage narrow = await gallery.OpenAsync(mode, Path, new() { Width = 320, Height = 500, ReducedMotion = true });
+        await FormsPage.FocusSettledAsync(narrow.Page, mode);
         await ScreenChecks.AssertFocusIsNeverObscuredAsync(narrow.Page, maxStops: 220);
     }
 
@@ -563,6 +571,9 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         }
 
         await Expect(page.Locator("#entry-publish__toggle")).ToHaveAttributeAsync("aria-expanded", "false");
+        // The router puts focus on the heading after the first interactive render; a key sent before that can lose its
+        // focus to it, as in #182.
+        await FormsPage.FocusSettledAsync(page, mode);
         await page.Locator("#entry-publish__toggle").FocusAsync();
         await Wcag.AssertNoMotionAsync(page, async () =>
         {
