@@ -23,7 +23,10 @@ public sealed class FactsTests(GalleryFixture gallery)
         foreach (int width in new[] { 1280, 320 })
         {
             await using GalleryPage sample = await gallery.OpenAsync(mode, path, new() { Width = width });
-            foreach (ILocator list in await sample.Page.Locator("dl.gallery-screen-facts").AllAsync())
+            // The dashboard has the System card; the editor has the Status and the Info card.
+            IReadOnlyList<ILocator> lists = await sample.Page.Locator("dl.gallery-screen-facts").AllAsync();
+            Assert.Equal(path == "dashboard" ? 1 : 2, lists.Count);
+            foreach (ILocator list in lists)
             {
                 Assert.Empty(await list.EvaluateAsync<string[]>(Overlaps));
             }
