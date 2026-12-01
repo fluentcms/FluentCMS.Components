@@ -12,12 +12,6 @@ public sealed class GalleryPage(IBrowserContext context, IPage page, RenderMode?
 
     public string Path { get; } = path;
 
-    public async ValueTask DisposeAsync()
-    {
-        await context.CloseAsync();
-        if (browser is not null)
-        {
-            await browser.CloseAsync();
-        }
-    }
+    // Closing a browser of its own closes the context with it.
+    public ValueTask DisposeAsync() => new(browser is null ? context.CloseAsync() : browser.CloseAsync());
 }

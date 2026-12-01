@@ -122,8 +122,15 @@ public sealed class TableChoiceTests(GalleryFixture gallery)
         await Expect(table.Locator("input[type=radio]:checked")).ToHaveCountAsync(0);
 
         // Space on the radio chooses and opens nothing. While no radio of the group is chosen, Firefox lets Tab reach only
-        // the first of them, so the radio of this row gets focus directly.
-        await audit.GetByRole(AriaRole.Radio).FocusAsync();
+        // the first of them, so there the radio of this row gets focus directly.
+        if (RunSettings.Browser == "firefox")
+        {
+            await audit.GetByRole(AriaRole.Radio).FocusAsync();
+        }
+        else
+        {
+            await keys.TabAsync();
+        }
         await keys.PressAsync("Space");
         await Expect(audit.GetByRole(AriaRole.Radio)).ToBeCheckedAsync();
         await keys.TabAsync();

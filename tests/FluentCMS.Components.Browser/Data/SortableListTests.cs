@@ -274,11 +274,19 @@ public sealed class SortableListTests(GalleryFixture gallery)
         await Expect(place).ToHaveCountAsync(0);
         await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
         // After a real cancel the browser sends nothing more for that pointer, but the mouse of the test still has to be
-        // released. The click of that release is kept from the page: WebKit sends it to the handle, where it would lift
-        // the item, as no real cancel can.
-        await page.EvaluateAsync("() => { window.testKeep = event => event.stopPropagation(); window.addEventListener('click', window.testKeep, true); }");
+        // released. WebKit sends the click of that release to the handle, which no real cancel does, and .NET would lift
+        // the item for it. So in WebKit the click is stopped before it reaches .NET: the script's own listener, which
+        // comes first on the window, still hears it, and the next press of the test clears what it noted.
+        bool keep = RunSettings.Browser == "webkit";
+        if (keep)
+        {
+            await page.EvaluateAsync("() => { window.testKeep = event => event.stopPropagation(); window.addEventListener('click', window.testKeep, true); }");
+        }
         await page.Mouse.UpAsync();
-        await page.EvaluateAsync("() => window.removeEventListener('click', window.testKeep, true)");
+        if (keep)
+        {
+            await page.EvaluateAsync("() => window.removeEventListener('click', window.testKeep, true)");
+        }
         await Overlay.SettledAsync(page);
         await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
         await Expect(order).ToHaveTextAsync("Project, Owner, Budget, Status, Updated");

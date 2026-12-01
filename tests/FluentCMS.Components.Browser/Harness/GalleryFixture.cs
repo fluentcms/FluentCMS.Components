@@ -67,9 +67,10 @@ public sealed class GalleryFixture : IAsyncLifetime
         // captured, a press in a page of another test can land in it, and a press of its own can be lost. A page that
         // drags gets a browser of its own there.
         IBrowser? own = options.CapturesPointer && RunSettings.Browser == "firefox" ? await LaunchAsync() : null;
-        IBrowserContext context = await NewContextAsync(options, own ?? Browser);
+        IBrowserContext? context = null;
         try
         {
+            context = await NewContextAsync(options, own ?? Browser);
             IPage page = await context.NewPageAsync();
             var address = new Uri(BaseAddress, $"{mode.Segment()}/{path}{options.Query}");
             IResponse? response = await page.GotoAsync(address.AbsoluteUri);
@@ -94,10 +95,14 @@ public sealed class GalleryFixture : IAsyncLifetime
         }
         catch
         {
-            await context.CloseAsync();
+            // Closing a page's own browser closes its context too.
             if (own is not null)
             {
                 await own.CloseAsync();
+            }
+            else if (context is not null)
+            {
+                await context.CloseAsync();
             }
             throw;
         }
