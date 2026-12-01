@@ -165,6 +165,28 @@ public sealed class SortableListTests(GalleryFixture gallery)
         await keys.AssertFocusAsync("#sortable-fields-reset");
     }
 
+    // The render of a move can come while Space is still down, as it does when the keys are faster than the circuit.
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task SpaceDropsAnItemThatMovesWhileTheKeyIsDown(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list");
+        IPage page = await ReadyAsync(sample, mode);
+        ILocator handle = Handle(page, Columns, "Owner");
+        ILocator status = page.Locator("#sortable-columns-status");
+
+        await handle.FocusAsync();
+        await page.Keyboard.PressAsync("Space");
+        await Expect(status).ToHaveTextAsync("Owner lifted, place 3 of 5");
+        await page.Keyboard.PressAsync("ArrowDown");
+        await page.Keyboard.DownAsync(" ");
+        await Expect(status).ToHaveTextAsync(new Regex("^Owner(, | dropped, )place 4 of 5$"));
+        await page.Keyboard.UpAsync(" ");
+        await Expect(handle).ToHaveAttributeAsync("aria-pressed", "false");
+        await Expect(status).ToHaveTextAsync("Owner dropped, place 4 of 5");
+        await Expect(page.Locator("#sortable-columns-order")).ToHaveTextAsync("Project, Status, Budget, Owner, Updated");
+    }
+
     // The listeners are the document's, so a list on a page that a navigation brought needs nothing new.
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
