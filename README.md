@@ -2,7 +2,7 @@
 
 An opinionated, minimal Blazor component library: the user interface layer of the [FluentCMS](https://github.com/fluentcms/FluentCMS) admin, usable with or without the CMS.
 
-> **State.** A preview. Every component of the plan is built, and each has a page in [the gallery](https://fluentcms.github.io/FluentCMS.Components/). Before `1.0.0` a minor version may change the API. The [implementation plan](docs/planning/implementation-plan.md) sets the order of work; the choices made so far are in [docs/decisions](docs/decisions/README.md).
+> **State.** A preview. Every component of the plan is built, and each has a page in the gallery, which is not online yet and [runs from a checkout](CONTRIBUTING.md#the-gallery). Before `1.0.0` a minor version may change the API. The [implementation plan](docs/planning/implementation-plan.md) sets the order of work; the choices made so far are in [docs/decisions](docs/decisions/README.md).
 
 ## Using it in an application
 
