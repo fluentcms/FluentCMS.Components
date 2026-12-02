@@ -45,7 +45,8 @@ Then use a component. The script needs no tag: Blazor loads it.
 
 ## Find out more
 
-- [The gallery](https://fluentcms.github.io/FluentCMS.Components/): a page for each component, with every variant, its parameters and examples to copy.
+- [The gallery](https://github.com/fluentcms/FluentCMS.Components/tree/main/gallery/Gallery.Client/Pages): a page for each component, with every variant, its parameters and examples to copy. It is not online yet: read the pages as source, or run them from a checkout with `dotnet run --project gallery/Gallery`.
+- [The public API](https://github.com/fluentcms/FluentCMS.Components/blob/main/src/FluentCMS.Components/PublicAPI.Unshipped.txt), one signature to a line.
 - [Set up a host application](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/setting-up-a-host.md), then [theming](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/theming.md), [render modes](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/render-modes.md) and [forms](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/forms.md).
 - Supported browsers: the last two releases of Chrome, Edge, Firefox and Safari.
 

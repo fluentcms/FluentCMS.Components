@@ -1,7 +1,8 @@
 name: Gallery
 
 # The gallery as a static site, in WebAssembly alone (CONTRIBUTING.md, The static site). A pull request builds it, so that
-# a change that breaks the site shows before it merges; a push to main also deploys it to GitHub Pages.
+# a change that breaks the site shows before it merges. A push to main also deploys it to GitHub Pages, once the repository
+# variable GALLERY_ON_PAGES is true: the gallery is not online yet, and a deployment fails where Pages is off.
 on:
   pull_request:
   push:
@@ -45,14 +46,14 @@ jobs:
           rm -f "$site/index.html.br" "$site/index.html.gz"
           cp "$site/index.html" "$site/404.html"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: vars.GALLERY_ON_PAGES == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: artifacts/gallery/wwwroot
 
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: vars.GALLERY_ON_PAGES == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

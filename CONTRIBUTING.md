@@ -128,7 +128,7 @@ dotnet publish gallery/Gallery.Client -c Release -o artifacts/gallery
 
 `artifacts/gallery/wwwroot` is then a static site that runs the gallery in WebAssembly alone, from `index.html`. The client tells the two cases apart by the base of the address: under the host it ends with a mode, such as `/wasm/`. So the static site must not be served from a folder named `static`, `server` or `wasm`.
 
-This site is the gallery online, at <https://fluentcms.github.io/FluentCMS.Components/>. The **Gallery** workflow builds it on every pull request and deploys it to GitHub Pages on every push to `main`. GitHub Pages serves it under the name of the repository, so the workflow sets the `<base>` of `index.html` to `/FluentCMS.Components/`, and copies the document to `404.html`, which GitHub Pages answers every address that is no file with: that is how the address of a page opens the application. So a link from one page of the gallery to another is relative, never one that starts with `/`.
+The gallery is not online yet. The **Gallery** workflow builds this site on every pull request and push to `main`, and deploys nothing. To put it on GitHub Pages, a maintainer turns Pages on with GitHub Actions as its source and sets the repository variable `GALLERY_ON_PAGES` to `true`; each push to `main` then deploys it, to `https://fluentcms.github.io/FluentCMS.Components/`. GitHub Pages serves it under the name of the repository, so the workflow sets the `<base>` of `index.html` to `/FluentCMS.Components/`, and copies the document to `404.html`, which GitHub Pages answers every address that is no file with: that is how the address of a page opens the application. So a link from one page of the gallery to another is relative, never one that starts with `/`.
 
 ## The script
 
