@@ -2,9 +2,15 @@
 
 An opinionated, minimal Blazor component library: the user interface layer of the [FluentCMS](https://github.com/fluentcms/FluentCMS) admin, usable with or without the CMS.
 
-> **State.** A preview in development: no package is published yet, and the library is used from a checkout. The components built so far each have a page in the gallery. The [implementation plan](docs/planning/implementation-plan.md) sets the order of work; the choices made so far are in [docs/decisions](docs/decisions/README.md).
+> **State.** A preview. Every component of the plan is built, and each has a page in [the gallery](https://fluentcms.github.io/FluentCMS.Components/). Before `1.0.0` a minor version may change the API. The [implementation plan](docs/planning/implementation-plan.md) sets the order of work; the choices made so far are in [docs/decisions](docs/decisions/README.md).
 
 ## Using it in an application
+
+The package is [FluentCMS.Components](https://www.nuget.org/packages/FluentCMS.Components) on nuget.org, for `net10.0`:
+
+```powershell
+dotnet add package FluentCMS.Components --prerelease
+```
 
 Four guides take an application from a new project to working pages:
 
@@ -27,9 +33,9 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 dotnet build
 ```
 
-The design system is static HTML and CSS, to be served over HTTP. [CONTRIBUTING.md](CONTRIBUTING.md) says how, and how work is done in this repository.
+The design system is static HTML and CSS, to be served over HTTP. [CONTRIBUTING.md](CONTRIBUTING.md) says how, how work is done in this repository, and [how a release is made](CONTRIBUTING.md#releasing).
 
-## What it will be
+## What it is
 
 - **One look.** The FluentCMS design system, themed through tokens: accent, radius, density, typeface, light and dark.
 - **Native first.** Built on HTML elements such as `<dialog>`, `popover` and `<select>`, with one small script and no third-party dependency.

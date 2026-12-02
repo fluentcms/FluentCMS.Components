@@ -128,6 +128,8 @@ dotnet publish gallery/Gallery.Client -c Release -o artifacts/gallery
 
 `artifacts/gallery/wwwroot` is then a static site that runs the gallery in WebAssembly alone, from `index.html`. The client tells the two cases apart by the base of the address: under the host it ends with a mode, such as `/wasm/`. So the static site must not be served from a folder named `static`, `server` or `wasm`.
 
+This site is the gallery online, at <https://fluentcms.github.io/FluentCMS.Components/>. The **Gallery** workflow builds it on every pull request and deploys it to GitHub Pages on every push to `main`. GitHub Pages serves it under the name of the repository, so the workflow sets the `<base>` of `index.html` to `/FluentCMS.Components/`, and copies the document to `404.html`, which GitHub Pages answers every address that is no file with: that is how the address of a page opens the application. So a link from one page of the gallery to another is relative, never one that starts with `/`.
+
 ## The script
 
 `src/FluentCMS.Components/wwwroot/FluentCMS.Components.lib.module.js` is the package's JavaScript initializer. A Blazor host does not add a script tag for it. A plain HTML page can import `_content/FluentCMS.Components/FluentCMS.Components.lib.module.js` as an external module. The initializer enhances existing HTML; it does not select a render mode or restore focus across prerendering.
@@ -249,7 +251,7 @@ Firefox keeps one capture of the mouse for all the pages of a browser, so a drag
 
 ## Continuous integration
 
-Every pull request and push to `main` runs these checks in parallel on Ubuntu: **Build, pack and size report**, **Component tests (bUnit)**, **Browser tests (Chromium)**, **Visual baselines (Chromium)** and **Design system**. The browser check is a job per render mode: static SSR, interactive server and WebAssembly. The WebAssembly rows take the longest, so they run as two jobs, the forms and the reference screens in one and every other test in the other; a test in a new namespace joins the second. The visual job compares the gallery with the committed [baselines](docs/guides/visual-baselines.md) and, when a capture differs, uploads the expected, actual and diff images as the artifact `visual-baselines`. The nightly workflow runs the same four browser jobs for each of Firefox and WebKit, since one job for all three modes of an engine ran into its limit; a Linux WebKit run is not a Safari run. Both workflows can also be started from the Actions tab. A new push to a pull request cancels the run still going for its older commit; runs on `main` are never cancelled.
+Every pull request and push to `main` runs these checks in parallel on Ubuntu: **Build, pack and size check**, **Component tests (bUnit)**, **Browser tests (Chromium)**, **Visual baselines (Chromium)** and **Design system**. The browser check is a job per render mode: static SSR, interactive server and WebAssembly. The WebAssembly rows take the longest, so they run as two jobs, the forms and the reference screens in one and every other test in the other; a test in a new namespace joins the second. The visual job compares the gallery with the committed [baselines](docs/guides/visual-baselines.md) and, when a capture differs, uploads the expected, actual and diff images as the artifact `visual-baselines`. The nightly workflow runs the same four browser jobs for each of Firefox and WebKit, since one job for all three modes of an engine ran into its limit; a Linux WebKit run is not a Safari run. The **Gallery** workflow builds [the static site](#the-static-site) beside them. All three workflows can also be started from the Actions tab. A new push to a pull request cancels the run still going for its older commit; runs on `main` are never cancelled.
 
 All jobs share one NuGet package cache per SDK version and set of project files. A job that misses it restores the whole solution, so the cache holds every package no matter which job saves it.
 
@@ -264,7 +266,29 @@ node design/tools/contrast.mjs
 npx --yes markdownlint-cli2@0.24.2 "**/*.md" "#**/bin" "#**/obj"
 ```
 
-The build summary reports gzip bytes for the shipping stylesheet, initializer and assembly, not the size of the whole NuGet archive. To reproduce it, pass the packed `.nupkg` to `python .github/scripts/package_size.py`. The SDK can put a fingerprint in the initializer's filename; the report identifies the actual archive entry. A missing or ambiguous initializer fails the check. Size is measured now; budgets are set in #48.
+The build summary reports gzip bytes for the shipping stylesheet, initializer and assembly, not the size of the whole NuGet archive. To reproduce it, pass the packed `.nupkg` to `python .github/scripts/package_size.py`. The SDK can put a fingerprint in the initializer's filename; the report identifies the actual archive entry. A missing or ambiguous initializer fails the check.
+
+Each of the three has a budget, in `BUDGETS` at the top of that script, and the check fails past it. The budgets were set on 2 December 2026 from the sizes of that day, with about a tenth of room. A change that needs more room raises the number in its own pull request and says why.
+
+## Releasing
+
+A version is published by a maintainer's tag, never by a merge: a version on nuget.org can be unlisted but not deleted. The version comes from the tag. The project file holds `0.0.0-dev`, so that a pack with no version is never taken for a release.
+
+1. Choose the commit of `main` to release, and wait for its CI to pass.
+2. Tag it `v` and the version, and push the tag:
+
+   ```powershell
+   git tag v0.1.0-preview.1 <commit>
+   git push origin v0.1.0-preview.1
+   ```
+
+3. The **Publish** workflow checks that the tag is on `main` and that CI passed on its commit. It then builds, runs the component tests, packs at that version, checks the size budget, and installs the package into a new application (`.github/scripts/check-package.sh`), which must serve a page with `FlButton`, the stylesheet and the script.
+4. The push to nuget.org waits in the `release` environment, and signs in with trusted publishing: no key is stored. The package goes with its symbols.
+5. A version with no preview part, such as `v0.1.0`, also gets a GitHub release, with notes made from the pull requests since the release before. Edit them to say what breaks: before `1.0.0` a minor version may.
+
+A tag that is not `v` and a version publishes nothing. To rehearse a release, start the workflow from the Actions tab with the tag it would have: it does everything but the push. A pull request that changes the packaging rehearses one as well.
+
+The workflow needs two things from a maintainer, once: a trusted publishing policy on nuget.org for this repository, the workflow `publish.yml` and the environment `release`; and that environment in the repository, with the secret `NUGET_USER`, the name of the nuget.org account that owns the policy.
 
 ## Markdown
 
