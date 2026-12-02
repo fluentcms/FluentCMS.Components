@@ -59,7 +59,7 @@
 
     <Section Title="A failed read" Id="table-failed">
         <p>The table reads nothing, so a failed read is the host's to say. Pass no rows and put the failure in <code>EmptyContent</code>, in an element with <code>role="alert"</code> around a small empty state whose action reads again: the table keeps its name, its header and its frame, the sort links stay, and the checkbox of the page is disabled while there are no rows.</p>
-        <p><code>Loading</code> wins over <code>EmptyContent</code>, so Try again shows the skeleton rows. The button leaves with the alert, so the host moves focus to the heading above the table and says in a status line what the read brought. Without script, Try again is a GET form that loads the page with the next read and the heading as its target.</p>
+        <p><code>Loading</code> wins over <code>EmptyContent</code>, so Try again shows the skeleton rows. The button leaves with the alert, so the host moves focus to the heading above the table and says in a status line what the read brought. Without script, Try again is a GET form that loads the page with the next read and the heading as its target. A fragment that is there replaces the table's own text for no rows, so <code>EmptyContent</code> also says the empty case.</p>
         <Demo Column Canvas>
             <header class="fl-page-header">
                 <div class="fl-page-header__main">
@@ -443,6 +443,7 @@
                         </FlEmptyState>
                     </div>
                 }
+                else { <FlEmptyState Size="FlSize.Small" Title="No archived reviews" /> }
             </EmptyContent>
         </FlTable>
         <p role="status">@result</p>
@@ -453,7 +454,6 @@
                 (reviews, failed, problem) = await ReadAsync();
                 (loading, result) = (false, failed ? null : $"{reviews.Count} archived reviews loaded.");
             }
-
             protected override async Task OnAfterRenderAsync(bool firstRender)
             {
                 if (focusHeading) { focusHeading = false; await heading.FocusAsync(); }
