@@ -12,7 +12,13 @@ The guide for someone who adds a component to the library itself is [Implementin
 
 ## Get the package
 
-**No version of `FluentCMS.Components` is published yet.** There is no public feed, version or download to point a project at. Until a release is made, a host builds the package from a checkout of this repository, in one of two ways.
+The package is [FluentCMS.Components](https://www.nuget.org/packages/FluentCMS.Components) on nuget.org. Until `1.0.0` every version is a preview, so the command names that:
+
+```powershell
+dotnet add package FluentCMS.Components --prerelease
+```
+
+A host that needs a change that is not released yet builds the package from a checkout of this repository, in one of two ways.
 
 ### A package packed on your machine
 
@@ -232,7 +238,7 @@ Run the application. The page has the canvas colour and the typeface of the desi
 
 ## Where to look things up
 
-- **The gallery** is the documentation of the components: one page for each, with every variant, a table of parameters and examples to copy. It is not published on the web yet. Run it from a checkout with `dotnet run --project gallery/Gallery` and open `http://localhost:5610`. The first part of an address is the render mode, so `/static/button`, `/server/button` and `/wasm/button` are one page. The guides name a gallery page by its route and link to its source.
+- **The gallery** is the documentation of the components: one page for each, with every variant, a table of parameters and examples to copy. It is online at <https://fluentcms.github.io/FluentCMS.Components/>, in WebAssembly. For the other two render modes, run it from a checkout with `dotnet run --project gallery/Gallery` and open `http://localhost:5610`. There the first part of an address is the render mode, so `/static/button`, `/server/button` and `/wasm/button` are one page. The guides name a gallery page by its route and link to its source.
 - **The public API** is listed, one signature to a line, in [PublicAPI.Unshipped.txt](../../src/FluentCMS.Components/PublicAPI.Unshipped.txt). Nothing in it is frozen before the first release.
 - **Whole screens** built from the components, with sample data, are in the gallery too: a dashboard (`dashboard`), a content list (`content-list`), an entry editor (`content-list/entry`) and a settings form (`settings`). [Reference screens](reference-screens.md) describes them. The classes that need no component, such as `fl-stack` and `fl-page-header`, are in [Composing screens with CSS patterns](css-patterns.md).
 - **The reasons** for what the library does and does not do are in the [decision records](../decisions/README.md).

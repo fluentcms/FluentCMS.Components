@@ -1,10 +1,13 @@
 import gzip
 from pathlib import Path
+import random
 import subprocess
 import sys
 import tempfile
 import unittest
 from zipfile import ZipFile
+
+from package_size import BUDGETS
 
 
 class PackageSizeTests(unittest.TestCase):
@@ -33,6 +36,19 @@ class PackageSizeTests(unittest.TestCase):
                 for name, content in files:
                     size = len(gzip.compress(content, compresslevel=9, mtime=0))
                     self.assertIn(f"| `{name}` | {size} |", result.stdout)
+
+    def test_an_asset_past_its_budget_fails_and_is_still_reported(self):
+        within = {self.css: b"css", self.script: b"js", self.assembly: b"dll"}
+        for name, asset in ((self.css, "stylesheet"), (self.script, "initializer"), (self.assembly, "assembly")):
+            with self.subTest(name=name):
+                # Random bytes do not compress, so the entry stays past its budget.
+                content = random.Random(0).randbytes(BUDGETS[asset] + 1)
+                size = len(gzip.compress(content, compresslevel=9, mtime=0))
+                result = self.report({**within, name: content}.items())
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"| `{name}` | {size} | {BUDGETS[asset]} |", result.stdout)
+                self.assertIn(f"{name} is {size} gzip bytes", result.stderr)
+                self.assertEqual(result.stderr.count("past its budget"), 1)
 
     def test_other_javascript_does_not_count_as_the_initializer(self):
         result = self.report([

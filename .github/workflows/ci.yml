@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build, pack and size report
+    name: Build, pack and size check
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -29,12 +29,12 @@ jobs:
         run: dotnet build -c Release -warnaserror
       - name: Pack library
         run: dotnet pack src/FluentCMS.Components -c Release --no-build -o "$RUNNER_TEMP/package"
-      - name: Test size report
+      - name: Test size check
         run: python3 .github/scripts/test_package_size.py
-      - name: Summarize shipping assets
-        run: |
-          python3 .github/scripts/package_size.py "$RUNNER_TEMP"/package/*.nupkg >> "$GITHUB_STEP_SUMMARY"
-          cat "$GITHUB_STEP_SUMMARY"
+      # shell: bash sets pipefail, so a size past its budget fails the step after its report is written.
+      - name: Check the size budget of the shipping assets
+        shell: bash
+        run: python3 .github/scripts/package_size.py "$RUNNER_TEMP"/package/*.nupkg | tee -a "$GITHUB_STEP_SUMMARY"
 
   component:
     name: Component tests (bUnit)
