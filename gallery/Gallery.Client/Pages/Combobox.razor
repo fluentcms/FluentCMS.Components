@@ -34,6 +34,19 @@
         <Example Code="@MultipleCode" />
     </Section>
 
+    <Section Title="A new value" Id="new-value">
+        <p>With <code>AllowNew</code>, several choices also take a text that is no option. The list ends with an option that adds the typed text, after the options that match: Enter still takes the first match, and the arrow keys reach Add as the last option. With no match it is the only option, and Enter adds the text. It is not offered for a text that is chosen already, or that is the value or the label of an option.</p>
+        <Demo Column Narrow>
+            <FlField Label="Labels" Help="Choose a label, or type a new one.">
+                <FlCombobox id="combo-labels" name="sample_labels" Options="Labels" @bind-Value="_labels" Placeholder="Add a label" AllowNew maxlength="40" />
+            </FlField>
+            <p>Bound value: <output id="combo-labels-value">@(_labels.Count == 0 ? "(none)" : string.Join(", ", _labels))</output></p>
+        </Demo>
+        <p>The new value is the trimmed text, as it was typed, and arrives in the bound value like any other; the host stores it, folds its case or refuses it. A comma is part of the text: to take a pasted list, bind with <code>@@bind-Value:get</code> and <code>@@bind-Value:set</code> and split each new value in the setter. The length of one value is the <code>maxlength</code> of the input; the number of values is the host's validation.</p>
+        <p>A new value needs an interactive mode. In static rendering this is the group of checkboxes, which keeps the chosen values that are no option, Launch here, so a post keeps them and can remove them.</p>
+        <Example Code="@NewValueCode" />
+    </Section>
+
     <Section Title="Search" Id="search">
         <p>With <code>Search</code>, the list for a typed text comes from the host. <code>Options</code> are what the list offers before anything is typed, and what the static form offers. This sample answers a text of one letter slowly and ignores cancellation, so type <kbd class="fl-kbd">p</kbd> <kbd class="fl-kbd">r</kbd> quickly: the answer for “p” arrives last and is dropped.</p>
         <Demo Column Narrow>
@@ -127,6 +140,7 @@
             <ParameterRow Name="EmptyText" Type="string?" Default="No option matches.">What the list says when it has no option.</ParameterRow>
             <ParameterRow Name="LoadingText" Type="string?" Default="Searching…">What the list says while a search is running.</ParameterRow>
             <ParameterRow Name="Clearable" Type="bool" Default="false">Adds the clear action of one choice, and keeps the empty choice in the static select.</ParameterRow>
+            <ParameterRow Name="AllowNew" Type="bool" Default="false">With several choices, offers a typed text that is no option as the last option, and adds the trimmed text to the value when it is chosen. Needs an interactive mode. With one choice it throws.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
             <ParameterRow Name="ReadOnly" Type="bool" Default="false">The value is shown and posted, and cannot be changed.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">The value is shown, and is not posted.</ParameterRow>
@@ -134,9 +148,9 @@
         </ParameterTable>
         <SpecTable>
             <SpecRow Name="Element">A box around the tags and an <code>input</code> with <code>role="combobox"</code>, one or two buttons, and a manual popover that holds the <code>listbox</code>, its options and groups, and a status. One hidden input per chosen value carries the name.</SpecRow>
-            <SpecRow Name="ARIA and keys">The combobox pattern with a list box popup and list autocomplete: <code>aria-expanded</code>, <code>aria-controls</code>, <code>aria-autocomplete="list"</code> and <code>aria-activedescendant</code> on the input; <code>aria-selected</code> on each option; <code>aria-multiselectable</code> on the list of several choices; <code>aria-busy</code> while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag.</SpecRow>
-            <SpecRow Name="Level">Interactive. The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name.</SpecRow>
-            <SpecRow Name="Classes">fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, __values, __input, __tag, __tag-label, __remove, __action, __popover, __list, __group, __group-label, __option, __option-label, __option-note, __check and __status. The static forms use fl-select and fl-checkbox.</SpecRow>
+            <SpecRow Name="ARIA and keys">The combobox pattern with a list box popup and list autocomplete: <code>aria-expanded</code>, <code>aria-controls</code>, <code>aria-autocomplete="list"</code> and <code>aria-activedescendant</code> on the input; <code>aria-selected</code> on each option; <code>aria-multiselectable</code> on the list of several choices; <code>aria-busy</code> while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag. With <code>AllowNew</code>, the option that adds the typed text is one more <code>role="option"</code>, the last of the list, named Add and the text, which stands in a <code>bdi</code>; the keys reach it as any option.</SpecRow>
+            <SpecRow Name="Level">Interactive. The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name, which holds the chosen values that are no option, so a post keeps them. A new value needs an interactive mode.</SpecRow>
+            <SpecRow Name="Classes">fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, __values, __input, __tag, __tag-label, __remove, __action, __popover, __list, __group, __group-label, __option, __option--new, __option-label, __option-note, __check and __status. The static forms use fl-select and fl-checkbox.</SpecRow>
         </SpecTable>
     </Section>
 </GalleryPage>
@@ -152,6 +166,10 @@
         new("design", "Design") { Group = "Product" }, new("research", "Research") { Group = "Product" }, new("frontend", "Frontend") { Group = "Product" },
         new("backend", "Backend") { Group = "Product" }, new("support", "Support") { Group = "Operations" },
         new("billing", "Billing") { Group = "Operations", Disabled = true }, new("security", "Security") { Group = "Operations" },
+    ];
+    private static readonly FlComboboxOption[] Labels =
+    [
+        new("Urgent", "Urgent"), new("Billing", "Billing"), new("Customer", "Customer"), new("Custom work", "Custom work"), new("Internal", "Internal"),
     ];
     private static readonly FlComboboxOption[] Suggested = [new("ada", "Ada Lindqvist") { Note = "Owner" }, new("jonas", "Jonas Weber") { Note = "Member" }];
     private static readonly FlComboboxOption[] Workspace =
@@ -172,6 +190,7 @@
     private IReadOnlyList<FlComboboxOption> _members = Members;
     private string? _assignee = "jonas";
     private string[] _teams = ["design", "research"];
+    private List<string> _labels = ["Urgent", "Launch"];
     private string? _reviewer;
     private string? _sized = "ada";
     private string[] _sizedTeams = ["design", "research"];
@@ -259,6 +278,22 @@
                 new("design", "Design") { Group = "Product" },
                 new("research", "Research") { Group = "Product" },
                 new("support", "Support") { Group = "Operations" },
+            ];
+        }
+        """;
+
+    private const string NewValueCode = """
+        <FlField Label="Labels">
+            <FlCombobox Options="Labels" @bind-Value="_labels" Placeholder="Add a label" AllowNew maxlength="40" />
+        </FlField>
+
+        @code {
+            private List<string> _labels = ["Urgent", "Launch"];
+            private static readonly FlComboboxOption[] Labels =
+            [
+                new("Urgent", "Urgent"),
+                new("Billing", "Billing"),
+                new("Customer", "Customer"),
             ];
         }
         """;

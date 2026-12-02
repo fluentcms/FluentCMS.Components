@@ -74,7 +74,10 @@ public sealed class ComboboxPrerenderTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(25, before.Length);
+        Assert.Equal(26, before.Length);
+        // A combobox that takes a new value prerenders its tags and no option to add, since nothing is typed yet.
+        Assert.Contains(before, html => html.Contains("id=\\\"combo-labels\\\"", StringComparison.Ordinal) && html.Contains("Launch", StringComparison.Ordinal)
+            && !html.Contains("fl-combobox__option--new", StringComparison.Ordinal));
         Assert.Contains(before, html => html.Contains("id=\\\"combo-form-teams\\\"", StringComparison.Ordinal) && html.Contains("name=\\\"Draft.Teams\\\"", StringComparison.Ordinal));
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractiveComboboxes).replaced"));
