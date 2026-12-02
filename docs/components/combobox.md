@@ -59,7 +59,7 @@ With `AllowNew`, several choices also take a text that is no option. The list en
 
 The new value is the trimmed text, as it was typed, and arrives in the bound value like any other; the host stores it, folds its case or refuses it. A comma is part of the text: to take a pasted list, bind with `@bind-Value:get` and `@bind-Value:set` and split each new value in the setter. The length of one value is the `maxlength` of the input; the number of values is the host's validation.
 
-A new value needs an interactive mode. In static rendering this is the group of checkboxes, which keeps the chosen values that are no option, Launch here, so a post keeps them and can remove them.
+A new value needs an interactive mode. In static rendering this is the group of checkboxes, which also lists the chosen values that are no option (here Launch), so a post keeps them and can remove them.
 
 ```razor
 <FlField Label="Labels">
@@ -74,6 +74,24 @@ A new value needs an interactive mode. In static rendering this is the group of 
         new("Billing", "Billing"),
         new("Customer", "Customer"),
     ];
+}
+```
+
+### Search
+
+With `Search`, the list for a typed text comes from the host. `Options` are what the list offers before anything is typed, and what the static form offers. This sample answers a text of one letter slowly and ignores cancellation, so type `p` `r` quickly: the answer for “p” arrives last and is dropped.
+
+```razor
+<FlCombobox Options="Suggested" Search="FindAsync" @bind-Value="_reviewer" aria-label="Reviewer" />
+
+@code {
+    private string? _reviewer;
+
+    private async ValueTask<IReadOnlyList<FlComboboxOption>> FindAsync(string text, CancellationToken cancellation)
+    {
+        Member[] found = await Directory.FindAsync(text, cancellation);
+        return [.. found.Select(member => new FlComboboxOption(member.Id, member.Name))];
+    }
 }
 ```
 
