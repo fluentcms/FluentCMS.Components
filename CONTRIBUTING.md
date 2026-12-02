@@ -115,6 +115,13 @@ A page is one file in `gallery/Gallery.Client/Pages` and one line in `GalleryPag
 | `SpecTable`, `SpecRow` | The element, the ARIA attributes and keys, the classes and the tokens |
 | `PageLink` | A link to another page of the gallery |
 
+- **The component reference is generated from the pages.** A page of a component is also a file of [docs/components](docs/components/README.md), made from its `GalleryPage`, `Lede`, `Section`, `ParameterTable`, `SpecTable` and `Example`, and from the exceptions that the component's source throws. Keep what a reader of the reference needs in those: a demo and the markup around it are not part of it. A new component adds its page to `ReferencePages.cs` in `tests/FluentCMS.Components.Tests/Reference`. After a change to a page or a component, regenerate the files and commit them; a test, and the **Component reference** check, fail while they differ:
+
+  ```powershell
+  $env:FLUENTCMS_WRITE_REFERENCE = '1'; dotnet test --project tests/FluentCMS.Components.Tests --filter-class "*ComponentReferenceTests"
+  ```
+
+  The package carries the files in its `docs` folder, so they match the installed version.
 - A page has no `@rendermode`, no inline `style` attribute and no inline script, so the gallery runs under the content security policy the library is made for.
 - The gallery's own classes start with `gallery-` and are in `wwwroot/gallery.css`. The `fl-` prefix is the library's.
 - What a page shows must hold in the three modes, in dark, in compact density, in right to left and at 320 pixels wide.
@@ -251,7 +258,7 @@ Firefox keeps one capture of the mouse for all the pages of a browser, so a drag
 
 ## Continuous integration
 
-Every pull request and push to `main` runs these checks in parallel on Ubuntu: **Build, pack and size check**, **Component tests (bUnit)**, **Browser tests (Chromium)**, **Visual baselines (Chromium)** and **Design system**. The browser check is a job per render mode: static SSR, interactive server and WebAssembly. The WebAssembly rows take the longest, so they run as two jobs, the forms and the reference screens in one and every other test in the other; a test in a new namespace joins the second. The visual job compares the gallery with the committed [baselines](docs/guides/visual-baselines.md) and, when a capture differs, uploads the expected, actual and diff images as the artifact `visual-baselines`. The nightly workflow runs the same four browser jobs for each of Firefox and WebKit, since one job for all three modes of an engine ran into its limit; a Linux WebKit run is not a Safari run. The **Gallery** workflow builds [the static site](#the-static-site) beside them. All three workflows can also be started from the Actions tab. A new push to a pull request cancels the run still going for its older commit; runs on `main` are never cancelled.
+Every pull request and push to `main` runs these checks in parallel on Ubuntu: **Build, pack and size check**, **Component tests (bUnit)**, **Component reference**, **Browser tests (Chromium)**, **Visual baselines (Chromium)** and **Design system**. The browser check is a job per render mode: static SSR, interactive server and WebAssembly. The WebAssembly rows take the longest, so they run as two jobs, the forms and the reference screens in one and every other test in the other; a test in a new namespace joins the second. The visual job compares the gallery with the committed [baselines](docs/guides/visual-baselines.md) and, when a capture differs, uploads the expected, actual and diff images as the artifact `visual-baselines`. The nightly workflow runs the same four browser jobs for each of Firefox and WebKit, since one job for all three modes of an engine ran into its limit; a Linux WebKit run is not a Safari run. The **Gallery** workflow builds [the static site](#the-static-site) beside them. All three workflows can also be started from the Actions tab. A new push to a pull request cancels the run still going for its older commit; runs on `main` are never cancelled.
 
 All jobs share one NuGet package cache per SDK version and set of project files. A job that misses it restores the whole solution, so the cache holds every package no matter which job saves it.
 

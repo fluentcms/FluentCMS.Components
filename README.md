@@ -19,6 +19,8 @@ Four guides take an application from a new project to working pages:
 - [Choose render modes](docs/guides/render-modes.md): the three modes, what each component does where no code runs, and what happens when a prerendered page becomes interactive.
 - [Build forms](docs/guides/forms.md): with and without an `EditForm`, a form that posts with no script, field names and messages.
 
+The [component reference](docs/components/README.md) has a file for each component: what it is for, its level and what it does where no code runs, its parameters, examples, keys and what makes it throw. It is generated from the gallery, ships in the package under `docs/`, and is the document a coding agent reads first.
+
 To add or change a component of the library itself, start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [component implementation guide](docs/guides/implementing-a-blazor-component.md), which walks through the button.
 
 ## Icons

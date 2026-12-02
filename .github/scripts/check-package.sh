@@ -90,4 +90,9 @@ script=$(grep -o '_content/FluentCMS.Components/[^"]*\.lib\.module\.js' "$work/m
 [ -n "$script" ] || fail "Host.modules.json does not name the library's script."
 curl --silent --fail --output /dev/null "$address/$script" || fail "$script is not served."
 
+# The package carries the component reference, where docs/components/README.md says an agent finds it.
+reference="$NUGET_PACKAGES/fluentcms.components/$version/docs/components/README.md"
+[ -s "$reference" ] || fail "the package has no docs/components/README.md."
+[ -s "$NUGET_PACKAGES/fluentcms.components/$version/docs/components/button.md" ] || fail "the package has no docs/components/button.md."
+
 echo "check-package: FluentCMS.Components $version installs into a new application, which serves FlButton, $href and $script."

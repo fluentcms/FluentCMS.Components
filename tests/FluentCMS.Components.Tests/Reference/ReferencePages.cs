@@ -1,0 +1,51 @@
+namespace FluentCMS.Components.Tests.Reference;
+
+// A page of the gallery that documents components: the file of the reference it becomes, the components it covers and
+// the guides that go with it. A page that documents no component, such as a reference screen, is not listed.
+internal sealed record ReferencePage(string Route, string File, string[] Components, string[]? Sources = null, string[]? Guides = null);
+
+internal static class ReferencePages
+{
+    private static readonly string[] Forms = ["forms"];
+
+    public static readonly IReadOnlyList<ReferencePage> All =
+    [
+        new("button", "button", ["FlButton"]),
+        new("split-button", "split-button", ["FlSplitButton"]),
+        new("menu", "menu", ["FlMenu", "FlMenuItem", "FlMenuGroup", "FlMenuSeparator"]),
+        new("icon", "icon", ["FlIcon"]),
+        new("badge", "badge", ["FlBadge"]),
+        new("tag", "tag", ["FlTag"]),
+        new("avatar", "avatar", ["FlAvatar"]),
+        new("card", "card", ["FlCard"]),
+        new("alert", "alert", ["FlAlert"]),
+        new("dialog", "dialog", ["FlDialog"]),
+        new("drawer", "drawer", ["FlDrawer"]),
+        new("popover", "popover", ["FlPopover"]),
+        new("tooltip", "tooltip", ["FlTooltip"]),
+        new("toast", "toast", ["FlToastRegion"], Sources: ["FlToastService"]),
+        new("command-palette", "command-palette", ["FlCommandPalette"]),
+        new("empty-state", "empty-state", ["FlEmptyState"]),
+        new("progress", "progress", ["FlProgress"]),
+        new("app-shell", "app-shell", ["FlAppShell"]),
+        new("navigation", "navigation", ["FlNavigation", "FlNavigationSection", "FlNavigationLink"]),
+        new("breadcrumb", "breadcrumb", ["FlBreadcrumb"]),
+        new("disclosure", "disclosure", ["FlDisclosure"]),
+        new("tabs", "tabs", ["FlTabs", "FlTab"]),
+        new("table", "table", ["FlTable"]),
+        new("pagination", "pagination", ["FlPagination"]),
+        new("tree", "tree", ["FlTree"]),
+        new("sortable-list", "sortable-list", ["FlSortableList"]),
+        new("field", "field", ["FlField"], Guides: Forms),
+        new("text-input", "text-input", ["FlTextInput"], Guides: Forms),
+        new("text-area", "text-area", ["FlTextArea"], Guides: Forms),
+        new("number-input", "number-input", ["FlNumberInput"], Guides: Forms),
+        new("select", "select", ["FlSelect"], Guides: Forms),
+        new("combobox", "combobox", ["FlCombobox"], Guides: Forms),
+        new("file-drop-zone", "file-drop-zone", ["FlFileDropZone"], Guides: Forms),
+        new("choices", "checkbox-radio-switch", ["FlCheckbox", "FlRadioGroup", "FlSwitch"], Guides: Forms),
+        new("segmented", "segmented", ["FlSegmented"], Guides: Forms),
+        new("date-time", "date-time", ["FlDateInput", "FlTimeInput"], Guides: Forms),
+        new("theme-provider", "theme-provider", ["FlThemeProvider"], Guides: ["theming"]),
+    ];
+}

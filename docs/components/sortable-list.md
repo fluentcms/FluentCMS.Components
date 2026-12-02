@@ -1,0 +1,94 @@
+# Sortable list
+
+Items that a user puts in order: one list, on one level. Every item has two buttons that move it by one place, so the order never depends on dragging; the handle lifts an item for the arrow keys or for a drag, which is a faster way to the same result. Without an interactive mode each button sends the host's form.
+
+- **Components:** `FlSortableList`
+- **Level:** Interactive. It needs an interactive render mode for its full function, and renders a static fallback where there is none.
+
+## Level and the static fallback
+
+- **Level.** .NET owns the order and the lifted item; the script of the package turns the keys of a lifted handle and the path of a pointer into requests, and keeps focus on the button that had it. In static rendering there is no handle, and each move is a named submit button of the host's form.
+
+## Examples
+
+### A list in order
+
+The buttons move an item by one place and keep focus; the first item cannot move up and the last cannot move down, and focus then goes to the other button. On the handle, Space or Enter lifts the item, Arrow up and Arrow down move it, Space or Enter drops it and Escape puts it back where it was. Focus on another control, as after Tab, or a press elsewhere drops it where it is. A pointer drags the handle: the item follows it, and a dashed place shows where it would drop. Every move is said by a status.
+
+The host hears of a move once, when it is done: `ItemsChanged` with the list in its new order, then `OnReorder` with the id of the item, the index it had and the index it has now, both counted from zero. A lift is provisional. An item that is carried over three places and dropped is one move; one that is dropped where it was, or put back with Escape, is none.
+
+```razor
+<FlSortableList id="columns" Label="Order of the columns" @bind-Items="_columns"
+                ItemId="column => column.Key" ItemLabel="column => column.Title" OnReorder="Save" />
+
+@code {
+    private IReadOnlyList<Column> _columns = Column.All;
+
+    // Once for each move that is done: the item, the index it had and the index it has now.
+    private Task Save(FlSortableMove move) => Store.SaveOrderAsync(_columns.Select(column => column.Key));
+}
+```
+
+### In a form
+
+Give the list a `Name` and put it in a form of the page. Where no code runs the list has no handle, and each button is a submit button of that form with the name and a value that says which item goes where. Here the page keeps the order in its address: the form posts the move, the page applies it and answers with the address of the new order, so the order survives a reload. In an interactive mode the same list tells .NET, and this page writes the same address.
+
+```razor
+<form method="post" @formname="fields" @onsubmit="ApplyPosted">
+    <AntiforgeryToken />
+    <FlSortableList id="fields" Label="Order of the fields" Name="move" Items="_fields"
+                    ItemId="field => field.Key" ItemLabel="field => field.Title" OnReorder="Save" />
+</form>
+
+@code {
+    [SupplyParameterFromForm(FormName = "fields", Name = "move")] private string? Move { get; set; }
+
+    // The page that posted may be older than the order held here, so a move that does not fit is dropped.
+    private void ApplyPosted()
+    {
+        if (FlSortableMove.TryParse(Move, out FlSortableMove? move) && move.TryApply(_fields, field => field.Key, out var moved))
+        {
+            Store.SaveOrder(moved);
+        }
+    }
+}
+```
+
+## Parameters
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `id` | `attribute` | `Required` | The hidden help and the status of the list take their ids from it. |
+| `Label` | `string` | `Required` | The name of the list. |
+| `Items / ItemsChanged` | `IReadOnlyList<TItem>` | `Required` | The items in their order. Use `@bind-Items`: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one. |
+| `ItemId` | `Func<TItem, string>` | `Required` | The identity of an item: unique, not empty, and the same after a move. |
+| `ItemLabel` | `Func<TItem, string>` | `Required` | The name of an item, for its buttons and for the status. It is also the content of the item when there is no template. |
+| `ItemTemplate` | `RenderFragment<TItem>?` | `null` | The content of an item. |
+| `OnReorder` | `EventCallback<FlSortableMove>` | `None` | Called once for a move that is done, with `ItemId`, `OldIndex` and `NewIndex`, after `ItemsChanged`. |
+| `Draggable` | `bool` | `true` | Off leaves the two buttons and no handle. |
+| `Disabled` | `bool` | `false` | Takes every control out of use. |
+| `Name` | `string?` | `null` | The name of the submit buttons in static rendering. Without it a static list has no buttons. Read the posted value with `FlSortableMove.TryParse` and apply it with `TryApply`, which refuses a move that was made in another order. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the `ol`; your class is added to the block. |
+
+## Keyboard and ARIA
+
+- **ARIA and keys.** The list has a name, and each button is named after its item: “Move Status up”, “Reorder Status”. The handle is a toggle with `aria-pressed`: Space or Enter lifts and drops, Arrow up and Arrow down move, Escape puts the item back, and Tab drops it and moves on. At an end of the list the button that cannot move the item is `disabled`. The status says “Status lifted, place 2 of 5”, “Status, place 3 of 5”, “Status dropped, place 3 of 5” and “Status put back, place 2 of 5”.
+
+## Spec
+
+- **Element.** An `ol` of `li`: the order is the content. The handle is a `button`, and move up and move down are icon buttons. While a pointer drags an item, an empty `li` with `aria-hidden` marks the place it would drop at. A hidden sentence describes the keys of the handle, and a `status` says each move.
+- **Classes.** fl-sortable-list; parts fl-sortable-list__item, \_\_handle, \_\_content, \_\_actions and \_\_place. The move buttons are fl-button.
+
+## Throws
+
+The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
+
+- A sortable list needs a Label, which is its name, its Items, and ItemId and ItemLabel to tell and to name them.
+- A sortable list needs an id: its help and its status are named after it.
+- The ids of the items of a sortable list must be unique and not empty.
+- Every item of a sortable list needs a label: its buttons are named after it.
+
+## See also
+
+- [All components](README.md)
+- [Render modes](../guides/render-modes.md), for what runs where no code does

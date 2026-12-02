@@ -37,6 +37,9 @@
     <!-- The readme of the package, not of the repository: nuget.org shows it, and resolves no relative link. -->
     <None Update="README.md" Pack="true" PackagePath="\" />
     <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
+    <!-- The component reference and the guides it links to, so that the files match the installed version. -->
+    <None Include="..\..\docs\components\*.md" Pack="true" PackagePath="docs\components\" Visible="false" />
+    <None Include="..\..\docs\guides\*.md" Pack="true" PackagePath="docs\guides\" Visible="false" />
   </ItemGroup>
 
   <!-- The stylesheet is written as one file per component and joined here, so that the package ships one file.
