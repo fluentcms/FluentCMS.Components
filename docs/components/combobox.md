@@ -7,7 +7,7 @@ Search a list and choose one option, or several. Without an interactive mode the
 
 ## Level and the static fallback
 
-- **Level.** The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name.
+- **Level.** The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name, which holds the chosen values that are no option, so a post keeps them. A new value needs an interactive mode.
 
 ## Examples
 
@@ -53,21 +53,27 @@ Bind an array or a list of strings. The chosen options sit in the box as tags, t
 }
 ```
 
-### Search
+### A new value
 
-With `Search`, the list for a typed text comes from the host. `Options` are what the list offers before anything is typed, and what the static form offers. This sample answers a text of one letter slowly and ignores cancellation, so type `p` `r` quickly: the answer for “p” arrives last and is dropped.
+With `AllowNew`, several choices also take a text that is no option. The list ends with an option that adds the typed text, after the options that match: Enter still takes the first match, and the arrow keys reach Add as the last option. With no match it is the only option, and Enter adds the text. It is not offered for a text that is chosen already, or that is the value or the label of an option.
+
+The new value is the trimmed text, as it was typed, and arrives in the bound value like any other; the host stores it, folds its case or refuses it. A comma is part of the text: to take a pasted list, bind with `@bind-Value:get` and `@bind-Value:set` and split each new value in the setter. The length of one value is the `maxlength` of the input; the number of values is the host's validation.
+
+A new value needs an interactive mode. In static rendering this is the group of checkboxes, which keeps the chosen values that are no option, Launch here, so a post keeps them and can remove them.
 
 ```razor
-<FlCombobox Options="Suggested" Search="FindAsync" @bind-Value="_reviewer" aria-label="Reviewer" />
+<FlField Label="Labels">
+    <FlCombobox Options="Labels" @bind-Value="_labels" Placeholder="Add a label" AllowNew maxlength="40" />
+</FlField>
 
 @code {
-    private string? _reviewer;
-
-    private async ValueTask<IReadOnlyList<FlComboboxOption>> FindAsync(string text, CancellationToken cancellation)
-    {
-        Member[] found = await Directory.FindAsync(text, cancellation);
-        return [.. found.Select(member => new FlComboboxOption(member.Id, member.Name))];
-    }
+    private List<string> _labels = ["Urgent", "Launch"];
+    private static readonly FlComboboxOption[] Labels =
+    [
+        new("Urgent", "Urgent"),
+        new("Billing", "Billing"),
+        new("Customer", "Customer"),
+    ];
 }
 ```
 
@@ -82,6 +88,7 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 | `EmptyText` | `string?` | `No option matches.` | What the list says when it has no option. |
 | `LoadingText` | `string?` | `Searching…` | What the list says while a search is running. |
 | `Clearable` | `bool` | `false` | Adds the clear action of one choice, and keeps the empty choice in the static select. |
+| `AllowNew` | `bool` | `false` | With several choices, offers a typed text that is no option as the last option, and adds the trimmed text to the value when it is chosen. Needs an interactive mode. With one choice it throws. |
 | `Size` | `FlSize` | `Medium` | Small, Medium or Large. |
 | `ReadOnly` | `bool` | `false` | The value is shown and posted, and cannot be changed. |
 | `Disabled` | `bool` | `false` | The value is shown, and is not posted. |
@@ -89,12 +96,12 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 
 ## Keyboard and ARIA
 
-- **ARIA and keys.** The combobox pattern with a list box popup and list autocomplete: `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant` on the input; `aria-selected` on each option; `aria-multiselectable` on the list of several choices; `aria-busy` while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag.
+- **ARIA and keys.** The combobox pattern with a list box popup and list autocomplete: `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant` on the input; `aria-selected` on each option; `aria-multiselectable` on the list of several choices; `aria-busy` while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag. With `AllowNew`, the option that adds the typed text is one more `role="option"`, the last of the list, named Add and the text, which stands in a `bdi`; the keys reach it as any option.
 
 ## Spec
 
 - **Element.** A box around the tags and an `input` with `role="combobox"`, one or two buttons, and a manual popover that holds the `listbox`, its options and groups, and a status. One hidden input per chosen value carries the name.
-- **Classes.** fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, \_\_values, \_\_input, \_\_tag, \_\_tag-label, \_\_remove, \_\_action, \_\_popover, \_\_list, \_\_group, \_\_group-label, \_\_option, \_\_option-label, \_\_option-note, \_\_check and \_\_status. The static forms use fl-select and fl-checkbox.
+- **Classes.** fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, \_\_values, \_\_input, \_\_tag, \_\_tag-label, \_\_remove, \_\_action, \_\_popover, \_\_list, \_\_group, \_\_group-label, \_\_option, \_\_option--new, \_\_option-label, \_\_option-note, \_\_check and \_\_status. The static forms use fl-select and fl-checkbox.
 
 ## Throws
 
@@ -102,6 +109,7 @@ The component, or its service, throws for each of these, and the message says wh
 
 - FlCombobox binds a string for one choice, or string[] or a list of strings for several.
 - Clearable is for one choice; several choices are removed by their tags.
+- AllowNew is for several choices; one choice is taken from the options.
 - A FlCombobox outside a FlField needs an id, or a nonblank aria-label or aria-labelledby.
 - FlCombobox option values must be unique and not empty.
 - FlCombobox option and group labels must not be blank.

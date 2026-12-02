@@ -215,7 +215,7 @@ The inputs follow HTML, and the model has to expect it:
 | Checked checkbox or switch | `true`. |
 | Unchecked checkbox or switch | Nothing. There is no hidden value to stand in for it, so the property keeps its default, which is `false`. |
 | Radio group, segmented | The value of the chosen option, once. |
-| Combobox | On a static page it is a native select for one choice, or checkboxes under one name for several. |
+| Combobox | On a static page it is a native select for one choice, or checkboxes under one name for several. The checkboxes hold the chosen values that are no option, so a post keeps them; a new value (`AllowNew`) needs an interactive mode. |
 | File drop zone | On a static page, the chosen files, when the form has `enctype="multipart/form-data"`. On an interactive page, nothing: see [Files](#files). |
 | A disabled control | Nothing. A disabled field is not a security boundary: check access on the server. |
 | A read-only control | Its value. |
