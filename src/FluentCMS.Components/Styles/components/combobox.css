@@ -283,6 +283,30 @@
         visibility: hidden;
       }
 
+      /* The option that takes the typed text as a new value: after the options
+         that match, under a line, with a plus before its text. */
+      &.fl-combobox__option--new {
+        /* Holds the line. */
+        position: relative;
+
+        & > .fl-icon {
+          flex: none;
+          color: var(--fl-color-text-muted);
+        }
+
+        &:not(:first-child) {
+          margin-block-start: calc(2 * var(--fl-space-1) + var(--fl-border-width));
+
+          &::before {
+            position: absolute;
+            inset-block-start: calc(-1 * (var(--fl-space-1) + 2 * var(--fl-border-width)));
+            inset-inline: calc(-1 * var(--fl-border-width));
+            border-block-start: var(--fl-border-width) solid var(--fl-color-border);
+            content: "";
+          }
+        }
+      }
+
       /* States, once and in this order: a later one wins over an earlier one. */
 
       &:hover {
