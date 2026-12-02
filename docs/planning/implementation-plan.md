@@ -181,13 +181,14 @@ The list comes from the screens of the selected design, and the design system (s
 | Overlays and feedback | `FlToastRegion`, `IFlToastService` | live regions | Interactive | C3 |
 | Overlays and feedback | `FlCommandPalette` | `<dialog>`, listbox pattern (D15) | Interactive | C4 |
 
-That is 39 components. CSS-only patterns, documented in the design system and in the gallery: stack, cluster and columns, page header, toolbar, divider, keyboard key, skeleton, link, search field, description list, stat tile, timeline.
+That is 39 components. CSS-only patterns, documented in the design system and in the gallery: stack, cluster and columns, page header, toolbar, divider, keyboard key, skeleton, link, search field, description list, stat tile, timeline, tile grid.
 
 What the design system fixed about this list:
 
 - The text, number, date and time inputs and the search field share one box, `fl-input`, which holds the icon, the affixes and the action. Each adds only its own parts.
 - The section and the link of the navigation, the tab of the tabs and the item of the menu are parts of their parent in the stylesheet, not blocks of their own. The child components render those parts.
 - The four reference screens needed layout rules that the library did not have. The layout parts came with [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170): a page with two measures, bands of the main region, one of which stays in view, a bar at the foot of a narrow shell and a header that folds are parts of the app shell, and columns are a class of `base.css`. The parts of components came with [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171): a text part beside the avatar, actions at the end of the tabs, a short width of the input, the help of a horizontal field beside a tall control, a level of the breadcrumb that is not a link, a trailing badge in a menu item and a directional icon in a button. The parts that one screen alone draws were declined, below. What is left in `design/system/screens/screens.css` is host CSS by decision: the tones of a chart, an inline description list, the rich text editor, a media thumbnail and a search preview.
+- A grid of things found by their picture, to open or to choose, came with [#208](https://github.com/fluentcms/FluentCMS.Components/issues/208) as the tile grid pattern: the media library and the media picker of the admin are its two screens. It is CSS alone, on native checkboxes, radios, links and buttons; arrow keys from tile to tile and a second action on a tile are left out.
 
 ### Declined until a second screen needs them
 
@@ -196,7 +197,7 @@ These were asked for while the design system was drawn (issue 27) and are not bu
 - Segmented: a form made of links.
 - Combobox: tags that can be reordered, and a leading avatar in the single form.
 - Card: a danger tone, and a place beside the title. The settings screen is the one screen that asks for the tone.
-- A list item pattern (media, title, meta, action), a meter, and text utilities (quiet, small, monospace).
+- A meter, and text utilities (quiet, small, monospace). The list item pattern (media, title, meta, action) that was declined here is built, in its grid form, as the tile grid ([#208](https://github.com/fluentcms/FluentCMS.Components/issues/208)).
 - A dot on an icon button, for a count such as notifications.
 - An inline modifier of the description list and tones for the chart of a stat tile: both stay host CSS, as [the CSS patterns guide](../guides/css-patterns.md#open-design-points) says.
 - Declined in [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171), each drawn by one reference screen alone: a note and a neutral dot in a tab (the entry editor), an outline badge (the content list), an item of the sortable list with a header row and a body, and a note in the summary of a disclosure (the entry editor), an icon in the label of a field (the entry editor), a way to hide the header row of a table and the truncation of a long title (the dashboard).
