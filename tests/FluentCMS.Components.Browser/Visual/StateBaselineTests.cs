@@ -34,6 +34,14 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
         }, ".fl-tooltip:popover-open", "#tooltip-bold", Listens: "#tooltip-filter-open"),
         // The list and the toasts need code: without it the combobox is a native select and no toast is raised.
         new("combobox", "open", RenderMode.Server, Press("#combo-assignee"), ".fl-combobox:has(#combo-assignee) .fl-combobox__popover", ".fl-combobox:has(#combo-assignee)"),
+        // A text with matches: the first match is active and the option that adds the text ends the list.
+        new("combobox", "open-new", RenderMode.Server, async page =>
+        {
+            await page.Locator("#combo-labels").ClickAsync();
+            await page.Keyboard.TypeAsync("Cust");
+            await Expect(page.Locator(".fl-combobox:has(#combo-labels) [role=option]:first-child[data-fl-active]")).ToHaveCountAsync(1);
+            await Expect(page.Locator(".fl-combobox:has(#combo-labels) [role=listbox] > .fl-combobox__option--new:last-child")).ToHaveCountAsync(1);
+        }, ".fl-combobox:has(#combo-labels) .fl-combobox__popover", ".fl-combobox:has(#combo-labels)"),
         new("toast", "shown", RenderMode.Server, Press("#toast-all"), "#toast-region", Backdrop: true),
         new("command-palette", "open", RenderMode.Server, Press("#palette-open"), "#palette"),
     ];
