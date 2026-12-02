@@ -500,6 +500,143 @@ public sealed class FlComboboxTests : IDisposable
         Assert.Contains("ValueExpression", missing.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AllowNewOffersTheTrimmedTextAfterTheMatchesAndChoosingItAddsAValue()
+    {
+        _model.Many = ["design"];
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.AllowNew, true).AddUnmatched("id", "labels").AddUnmatched("name", "labels"));
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+
+        await cut.Find("input[role=combobox]").InputAsync("  Ad  ");
+        Assert.Equal(["Ada Lindqvist", "Add “Ad”"], Labels(cut));
+        IElement added = cut.Find("[role=listbox] > :last-child");
+        Assert.Equal("fl-combobox__option fl-combobox__option--new", added.ClassName);
+        Assert.Equal(("option", "labels__new", "false"), (added.GetAttribute("role"), added.Id, added.GetAttribute("aria-selected")));
+        Assert.Equal("true", added.QuerySelector(":scope > svg.fl-icon")!.GetAttribute("aria-hidden"));
+        Assert.Equal("Ad", added.QuerySelector(".fl-combobox__option-label > bdi")!.TextContent);
+        Assert.True(cut.Find(".fl-combobox__status").HasAttribute("hidden"));
+
+        await added.ClickAsync(new MouseEventArgs());
+        Assert.Equal(["design", "Ad"], _model.Many);
+        cut.Render(p => Many(p));
+        Assert.Equal(["Design", "Ad"], cut.FindAll(".fl-combobox__tag-label").Select(label => label.TextContent));
+        Assert.Equal("Remove Ad", cut.FindAll(".fl-combobox__remove")[^1].GetAttribute("aria-label"));
+        Assert.Equal(["design", "Ad"], cut.FindAll("input[type=hidden][name=labels]").Select(hidden => hidden.GetAttribute("value")));
+        Assert.Equal("", cut.Find("input[role=combobox]").GetAttribute("value"));
+        Assert.Equal("", cut.Find("[role=listbox]").GetAttribute("data-fl-query"));
+        Assert.Equal(AllLabels, Labels(cut));
+
+        await cut.Find("input[role=combobox]").InputAsync("Ad");
+        Assert.Equal(["Ada Lindqvist"], Labels(cut));
+
+        await cut.Find("input[role=combobox]").InputAsync("zz");
+        Assert.Equal(["Add “zz”"], Labels(cut));
+        Assert.True(cut.Find(".fl-combobox__status").HasAttribute("hidden"));
+        await cut.Find("input[role=combobox]").BlurAsync(new FocusEventArgs());
+        Assert.Equal(["design", "Ad"], _model.Many);
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+
+        var list = new ListChoice();
+        var bound = _context.Render<FlCombobox<List<string>>>(p => p.Add(c => c.Options, Members).Add(c => c.Value, list.Many).Add(c => c.AllowNew, true)
+            .Add(c => c.ValueExpression, () => list.Many).Add(c => c.ValueChanged, v => list.Many = v!).AddUnmatched("aria-label", "Labels"));
+        await bound.Find("input[role=combobox]").InputAsync("Billing");
+        await bound.Find(".fl-combobox__option--new").ClickAsync(new MouseEventArgs());
+        Assert.Equal(["Billing"], list.Many);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("gone")]
+    [InlineData(" gone ")]
+    [InlineData("jonas")]
+    [InlineData("Jonas Weber")]
+    [InlineData("Design")]
+    public async Task AllowNewIsNotOfferedForBlankTextAChosenValueOrAnOption(string text)
+    {
+        _model.Many = ["gone"];
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels"));
+
+        await cut.Find("input[role=combobox]").InputAsync(text);
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+    }
+
+    [Fact]
+    public async Task AllowNewComparesLabelsExactlyAndNeedsAChangeableComboboxThatAsksForIt()
+    {
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels"));
+        await cut.Find("input[role=combobox]").InputAsync("jonas weber");
+        Assert.Equal(["Jonas Weber", "Add “jonas weber”"], Labels(cut));
+
+        cut.Render(p => p.Add(c => c.AllowNew, false));
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+        cut.Render(p => p.Add(c => c.AllowNew, true).Add(c => c.ReadOnly, true));
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+        cut.Render(p => p.Add(c => c.ReadOnly, false).Add(c => c.Disabled, true));
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+
+        cut.Render(p => p.Add(c => c.Disabled, false).AddUnmatched("aria-label", "Labels").AddUnmatched("maxlength", "40"));
+        Assert.Equal("40", cut.Find("input[role=combobox]").GetAttribute("maxlength"));
+    }
+
+    [Fact]
+    public async Task AllowNewWaitsForTheSearchAndIsNotOfferedForAValueItReturns()
+    {
+        var answers = new List<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p, []).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels").Add(c => c.Search, (_, _) =>
+        {
+            answers.Add(new());
+            return new ValueTask<IReadOnlyList<FlComboboxOption>>(answers[^1].Task);
+        }));
+
+        Task typed = cut.Find("input[role=combobox]").InputAsync("pr");
+        Assert.Empty(cut.FindAll("[role=option]"));
+        Assert.Equal("Searching…", cut.Find(".fl-combobox__status").TextContent.Trim());
+        answers[0].SetResult([new("priya", "Priya Nair")]);
+        await typed;
+        Assert.Equal(["Priya Nair", "Add “pr”"], Labels(cut));
+        Assert.True(cut.Find(".fl-combobox__status").HasAttribute("hidden"));
+
+        typed = cut.Find("input[role=combobox]").InputAsync("priya");
+        answers[1].SetResult([new("priya", "Priya Nair")]);
+        await typed;
+        Assert.Equal(["Priya Nair"], Labels(cut));
+
+        typed = cut.Find("input[role=combobox]").InputAsync("Pia");
+        answers[2].SetResult([]);
+        await typed;
+        await cut.Find(".fl-combobox__option--new").ClickAsync(new MouseEventArgs());
+        Assert.Equal(["Pia"], _model.Many);
+        Assert.Equal(3, answers.Count);
+    }
+
+    [Fact]
+    public void AllowNewIsForSeveralChoicesAndItsTextComesFromTheHostsProvider()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Owner")));
+        Assert.Contains("AllowNew", error.Message, StringComparison.Ordinal);
+
+        using var context = new BunitContext();
+        context.Services.AddSingleton<IFlTextProvider>(new French());
+        context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var cut = context.Render<FlCombobox<string[]>>(p => Many(p, []).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Étiquettes"));
+        cut.Find("input[role=combobox]").Input("Urgent");
+        Assert.Equal("Ajouter « Urgent »", cut.Find(".fl-combobox__option--new .fl-combobox__option-label").TextContent);
+        Assert.Equal("Urgent", cut.Find(".fl-combobox__option--new bdi").TextContent);
+    }
+
+    [Fact]
+    public void AllowNewLeavesTheStaticCheckboxGroupAsItIs()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        _model.Many = ["design", "Billing"];
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels"));
+
+        Assert.Equal(["ada", "jonas", "tomas", "design", "research", "Billing"], cut.FindAll("input[type=checkbox]").Select(box => box.GetAttribute("value")));
+        Assert.Empty(cut.FindAll("input[type=text], [role=combobox], .fl-combobox__option--new"));
+    }
+
     public void Dispose() => _context.Dispose();
 
     private static string[] Labels(IRenderedComponent<IComponent> cut) =>
@@ -540,6 +677,7 @@ public sealed class FlComboboxTests : IDisposable
             FlText.ComboboxShowOptions => "Afficher les options",
             FlText.ComboboxOptions => "Choix",
             FlText.ComboboxEmpty => "Aucun choix.",
+            FlText.ComboboxAdd => "Ajouter « {0} »",
             _ => null,
         };
     }

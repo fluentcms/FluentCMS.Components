@@ -195,6 +195,8 @@ FluentCMS.Components.FlColumn<TRow>.Sortable.get -> bool
 FluentCMS.Components.FlColumn<TRow>.Sortable.init -> void
 FluentCMS.Components.FlColumn<TRow>.Title.get -> string!
 FluentCMS.Components.FlCombobox<TValue>
+FluentCMS.Components.FlCombobox<TValue>.AllowNew.get -> bool
+FluentCMS.Components.FlCombobox<TValue>.AllowNew.set -> void
 FluentCMS.Components.FlCombobox<TValue>.Clearable.get -> bool
 FluentCMS.Components.FlCombobox<TValue>.Clearable.set -> void
 FluentCMS.Components.FlCombobox<TValue>.Disabled.get -> bool
@@ -915,6 +917,7 @@ FluentCMS.Components.FlText.Breadcrumb = 15 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CloseNavigation = 28 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ComboboxAdd = 74 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxEmpty = 30 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxOptions = 31 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxSearching = 32 -> FluentCMS.Components.FlText

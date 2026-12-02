@@ -18,6 +18,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public string? LoadingText { get; set; }
     [Parameter] public bool Clearable { get; set; }
+    [Parameter] public bool AllowNew { get; set; }
     [Parameter] public FlSize Size { get; set; } = FlSize.Medium;
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public bool Disabled { get; set; }
@@ -128,12 +129,35 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private IReadOnlyList<FlComboboxOption> Offered =>
         [.. Options, .. _values.Where(value => !_options.ContainsKey(value)).Select(OptionOf)];
 
+    // The trimmed text that the list offers as a new value: only once the list answers it, and only when no listed
+    // option, chosen value or option of the component already is that text.
+    private string? NewValue(IReadOnlyList<FlComboboxOption> listed)
+    {
+        string text = _query.Trim();
+        if (!AllowNew || !CanChange || _loading || _answered != _query || text.Length == 0 || _values.Contains(text) || _options.ContainsKey(text))
+        {
+            return null;
+        }
+        return listed.Any(option => option.Value == text || option.Label == text) ? null : text;
+    }
+
+    private (string Before, string After) AddTextParts
+    {
+        get
+        {
+            string template = Services.GetText(FlText.ComboboxAdd);
+            int at = template.IndexOf("{0}", StringComparison.Ordinal);
+            return at < 0 ? (template, "") : (template[..at], template[(at + 3)..]);
+        }
+    }
+
     private string? StatusText(int listed) => _loading
         ? LoadingText ?? Services.GetText(FlText.ComboboxSearching)
         : listed == 0 ? EmptyText ?? Services.GetText(FlText.ComboboxEmpty) : null;
 
     private string OptionId(FlComboboxOption option) => $"{_binding.Id}__option-{Hex(option.Value)}";
     private string ChoiceId(FlComboboxOption option) => $"{_binding.Id}__choice-{Hex(option.Value)}";
+    private string NewOptionId => $"{_binding.Id}__new";
     private string GroupId(OptionRun run) => $"{_binding.Id}__group-{Hex(run.Group!)}{(run.Repeat == 0 ? "" : $"-{run.Repeat}")}";
     private static string Hex(string text) => Convert.ToHexStringLower(Encoding.UTF8.GetBytes(text));
 
@@ -147,6 +171,10 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
         if (Clearable && Multiple)
         {
             throw new InvalidOperationException("Clearable is for one choice; several choices are removed by their tags.");
+        }
+        if (AllowNew && !Multiple)
+        {
+            throw new InvalidOperationException("AllowNew is for several choices; one choice is taken from the options.");
         }
         _values = ReadValues();
         // Before the options are replaced: a chosen value that leaves them keeps the option it had.
@@ -317,6 +345,19 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
         ResetText();
     }
 
+    private void Add(string text)
+    {
+        if (!CanChange)
+        {
+            return;
+        }
+        if (!_values.Contains(text))
+        {
+            WriteValues([.. _values, text]);
+        }
+        ResetText();
+    }
+
     private void Remove(string value)
     {
         if (CanChange && _values.Contains(value))
@@ -352,6 +393,8 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
         }
         base.Dispose(disposing);
     }
+
+    private static readonly object NewOptionKey = new();
 
     private sealed record OptionRun(string? Group, int Repeat, List<FlComboboxOption> Options);
 }
