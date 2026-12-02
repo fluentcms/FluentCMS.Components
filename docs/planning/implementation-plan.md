@@ -34,7 +34,7 @@ FluentCMS Components is an opinionated, minimal Blazor component library. It is 
 | D15 | Both candidates are in. The command palette is what the global search of the app shell opens, on every screen. The sortable list orders the columns of a list and the ordered fields of an editor; it stays one level and one list, and its move buttons work without dragging. |
 | D16 | The package targets `net10.0` only, as FluentCMS. A second target is added when someone asks for it. |
 | D17 | A preview is published on a maintainer's tag (`v0.3.0-preview.2`) and never on a merge, since a version on nuget.org can be unlisted but never deleted. The local source switch of section 9.3 covers daily work. |
-| D18 | The gallery is hosted on GitHub Pages of this repository, as the WebAssembly build. The other two render modes run in CI and locally. |
+| D18 | The gallery is hosted on GitHub Pages of this repository, as the WebAssembly build. The other two render modes run in CI and locally. Putting it online was postponed on 2 December 2026: the site is built and not deployed, and no preview waits for it. |
 | D19 | The package requires `Microsoft.AspNetCore.Components.Web` 10.0.0, so that a host on any 10.0 patch is not pushed to a newer one. The gallery and the tests run on the newest patch. |
 
 ### 2.2 Open, with a recommendation
@@ -260,7 +260,7 @@ Both were postponed on 30 November 2026, out of C3 and C4, which had neither a t
 ## 8. CI and releases
 
 - **CI** on every pull request: build with warnings as errors, component tests, browser tests in the three render modes, pack, size check, markdownlint.
-- **Gallery**: built as WebAssembly and deployed to GitHub Pages on each merge to `main` (D18).
+- **Gallery**: built as WebAssembly on each pull request and each merge to `main`. Its deployment to GitHub Pages (D18) is postponed, and starts when a maintainer turns Pages on and sets the repository variable `GALLERY_ON_PAGES`.
 - **Previews**: a tag `v0.3.0-preview.2` publishes that version to nuget.org, and a merge never does (D17).
 - **Releases**: a tag `v0.3.0` publishes the stable version and creates the GitHub release with its notes.
 - **Signing in to nuget.org** uses trusted publishing, as FluentCMS does. The maintainer adds a trusted publishing policy for this repository on nuget.org and the `NUGET_USER` secret of a `release` environment.
@@ -311,7 +311,7 @@ Without the property the build uses the pinned package, so CI and other contribu
 
 | Milestone | Content | Done when |
 | --- | --- | --- |
-| C0 Foundation | This plan, the decision records, the design system page, the repository's scaffolding, the gallery in three render modes, the test harness, CI, the token stylesheet, the script, `FlIcon` and `FlButton` | `0.1.0-preview.1` is on nuget.org, the gallery is online, and `FlButton` passes every gate of section 11 |
+| C0 Foundation | This plan, the decision records, the design system page, the repository's scaffolding, the gallery in three render modes, the test harness, CI, the token stylesheet, the script, `FlIcon` and `FlButton` | `0.1.0-preview.1` is on nuget.org and `FlButton` passes every gate of section 11. The gallery online was part of this and is postponed (D18) |
 | C1 Primitives and forms | Theme provider, badge, tag, avatar, card, the CSS patterns, field and every input but the combobox; forms in static SSR | The settings form reference screen passes in the three render modes |
 | C2 Structure and data | App shell, navigation, breadcrumb, tabs, disclosure, table, pagination, empty state, alert, progress | The dashboard and the content list reference screens pass |
 | C3 Overlays and feedback | Overlay base, dialog, drawer, menu, popover, tooltip, split button, toasts, combobox | The entry editor reference screen passes, and the list has its bulk actions and filters |
