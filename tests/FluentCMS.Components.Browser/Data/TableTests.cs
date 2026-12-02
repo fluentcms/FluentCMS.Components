@@ -257,5 +257,103 @@ public sealed class TableTests(GalleryFixture gallery)
         await Expect(page.Locator("body")).ToBeFocusedAsync();
     }
 
+    // #206: a failed read has no table API. The host passes no rows and puts an alert with Try again in EmptyContent.
+    [Theory]
+    [ModeData]
+    public async Task FailedReadKeepsTheHeaderAndTryAgainBringsTheRowsWithFocusOnTheHeading(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator table = page.GetByRole(AriaRole.Table, new() { Name = "Archived reviews", Exact = true });
+        ILocator alert = table.GetByRole(AriaRole.Alert);
+        ILocator heading = page.Locator("#table-failed-title");
+        ILocator rows = table.Locator("tbody tr[data-fl-table-row]");
+        await Expect(alert).ToContainTextAsync("The archived reviews could not be loaded");
+        await Expect(page.GetByRole(AriaRole.Region, new() { Name = "Archived reviews", Exact = true })).ToBeVisibleAsync();
+        await Expect(table.Locator("thead th[scope=col]")).ToHaveCountAsync(5);
+        await Expect(table.Locator("thead a")).ToHaveCountAsync(3);
+        await Expect(table.Locator("thead input[type=checkbox]")).ToBeDisabledAsync();
+        await Expect(rows).ToHaveCountAsync(0);
+
+        await alert.GetByRole(AriaRole.Button, new() { Name = "Try again" }).FocusAsync();
+        if (mode == RenderMode.Static)
+        {
+            IResponse read = await page.RunAndWaitForResponseAsync(() => page.Keyboard.PressAsync("Enter"),
+                response => response.Request.IsNavigationRequest && response.Request.Method == "GET");
+            Assert.True(read.Ok);
+            Assert.Contains("failed-read=2", read.Url, StringComparison.Ordinal);
+        }
+        else
+        {
+            await table.EvaluateAsync("""
+                table => {
+                  window.failedReadBusy = false;
+                  new MutationObserver(() => { if (table.getAttribute('aria-busy') === 'true') window.failedReadBusy = true; })
+                    .observe(table, { attributes: true, attributeFilter: ['aria-busy'] });
+                }
+                """);
+            await page.Keyboard.PressAsync("Enter");
+            await Expect(heading).ToBeFocusedAsync();
+        }
+
+        await Expect(rows).ToHaveCountAsync(3);
+        await Expect(table.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+        await Expect(page.Locator("#table-failed-result")).ToHaveAttributeAsync("role", "status");
+        await Expect(page.Locator("#table-failed-result")).ToHaveTextAsync("3 archived reviews loaded.");
+        await Expect(heading).ToBeFocusedAsync();
+        if (mode != RenderMode.Static)
+        {
+            Assert.True(await page.EvaluateAsync<bool>("() => window.failedReadBusy"));
+            await Expect(table.Locator("thead input[type=checkbox]")).ToBeEnabledAsync();
+        }
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task SortWhileTheReadHasFailedIsANewRead(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator table = page.Locator("#table-failed-reviews");
+        ILocator title = table.Locator("thead").GetByRole(AriaRole.Link, new() { Name = "Title" });
+        string address = page.Url;
+        await Expect(table.GetByRole(AriaRole.Alert)).ToHaveCountAsync(1);
+        await title.PressAsync("Enter");
+        await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-17");
+        await Expect(table.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+        await Expect(table.Locator("th[aria-sort]")).ToHaveAttributeAsync("aria-sort", "ascending");
+        await Expect(title).ToBeFocusedAsync();
+        Assert.Equal(address, page.Url);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ScriptlessTryAgainAndSortLoadTheNextReadAndKeepTheSettings(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await context.NewPageAsync();
+        Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/table?theme=dark&dir=rtl");
+        Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
+        ILocator table = page.Locator("#table-failed-reviews");
+        await Expect(table.GetByRole(AriaRole.Alert)).ToContainTextAsync("The archived reviews could not be loaded");
+
+        IResponse read = await page.RunAndWaitForResponseAsync(() => table.GetByRole(AriaRole.Button, new() { Name = "Try again" }).ClickAsync(),
+            response => response.Request.IsNavigationRequest && response.Request.Method == "GET");
+        Assert.True(read.Ok);
+        Assert.Contains("failed-read=2", read.Url, StringComparison.Ordinal);
+        Assert.Contains("theme=dark", read.Url, StringComparison.Ordinal);
+        Assert.Contains("dir=rtl", read.Url, StringComparison.Ordinal);
+        await Expect(table.Locator("tbody tr[data-fl-table-row]")).ToHaveCountAsync(3);
+        await Expect(page.Locator("#table-failed-title")).ToBeFocusedAsync();
+        await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
+
+        IResponse sorted = await page.RunAndWaitForResponseAsync(() => table.Locator("thead").GetByRole(AriaRole.Link, new() { Name = "Title" }).ClickAsync(),
+            response => response.Request.IsNavigationRequest && response.Request.Method == "GET");
+        Assert.True(sorted.Ok);
+        Assert.Contains("failed-sort=title", sorted.Url, StringComparison.Ordinal);
+        Assert.Contains("theme=dark", sorted.Url, StringComparison.Ordinal);
+        await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-17");
+    }
+
     private static Task<string[]> RowIdsAsync(ILocator rows) => rows.EvaluateAllAsync<string[]>("els => els.map(el => el.dataset.flTableRow)");
 }

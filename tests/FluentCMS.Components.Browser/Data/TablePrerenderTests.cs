@@ -29,6 +29,7 @@ public sealed class TablePrerenderTests(GalleryFixture gallery)
             await intercepted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             await Expect(page.Locator("main")).ToHaveAttributeAsync("data-interactive", "false");
             await Expect(page.Locator("#table-empty")).ToBeAttachedAsync();
+            await Expect(page.Locator("#table-failed-reviews [role=alert] button[type=submit]")).ToBeAttachedAsync();
             await Expect(page.Locator("#table-reviews [data-fl-table-row][tabindex]")).ToHaveCountAsync(0);
             await Expect(page.Locator("#table-reviews thead .fl-checkbox")).ToHaveAttributeAsync("hidden", "");
             before = await page.EvaluateAsync<string[]>("""
@@ -79,5 +80,7 @@ public sealed class TablePrerenderTests(GalleryFixture gallery)
         Assert.Equal(before, await page.EvaluateAsync<string[]>("() => window.firstInteractiveTables.markup"));
         await Expect(page.Locator("#table-reviews [data-fl-table-row][tabindex='0']")).ToHaveCountAsync(1);
         await Expect(page.Locator("#table-reviews thead input")).ToHaveJSPropertyAsync("indeterminate", true);
+        await Expect(page.Locator("#table-failed-reviews [role=alert]")).ToHaveCountAsync(1);
+        await Expect(page.Locator("#table-failed-reviews thead input")).ToBeDisabledAsync();
     }
 }
