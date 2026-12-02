@@ -1,0 +1,114 @@
+# Combobox
+
+Search a list and choose one option, or several. Without an interactive mode the same value is edited in a native select or a group of checkboxes, and posts under the same name.
+
+- **Components:** `FlCombobox`
+- **Level:** Interactive. It needs an interactive render mode for its full function, and renders a static fallback where there is none.
+
+## Level and the static fallback
+
+- **Level.** The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name.
+
+## Examples
+
+### One choice
+
+Type to filter the list. The arrow keys open the list and move through it, Enter chooses, and Escape closes the list; a second Escape clears the text. Focus stays in the input. Tomas is shown but cannot be chosen.
+
+The value is the option's `Value`; the input shows its label. A member that leaves the options stays chosen, with the label it was chosen under, until another one is chosen.
+
+```razor
+<FlField Label="Assignee">
+    <FlCombobox Options="Members" @bind-Value="_assignee" Placeholder="Choose a member" Clearable />
+</FlField>
+
+@code {
+    private string? _assignee = "jonas";
+    private static readonly FlComboboxOption[] Members =
+    [
+        new("ada", "Ada Lindqvist") { Note = "Owner" },
+        new("jonas", "Jonas Weber") { Note = "Member" },
+        new("tomas", "Tomas Berg") { Note = "Member", Disabled = true },
+    ];
+}
+```
+
+### Several choices
+
+Bind an array or a list of strings. The chosen options sit in the box as tags, the list stays open while you choose, and Backspace in the empty input removes the last tag. Each tag has a button named after it.
+
+```razor
+<FlField Label="Teams">
+    <FlCombobox Options="Teams" @bind-Value="_teams" Placeholder="Add a team" />
+</FlField>
+
+@code {
+    private string[] _teams = ["design"];
+    private static readonly FlComboboxOption[] Teams =
+    [
+        new("design", "Design") { Group = "Product" },
+        new("research", "Research") { Group = "Product" },
+        new("support", "Support") { Group = "Operations" },
+    ];
+}
+```
+
+### Search
+
+With `Search`, the list for a typed text comes from the host. `Options` are what the list offers before anything is typed, and what the static form offers. This sample answers a text of one letter slowly and ignores cancellation, so type `p` `r` quickly: the answer for “p” arrives last and is dropped.
+
+```razor
+<FlCombobox Options="Suggested" Search="FindAsync" @bind-Value="_reviewer" aria-label="Reviewer" />
+
+@code {
+    private string? _reviewer;
+
+    private async ValueTask<IReadOnlyList<FlComboboxOption>> FindAsync(string text, CancellationToken cancellation)
+    {
+        Member[] found = await Directory.FindAsync(text, cancellation);
+        return [.. found.Select(member => new FlComboboxOption(member.Id, member.Name))];
+    }
+}
+```
+
+## Parameters
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `Value / ValueChanged / ValueExpression` | `TValue` | | Use `@bind-Value`. A `string` is one choice; `string[]`, `List<string>` or an interface of it, such as `IReadOnlyList<string>`, is several. The values are option values. |
+| `Options` | `IReadOnlyList<FlComboboxOption>` | `empty` | The choices: a unique nonempty `Value`, a `Label`, and optional `Note`, `Group` and `Disabled`. Consecutive options of one group are listed under its name. They are also the choices of the static form. |
+| `Search` | `Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>>?` | `null` | Returns the options for a typed text. Without it the text filters the labels of `Options`. Only the answer to the latest text is shown; the token is cancelled when a newer text replaces it. |
+| `Placeholder` | `string?` | `null` | Shown in the empty input. In the static select it is the text of the empty choice. |
+| `EmptyText` | `string?` | `No option matches.` | What the list says when it has no option. |
+| `LoadingText` | `string?` | `Searching…` | What the list says while a search is running. |
+| `Clearable` | `bool` | `false` | Adds the clear action of one choice, and keeps the empty choice in the static select. |
+| `Size` | `FlSize` | `Medium` | Small, Medium or Large. |
+| `ReadOnly` | `bool` | `false` | The value is shown and posted, and cannot be changed. |
+| `Disabled` | `bool` | `false` | The value is shown, and is not posted. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | An `id`, a `name`, and label and description references go to the input, the select or the group of checkboxes. A host `name` wins; your class goes on the box. Outside a field, give an `id` or an `aria-label`. |
+
+## Keyboard and ARIA
+
+- **ARIA and keys.** The combobox pattern with a list box popup and list autocomplete: `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant` on the input; `aria-selected` on each option; `aria-multiselectable` on the list of several choices; `aria-busy` while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag.
+
+## Spec
+
+- **Element.** A box around the tags and an `input` with `role="combobox"`, one or two buttons, and a manual popover that holds the `listbox`, its options and groups, and a status. One hidden input per chosen value carries the name.
+- **Classes.** fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, \_\_values, \_\_input, \_\_tag, \_\_tag-label, \_\_remove, \_\_action, \_\_popover, \_\_list, \_\_group, \_\_group-label, \_\_option, \_\_option-label, \_\_option-note, \_\_check and \_\_status. The static forms use fl-select and fl-checkbox.
+
+## Throws
+
+The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
+
+- FlCombobox binds a string for one choice, or string[] or a list of strings for several.
+- Clearable is for one choice; several choices are removed by their tags.
+- A FlCombobox outside a FlField needs an id, or a nonblank aria-label or aria-labelledby.
+- FlCombobox option values must be unique and not empty.
+- FlCombobox option and group labels must not be blank.
+- FlCombobox sets its value from its options, not from text. (`NotSupportedException`)
+
+## See also
+
+- [All components](README.md)
+- [Render modes](../guides/render-modes.md), for what runs where no code does
+- [Forms](../guides/forms.md)

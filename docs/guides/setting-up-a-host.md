@@ -2,6 +2,8 @@
 
 A host is the application that uses FluentCMS Components: it references the package, loads its stylesheet and decides how its pages render. This guide takes a new Blazor Web App to its first page with a library component on it. Three more guides follow from it: [theming](theming.md), [render modes](render-modes.md) and [forms](forms.md).
 
+What each component takes and does is in the [component reference](../components/README.md). It is in the package too, in its `docs` folder.
+
 The guide for someone who adds a component to the library itself is [Implementing a Blazor component](implementing-a-blazor-component.md).
 
 ## What you need

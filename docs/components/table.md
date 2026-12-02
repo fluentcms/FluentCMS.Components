@@ -1,0 +1,98 @@
+# Table
+
+Show a page of records with sorting and selection owned by the caller.
+
+- **Components:** `FlTable`
+- **Level:** Interactive. It needs an interactive render mode for its full function, and renders a static fallback where there is none.
+
+## Level and the static fallback
+
+- **Static fallback.** Sort links load the ordered page. Select individual rows and post the form when JavaScript is off. Pagination and selecting all matching records stay with the caller.
+
+## Examples
+
+### Reviews
+
+Click a heading to make it the primary sort. Click again to reverse it, then again to remove it. In an interactive mode, hold Shift to change an additional key. The checkboxes select the visible page only.
+
+```razor
+<FlTable Label="Reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns"
+         SelectionName="selected" RowLabel="@(row => row.Title)"
+         @bind-SelectedIds="selection" Sort="sort" SortChanged="ApplySort" SortHref="BuildSortUrl" />
+
+@code {
+    private readonly IReadOnlyList<FlColumn<Review>> columns =
+    [
+        new("title", "Title", row => @<span>@row.Title</span>) { RowHeader = true, Sortable = true },
+        new("score", "Score", row => @<span>@row.Score</span>) { Numeric = true },
+    ];
+}
+```
+
+### Choose one
+
+For a single choice, put a named native radio in a templated cell and leave out `SelectionName`, so there is no select-all checkbox. Tab to the radios, and the arrow keys change the choice. The title link opens the record and the preview button is a separate row action; Enter on a focused row does neither.
+
+```razor
+<form method="post" @formname="relation" @onsubmit="Confirm">
+    <AntiforgeryToken />
+    <FlTable Label="Related review" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" />
+    <FlButton Type="FlButtonType.Submit">Use the chosen review</FlButton>
+</form>
+
+@code {
+    private string? chosen;
+    private IReadOnlyList<FlColumn<Review>> columns = [];
+
+    protected override void OnInitialized() => columns =
+    [
+        new("choose", "Choice", row => @<span class="fl-radio">
+            <input class="fl-radio__control" type="radio" name="chosen" value="@row.Id"
+                   checked="@(chosen == row.Id)" aria-label="@($"Choose {row.Title}")"
+                   @onchange="@(() => chosen = row.Id)" />
+        </span>),
+        new("title", "Title", row => @<a class="fl-link fl-link--quiet" href="@($"reviews/{row.Id}")">@row.Title</a>) { RowHeader = true },
+        new("actions", "Actions", row => @<FlButton IconOnly Icon="FlIcons.Eye" Label="@($"Preview {row.Title}")"
+                                                    OnClick="@(() => Preview(row))" />) { Actions = true },
+    ];
+}
+```
+
+## Parameters
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `Rows, RowId, Columns` | `Required` | | Rows in the caller's order, a stable nonblank ID per row, and typed column descriptors with a key, title and cell fragment. |
+| `Label` | `string` | | Names both the table and its scroll region. |
+| `Sort, SortChanged, SortHref` | `Sort keys, callback, URL function` | | Ordered keys remain in the caller's model. Supply real destinations that apply each proposed order. An interactive caller may apply a proposal without navigating. |
+| `SelectionName, RowLabel` | `string?, Func` | | A form-field name enables native row checkboxes; a function names each item. Only checked row IDs are posted. |
+| `SelectedIds, SelectedIdsChanged` | `IDs, callback` | | The full caller-owned selection. The header only changes the IDs on this page. |
+| `Loading, EmptyContent, Flush` | `bool, fragment, bool` | | Show skeleton rows, set a custom empty message, or omit the frame inside a card. |
+| `AdditionalAttributes` | `Dictionary` | | Other attributes such as an ID go on the table. |
+
+## Keyboard and ARIA
+
+- **Keyboard.** Tab to the region, links, controls and active row. Up and Down move the focused row; Home and End go to the ends. Space on a row activates its checkbox. A control inside a row keeps its own keys.
+
+## Spec
+
+- **Markup.** A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end.
+- **Sort announcements.** Only the primary header carries `aria-sort`. Additional keys have readable rank and direction in the header.
+- **Single choice.** No table API: a cell holds `span.fl-radio` around a native `input.fl-radio__control` with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.
+- **Row activation.** No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.
+
+## Throws
+
+The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
+
+- A table needs a Label, at least one column, and a stable RowId function.
+- A selectable table needs a RowLabel to name each checkbox.
+- SortChanged needs a SortHref to keep sorting available without script.
+- Each table column needs a unique Key, Title and Cell.
+- RowId must return a unique nonblank value for each row on the page.
+- SortHref must return a destination for each sortable column.
+
+## See also
+
+- [All components](README.md)
+- [Render modes](../guides/render-modes.md), for what runs where no code does

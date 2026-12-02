@@ -1,0 +1,107 @@
+# File drop zone
+
+Takes one file or several, by a drop or through the dialog of the browser, and lists them while the host sends them. The control is a native file input, so the keyboard does everything a drop does. Without an interactive mode it is the plain file input, which posts with its form.
+
+- **Components:** `FlFileDropZone`
+- **Level:** Interactive. It needs an interactive render mode for its full function, and renders a static fallback where there is none.
+
+## Level and the static fallback
+
+- **Level.** The script of the package sets `data-fl-dragover` on the area while files are held over it, and keeps focus in the zone when a file leaves the list. It gives the files dropped or pasted on an element marked with `data-fl-file-drop` or `data-fl-file-paste` to the input of the zone that the element names, and sets `data-fl-dragover` on that element while files are held over it. It reads, sends and refuses nothing. The files, their checks and their statuses are in .NET, and sending is the host's.
+
+## Examples
+
+### One file
+
+Without `Multiple` the zone holds one file, and a new choice takes the place of the old one. A file that is refused leaves the one held where it is. This zone has no `OnFilesAdded`: the file waits, as it would for the form around it to be saved.
+
+```razor
+<FlField Label="Logo" Help="Shown in the header of the site.">
+    <FlFileDropZone @bind-Value="_logo" name="logo" MaxSize="1048576"
+                    Accept="image/png,image/svg+xml" Hint="PNG or SVG, up to 1 MB" />
+</FlField>
+```
+
+### With no script
+
+In static rendering the zone is a plain file input with its `name`, `accept`, `multiple` and `disabled`, and the browser sends its files with the form. The form needs `method="post"` and `enctype="multipart/form-data"`. This one posts to a test address of the gallery, which answers with the field, the name and the length of each file it was sent, and keeps nothing.
+
+```razor
+<form method="post" action="upload" enctype="multipart/form-data">
+    <AntiforgeryToken />
+    <FlField Label="Documents">
+        <FlFileDropZone @bind-Value="_files" name="documents" Multiple Accept=".txt,.pdf" Hint="TXT or PDF" />
+    </FlField>
+    <FlButton Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary">Upload</FlButton>
+</form>
+```
+
+### Files from outside the zone
+
+A page can take files that are dropped anywhere on a surface of its own, or pasted while focus is in it, such as a screenshot. The host marks the element with `data-fl-file-drop` or `data-fl-file-paste`, or both, and gives each the `id` of the zone. The files go to the zone as a choice of the user does: `Accept`, `MaxSize`, `MaxFiles` and `Multiple` apply alike, and the host hears `OnFilesAdded`. Nothing is listened to for a zone: the script of the package has one listener on the document for each event, and finds the zone by its id when a file comes.
+
+The innermost marked element whose zone takes files wins, so two zones never receive one drop. A disabled zone takes nothing and the next marked element around it does. Text pasted into a field, a text area or an editable element stays the field's, also when the clipboard holds a file as well; elsewhere a file goes before text. A file dropped on a marked element never opens in the page, also when no zone takes it, so an empty `data-fl-file-drop` only keeps the page where it is.
+
+```razor
+@* The surface takes drops and pastes for the zone whose id it names, while _on is true. *@
+<section tabindex="0" aria-label="Media"
+         data-fl-file-drop="@(_on ? "media" : null)" data-fl-file-paste="@(_on ? "media" : null)">
+    <FlField Label="Media">
+        <FlFileDropZone id="media" @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
+                        Accept=".png,.jpg,.jpeg,.pdf,.txt" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
+    </FlField>
+</section>
+
+@* In the layout: a file dropped anywhere else does not open in the page. *@
+<main data-fl-file-drop>…</main>
+```
+
+## Parameters
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `Value / ValueChanged / ValueExpression` | `IReadOnlyList<FlFile>` | | Use `@bind-Value`. The files the zone holds, in the order they came. The zone adds a file for each one the user chooses and takes one out when it is removed; the host changes the status of a file and renders again. |
+| `Multiple` | `bool` | `false` | Several files. Without it a new choice takes the place of the file held. |
+| `Accept` | `string?` | `null` | The `accept` of the input: extensions, media types or a family such as `image/*`, separated by commas. A drop is not filtered by the browser, so the zone refuses a file that does not match: an extension by the end of the name, a media type by the type the browser reports. That type can be another one than the dialog filtered by, or none, so extensions are the more reliable. |
+| `MaxSize` | `long?` | `null` | The largest file, in bytes. A larger one is listed as refused. |
+| `MaxFiles` | `int?` | `null` | How many files the zone holds, with `Multiple`. Further ones are listed as refused; refused files do not count. |
+| `Title` | `string?` | `Drop files here, or browse` | The words in the area. |
+| `Hint` | `string?` | `null` | What the zone takes, under the title, and part of the description of the input. |
+| `Disabled` | `bool` | `false` | The input and the actions of the files are off, and the input is not posted. |
+| `OnFilesAdded` | `EventCallback<IReadOnlyList<FlFile>>` | | The files of one choice that were not refused. The host starts to send them here, or leaves them for later. |
+| `OnRetry` | `EventCallback<FlFile>` | | The user asked for a failed file again. A failed file has the action only when this is set. |
+| `OnRemove` | `EventCallback<FlFile>` | | A file left the zone: removed, cancelled while it was sent, or replaced. The host stops sending it. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | An `id`, a `name` and label and description references go to the input. A host `name` wins; your class goes on the block. |
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `FlFile.Id` | `string` | | Unique in the zone. The zone makes one for a chosen file. |
+| `FlFile.Name, Size, ContentType` | `string, long, string?` | | What the browser says about the file. None of it is proof of what the file holds. |
+| `FlFile.BrowserFile` | `IBrowserFile?` | `null` | The file in the browser, to read with `OpenReadStream`, whose own size limit the host sets. It is null on a file the host listed itself. |
+| `FlFile.Status` | `FlFileStatus` | `Added` | Added, Sending, Done, Failed or Rejected. The host sets the first four; the zone sets Rejected. |
+| `FlFile.Progress` | `double?` | `null` | From 0 to 1 while the file is sent, or null when the end is not known. |
+| `FlFile.Error` | `string?` | `null` | Why the file failed or was refused. |
+
+## Keyboard and ARIA
+
+- **ARIA and keys.** The control is the native file input, named by the label of its field, with the hint in `aria-describedby`. Tab moves to it; Space or Enter opens the dialog of the browser. The list has a name and `aria-live="polite"`. A file that is being sent has `aria-busy`, and its progress bar is named after it. Each action is a button named after its file: Cancel, Remove, Try again. After a file is removed, focus moves to the file that follows it, or to the input.
+
+## Spec
+
+- **Element.** A block with the area, which holds an icon, a title, a hint and the `input type="file"` that lies over all of it, and a list with one item for each file. The progress of a file is a `FlProgress`, and its actions are icon buttons. In static rendering the block holds the input alone, and the hint under it.
+- **Classes.** fl-file-drop-zone; parts fl-file-drop-zone__area, \_\_icon, \_\_title, \_\_browse, \_\_hint, \_\_input, \_\_list, \_\_file (with --done and --failed), \_\_status, \_\_name, \_\_meta, \_\_error, \_\_progress and \_\_actions. The icon and the title for files held over the area carry --over.
+
+## Throws
+
+The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
+
+- MaxSize and MaxFiles must be greater than 0, or omitted.
+- A FlFileDropZone takes one file unless Multiple is set, so MaxFiles needs Multiple.
+- The files of a FlFileDropZone must have unique ids.
+- FlFileDropZone takes its files from the browser, not from text. (`NotSupportedException`)
+
+## See also
+
+- [All components](README.md)
+- [Render modes](../guides/render-modes.md), for what runs where no code does
+- [Forms](../guides/forms.md)

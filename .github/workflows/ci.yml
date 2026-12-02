@@ -45,6 +45,17 @@ jobs:
       - uses: ./.github/actions/setup-dotnet
       - run: dotnet test --project tests/FluentCMS.Components.Tests
 
+  # Its own check, though the component tests hold it too: the reference is generated from the gallery pages and the
+  # source, and this is the one red mark that says to regenerate it.
+  reference:
+    name: Component reference
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - uses: ./.github/actions/setup-dotnet
+      - run: dotnet test --project tests/FluentCMS.Components.Tests --filter-class "*ComponentReferenceTests"
+
   browser:
     name: Browser tests (Chromium, ${{ matrix.name }})
     runs-on: ubuntu-24.04
