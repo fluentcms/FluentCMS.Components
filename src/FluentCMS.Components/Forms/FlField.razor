@@ -8,11 +8,11 @@
      aria-describedby="@GroupDescribedBy" aria-required="@GroupRequired" aria-invalid="@GroupInvalid">
     @if (_context.IsGroup)
     {
-        <div class="fl-field__label" id="@_context.LabelId">@Label@RequiredMark</div>
+        <div class="fl-field__label" id="@_context.LabelId">@Label@RequiredMark@LabelMark</div>
     }
     else
     {
-        <label class="fl-field__label" for="@_context.BaseId">@Label@RequiredMark</label>
+        <label class="fl-field__label" for="@_context.BaseId">@Label@RequiredMark@LabelMark</label>
     }
     <CascadingValue Value="_context" IsFixed="true">@ChildContent@RefreshStale</CascadingValue>
     @if (_renderedError is { } error)
@@ -22,6 +22,10 @@
     @if (!string.IsNullOrWhiteSpace(Help))
     {
         <p class="fl-field__help" id="@_context.HelpId">@Help</p>
+    }
+    @if (Actions is not null)
+    {
+        <div class="fl-field__actions">@Actions</div>
     }
     @if (_context.MetaText is { } meta)
     {
@@ -39,4 +43,7 @@
     // Runs after the content's frames are built and before the content receives its parameters.
     private RenderFragment RefreshStale => _ => _context.RefreshStale();
     private RenderFragment? RequiredMark => ShowRequiredMark ? @<text> <span class="fl-field__required" aria-hidden="true">*</span></text> : null;
+    private RenderFragment? LabelMark => Mark is { } mark
+        ? @<text><FlIcon Icon="mark" Size="FlSize.Small" class="fl-field__mark" /><span class="fl-visually-hidden">@(" " + MarkText)</span></text>
+        : null;
 }

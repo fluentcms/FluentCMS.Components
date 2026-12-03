@@ -48,7 +48,7 @@ public sealed class EntryEditorTests(GalleryFixture gallery)
         // A locale is a page: its tab is a link, and the address says which one is in view.
         ILocator tabs = page.GetByRole(AriaRole.Navigation, new() { Name = "Locale of this entry" });
         await Expect(tabs.GetByRole(AriaRole.Link)).ToHaveTextAsync([new Regex("^EN · English"), new Regex(@"^FR · French \(draft\)"), new Regex("^DE · German")]);
-        await Expect(tabs.Locator("[aria-current=page]")).ToContainTextAsync("Modified");
+        await Expect(tabs.Locator("[aria-current=page]")).ToHaveAccessibleNameAsync("EN · English, Modified");
         await tabs.GetByRole(AriaRole.Link, new() { Name = "FR · French" }).FocusAsync();
         await page.Keyboard.PressAsync("Enter");
         await Expect(page).ToHaveURLAsync(Address(mode, "content-list/entry?theme=dark&locale=fr"));

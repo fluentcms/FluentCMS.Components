@@ -77,4 +77,5 @@ public enum FlText
     SortableCancelled,
     FieldCountOver,
     ComboboxAdd,
+    TabStatus,
 }

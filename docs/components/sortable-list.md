@@ -54,6 +54,22 @@ Give the list a `Name` and put it in a form of the page. Where no code runs the 
 }
 ```
 
+### Items with content
+
+An item holds whatever `ItemTemplate` renders. An item that opens holds a `FlDisclosure`: its summary is the header row of the item, and the handle and the two buttons stay on that row when it is open instead of moving to the middle of a tall item. A closed item is as high as any other. Here each block of an entry is a disclosure: its summary opens the block with no script, and the keys of the handle and of the two buttons are theirs alone. A block stays open when it moves, since an item keeps its identity.
+
+```razor
+<FlSortableList id="blocks" Label="Blocks, in their order" @bind-Items="_blocks"
+                ItemId="block => block.Key" ItemLabel="block => block.Title">
+    <ItemTemplate Context="block">
+        <FlDisclosure>
+            <Summary>@block.Title</Summary>
+            <ChildContent><BlockForm Block="block" /></ChildContent>
+        </FlDisclosure>
+    </ItemTemplate>
+</FlSortableList>
+```
+
 ## Parameters
 
 | Parameter | Type | Default | What it does |
@@ -63,7 +79,7 @@ Give the list a `Name` and put it in a form of the page. Where no code runs the 
 | `Items / ItemsChanged` | `IReadOnlyList<TItem>` | `Required` | The items in their order. Use `@bind-Items`: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one. |
 | `ItemId` | `Func<TItem, string>` | `Required` | The identity of an item: unique, not empty, and the same after a move. |
 | `ItemLabel` | `Func<TItem, string>` | `Required` | The name of an item, for its buttons and for the status. It is also the content of the item when there is no template. |
-| `ItemTemplate` | `RenderFragment<TItem>?` | `null` | The content of an item. |
+| `ItemTemplate` | `RenderFragment<TItem>?` | `null` | The content of an item. A `FlDisclosure` makes an item that opens, with its summary as the header row. |
 | `OnReorder` | `EventCallback<FlSortableMove>` | `None` | Called once for a move that is done, with `ItemId`, `OldIndex` and `NewIndex`, after `ItemsChanged`. |
 | `Draggable` | `bool` | `true` | Off leaves the two buttons and no handle. |
 | `Disabled` | `bool` | `false` | Takes every control out of use. |
@@ -76,7 +92,7 @@ Give the list a `Name` and put it in a form of the page. Where no code runs the 
 
 ## Spec
 
-- **Element.** An `ol` of `li`: the order is the content. The handle is a `button`, and move up and move down are icon buttons. While a pointer drags an item, an empty `li` with `aria-hidden` marks the place it would drop at. A hidden sentence describes the keys of the handle, and a `status` says each move.
+- **Element.** An `ol` of `li`: the order is the content. The handle is a `button`, and move up and move down are icon buttons. While a pointer drags an item, an empty `li` with `aria-hidden` marks the place it would drop at. A hidden sentence describes the keys of the handle, and a `status` says each move. When the content of an item is a disclosure, the handle and the buttons line up with its summary, and the summary takes the height of a row.
 - **Classes.** fl-sortable-list; parts fl-sortable-list__item, \_\_handle, \_\_content, \_\_actions and \_\_place. The move buttons are fl-button.
 
 ## Throws

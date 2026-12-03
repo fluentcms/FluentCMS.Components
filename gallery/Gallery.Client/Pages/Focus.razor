@@ -17,7 +17,7 @@
                         <FlTextInput id="focus-title" @bind-Value="_title" name="title" />
                     </FlField>
                 </FlTab>
-                <FlTab Value="seo" Text="SEO" Status="@(_metaError is null ? null : FlTabStatus.Danger)" StatusText="@(_metaError is null ? null : "Has an error")">
+                <FlTab Value="seo" Text="SEO" Status="@(_metaError is null ? null : FlTabStatus.Danger)" StatusText="@(_metaError is null ? null : "1 problem")">
                     <FlField Label="Meta title" Error="@_metaError">
                         <FlTextInput @ref="_metaTitle" id="focus-meta-title" @bind-Value="_metaTitleValue" name="meta" Clearable />
                     </FlField>

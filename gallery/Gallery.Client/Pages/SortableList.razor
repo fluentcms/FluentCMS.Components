@@ -53,11 +53,11 @@
     </Section>
 
     <Section Title="Items with content" Id="content">
-        <p>An item holds whatever <code>ItemTemplate</code> renders. Here each block of an entry is a disclosure: its summary opens the block, and the keys of the handle and of the two buttons are theirs alone. A block stays open when it moves, since an item keeps its identity.</p>
+        <p>An item holds whatever <code>ItemTemplate</code> renders. An item that opens holds a <code>FlDisclosure</code>: its summary is the header row of the item, and the handle and the two buttons stay on that row when it is open instead of moving to the middle of a tall item. A closed item is as high as any other. Here each block of an entry is a disclosure: its summary opens the block with no script, and the keys of the handle and of the two buttons are theirs alone. A block stays open when it moves, since an item keeps its identity.</p>
         <Demo Column>
             <FlSortableList id="sortable-blocks" Label="Blocks, in their order" @bind-Items="_blocks" ItemId="block => block.Key" ItemLabel="block => block.Title">
                 <ItemTemplate Context="block">
-                    <FlDisclosure id="@($"sortable-block-{block.Key}")">
+                    <FlDisclosure id="@($"sortable-block-{block.Key}")" Open="@(block.Key == "gallery")">
                         <Summary>@block.Title</Summary>
                         <ChildContent><p>@block.Text</p></ChildContent>
                     </FlDisclosure>
@@ -65,6 +65,7 @@
             </FlSortableList>
             <p>Order: <output id="sortable-blocks-order">@string.Join(", ", _blocks.Select(block => block.Title))</output></p>
         </Demo>
+        <Example Code="@ContentCode" />
     </Section>
 
     <Section Title="States of the handle" Id="states">
@@ -99,7 +100,7 @@
             <ParameterRow Name="Items / ItemsChanged" Type="IReadOnlyList<TItem>" Default="Required">The items in their order. Use <code>@@bind-Items</code>: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one.</ParameterRow>
             <ParameterRow Name="ItemId" Type="Func<TItem, string>" Default="Required">The identity of an item: unique, not empty, and the same after a move.</ParameterRow>
             <ParameterRow Name="ItemLabel" Type="Func<TItem, string>" Default="Required">The name of an item, for its buttons and for the status. It is also the content of the item when there is no template.</ParameterRow>
-            <ParameterRow Name="ItemTemplate" Type="RenderFragment<TItem>?" Default="null">The content of an item.</ParameterRow>
+            <ParameterRow Name="ItemTemplate" Type="RenderFragment<TItem>?" Default="null">The content of an item. A <code>FlDisclosure</code> makes an item that opens, with its summary as the header row.</ParameterRow>
             <ParameterRow Name="OnReorder" Type="EventCallback<FlSortableMove>" Default="None">Called once for a move that is done, with <code>ItemId</code>, <code>OldIndex</code> and <code>NewIndex</code>, after <code>ItemsChanged</code>.</ParameterRow>
             <ParameterRow Name="Draggable" Type="bool" Default="true">Off leaves the two buttons and no handle.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">Takes every control out of use.</ParameterRow>
@@ -107,7 +108,7 @@
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>ol</code>; your class is added to the block.</ParameterRow>
         </ParameterTable>
         <SpecTable>
-            <SpecRow Name="Element">An <code>ol</code> of <code>li</code>: the order is the content. The handle is a <code>button</code>, and move up and move down are icon buttons. While a pointer drags an item, an empty <code>li</code> with <code>aria-hidden</code> marks the place it would drop at. A hidden sentence describes the keys of the handle, and a <code>status</code> says each move.</SpecRow>
+            <SpecRow Name="Element">An <code>ol</code> of <code>li</code>: the order is the content. The handle is a <code>button</code>, and move up and move down are icon buttons. While a pointer drags an item, an empty <code>li</code> with <code>aria-hidden</code> marks the place it would drop at. A hidden sentence describes the keys of the handle, and a <code>status</code> says each move. When the content of an item is a disclosure, the handle and the buttons line up with its summary, and the summary takes the height of a row.</SpecRow>
             <SpecRow Name="ARIA and keys">The list has a name, and each button is named after its item: “Move Status up”, “Reorder Status”. The handle is a toggle with <code>aria-pressed</code>: Space or Enter lifts and drops, Arrow up and Arrow down move, Escape puts the item back, and Tab drops it and moves on. At an end of the list the button that cannot move the item is <code>disabled</code>. The status says “Status lifted, place 2 of 5”, “Status, place 3 of 5”, “Status dropped, place 3 of 5” and “Status put back, place 2 of 5”.</SpecRow>
             <SpecRow Name="Level">Interactive. .NET owns the order and the lifted item; the script of the package turns the keys of a lifted handle and the path of a pointer into requests, and keeps focus on the button that had it. In static rendering there is no handle, and each move is a named submit button of the host's form.</SpecRow>
             <SpecRow Name="Classes">fl-sortable-list; parts fl-sortable-list__item, __handle, __content, __actions and __place. The move buttons are fl-button.</SpecRow>
@@ -126,6 +127,18 @@
             // Once for each move that is done: the item, the index it had and the index it has now.
             private Task Save(FlSortableMove move) => Store.SaveOrderAsync(_columns.Select(column => column.Key));
         }
+        """;
+
+    private const string ContentCode = """
+        <FlSortableList id="blocks" Label="Blocks, in their order" @bind-Items="_blocks"
+                        ItemId="block => block.Key" ItemLabel="block => block.Title">
+            <ItemTemplate Context="block">
+                <FlDisclosure>
+                    <Summary>@block.Title</Summary>
+                    <ChildContent><BlockForm Block="block" /></ChildContent>
+                </FlDisclosure>
+            </ItemTemplate>
+        </FlSortableList>
         """;
 
     private const string FormCode = """
@@ -171,7 +184,7 @@
     [
         new("hero", "Hero", "A wide image with the title of the entry over it."),
         new("quote", "Quote", "One sentence set apart, with the name of who said it."),
-        new("gallery", "Gallery", "Six images in a grid that opens each one larger."),
+        new("gallery", "Gallery", "Six images in a grid that opens each one larger. A caption under each image says where it was taken, and a link under the grid opens the whole album."),
     ];
     private IReadOnlyList<Field> _fields = Fields;
     private IReadOnlyList<FlColumn<string[]>> _tableColumns = [];

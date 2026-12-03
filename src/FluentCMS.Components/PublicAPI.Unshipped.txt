@@ -391,6 +391,8 @@ FluentCMS.Components.FlEmptyState.Text.set -> void
 FluentCMS.Components.FlEmptyState.Title.get -> string!
 FluentCMS.Components.FlEmptyState.Title.set -> void
 FluentCMS.Components.FlField
+FluentCMS.Components.FlField.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlField.Actions.set -> void
 FluentCMS.Components.FlField.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlField.AdditionalAttributes.set -> void
 FluentCMS.Components.FlField.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
@@ -408,6 +410,10 @@ FluentCMS.Components.FlField.Horizontal.get -> bool
 FluentCMS.Components.FlField.Horizontal.set -> void
 FluentCMS.Components.FlField.Label.get -> string!
 FluentCMS.Components.FlField.Label.set -> void
+FluentCMS.Components.FlField.Mark.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlField.Mark.set -> void
+FluentCMS.Components.FlField.MarkText.get -> string?
+FluentCMS.Components.FlField.MarkText.set -> void
 FluentCMS.Components.FlField.Required.get -> bool
 FluentCMS.Components.FlField.Required.set -> void
 FluentCMS.Components.FlFile
@@ -981,6 +987,7 @@ FluentCMS.Components.FlText.SortableMoveDown = 67 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.SortableMoveUp = 66 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.SortableMoved = 70 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.SortableReorder = 65 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.TabStatus = 75 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableEmpty = 10 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSelectPage = 11 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.TableSelectRow = 12 -> FluentCMS.Components.FlText
