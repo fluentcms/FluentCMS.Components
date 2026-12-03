@@ -29,3 +29,15 @@ The component can express the same user intent on a server-rendered page and in 
 - **Space on a focused row still reaches only the table's own checkbox.** In a single-choice table it does nothing; the radio is the control.
 - **There is no Enter on the row.** The primary destination is an ordinary link in the row header and each other action is a button of its own, so a key on one never runs another. Adding Enter on the row would need the rule that a key on a nested link, radio, menu or button does not run it too; nothing has needed that yet.
 - **Not seen**: what a screen reader says for the radios in a table, and the static page in Firefox and WebKit.
+
+## Update: a value cut at one line
+
+[Issue 223](https://github.com/fluentcms/FluentCMS.Components/issues/223) asked for a column whose long values, a title, an address or a JSON value that nobody sized, show one line and an ellipsis, and for the same in a table written by hand. It is one class, with no table API, shown in the Long values section of the Table page of the gallery.
+
+- **The class goes on the element that holds the text.** `fl-table__truncate` on a `span` around the value, or on the link of a title. A column has no parameter for it: the cell is the host's fragment, and a link is a box of its own (`fl-link` is an inline block for its target), so the cut must be on the link, which only the fragment knows. The same class serves a cell written by hand.
+- **The width is a custom property, not a parameter or a set of sizes.** `--fl-table-truncate-width` is 40 characters, as the admin's stand-in was; a host sets another number of characters in its own stylesheet, on the table, a cell or the element. A `MaxWidth` on the column would have to reach the page as a `style` attribute, which no component renders (records 0002 and 0010).
+- **A table short of room narrows the column before its region scrolls.** The cut is a clamp to one line, and the value may break anywhere, so the column's least width is small: down to eight characters, below which the region scrolls as before. With `nowrap` and `text-overflow` the value would keep its full width as the least width of the column, and a table at 320 pixels would scroll for one long title.
+- **The cut is at the value's own end.** The element isolates its text with `unicode-bidi: plaintext`, as record 0015 asks of a box that holds a value, so an English title in a right-to-left page loses its end at the right.
+- **The whole value stays reachable.** The text is whole in the page, for a screen reader and a copy; the host gives the element a `title` with the same text for a pointer.
+- **No wrapping variant.** Two lines and then a cut is the same clamp with another count; nothing needs it yet.
+- **Seen** in the Playwright builds of Chromium, Firefox and WebKit, at 320 pixels in both directions and densities. The Windows build of WebKit puts the ellipsis at the page's end for an English value in a right-to-left page, as it does for the cut level of the breadcrumb and the label of a tag; `dir="auto"` on the element corrects it there. Not seen: Safari, and what a screen reader says for the `title`.

@@ -32,7 +32,7 @@ internal static class ReferencePages
         new("breadcrumb", "breadcrumb", ["FlBreadcrumb"]),
         new("disclosure", "disclosure", ["FlDisclosure"]),
         new("tabs", "tabs", ["FlTabs", "FlTab"]),
-        new("table", "table", ["FlTable"]),
+        new("table", "table", ["FlTable"], Examples: 4),
         new("pagination", "pagination", ["FlPagination"]),
         new("tree", "tree", ["FlTree"]),
         new("sortable-list", "sortable-list", ["FlSortableList"]),
