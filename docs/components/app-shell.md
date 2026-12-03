@@ -32,8 +32,8 @@ The start of the header then shows at every width. Put the brand there in a link
         </FlMenu>
     </HeaderEnd>
     <ChildContent>
-        <h1>Welcome</h1>
-        <FlEmptyState HeadingLevel="2" Icon="FlIcons.Users" Title="You are not in a workspace yet" />
+        <h1>You are not in a workspace yet</h1>
+        <p>An owner of a workspace can invite you.</p>
     </ChildContent>
 </FlAppShell>
 ```
