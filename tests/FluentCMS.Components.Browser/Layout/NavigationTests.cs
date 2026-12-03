@@ -29,6 +29,26 @@ public sealed class NavigationTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData]
+    public async Task OnlyThePagesOwnLinkIsCurrentBesideLinksThatAreNeverCurrent(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
+        IPage page = sample.Page;
+        ILocator nav = page.Locator("#nav-never");
+        await Expect(nav).ToBeVisibleAsync();
+
+        await Expect(nav.Locator("[aria-current]")).ToHaveCountAsync(1);
+        await Expect(nav.Locator("a[aria-current='page']")).ToHaveAccessibleNameAsync("Projects 128");
+        await Expect(nav.Locator("a[aria-current='page']")).ToHaveAttributeAsync("href", "navigation");
+        ILocator never = page.Locator("#nav-never-locale a");
+        await Expect(never).ToHaveCountAsync(2);
+        await Expect(never.Nth(0)).ToHaveAttributeAsync("href", "navigation?locale=en");
+        await Expect(never.Nth(1)).ToHaveAttributeAsync("href", "navigation?locale=fr");
+        await Expect(never.Nth(0)).Not.ToHaveAttributeAsync("aria-current", new Regex("."));
+        await Expect(never.Nth(1)).Not.ToHaveAttributeAsync("aria-current", new Regex("."));
+    }
+
+    [Theory]
+    [ModeData]
     public async Task ALinkFollowsItsDestinationWithinTheBaseOfTheMode(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");

@@ -122,6 +122,26 @@ public sealed class DialogTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(Page = "dialog", Check = PageCheck.Look)]
+    public async Task ADescriptionAboveContentLooksAsADescriptionAlone(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "dialog");
+        IPage page = await ReadyAsync(sample, mode);
+        const string look = "el => { const s = getComputedStyle(el); return [s.marginBlockStart, s.marginBlockEnd, s.color]; }";
+
+        ILocator alone = page.Locator("#dialog-delete-description");
+        ILocator withContent = page.Locator("#dialog-site-delete-description");
+        await Expect(page.Locator(Site)).ToHaveAttributeAsync("aria-describedby", "dialog-site-delete-description");
+        Assert.Equal(1, await page.Locator($"{Site} .fl-stack > #dialog-site-delete-description + *").CountAsync());
+
+        string[] expected = await alone.EvaluateAsync<string[]>(look);
+        Assert.Equal("0px", expected[0]);
+        Assert.Equal("0px", expected[1]);
+        Assert.Equal(expected, await withContent.EvaluateAsync<string[]>(look));
+        Assert.NotEqual(await page.Locator("#dialog-site-delete-title").EvaluateAsync<string>("el => getComputedStyle(el).color"), expected[2]);
+    }
+
+    [Theory]
     [ModeData]
     public async Task AConfirmationIsAnAlertDialogThatOpensOnCancelAndOnlyItsOwnButtonAnswers(RenderMode mode)
     {

@@ -321,6 +321,27 @@
 </div>
 <h4>Small, 480 px. The title asks the question with the verb of the action, the text says what is lost, and the button of the action says the verb again in the danger tone. Focus opens on Cancel, and a click outside does not close it.</h4>
 
+<h3>A description above the content</h3>
+<div class="demo-stage demo-stage--medium">
+<dialog class="fl-dialog fl-dialog--s" open aria-labelledby="dlg-s4-title" aria-describedby="dlg-s4-text">
+  <header class="fl-dialog__header">
+    <h2 class="fl-dialog__title" id="dlg-s4-title">Rename the project</h2>
+    <button class="fl-button fl-button--subtle fl-button--icon fl-dialog__close" type="button" aria-label="Close"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#x"/></svg></button>
+  </header>
+  <div class="fl-dialog__body">
+    <form class="fl-stack" id="dlg-s4-form" method="dialog">
+      <p class="fl-dialog__description" id="dlg-s4-text">The address of the project changes with its name. Links to the old address work for 30 more days.</p>
+      <div class="fl-field"><label class="fl-field__label" for="dlg-s4-name">Name</label><span class="fl-input"><input class="fl-input__control" type="text" id="dlg-s4-name" value="Quarterly report"></span></div>
+    </form>
+  </div>
+  <footer class="fl-dialog__footer">
+    <button class="fl-button" type="button">Cancel</button>
+    <button class="fl-button fl-button--primary" type="submit" form="dlg-s4-form">Rename</button>
+  </footer>
+</dialog>
+</div>
+<h4>A sentence that describes the dialog, then what the dialog is for. The sentence has the class <code>fl-dialog__description</code> and the dialog names it with <code>aria-describedby</code>: it looks as the text of a confirmation does, muted and with no margin of its own, and the stack it lies in sets the gap under it.</h4>
+
 <h3>Large</h3>
 <div class="demo-stage">
 <dialog class="fl-dialog fl-dialog--l" open aria-labelledby="dlg-s3-title">
@@ -424,8 +445,8 @@
 <tr><th scope="row">Element</th><td><ul><li><code>&lt;dialog class="fl-dialog"&gt;</code>, opened as a modal by a button with <code>command="show-modal"</code> and <code>commandfor</code>.</li><li>Header: <code>&lt;header&gt;</code> with the title in an <code>&lt;h2&gt;</code> and the close button, an icon-only <code>fl-button</code> with <code>command="close"</code>. Body: <code>&lt;div&gt;</code>. Footer: <code>&lt;footer&gt;</code>.</li><li>A form lies in the body with <code>method="dialog"</code>; its submit button sits in the footer and names it with <code>form</code>, so the three parts stay children of the dialog.</li></ul></td></tr>
 <tr><th scope="row">ARIA and keys</th><td><ul><li>The modal dialog pattern. <code>aria-labelledby</code> names it by its title. A confirmation is an alert dialog: <code>role="alertdialog"</code>, and <code>aria-describedby</code> on its text.</li><li>It opens on its first control, which carries <code>autofocus</code>: the first field of a form; in a confirmation the button that changes nothing. Without it the browser would start on the close button.</li><li>Tab and Shift+Tab move inside it only; the browser makes the page behind inert.</li><li>Esc closes it. With <code>closedby="any"</code> a click on the backdrop closes it too; a confirmation leaves that out.</li><li>The close button is named Close. When the dialog closes, focus goes back to the button that opened it.</li></ul></td></tr>
 <tr><th scope="row">Level</th><td>Native: the browser opens it in the top layer, holds focus inside, closes it and gives focus back. No script.</td></tr>
-<tr><th scope="row">Parameters</th><td><ul><li><code>Open</code> with <code>@bind-Open</code>; <code>OnClose</code></li><li><code>Title</code>; <code>ChildContent</code>: the body; <code>Footer</code></li><li><code>Size</code>: Small, Medium (default), Large</li><li><code>Alert</code>: makes it an alert dialog, which a click outside does not close</li></ul></td></tr>
-<tr><th scope="row">Classes</th><td><code>fl-dialog</code>; <code>--s</code>, <code>--l</code>; parts <code>fl-dialog__header</code>, <code>__title</code>, <code>__close</code>, <code>__body</code>, <code>__footer</code></td></tr>
+<tr><th scope="row">Parameters</th><td><ul><li><code>Open</code> with <code>@bind-Open</code>; <code>OnClose</code></li><li><code>Title</code>; <code>Description</code>: a sentence that describes it, above the content; <code>ChildContent</code>: the body; <code>Footer</code></li><li><code>Size</code>: Small, Medium (default), Large</li><li><code>Alert</code>: makes it an alert dialog, which a click outside does not close</li></ul></td></tr>
+<tr><th scope="row">Classes</th><td><code>fl-dialog</code>; <code>--s</code>, <code>--l</code>; parts <code>fl-dialog__header</code>, <code>__title</code>, <code>__close</code>, <code>__body</code>, <code>__description</code>, <code>__footer</code></td></tr>
 <tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>surface-raised</code>, <code>border</code>, <code>text</code>, <code>text-muted</code>, <code>backdrop</code></li><li>Size: <code>--fl-size-m</code>, <code>-l</code>, <code>-xl</code>, <code>--fl-inset-s</code>, <code>-l</code>, <code>--fl-gap-s</code>, <code>--fl-control-height-m</code>, <code>--fl-space-2</code>, <code>-3</code>, <code>-4</code>, <code>--fl-radius-xl</code>, <code>--fl-border-width</code></li><li>Type: <code>--fl-font-size-m</code>, <code>-l</code>, <code>--fl-font-weight-semibold</code>, <code>--fl-line-height-normal</code>, <code>-tight</code></li><li>Elevation and motion: <code>--fl-shadow-l</code>, <code>--fl-duration-normal</code>, <code>--fl-ease-standard</code>, <code>--fl-ease-exit</code>. It fades and rises by 8 px; under reduced motion it does neither.</li><li>Own: <code>--fl-dialog-width</code>, <code>--fl-dialog-gutter</code>, <code>--fl-dialog-rise</code></li></ul></td></tr>
 </tbody>
 </table>
