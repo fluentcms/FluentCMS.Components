@@ -529,6 +529,8 @@ public sealed class ComboboxTests(GalleryFixture gallery)
         ILocator input = page.Locator(Labels);
         await input.FocusAsync();
         await page.Keys().TypeAsync("Cust");
+        // The list answers the text first: a key pressed before it does moves in a list that is then replaced.
+        await Expect(Options(input)).ToHaveTextAsync(["Customer", "Custom work", "Add “Cust”"]);
         await page.Keys().PressAsync("ArrowUp");
         await AssertActiveAsync(input, "Add “Cust”");
         await Accessibility.AssertNoViolationsAsync(page);
