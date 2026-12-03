@@ -6,17 +6,14 @@
 
 <main class="fl-standalone" id="standalone" data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
     <a class="fl-standalone__brand" id="standalone-brand" href="@Context.Href("")"><FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" /><span>FluentCMS</span></a>
-    <FlCard id="standalone-card" Flush aria-label="Your session has ended">
+    <FlCard id="standalone-card" Flush aria-labelledby="standalone-message-title">
         <ChildContent>
-            @* Plain markup on the classes of FlEmptyState, which cannot yet render its title as a heading of level 1. *@
-            <div class="fl-empty-state">
-                <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.LogOut" Size="FlSize.Large" /></span>
-                <h1 class="fl-empty-state__title" tabindex="-1">Your session has ended</h1>
-                <p class="fl-empty-state__text">You were signed out after a while without activity. Nothing you saved was lost.</p>
-                <div class="fl-empty-state__actions">
+            <FlEmptyState id="standalone-message" HeadingLevel="1" Icon="FlIcons.LogOut" Title="Your session has ended"
+                          Text="You were signed out after a while without activity. Nothing you saved was lost.">
+                <Actions>
                     <FlButton id="standalone-sign-in" Variant="FlButtonVariant.Primary" Href="@Context.Href("standalone")">Sign in again</FlButton>
-                </div>
-            </div>
+                </Actions>
+            </FlEmptyState>
         </ChildContent>
         <Footer>
             <a class="fl-link fl-link--standalone" id="standalone-back" href="@Context.Href("patterns", "standalone")">Back to the gallery</a>
