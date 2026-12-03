@@ -116,13 +116,24 @@ public sealed class FlEmptyStateTests : IDisposable
         Assert.Equal("not-found", cut.Find(".fl-empty-state").GetAttribute("id"));
     }
 
-    [Fact]
-    public void AtLevelOneAnEmptyHostIdGivesTheTitleNoId()
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void AtLevelOneAnEmptyOrBlankHostIdGivesTheTitleNoId(string id)
     {
-        var host = new Dictionary<string, object> { ["id"] = "" };
+        var host = new Dictionary<string, object> { ["id"] = id };
         var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Page not found").Add(e => e.HeadingLevel, 1).Add(e => e.AdditionalAttributes, host));
 
         Assert.False(cut.Find("h1").HasAttribute("id"));
+    }
+
+    [Fact]
+    public void AtLevelOneTheHostIdIsReadInAnyLetterCase()
+    {
+        var host = new Dictionary<string, object> { ["ID"] = "not-found" };
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Page not found").Add(e => e.HeadingLevel, 1).Add(e => e.AdditionalAttributes, host));
+
+        Assert.Equal("not-found-title", cut.Find("h1").GetAttribute("id"));
     }
 
     [Theory]

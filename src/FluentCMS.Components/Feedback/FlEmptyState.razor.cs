@@ -20,7 +20,7 @@ public sealed partial class FlEmptyState
         AdditionalAttributes?.Where(a => !OwnedAttributes.Contains(a.Key));
 
     private string? HostId => AdditionalAttributes?
-        .FirstOrDefault(a => a.Key.Equals("id", StringComparison.OrdinalIgnoreCase)).Value?.ToString() is { Length: > 0 } id ? id : null;
+        .FirstOrDefault(a => a.Key.Equals("id", StringComparison.OrdinalIgnoreCase)).Value?.ToString() is { } id && !string.IsNullOrWhiteSpace(id) ? id : null;
 
     private string CssClass => (Size == FlSize.Small ? "fl-empty-state fl-empty-state--s" : "fl-empty-state") + FlBadge.HostClass(AdditionalAttributes);
 
