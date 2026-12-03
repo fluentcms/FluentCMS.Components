@@ -90,11 +90,57 @@ public sealed class FlEmptyStateTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlEmptyState>(p => p.Add(e => e.Title, title)));
 
     [Theory]
-    [InlineData(1)]
     [InlineData(7)]
     [InlineData(0)]
-    public void HeadingLevelsOutsideTwoToSixAreRejected(int level) =>
+    public void HeadingLevelsOutsideOneToSixAreRejected(int level) =>
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "x").Add(e => e.HeadingLevel, level)));
+
+    [Fact]
+    public void AtLevelOneTheTitleIsAnH1TheHostCanFocusButNotATabStop()
+    {
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Page not found").Add(e => e.HeadingLevel, 1));
+
+        var title = cut.Find(".fl-empty-state__title");
+        Assert.Equal("H1", title.TagName);
+        Assert.Equal("-1", title.GetAttribute("tabindex"));
+        Assert.False(title.HasAttribute("id"));
+    }
+
+    [Fact]
+    public void AtLevelOneTheTitleTakesItsIdFromTheHostId()
+    {
+        var host = new Dictionary<string, object> { ["id"] = "not-found" };
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Page not found").Add(e => e.HeadingLevel, 1).Add(e => e.AdditionalAttributes, host));
+
+        Assert.Equal("not-found-title", cut.Find("h1.fl-empty-state__title").GetAttribute("id"));
+        Assert.Equal("not-found", cut.Find(".fl-empty-state").GetAttribute("id"));
+    }
+
+    [Fact]
+    public void AtLevelOneAnEmptyHostIdGivesTheTitleNoId()
+    {
+        var host = new Dictionary<string, object> { ["id"] = "" };
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Page not found").Add(e => e.HeadingLevel, 1).Add(e => e.AdditionalAttributes, host));
+
+        Assert.False(cut.Find("h1").HasAttribute("id"));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(null)]
+    public void BelowLevelOneTheTitleHasNoIdAndNoTabIndex(int? level)
+    {
+        var host = new Dictionary<string, object> { ["id"] = "empty" };
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "None").Add(e => e.HeadingLevel, level).Add(e => e.AdditionalAttributes, host));
+
+        var title = cut.Find(".fl-empty-state__title");
+        Assert.Equal(level is { } l ? "H" + l : "P", title.TagName);
+        Assert.Equal(["class"], title.Attributes.Select(a => a.Name).ToArray());
+    }
 
     [Fact]
     public void ALargeEmptyStateIsRejected() =>

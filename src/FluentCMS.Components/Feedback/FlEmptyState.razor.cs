@@ -19,6 +19,9 @@ public sealed partial class FlEmptyState
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
         AdditionalAttributes?.Where(a => !OwnedAttributes.Contains(a.Key));
 
+    private string? HostId => AdditionalAttributes?
+        .FirstOrDefault(a => a.Key.Equals("id", StringComparison.OrdinalIgnoreCase)).Value?.ToString() is { Length: > 0 } id ? id : null;
+
     private string CssClass => (Size == FlSize.Small ? "fl-empty-state fl-empty-state--s" : "fl-empty-state") + FlBadge.HostClass(AdditionalAttributes);
 
     protected override void OnParametersSet()
@@ -31,9 +34,9 @@ public sealed partial class FlEmptyState
         {
             throw new InvalidOperationException("An empty state is Medium, for a page, or Small, inside a table, a card or a panel.");
         }
-        if (HeadingLevel is < 2 or > 6)
+        if (HeadingLevel is < 1 or > 6)
         {
-            throw new InvalidOperationException("HeadingLevel must be from 2 to 6; omit it where the place has a heading already or is a table cell.");
+            throw new InvalidOperationException("HeadingLevel must be from 1 to 6; omit it where the place has a heading already or is a table cell.");
         }
     }
 }
