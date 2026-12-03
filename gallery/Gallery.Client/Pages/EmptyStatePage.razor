@@ -1,0 +1,23 @@
+@page "/empty-state/only"
+@using FluentCMS.Components
+
+@* A page that is only a state, as a host draws one for an address it has no page for. It brings its own main region, so the
+   gallery draws no frame around it (see GalleryPageInfo.Bare), and the title of the empty state is the one heading of the
+   document. The router moves focus to that heading after a navigation, as a host does. *@
+<PageTitle>Page not found · FluentCMS Components</PageTitle>
+
+<main class="gallery-state" data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+    <FlEmptyState id="state-not-found" HeadingLevel="1" Icon="FlIcons.Search" Title="Page not found"
+                  Text="The address may be mistyped, or the page was moved or deleted.">
+        <Actions>
+            <FlButton Variant="FlButtonVariant.Primary" Href="@Context.Href("empty-state", "only")">Back to the empty state</FlButton>
+        </Actions>
+    </FlEmptyState>
+</main>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    // The renderer that is actually assigned, as the layout of the other pages reports it, not the one the address names.
+    private GalleryMode Mode => GalleryMode.Of(AssignedRenderMode);
+}

@@ -65,6 +65,7 @@ public static class VisualInventory
         new(VisualGroup.Overlays, "command-palette", "Command palette", Framing.Demos, StaticAndServer),
         new(VisualGroup.Content, "toast", "Toast", Framing.Demos, StaticAndServer),
         new(VisualGroup.Content, "empty-state", "Empty state", Framing.Demos, Static),
+        new(VisualGroup.Content, "empty-state/only", "Page not found", Framing.Window, Static),
         new(VisualGroup.Content, "progress", "Progress", Framing.Demos, Static),
         new(VisualGroup.Layout, "navigation", "Navigation", Framing.Demos, Static),
         new(VisualGroup.Layout, "app-shell", "App shell", Framing.Window, Static),

@@ -18,6 +18,12 @@
         <Example Code="@PageCode" />
     </Section>
 
+    <Section Title="A page that is only a state" Id="only">
+        <p>Not found, no access, signed out: when the empty state is all a page has, its title is the one heading of the page, so it is the <code>h1</code>, and a page header above it would say the same words twice. It looks as it does at any other level. At level 1 the title has <code>tabindex="-1"</code>, and the id <code>{id}-title</code> when the empty state has an id, so the host can move focus to it after a navigation; it is no stop of Tab.</p>
+        <p><a class="fl-link" id="empty-only-link" href="@Context.Href("empty-state/only")">Open a page that is only a state</a></p>
+        <Example Code="@OnlyCode" />
+    </Section>
+
     <Section Title="In a card or a panel" Id="card">
         <Demo Column Narrow>
             <FlEmptyState id="empty-members" Size="FlSize.Small" Icon="FlIcons.Users" Title="No members" Text="Invite people to work on this project with you.">
@@ -115,7 +121,7 @@
     <Section Title="Parameters">
         <ParameterTable>
             <ParameterRow Name="Title" Type="string" Default="required">What is missing, or what failed. It is the heading.</ParameterRow>
-            <ParameterRow Name="HeadingLevel" Type="int?" Default="null">2 to 6: the title is that heading. With none it is a paragraph, for a table cell or a card that has a heading.</ParameterRow>
+            <ParameterRow Name="HeadingLevel" Type="int?" Default="null">1 to 6: the title is that heading. Level 1 is for a page that is only a state, where the title is the one heading of the page; it then has <code>tabindex="-1"</code>, and the id <code>{id}-title</code> when the empty state has an id. With none it is a paragraph, for a table cell or a card that has a heading.</ParameterRow>
             <ParameterRow Name="Text, ChildContent" Type="string?, RenderFragment?" Default="null">Why, and what to do next. Both go in one paragraph, so put only text-level content in <code>ChildContent</code>.</ParameterRow>
             <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Buttons or links, one main at most.</ParameterRow>
             <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A decorative drawing above the title.</ParameterRow>
@@ -128,7 +134,7 @@
     <Section Title="Spec">
         <SpecTable>
             <SpecRow Name="Element">A <code>div</code> with an optional icon, a title, a paragraph and actions. The icon is hidden from assistive technology.</SpecRow>
-            <SpecRow Name="Keys">None of its own: the actions are buttons or links.</SpecRow>
+            <SpecRow Name="Keys">None of its own: the actions are buttons or links. A title of level 1 can take focus from a script and is no stop of Tab.</SpecRow>
             <SpecRow Name="Level">Static. The same markup in every render mode.</SpecRow>
             <SpecRow Name="Classes"><code>fl-empty-state</code> with <code>--s</code>; parts <code>fl-empty-state__icon</code>, <code>__title</code>, <code>__text</code>, <code>__actions</code>. Own: <code>--fl-empty-state-padding</code>, <code>-icon</code>, <code>-title</code>.</SpecRow>
         </SpecTable>
@@ -160,6 +166,16 @@
                       Text="Create the first one to start.">
             <Actions><FlButton Variant="FlButtonVariant.Primary" Href="/projects/new">New project</FlButton></Actions>
         </FlEmptyState>
+        """;
+
+    private const string OnlyCode = """
+        @* The one heading of the page; the host moves focus to #not-found-title after a navigation. *@
+        <main>
+            <FlEmptyState id="not-found" HeadingLevel="1" Icon="FlIcons.Search" Title="Page not found"
+                          Text="The address may be mistyped, or the page was moved or deleted.">
+                <Actions><FlButton Variant="FlButtonVariant.Primary" Href="/">Go to the dashboard</FlButton></Actions>
+            </FlEmptyState>
+        </main>
         """;
 
     private const string TableCode = """

@@ -38,6 +38,13 @@
       font-size: var(--fl-empty-state-title);
       font-weight: var(--fl-font-weight-semibold);
       line-height: var(--fl-line-height-tight);
+
+      /* On a page that is only a state the title is the heading of level 1, and the host moves focus to it. */
+      &:focus-visible {
+        outline: var(--fl-focus-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+        border-radius: var(--fl-radius-s);
+      }
     }
 
     & > .fl-empty-state__text {

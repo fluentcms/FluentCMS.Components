@@ -22,6 +22,20 @@ First use: the main action of the page, and a quieter way to learn more. The tit
 </FlEmptyState>
 ```
 
+### A page that is only a state
+
+Not found, no access, signed out: when the empty state is all a page has, its title is the one heading of the page, so it is the `h1`, and a page header above it would say the same words twice. It looks as it does at any other level. At level 1 the title has `tabindex="-1"`, and the id `{id}-title` when the empty state has an id, so the host can move focus to it after a navigation; it is no stop of Tab.
+
+```razor
+@* The one heading of the page; the host moves focus to #not-found-title after a navigation. *@
+<main>
+    <FlEmptyState id="not-found" HeadingLevel="1" Icon="FlIcons.Search" Title="Page not found"
+                  Text="The address may be mistyped, or the page was moved or deleted.">
+        <Actions><FlButton Variant="FlButtonVariant.Primary" Href="/">Go to the dashboard</FlButton></Actions>
+    </FlEmptyState>
+</main>
+```
+
 ### In a table
 
 Inside a table it fills the one cell that spans the columns, so the table keeps its header and its single row, and the title is a paragraph, not a heading inside a cell.
@@ -57,7 +71,7 @@ The host decides what to show, and the empty state is simply not rendered once t
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `Title` | `string` | `required` | What is missing, or what failed. It is the heading. |
-| `HeadingLevel` | `int?` | `null` | 2 to 6: the title is that heading. With none it is a paragraph, for a table cell or a card that has a heading. |
+| `HeadingLevel` | `int?` | `null` | 1 to 6: the title is that heading. Level 1 is for a page that is only a state, where the title is the one heading of the page; it then has `tabindex="-1"`, and the id `{id}-title` when the empty state has an id. With none it is a paragraph, for a table cell or a card that has a heading. |
 | `Text, ChildContent` | `string?, RenderFragment?` | `null` | Why, and what to do next. Both go in one paragraph, so put only text-level content in `ChildContent`. |
 | `Actions` | `RenderFragment?` | `null` | Buttons or links, one main at most. |
 | `Icon` | `FlIconDefinition?` | `null` | A decorative drawing above the title. |
@@ -67,7 +81,7 @@ The host decides what to show, and the empty state is simply not rendered once t
 
 ## Keyboard and ARIA
 
-- **Keys.** None of its own: the actions are buttons or links.
+- **Keys.** None of its own: the actions are buttons or links. A title of level 1 can take focus from a script and is no stop of Tab.
 
 ## Spec
 
@@ -80,7 +94,7 @@ The component, or its service, throws for each of these, and the message says wh
 
 - Title must say what is missing.
 - An empty state is Medium, for a page, or Small, inside a table, a card or a panel.
-- HeadingLevel must be from 2 to 6; omit it where the place has a heading already or is a table cell.
+- HeadingLevel must be from 1 to 6; omit it where the place has a heading already or is a table cell.
 
 ## See also
 
