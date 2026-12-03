@@ -80,6 +80,11 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
             await Expect(page.Locator(state.Expands)).ToHaveAttributeAsync("aria-expanded", "true");
         }
 
+        // In forced colours the browser draws a hovered or focused button with a Highlight border, and does not draw
+        // it again when only the hover or the focus leaves: the control keeps the border of the first frame after the
+        // overlay opened. That frame is drawn while the pointer still rests on the control, as the baselines hold it.
+        await page.EvaluateAsync("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+
         // The pointer rests on the control that was pressed, and an overlay may open under it. When the
         // browser then moves the hover is a matter of timing, so the pointer goes to the corner of the window,
         // and where the control is in the capture, the capture waits until the browser has taken the hover off it.
