@@ -58,6 +58,29 @@ For a single choice, put a named native radio in a templated cell and leave out 
 }
 ```
 
+### Long values
+
+A value whose length nobody chose, such as a title, an address or a JSON value, can be cut at one line with an ellipsis. Put `fl-table__truncate` on the element that holds its text: a `span` around it, or the link of a title. The same class works in a table written by hand. It shows at most 40 characters; a host sets another width with `--fl-table-truncate-width` in its own stylesheet, on the table or on one element. Where the table is short of room, the column narrows, down to eight characters, before the region scrolls.
+
+The whole value stays in the page, so a screen reader reads it and a copy takes it whole; a `title` with the same text shows it to a pointer. The element takes the direction of its own text, so the cut is at the value's own end: an English title in a right-to-left page loses its end at the right.
+
+```razor
+<FlTable Label="Published pages" Rows="pages" RowId="@(row => row.Id)" Columns="columns" />
+
+@code {
+    private readonly IReadOnlyList<FlColumn<PublishedPage>> columns =
+    [
+        new("title", "Title", row => @<a class="fl-link fl-link--quiet fl-table__truncate" href="@row.Href"
+                                          title="@row.Title">@row.Title</a>) { RowHeader = true },
+        new("address", "Address", row => @<span class="fl-table__truncate" title="@row.Address">@row.Address</span>),
+        new("words", "Words", row => @<text>@row.Words</text>) { Numeric = true },
+    ];
+}
+
+@* In a table written by hand *@
+<td><span class="fl-table__truncate" title="@page.Address">@page.Address</span></td>
+```
+
 ### A failed read
 
 The table reads nothing, so a failed read is the host's to say. Pass no rows and put the failure in `EmptyContent`, in an element with `role="alert"` around a small empty state whose action reads again: the table keeps its name, its header and its frame, the sort links stay, and the checkbox of the page is disabled while there are no rows.
@@ -118,6 +141,7 @@ The table reads nothing, so a failed read is the host's to say. Pass no rows and
 - **Markup.** A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end.
 - **Sort announcements.** Only the primary header carries `aria-sort`. Additional keys have readable rank and direction in the header.
 - **Single choice.** No table API: a cell holds `span.fl-radio` around a native `input.fl-radio__control` with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.
+- **Long values.** No table API: `fl-table__truncate` on the element that holds a value shows one line of at most `--fl-table-truncate-width`, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a `title` shows it to a pointer. The element isolates its text, so the cut is at the value's own end.
 - **Row activation.** No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.
 
 ## Throws

@@ -199,6 +199,46 @@ public sealed class FlTableTests : IDisposable
         Assert.Equal("item-1", Assert.Single(cut.FindAll("input[type=radio][checked]")).GetAttribute("value"));
     }
 
+    // The stylesheet cuts the element that holds the value, so the table renders the cell's fragment as it is: the
+    // element stays the cell's own child, with the whole value for a screen reader and in its title.
+    [Fact]
+    public void ACutValueStaysTheCellsOwnElementWithItsWholeText()
+    {
+        const string Long = "https://example.com/news/2026/spring-release/whats-new-in-publishing-for-many-languages";
+        Row[] rows = [new("item-1", Long, 1)];
+        FlColumn<Row>[] columns =
+        [
+            new("title", "Title", row => b =>
+            {
+                b.OpenElement(0, "a");
+                b.AddAttribute(1, "class", "fl-link fl-link--quiet fl-table__truncate");
+                b.AddAttribute(2, "href", "items/" + row.Id);
+                b.AddAttribute(3, "title", row.Title);
+                b.AddContent(4, row.Title);
+                b.CloseElement();
+            }) { RowHeader = true },
+            new("address", "Address", row => b =>
+            {
+                b.OpenElement(0, "span");
+                b.AddAttribute(1, "class", "fl-table__truncate");
+                b.AddAttribute(2, "title", row.Title);
+                b.AddContent(3, row.Title);
+                b.CloseElement();
+            }),
+        ];
+        var cut = _context.Render<FlTable<Row>>(p => p.Add(c => c.Label, "Work items").Add(c => c.Rows, rows)
+            .Add(c => c.Columns, columns).Add(c => c.RowId, row => row.Id));
+
+        var values = cut.FindAll("tbody tr > :is(th, td) > .fl-table__truncate");
+        Assert.Equal(["A", "SPAN"], values.Select(value => value.TagName));
+        Assert.All(values, value =>
+        {
+            Assert.Equal(Long, value.TextContent);
+            Assert.Equal(Long, value.GetAttribute("title"));
+        });
+        Assert.Equal(Long, cut.Find("tbody th[scope=row]").TextContent);
+    }
+
     // A caller whose handlers finish later, as one that saves before it applies a change.
     private sealed class SlowHost : ComponentBase
     {

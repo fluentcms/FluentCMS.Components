@@ -11,6 +11,8 @@
     --fl-table-row-hover: var(--fl-color-hover);
     --fl-table-row-overlay: transparent;
     --fl-table-meta: var(--fl-color-text-subtle);
+    /* The most a cut value shows; a host sets another in its own stylesheet. */
+    --fl-table-truncate-width: 40ch;
 
     inline-size: 100%;
     border-collapse: separate;
@@ -170,6 +172,21 @@
     & .fl-table__meta {
       color: var(--fl-table-meta);
       font-size: var(--fl-font-size-xs);
+    }
+
+    /* A value cut at one line, on the element that holds its text: a span, or the link of a title, which is a box of
+       its own. The clamp lets the text break anywhere, so a table short of room narrows the column, down to eight
+       characters, before its region scrolls. The cut is at the value's own end (record 0015). */
+    & .fl-table__truncate {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 1;
+      min-inline-size: min(var(--fl-table-truncate-width), 8ch);
+      max-inline-size: var(--fl-table-truncate-width);
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      unicode-bidi: plaintext;
+      white-space: normal;
     }
 
     /* The cell that spans an empty table and holds the empty state. */
