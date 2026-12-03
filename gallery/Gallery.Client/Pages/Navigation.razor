@@ -53,6 +53,25 @@
         <p>Links are relative to the base of the page, as in a browser. Where the page navigates in the browser, the current link follows the address. Where it renders on the server only, the new page renders it.</p>
     </Section>
 
+    <Section Title="Links that are never current" Id="never-current">
+        <p>A link that is not a page of the navigation, such as a switch of the language that shows this page with another query, takes <code>Match="None"</code>. It is never current, even where it comes before the page's own link, and a group that holds it does not open for it. It keeps its address, icon, count and badge.</p>
+        <Demo Canvas Scroll>
+            <div class="gallery-nav-side">
+                <FlNavigation id="nav-never" Label="Never current sample">
+                    <FlNavigationSection Title="Switch language" id="nav-never-locale">
+                        <FlNavigationLink Text="English" Href="@Localized("en")" Icon="FlIcons.Languages" Match="FlNavigationMatch.None" />
+                        <FlNavigationLink Text="Français" Href="@Localized("fr")" Icon="FlIcons.Languages" Match="FlNavigationMatch.None" />
+                    </FlNavigationSection>
+                    <FlNavigationSection Title="Workspace" id="nav-never-work">
+                        <FlNavigationLink Text="Projects" Href="@Context.Href("navigation")" Icon="FlIcons.Folder" Count="128" />
+                        <FlNavigationLink Text="Members" Href="@Context.Href("avatar")" Icon="FlIcons.Users" />
+                    </FlNavigationSection>
+                </FlNavigation>
+            </div>
+        </Demo>
+        <Example Code="@NeverCode" />
+    </Section>
+
     <Section Title="Count, badge and long names" Id="long">
         <p>A count sits at the end and a small badge after the name. Both are text in the link, so a screen reader says "Files, New, 2,310". A long name truncates and keeps both. Your own words stay whole in the page. A disabled link has no destination, is not a Tab stop and is never current.</p>
         <Demo Canvas Scroll>
@@ -305,7 +324,7 @@
         <ParameterTable>
             <ParameterRow Name="Text" Type="string" Default="required">The visible name. In the rail it stays in the page and is the <code>title</code>.</ParameterRow>
             <ParameterRow Name="Href" Type="string?" Default="null">The destination, relative to the base of the page. Required unless the link is disabled or a group.</ParameterRow>
-            <ParameterRow Name="Match" Type="FlNavigationMatch" Default="All">How the address makes the link current: <code>All</code> for the same path, <code>Prefix</code> for the path and what is below it.</ParameterRow>
+            <ParameterRow Name="Match" Type="FlNavigationMatch" Default="All">How the address makes the link current: <code>All</code> for the same path, <code>Prefix</code> for the path and what is below it, <code>None</code> for a link that is never current.</ParameterRow>
             <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A drawing before the name. Keep it for the top level; the rail shows nothing else.</ParameterRow>
             <ParameterRow Name="Count" Type="string?" Default="null">A number or short text at the end. Format it yourself, for the culture of the page.</ParameterRow>
             <ParameterRow Name="Badge" Type="string?" Default="null">A short word after the name, such as New.</ParameterRow>
@@ -349,6 +368,13 @@
     {
         "Hover" => "hover", "Focus" => "focus-visible", "Pressed" => "hover active", _ => null,
     };
+
+    // This page with another locale in the query, beside the settings of the gallery.
+    private string Localized(string locale)
+    {
+        string href = Context.Href("navigation");
+        return href + (href.Contains('?') ? "&" : "?") + "locale=" + locale;
+    }
 
     private void Toggle() => _collapsed = !_collapsed;
 
@@ -401,6 +427,13 @@
                 </FlNavigationSection>
             </ChildContent>
         </FlNavigation>
+        """;
+
+    private const string NeverCode = """
+        <FlNavigationSection Title="Switch language" id="nav-locale">
+            <FlNavigationLink Text="English" Href="/media?locale=en" Match="FlNavigationMatch.None" />
+            <FlNavigationLink Text="Français" Href="/media?locale=fr" Match="FlNavigationMatch.None" />
+        </FlNavigationSection>
         """;
 
     private const string ShellCode = """

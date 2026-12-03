@@ -50,7 +50,7 @@ public sealed partial class FlNavigationLink : IDisposable
     private EventCallback<MouseEventArgs> RailClick => HoldsToggle ? EventCallback.Factory.Create<MouseEventArgs>(this, OnRailClick) : default;
     private string GroupState => FormattableString.Invariant($"{(IsOpen ? 1 : 0)}:{_toggles}");
     internal FlNavigationLink? Group => Parent;
-    internal bool CanBeCurrent => !IsGroup && !Disabled && !string.IsNullOrWhiteSpace(Href);
+    internal bool CanBeCurrent => !IsGroup && !Disabled && Match != FlNavigationMatch.None && !string.IsNullOrWhiteSpace(Href);
     private bool IsCurrent => CanBeCurrent && ReferenceEquals(Navigation?.Current, this);
     private string? Tooltip => Navigation?.Collapsed == true ? Text : null;
 
