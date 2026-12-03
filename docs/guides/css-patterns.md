@@ -18,6 +18,7 @@ Load the package stylesheet at `_content/FluentCMS.Components/fluentcms-componen
 | Stat tile | `div.fl-stat-tile` or `a.fl-stat-tile` inside `fl-stat-tile-group`. Parts include `__label`, `__value`, `__note`, `__chart` and `__trend` with `--good` or `--bad`. | Show key [Dashboard][dashboard] figures. If the tile is a link, its text names the destination; don't nest another action. A decorative chart uses `currentColor` and `aria-hidden="true"`. Explain the trend in words. |
 | Timeline | `ol.fl-timeline` with `li.fl-timeline__item` entries and `__marker`, `__text`, `__detail` and `__time` parts. Use `time datetime="…"` for the date. `role="list"` preserves list announcements where removing markers disables them. | Show ordered activity on [Dashboard][dashboard] or version history in the [entry editor][editor]. Keep entries in reading order and hide decorative icons from assistive technology. |
 | Tile grid | `ul.fl-tile-grid` with `role="list"` and a name; each tile is `li.fl-tile-grid__tile` with `__check`, `__media`, `__title` holding `__action`, and `__meta`. `--fl-tile-grid-min` and `--fl-tile-grid-ratio` set the least width of a tile and the shape of its picture. | Show things that are found by their picture, to open or to choose: the files of a folder, the images of a picker, the templates of a new page. See [the tile grid](#tile-grid) below. |
+| Standalone page | `main.fl-standalone`, or a `div` around the `main`. Its children are one column: `__brand`, an `a` or a `div` with a logo and the name in a `span`, then the content. `--wide` gives a measure of 40rem. `--fl-standalone-measure` and `--fl-standalone-block-size` set the measure and the least height. | Lay out a page with no shell around it: a sign-in, a sign-up, a session that has ended, an error before the application runs. A page inside the application uses the app shell instead. See [the standalone page](#standalone-page) below. |
 
 In the table, a part begins with its pattern name: for example `__end` is `fl-toolbar__end`. A modifier similarly begins with its pattern or part name.
 
@@ -48,6 +49,33 @@ A grid of tiles whose columns follow the width of its container, down to one col
 - **What it does not do.** No arrow key moves from tile to tile: each tile keeps its native tab stops, Tab reaches the check and the action, and the radios of one group are one stop whose arrow keys move the choice. A tile has one action; a second one, such as a menu on the tile, is not part of the pattern.
 
 Run the gallery and open `/static/patterns#tile-grid` for tiles that open and can be chosen, tiles that choose one, the state table and the loading state.
+
+## Standalone page
+
+A page with no shell around it: one column of a readable measure in the middle of the window, with the brand above the content, since no navigation holds it here. It is CSS alone and lays out that one column; it is not a form of the app shell.
+
+```html
+<main class="fl-standalone">
+  <a class="fl-standalone__brand" href="/">
+    <svg class="fl-icon fl-icon--l" aria-hidden="true">…</svg>
+    <span>Northwind</span>
+  </a>
+  <section class="fl-card" aria-labelledby="sign-in-title">
+    <header class="fl-card__header">
+      <h1 class="fl-card__title" id="sign-in-title">Sign in</h1>
+    </header>
+    <div class="fl-card__body">…</div>
+  </section>
+</main>
+```
+
+- **The element.** `fl-standalone` goes on the `main` of the page, or on a `div` around it. The column is centred in the window in both directions and the page is at least as tall as the window; when its content is taller, the page grows and scrolls with the window from its top. At 320 CSS pixels the column takes the width, less the inset of the page.
+- **The brand.** `fl-standalone__brand` is the first child: an `a` that names its destination, or a `div`, with a logo (an `fl-icon`, an `img` or an `svg`, hidden from assistive technology beside the name) and the name in a `span`. The logo stays at the start of the name, in either direction.
+- **The content** is anything, most often one card that holds a small form or a message. The page has one heading of level 1: the title of the card, or the title of an empty state in a flush card, with `tabindex="-1"` where a script moves focus to it.
+- **Custom properties.** `--fl-standalone-measure` (default `--fl-size-m`, 30rem) is the width of the column; `fl-standalone--wide` sets it to `--fl-size-l`, 40rem, for a form with more to fill in, such as a sign-up. `--fl-standalone-block-size` (default `100dvh`) is the least height of the page; set it to `100%` where the page is drawn inside a frame of its own. Set them on the element in your own stylesheet.
+- **When to use the app shell instead.** A page of a signed-in user, with navigation or a header, is a page of the [app shell](../components/app-shell.md). The shell scrolls its main region in itself; a standalone page has no sidebar, no header and no region of its own, and scrolls with the window.
+
+Run the gallery and open `/static/standalone` for a small form and `/static/standalone/message` for a message; `/static/patterns#standalone` describes both.
 
 ## Open design points
 
