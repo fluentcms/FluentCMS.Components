@@ -48,6 +48,35 @@ public sealed class TableAccessibilityTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [InlineData("ltr")]
+    [InlineData("rtl")]
+    public async Task FailedReadStaysInsideARegionNarrowerThanTheTable(string direction)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(RenderMode.Static, "table", new GalleryOptions
+        {
+            Width = 320, Height = 640, Direction = direction,
+        });
+        IPage page = sample.Page;
+        ILocator region = page.GetByRole(AriaRole.Region, new() { Name = "Archived reviews", Exact = true });
+        await region.ScrollIntoViewIfNeededAsync();
+        Assert.True(await region.EvaluateAsync<bool>("el => el.scrollWidth > el.clientWidth"));
+        const string inside = """
+            el => {
+                const box = el.getBoundingClientRect();
+                return [...el.querySelectorAll('[role=alert], [role=alert] .fl-empty-state__title, [role=alert] button')].every(part => {
+                    const rect = part.getBoundingClientRect();
+                    return rect.width > 0 && rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5;
+                });
+            }
+            """;
+        Assert.True(await region.EvaluateAsync<bool>(inside));
+        // The message stays while the header is scrolled sideways.
+        await region.EvaluateAsync("el => { el.scrollLeft = (getComputedStyle(el).direction === 'rtl' ? -1 : 1) * (el.scrollWidth - el.clientWidth); }");
+        Assert.True(await region.EvaluateAsync<bool>(inside));
+        await Wcag.AssertNoHorizontalScrollAsync(page);
+    }
+
+    [Theory]
     [ModeData]
     public async Task SelectionActionIsStillWithReducedMotionAndFocusVisibleInForcedColours(RenderMode mode)
     {
