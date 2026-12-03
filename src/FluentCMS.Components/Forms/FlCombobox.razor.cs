@@ -130,11 +130,13 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
         [.. Options, .. _values.Where(value => !_options.ContainsKey(value)).Select(OptionOf)];
 
     // The trimmed text that the list offers as a new value: only once the list answers it, and only when no listed
-    // option, chosen value or option of the component already is that text.
+    // option, chosen value or option of the component already is that text. A chosen value also counts by the label
+    // of its tag, which may be all that is left of an option the list no longer holds.
     private string? NewValue(IReadOnlyList<FlComboboxOption> listed)
     {
         string text = _query.Trim();
-        if (!AllowNew || !CanChange || _loading || _answered != _query || text.Length == 0 || _values.Contains(text) || _options.ContainsKey(text))
+        if (!AllowNew || !CanChange || _loading || _answered != _query || text.Length == 0 || _options.ContainsKey(text)
+            || _values.Any(value => value == text || OptionOf(value).Label == text))
         {
             return null;
         }
