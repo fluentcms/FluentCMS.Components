@@ -129,4 +129,70 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
         await keys.AssertFocusNameAsync("Learn about projects");
         Assert.Equal(0, await page.Locator("#empty-page :is(h3, p, span, svg)[tabindex]").CountAsync());
     }
+
+    [Theory]
+    [ModeData]
+    public async Task APageThatIsOnlyAStateHasTheTitleAsItsOneH1(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Only);
+        IPage page = sample.Page;
+
+        await Expect(page.Locator("h1")).ToHaveCountAsync(1);
+        await Expect(page.Locator("main > #state-not-found > h1.fl-empty-state__title")).ToHaveTextAsync("Page not found");
+        await Expect(page.GetByRole(AriaRole.Heading)).ToHaveCountAsync(1);
+        await Expect(page.Locator("h1")).ToHaveAttributeAsync("id", "state-not-found-title");
+        await Expect(page.Locator("main")).ToHaveCountAsync(1);
+
+        await page.GetByRole(AriaRole.Link, new() { Name = "Back to the empty state" }).ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Empty state", Level = 1 })).ToBeVisibleAsync();
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task TheSectionLinksToThePageThatIsOnlyAState(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state");
+        IPage page = sample.Page;
+
+        await page.Locator("#empty-only-link").ClickAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Page not found", Level = 1 })).ToBeVisibleAsync();
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task TheTitleOfLevelOneTakesFocusFromAScriptAndIsNoTabStop(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Only);
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+
+        await keys.StartAtTopAsync();
+        await page.Locator("h1").EvaluateAsync("title => title.focus()");
+        Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement === document.querySelector('h1')"));
+
+        await keys.StartAtTopAsync();
+        await keys.TabAsync();
+        await keys.AssertFocusNameAsync("Back to the empty state");
+        await keys.ShiftTabAsync();
+        Assert.False(await page.EvaluateAsync<bool>("() => document.activeElement === document.querySelector('h1')"));
+    }
+
+    [Theory]
+    [ModeData]
+    public Task APageThatIsOnlyAStatePassesAxe(RenderMode mode) =>
+        Accessibility.AssertNoViolationsAsync(gallery, mode, Only);
+
+    [Theory]
+    [ModeData]
+    public async Task APageThatIsOnlyAStateReflowsAtThreeHundredTwentyPixels(RenderMode mode)
+    {
+        foreach (string direction in new[] { "ltr", "rtl" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, Only, new GalleryOptions { Direction = direction, Density = "compact", Width = 320, Height = 640 });
+            await Wcag.AssertNoHorizontalScrollAsync(sample.Page);
+            await Wcag.AssertTargetSizesAsync(sample.Page);
+        }
+    }
+
+    private const string Only = "empty-state/only";
 }

@@ -21,7 +21,12 @@
     {
         builder.OpenElement(0, HeadingLevel is { } level ? "h" + level : "p");
         builder.AddAttribute(1, "class", "fl-empty-state__title");
-        builder.AddContent(2, Title);
+        if (HeadingLevel == 1)
+        {
+            builder.AddAttribute(2, "id", HostId is { } id ? id + "-title" : null);
+            builder.AddAttribute(3, "tabindex", "-1");
+        }
+        builder.AddContent(4, Title);
         builder.CloseElement();
     };
 }

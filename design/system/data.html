@@ -560,7 +560,7 @@
 <table class="docs-spec">
 <caption>Spec</caption>
 <tbody>
-<tr><th scope="row">Element</th><td><ul><li><code>&lt;table class="fl-table"&gt;</code> with a caption, <code>&lt;thead&gt;</code> and <code>&lt;tbody&gt;</code>; column headers use <code>scope="col"</code>, row headers use <code>scope="row"</code>.</li><li>Around it, <code>&lt;div class="fl-table-scroll" role="region" aria-label tabindex="0"&gt;</code>: the frame, and the region the table scrolls in.</li><li>A sortable header has a link to the caller's destination. An interactive caller may apply the proposed sort in place.</li></ul></td></tr>
+<tr><th scope="row">Element</th><td><ul><li><code>&lt;table class="fl-table"&gt;</code> with a caption, <code>&lt;thead&gt;</code> and <code>&lt;tbody&gt;</code>; column headers use <code>scope="col"</code>, row headers use <code>scope="row"</code>.</li><li>Around it, <code>&lt;div class="fl-table-scroll" role="region" aria-label tabindex="0"&gt;</code>: the frame, and the region the table scrolls in. It takes the width of its place.</li><li>What the cell of an empty table holds is as wide as the region, not as the table, and stays in view while a wider table is scrolled sideways.</li><li>A sortable header has a link to the caller's destination. An interactive caller may apply the proposed sort in place.</li></ul></td></tr>
 <tr><th scope="row">ARIA and keys</th><td><ul><li>The table keeps its native roles. The region is named after the table.</li><li>Only the primary header carries <code>aria-sort</code>. Additional keys describe their direction and rank: "Sort key 2, descending". Activate a sortable link to change direction or remove the key. Hold Shift in interactive mode to change a further key.</li><li>A row has a native named checkbox. The header checkbox is checked, unchecked or mixed for the visible page only. Selecting every matching result is a separate host action.</li><li>With script, one row is in the tab order. Up and Down move between rows, Home and End go to the first and last, and Space selects the row. The row does not take keys from its own links or controls.</li><li>Loading: <code>aria-busy="true"</code> on the table, <code>aria-hidden</code> on the skeleton rows, and a <code>role="status"</code> outside the table.</li><li>A failed read is announced by what the host puts in the empty cell: an element with <code>role="alert"</code> around a small empty state. The table adds no live region for it.</li></ul></td></tr>
 <tr><th scope="row">Level</th><td>Interactive. Without JavaScript, the links load the ordered page and native row checkboxes submit their stable IDs through a caller-owned form. Tab reaches the region, links and controls, not the rows.</td></tr>
 <tr><th scope="row">Parameters</th><td><ul><li><code>Rows</code>, stable <code>RowId</code>, <code>Columns</code> and <code>Label</code>.</li><li>Caller-owned <code>Sort</code>, with <code>SortHref</code> and optional <code>SortChanged</code>.</li><li><code>SelectionName</code> opts in to native checkboxes; <code>RowLabel</code> names each row. <code>SelectedIds</code> and <code>SelectedIdsChanged</code> keep state with the caller.</li><li><code>Loading</code>, <code>EmptyContent</code>, and <code>Flush</code> for a table already inside a card. <code>EmptyContent</code> also holds a failed read; <code>Loading</code> wins over it.</li><li>Each column supplies a <code>Key</code>, <code>Title</code>, and typed <code>Cell</code>. <code>Sortable</code>, <code>Numeric</code>, <code>RowHeader</code> and <code>Actions</code> describe how to present it.</li></ul></td></tr>
@@ -670,6 +670,25 @@
 </div>
 <h4>First use: the main action of the page, and a quieter way to learn more</h4>
 
+<h3>A page that is only a state</h3>
+<div class="docs-demo docs-demo--column docs-demo--canvas">
+<div class="fl-empty-state">
+  <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#search"/></svg></span>
+  <p class="fl-empty-state__title" role="heading" aria-level="3" tabindex="-1">Page not found</p>
+  <p class="fl-empty-state__text">The address may be mistyped, or the page was moved or deleted.</p>
+  <div class="fl-empty-state__actions"><a class="fl-button fl-button--primary" href="#empty-state">Go to the dashboard</a></div>
+</div>
+</div>
+<div class="docs-demo docs-demo--column docs-demo--canvas">
+<div class="fl-empty-state">
+  <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#lock"/></svg></span>
+  <p class="fl-empty-state__title" role="heading" aria-level="3" tabindex="-1" data-force="focus-visible">You cannot open this page</p>
+  <p class="fl-empty-state__text">Your role does not include the settings of this workspace. Ask an owner for access.</p>
+  <div class="fl-empty-state__actions"><a class="fl-button" href="#empty-state">Go to the dashboard</a></div>
+</div>
+</div>
+<h4>Not found, no access, signed out: the title is the one heading of the page, so it is the <code>&lt;h1&gt;</code>, and a page header above it would say the same words twice. It looks as it does at any other level. The host moves focus to it after a navigation; the second is drawn with that focus.</h4>
+
 <h3>In a card or a panel</h3>
 <div class="docs-demo docs-demo--column docs-demo--narrow">
 <div class="fl-empty-state fl-empty-state--s">
@@ -710,12 +729,12 @@
 <table class="docs-spec">
 <caption>Spec</caption>
 <tbody>
-<tr><th scope="row">Element</th><td><code>&lt;div class="fl-empty-state"&gt;</code>; the title is a heading of the level its place asks for, or a <code>&lt;p&gt;</code> inside a table or a card that has a heading already. On this page the title of the first example is a <code>&lt;p role="heading"&gt;</code>, since the page styles its own headings.</td></tr>
-<tr><th scope="row">ARIA and keys</th><td><ul><li>Plain content: the icon is <code>aria-hidden</code>, the actions are buttons or links.</li><li>When it replaces content after a search or a filter, a <code>role="status"</code> around it announces it.</li><li>An error says what failed in the title, and the action tries again; it does not rely on the icon.</li></ul></td></tr>
+<tr><th scope="row">Element</th><td><code>&lt;div class="fl-empty-state"&gt;</code>; the title is a heading of the level its place asks for, or a <code>&lt;p&gt;</code> inside a table or a card that has a heading already. On a page that is only a state it is the <code>&lt;h1&gt;</code>, with <code>tabindex="-1"</code>, so that the host can move focus to it. On this page the titles of the examples of a page are a <code>&lt;p role="heading"&gt;</code>, since the page styles its own headings.</td></tr>
+<tr><th scope="row">ARIA and keys</th><td><ul><li>Plain content: the icon is <code>aria-hidden</code>, the actions are buttons or links.</li><li>When it replaces content after a search or a filter, a <code>role="status"</code> around it announces it.</li><li>An error says what failed in the title, and the action tries again; it does not rely on the icon.</li><li>A title of level 1 can take focus from a script and is no stop of Tab; it shows the focus ring then.</li></ul></td></tr>
 <tr><th scope="row">Level</th><td>Static</td></tr>
-<tr><th scope="row">Parameters</th><td><ul><li><code>Icon</code>; <code>Title</code>; <code>Text</code> or child content</li><li><code>Actions</code>: a fragment of buttons</li><li><code>Size</code>: Medium for a page (default), Small inside a table, a card or a panel</li><li><code>HeadingLevel</code>: 2 to 6, or none</li></ul></td></tr>
+<tr><th scope="row">Parameters</th><td><ul><li><code>Icon</code>; <code>Title</code>; <code>Text</code> or child content</li><li><code>Actions</code>: a fragment of buttons</li><li><code>Size</code>: Medium for a page (default), Small inside a table, a card or a panel</li><li><code>HeadingLevel</code>: 1 to 6, or none. Level 1 is for a page that is only a state</li></ul></td></tr>
 <tr><th scope="row">Classes</th><td><code>fl-empty-state</code>; <code>--s</code>; parts <code>fl-empty-state__icon</code>, <code>__title</code>, <code>__text</code>, <code>__actions</code></td></tr>
-<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>text</code>, <code>text-muted</code>, <code>text-subtle</code>, <code>surface-muted</code>, <code>border</code></li><li>Size: <code>--fl-inset-l</code>, <code>--fl-gap-s</code>, <code>--fl-space-1</code>, <code>-3</code>, <code>-4</code>, <code>-10</code>, <code>-12</code>, <code>--fl-size-s</code>, <code>--fl-radius-l</code>, <code>--fl-border-width</code></li><li>Type: <code>--fl-font-size-s</code>, <code>-m</code>, <code>-l</code>, <code>--fl-font-weight-semibold</code></li><li>Own: <code>--fl-empty-state-padding</code>, <code>-icon</code>, <code>-title</code></li></ul></td></tr>
+<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>text</code>, <code>text-muted</code>, <code>text-subtle</code>, <code>surface-muted</code>, <code>border</code></li><li>Size: <code>--fl-inset-l</code>, <code>--fl-gap-s</code>, <code>--fl-space-1</code>, <code>-3</code>, <code>-4</code>, <code>-10</code>, <code>-12</code>, <code>--fl-size-s</code>, <code>--fl-radius-s</code>, <code>-l</code>, <code>--fl-border-width</code></li><li>Type: <code>--fl-font-size-s</code>, <code>-m</code>, <code>-l</code>, <code>--fl-font-weight-semibold</code></li><li>Other: the focus ring</li><li>Own: <code>--fl-empty-state-padding</code>, <code>-icon</code>, <code>-title</code></li></ul></td></tr>
 </tbody>
 </table>
 </section>
