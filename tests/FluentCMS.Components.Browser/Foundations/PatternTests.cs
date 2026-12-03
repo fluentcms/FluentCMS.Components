@@ -208,6 +208,12 @@ public sealed class PatternTests(GalleryFixture gallery)
                   const specimens = el => [...el.querySelectorAll('.gallery-section .gallery-demo')];
                   const snapshot = list => list.map(el => {
                     const copy = el.cloneNode(true);
+                    // A check of the tile grid: the prerender writes checked as an attribute, the interactive render as a property.
+                    const live = [...el.querySelectorAll('input')];
+                    [...copy.querySelectorAll('input')].forEach((input, i) => {
+                      input.removeAttribute('checked');
+                      input.setAttribute('data-live-checked', String(live[i].checked));
+                    });
                     // Blazor marks an element whose reference is captured with a framework-owned _bl_* attribute; only that is removed.
                     for (const node of [copy, ...copy.querySelectorAll('*')]) for (const name of node.getAttributeNames()) if (name.startsWith('_bl_')) node.removeAttribute(name);
                     const walker = document.createTreeWalker(copy, NodeFilter.SHOW_COMMENT);
@@ -235,7 +241,7 @@ public sealed class PatternTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(12, before.Length);
+        Assert.Equal(16, before.Length);
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractivePatterns).replaced"));
         Assert.Equal(before, await page.EvaluateAsync<string[]>("async () => (await window.firstInteractivePatterns).markup"));

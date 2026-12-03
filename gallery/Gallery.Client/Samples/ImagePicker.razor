@@ -7,12 +7,16 @@
 <FlDialog id="@Id" Size="FlSize.Small" Title="Choose an image" Description="The image is read before the dialog closes."
           Open="@_open" OpenChanged="@OnOpenChangedAsync" OnClose="@(() => OnHeard.InvokeAsync("OnClose"))">
     <ChildContent>
-        <div class="fl-cluster" role="group" aria-label="Images">
-            @foreach ((string image, string name) in Images)
+        <ul class="fl-tile-grid" role="list" aria-label="Images">
+            @foreach ((string image, string name, string picture, string kind, string size) in Images)
             {
-                <FlButton id="@($"{Id}-{image}")" OnClick="@(() => ChooseAsync(image))">@name</FlButton>
+                <li class="fl-tile-grid__tile">
+                    <span class="fl-tile-grid__media"><img src="@picture" alt="" /></span>
+                    <p class="fl-tile-grid__title"><button class="fl-tile-grid__action" id="@($"{Id}-{image}")" type="button" @onclick="@(() => ChooseAsync(image))">@name</button></p>
+                    <p class="fl-tile-grid__meta"><span>@kind</span> · <span>@size</span></p>
+                </li>
             }
-        </div>
+        </ul>
         <FlCheckbox id="@($"{Id}-slow")" name="slow" Label="Take a second to read the image" @bind-Value="_slow" />
         <FlCheckbox id="@($"{Id}-refuse")" name="refuse" Label="Refuse Escape and Cancel" @bind-Value="_refuse" />
         @if (OnRemove.HasDelegate)
@@ -27,7 +31,12 @@
 </FlDialog>
 
 @code {
-    private static readonly (string Id, string Name)[] Images = [("harbour", "Harbour at dawn"), ("forest", "Forest path"), ("city", "City at night")];
+    private static readonly (string Id, string Name, string Picture, string Kind, string Size)[] Images =
+    [
+        ("harbour", "Harbour at dawn", SamplePictures.Harbour, "JPEG", "412 KB"),
+        ("forest", "Forest path", SamplePictures.Forest, "JPEG", "1.8 MB"),
+        ("city", "City at night", SamplePictures.City, "PNG", "640 KB"),
+    ];
 
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 

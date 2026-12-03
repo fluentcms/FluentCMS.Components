@@ -17,8 +17,37 @@ Load the package stylesheet at `_content/FluentCMS.Components/fluentcms-componen
 | Description list | `dl.fl-description-list` with a `div.fl-description-list__item` around each `dt`/`dd` pair. `--columns` arranges several pairs side by side while leaving the term above its value. | Show related facts, as in [Dashboard][dashboard] System and [entry editor][editor] translation details. The standard rows place the value below the term in a narrow space. |
 | Stat tile | `div.fl-stat-tile` or `a.fl-stat-tile` inside `fl-stat-tile-group`. Parts include `__label`, `__value`, `__note`, `__chart` and `__trend` with `--good` or `--bad`. | Show key [Dashboard][dashboard] figures. If the tile is a link, its text names the destination; don't nest another action. A decorative chart uses `currentColor` and `aria-hidden="true"`. Explain the trend in words. |
 | Timeline | `ol.fl-timeline` with `li.fl-timeline__item` entries and `__marker`, `__text`, `__detail` and `__time` parts. Use `time datetime="…"` for the date. `role="list"` preserves list announcements where removing markers disables them. | Show ordered activity on [Dashboard][dashboard] or version history in the [entry editor][editor]. Keep entries in reading order and hide decorative icons from assistive technology. |
+| Tile grid | `ul.fl-tile-grid` with `role="list"` and a name; each tile is `li.fl-tile-grid__tile` with `__check`, `__media`, `__title` holding `__action`, and `__meta`. `--fl-tile-grid-min` and `--fl-tile-grid-ratio` set the least width of a tile and the shape of its picture. | Show things that are found by their picture, to open or to choose: the files of a folder, the images of a picker, the templates of a new page. See [the tile grid](#tile-grid) below. |
 
 In the table, a part begins with its pattern name: for example `__end` is `fl-toolbar__end`. A modifier similarly begins with its pattern or part name.
+
+## Tile grid
+
+A grid of tiles whose columns follow the width of its container, down to one column at 320 CSS pixels. It is CSS alone: the choice lives in native checkboxes and radios, so it works in static rendering with no script.
+
+```html
+<ul class="fl-tile-grid" role="list" aria-label="Files">
+  <li class="fl-tile-grid__tile">
+    <span class="fl-tile-grid__check">
+      <span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" name="file" value="harbour-at-dawn.jpg" aria-label="Select harbour-at-dawn.jpg"></span>
+    </span>
+    <span class="fl-tile-grid__media"><img src="harbour-at-dawn.jpg" alt=""></span>
+    <p class="fl-tile-grid__title"><a class="fl-tile-grid__action" href="files/harbour-at-dawn.jpg">harbour-at-dawn.jpg</a></p>
+    <p class="fl-tile-grid__meta"><span>JPEG</span> · <span>412 KB</span></p>
+  </li>
+</ul>
+```
+
+- **The parts, in this order.** The check (optional): a `span.fl-tile-grid__check` around a lone `fl-checkbox` or `fl-radio` control. The media: a `span.fl-tile-grid__media` around an `<img alt="">`, an `fl-icon` where there is no picture, or an `fl-skeleton`; the picture is shown whole. The title: a `p.fl-tile-grid__title` that holds the action. The details (optional): a `p.fl-tile-grid__meta`.
+- **The action is what the tile does, and it covers the tile.** It has one of two forms:
+  - An `<a href>` or a `<button type="button">` when the tile opens or takes the thing. A check beside it lies over the corner of the media and is a second target, with a name of its own, such as "Select harbour-at-dawn.jpg".
+  - The `<label for>` of the check when a press anywhere on the tile chooses it: radios for one choice, checkboxes for several. The check is then named by the label.
+- **States come from the controls.** A chosen tile is drawn from its checked control (`:has(:checked)`), with a second line of border and the soft accent beside the mark of the control; a tile that a press would choose and whose control is disabled is drawn as disabled. Focus on the action is a ring around the tile; focus on a check is the ring of the check.
+- **Loading** is skeleton tiles with `aria-hidden="true"` in a list with `aria-busy="true"`, and a `role="status"` text beside the list that says it loads.
+- **Custom properties.** Set `--fl-tile-grid-min` (default `--fl-size-2xs`, 12rem) for the least width of a tile and `--fl-tile-grid-ratio` (default `4 / 3`) for the shape of the media, on the `ul` in your own stylesheet. Where the grid is narrower than that width, a tile takes the width of the grid, so one column always fits. Compact density tightens the gap and the padding; there is no size modifier.
+- **What it does not do.** No arrow key moves from tile to tile: each tile keeps its native tab stops, Tab reaches the check and the action, and the radios of one group are one stop whose arrow keys move the choice. A tile has one action; a second one, such as a menu on the tile, is not part of the pattern.
+
+Run the gallery and open `/static/patterns#tile-grid` for tiles that open and can be chosen, tiles that choose one, the state table and the loading state.
 
 ## Open design points
 

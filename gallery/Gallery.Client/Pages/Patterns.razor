@@ -208,6 +208,110 @@
             </ol>
         </Demo>
     </Section>
+
+    <Section Title="Tile grid" Id="tile-grid">
+        <p>Use <code>ul.fl-tile-grid</code> for things that are found by their picture, to open or to choose: the files of a folder, the images of a picker. Each <code>li.fl-tile-grid__tile</code> has a picture or an icon in <code>__media</code>, a name in <code>__title</code> and details in <code>__meta</code>. The action in the title covers the tile. A check in <code>__check</code> is a native checkbox or radio, and a chosen tile takes its look from it, so the grid needs no script. Tab reaches the check and the action of each tile; there is no arrow key from tile to tile.</p>
+        <form id="tile-grid-form" method="get" action="patterns#tile-grid" data-enhance-nav="false">
+            <input type="hidden" name="theme" value="@Context.Settings.Theme" />
+            <input type="hidden" name="density" value="@Context.Settings.Density" />
+            <input type="hidden" name="dir" value="@Context.Settings.Direction" />
+            <h3>Tiles that open, and can be chosen</h3>
+            <p>The action is a button on the name, which opens the file; here it sends the form. The check in the corner is a second target, with a name of its own. A file with no picture has an icon, and a long name wraps.</p>
+            <Demo Column Canvas>
+                <ul class="fl-tile-grid" role="list" aria-label="Files">
+                    @foreach (TileFile file in TileFiles)
+                    {
+                        <li class="fl-tile-grid__tile">
+                            <span class="fl-tile-grid__check"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" name="file" value="@file.Name" aria-label="@($"Select {file.Name}")" checked="@ChosenFiles.Contains(file.Name)" /></span></span>
+                            <span class="fl-tile-grid__media">
+                                @if (file.Picture is not null)
+                                {
+                                    <img src="@file.Picture" alt="" />
+                                }
+                                else
+                                {
+                                    <FlIcon Icon="@file.Icon" Size="FlSize.Large" />
+                                }
+                            </span>
+                            <p class="fl-tile-grid__title"><button class="fl-tile-grid__action" id="@($"tile-grid-open-{file.Id}")" type="submit" name="open" value="@file.Name">@file.Name</button></p>
+                            <p class="fl-tile-grid__meta"><span>@file.Kind</span> · <span>@file.Size</span></p>
+                        </li>
+                    }
+                </ul>
+            </Demo>
+            <h3>Tiles that choose</h3>
+            <p>The name is the <code>label</code> of a radio, so a press anywhere on the tile chooses it, and the arrow keys move the choice. With checkboxes the same markup takes several.</p>
+            <Demo Column Canvas>
+                <ul class="fl-tile-grid" role="list" aria-label="Layout">
+                    @foreach (TileLayout choice in TileLayouts)
+                    {
+                        <li class="fl-tile-grid__tile">
+                            <span class="fl-tile-grid__check"><span class="fl-radio"><input class="fl-radio__control" type="radio" id="@($"tile-grid-layout-{choice.Id}")" name="layout" value="@choice.Id" checked="@(ChosenLayout == choice.Id)" /></span></span>
+                            <span class="fl-tile-grid__media"><FlIcon Icon="@choice.Icon" Size="FlSize.Large" /></span>
+                            <p class="fl-tile-grid__title"><label class="fl-tile-grid__action" for="@($"tile-grid-layout-{choice.Id}")">@choice.Name</label></p>
+                            <p class="fl-tile-grid__meta">@choice.Note</p>
+                        </li>
+                    }
+                </ul>
+            </Demo>
+            <div class="fl-cluster fl-cluster--end">
+                <button class="fl-button" id="tile-grid-send" type="submit">Use this layout</button>
+            </div>
+        </form>
+        @if (TileFormSent)
+        {
+            <p id="tile-grid-result">@(OpenedFile is null ? "" : $"Opened: {OpenedFile}. ")Chosen: @(ChosenFiles.Count == 0 ? "none" : string.Join(", ", ChosenFiles)). Layout: @ChosenLayoutName.</p>
+        }
+        <h3>States</h3>
+        <p>Focus on the action is a ring around the tile; focus on a check is the ring of the check. A chosen tile has the mark of its control, a border of two lines and the soft accent. A tile that opens stays a target when its check is off. These tiles are drawings of the states, so they are inert; the gallery forces pointed at, pressed and focus.</p>
+        <StateMatrix States="TileStates" tabindex="0" role="region" aria-label="States of a tile">
+            <StateRow Label="Opens">
+                @foreach (string state in TileStates)
+                {
+                    <td>
+                        <ul class="fl-tile-grid gallery-narrow" role="list" aria-label="@($"Opens, {state}")" inert>
+                            <li class="fl-tile-grid__tile">
+                                <span class="fl-tile-grid__check"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" aria-label="Select harbour-at-dawn.jpg" checked="@(state == "Chosen")" disabled="@(state == "Cannot be chosen")" /></span></span>
+                                <span class="fl-tile-grid__media"><img src="@SamplePictures.Harbour" alt="" /></span>
+                                <p class="fl-tile-grid__title"><button class="fl-tile-grid__action" type="button" data-force="@TileForce(state)">harbour-at-dawn.jpg</button></p>
+                                <p class="fl-tile-grid__meta"><span>JPEG</span> · <span>412 KB</span></p>
+                            </li>
+                        </ul>
+                    </td>
+                }
+            </StateRow>
+            <StateRow Label="Chooses">
+                @foreach ((string state, int index) in TileStates.Select((state, index) => (state, index)))
+                {
+                    <td>
+                        <ul class="fl-tile-grid gallery-narrow" role="list" aria-label="@($"Chooses, {state}")" inert>
+                            <li class="fl-tile-grid__tile">
+                                <span class="fl-tile-grid__check"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" id="@($"tile-grid-state-{index}")" checked="@(state == "Chosen")" disabled="@(state == "Cannot be chosen")" data-force="@(state == "Focus" ? "focus-visible" : null)" /></span></span>
+                                <span class="fl-tile-grid__media"><FlIcon Icon="FlIcons.PanelLeft" Size="FlSize.Large" /></span>
+                                <p class="fl-tile-grid__title"><label class="fl-tile-grid__action" for="@($"tile-grid-state-{index}")" data-force="@(state == "Focus" ? null : TileForce(state))">Sidebar</label></p>
+                                <p class="fl-tile-grid__meta">Navigation beside the page</p>
+                            </li>
+                        </ul>
+                    </td>
+                }
+            </StateRow>
+        </StateMatrix>
+        <h3>Loading</h3>
+        <p>Skeleton tiles keep the columns and the shape of the tiles to come. The list is <code>aria-busy</code>, its tiles are hidden from a screen reader, and a status beside it says that it loads.</p>
+        <Demo Column Canvas>
+            <ul class="fl-tile-grid" role="list" aria-label="Images" aria-busy="true">
+                @for (int i = 0; i < 4; i++)
+                {
+                    <li class="fl-tile-grid__tile" aria-hidden="true">
+                        <span class="fl-tile-grid__media"><span class="fl-skeleton fl-skeleton--block"></span></span>
+                        <p class="fl-tile-grid__title"><span class="fl-skeleton"></span></p>
+                        <p class="fl-tile-grid__meta"><span class="fl-skeleton fl-skeleton--short"></span></p>
+                    </li>
+                }
+            </ul>
+            <p class="fl-visually-hidden" role="status">Loading images</p>
+        </Demo>
+    </Section>
 </GalleryPage>
 
 @code {
@@ -219,6 +323,55 @@
     private string HistoryHref => Context.Href("patterns", "timeline");
     private string ToolbarHref => Context.Href("patterns", "toolbar");
     private string EditorHref => Context.Href("patterns", "page-header");
+
+    [SupplyParameterFromQuery(Name = "file")] private string[]? FileQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "open")] private string? OpenQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "layout")] private string? LayoutQuery { get; set; }
+
+    private sealed record TileFile(string Id, string Name, string Kind, string Size, string? Picture, FlIconDefinition Icon);
+
+    private sealed record TileLayout(string Id, string Name, string Note, FlIconDefinition Icon);
+
+    private static readonly TileFile[] TileFiles =
+    [
+        new("harbour", "harbour-at-dawn.jpg", "JPEG", "412 KB", SamplePictures.Harbour, FlIcons.Image),
+        new("forest", "forest-path.jpg", "JPEG", "1.8 MB", SamplePictures.Forest, FlIcons.Image),
+        new("city", "city-at-night.png", "PNG", "640 KB", SamplePictures.City, FlIcons.Image),
+        new("banner", "spring-banner.png", "PNG", "96 KB", SamplePictures.Banner, FlIcons.Image),
+        new("report", "annual-report-2026-final.pdf", "PDF", "2.4 MB", null, FlIcons.FileText),
+        new("prices", "price-list.xlsx", "Spreadsheet", "38 KB", null, FlIcons.File),
+    ];
+
+    private static readonly TileLayout[] TileLayouts =
+    [
+        new("sidebar", "Sidebar", "Navigation beside the page", FlIcons.PanelLeft),
+        new("grid", "Grid", "Cards in rows", FlIcons.LayoutGrid),
+        new("article", "Article", "One column of text", FlIcons.FileText),
+        new("gallery", "Gallery", "Pictures only", FlIcons.Images),
+    ];
+
+    private static readonly string[] TileStates = ["Rest", "Hover", "Pressed", "Focus", "Chosen", "Cannot be chosen"];
+
+    // The form always sends a layout, since one radio is checked; without one the page shows its first choices.
+    private bool TileFormSent => TileLayouts.Any(layout => layout.Id == LayoutQuery);
+
+    private string ChosenLayout => TileFormSent ? LayoutQuery! : "sidebar";
+
+    private string ChosenLayoutName => TileLayouts.Single(layout => layout.Id == ChosenLayout).Name;
+
+    private IReadOnlyList<string> ChosenFiles => TileFormSent
+        ? [.. TileFiles.Select(file => file.Name).Where(name => FileQuery?.Contains(name) == true)]
+        : ["harbour-at-dawn.jpg", "city-at-night.png"];
+
+    private string? OpenedFile => TileFiles.Select(file => file.Name).FirstOrDefault(name => name == OpenQuery);
+
+    private static string? TileForce(string state) => state switch
+    {
+        "Hover" => "hover",
+        "Pressed" => "hover active",
+        "Focus" => "focus-visible",
+        _ => null,
+    };
 
     private const string SearchCode = """
         <form class="fl-toolbar" method="get" action="articles" role="search" aria-label="Articles">

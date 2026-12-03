@@ -78,6 +78,17 @@ const blocks = {
     pattern: /^&:(hover|active|focus-visible)$/,
     twin: state => `&[data-force~="${state}"]:where(#tabs-matrix .gallery-matrix a)`,
   },
+  // The tile grid matrix puts the attribute on the action, and the tile around it shows hover and pressed.
+  '.fl-tile-grid': [
+    {
+      pattern: /^& > \.fl-tile-grid__tile:has\(> \.fl-tile-grid__title > \.fl-tile-grid__action:(hover|active)\)$/,
+      twin: state => `& > .fl-tile-grid__tile:has(> .fl-tile-grid__title > .fl-tile-grid__action[data-force~="${state}"]):where(#tile-grid .gallery-matrix li)`,
+    },
+    {
+      pattern: /^& > \.fl-tile-grid__tile > \.fl-tile-grid__title > \.fl-tile-grid__action:(focus-visible)::after$/,
+      twin: state => `& > .fl-tile-grid__tile > .fl-tile-grid__title > .fl-tile-grid__action[data-force~="${state}"]:where(#tile-grid .gallery-matrix .fl-tile-grid__action)::after`,
+    },
+  ],
   // A link carries the attribute itself. A group carries it on its <details>, which is what the host's other
   // attributes reach, and the state shows on its summary.
   '.fl-navigation': {
@@ -111,6 +122,19 @@ function addTwins(parent) {
           if (match) {
             const selector = `&[data-force~="${match[1]}"]:where(#tag-states .gallery-matrix button)`;
             part.insertRule(`${selector} { ${state.style.cssText} }`, ++i);
+          }
+        }
+      }
+    } else if (rule.selectorText === '.fl-checkbox') {
+      // The tile grid matrix forces focus on the check of a tile: the ring of the box, and the system's in forced colours.
+      const controls = [...rule.cssRules].flatMap(part => part.selectorText === '& > .fl-checkbox__control' ? [part]
+        : !part.selectorText && part.cssRules ? [...part.cssRules].filter(inner => inner.selectorText === '& > .fl-checkbox__control') : []);
+      for (const part of controls) {
+        for (let i = 0; i < part.cssRules.length; i++) {
+          const state = part.cssRules[i];
+          const match = /^&:focus-visible(::before)?$/.exec(state.selectorText);
+          if (match) {
+            part.insertRule(`&[data-force~="focus-visible"]:where(#tile-grid .gallery-matrix input)${match[1] ?? ''} { ${state.style.cssText} }`, ++i);
           }
         }
       }
