@@ -312,6 +312,17 @@
             <p class="fl-visually-hidden" role="status">Loading images</p>
         </Demo>
     </Section>
+    <Section Title="Standalone page" Id="standalone">
+        <p>Use <code>main.fl-standalone</code> for a page with no shell around it: a sign-in, a sign-up, a session that has ended, an error before the application runs. Its children are one column of 30 rem at most, centred in the window in both directions: the brand, then the content. The content is anything, most often one card that holds a small form or a message, and its title is the one heading of level 1. The page is at least as tall as the window; when its content is taller, it grows and scrolls with the window from its top. A page inside the application uses the <PageLink Page="app-shell">app shell</PageLink> instead.</p>
+        <Example Code="@StandaloneCode" />
+        <ul>
+            <li><code>fl-standalone</code> on the <code>&lt;main&gt;</code>, or on a <code>&lt;div&gt;</code> around it.</li>
+            <li><code>fl-standalone--wide</code> gives a measure of 40 rem, for a form with more to fill in, such as a sign-up.</li>
+            <li><code>fl-standalone__brand</code> is an <code>&lt;a&gt;</code> or a <code>&lt;div&gt;</code> that holds a logo and the name in a <code>&lt;span&gt;</code>, since no navigation holds the brand on such a page.</li>
+            <li><code>--fl-standalone-measure</code> sets the width of the column, and <code>--fl-standalone-block-size</code> (<code>100dvh</code>) the least height of the page. Set them on the element in your own stylesheet.</li>
+        </ul>
+        <p>Each example is a page of its own: <PageLink Page="standalone">a small form</PageLink> and <PageLink Page="standalone/message">a message</PageLink>.</p>
+    </Section>
 </GalleryPage>
 
 @code {
@@ -385,5 +396,20 @@
             <button type="submit" class="fl-button">Search</button>
           </div>
         </form>
+        """;
+
+    private const string StandaloneCode = """
+        <main class="fl-standalone">
+          <a class="fl-standalone__brand" href="/">
+            <svg class="fl-icon fl-icon--l" aria-hidden="true">…</svg>
+            <span>Northwind</span>
+          </a>
+          <section class="fl-card" aria-labelledby="sign-in-title">
+            <header class="fl-card__header">
+              <h1 class="fl-card__title" id="sign-in-title">Sign in</h1>
+            </header>
+            <div class="fl-card__body">…</div>
+          </section>
+        </main>
         """;
 }

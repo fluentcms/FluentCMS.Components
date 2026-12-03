@@ -1,0 +1,31 @@
+@page "/standalone/message"
+@using FluentCMS.Components
+
+@* The message of a standalone page: an empty state in a flush card, whose title is the one heading of the page. *@
+<PageTitle>Your session has ended · FluentCMS Components</PageTitle>
+
+<main class="fl-standalone" id="standalone" data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+    <a class="fl-standalone__brand" id="standalone-brand" href="@Context.Href("")"><FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" /><span>FluentCMS</span></a>
+    <FlCard id="standalone-card" Flush aria-label="Your session has ended">
+        <ChildContent>
+            @* Plain markup on the classes of FlEmptyState, which cannot yet render its title as a heading of level 1. *@
+            <div class="fl-empty-state">
+                <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.LogOut" Size="FlSize.Large" /></span>
+                <h1 class="fl-empty-state__title" tabindex="-1">Your session has ended</h1>
+                <p class="fl-empty-state__text">You were signed out after a while without activity. Nothing you saved was lost.</p>
+                <div class="fl-empty-state__actions">
+                    <FlButton id="standalone-sign-in" Variant="FlButtonVariant.Primary" Href="@Context.Href("standalone")">Sign in again</FlButton>
+                </div>
+            </div>
+        </ChildContent>
+        <Footer>
+            <a class="fl-link fl-link--standalone" id="standalone-back" href="@Context.Href("patterns", "standalone")">Back to the gallery</a>
+        </Footer>
+    </FlCard>
+</main>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    private GalleryMode Mode => GalleryMode.Of(AssignedRenderMode);
+}

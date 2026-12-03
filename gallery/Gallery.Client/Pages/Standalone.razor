@@ -1,0 +1,37 @@
+@page "/standalone"
+@using FluentCMS.Components
+
+@* A page with no shell around it, so the page brings the one main region (see GalleryPageInfo.Bare). A sample: the form
+   signs nobody in. It comes back to this page, and its fields have an empty name, which leaves them out of what the form
+   sends, so nothing that is typed is sent or kept. *@
+<PageTitle>Sign in · FluentCMS Components</PageTitle>
+
+<main class="fl-standalone" id="standalone" data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+    <a class="fl-standalone__brand" id="standalone-brand" href="@Context.Href("")"><FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" /><span>FluentCMS</span></a>
+    <FlCard id="standalone-card" Title="Sign in" HeadingLevel="1">
+        <ChildContent>
+            <form class="fl-stack" method="get" action="standalone" id="standalone-form">
+                <FrameFields />
+                <FlField Label="Email">
+                    <FlTextInput Type="FlTextInputType.Email" id="standalone-email" @bind-Value="_email" name="" autocomplete="username" />
+                </FlField>
+                <FlField Label="Password">
+                    <FlTextInput Type="FlTextInputType.Password" id="standalone-password" @bind-Value="_password" name="" autocomplete="current-password" />
+                </FlField>
+                <FlButton id="standalone-submit" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary" Block>Sign in</FlButton>
+            </form>
+        </ChildContent>
+        <Footer>
+            <a class="fl-link fl-link--standalone" id="standalone-back" href="@Context.Href("patterns", "standalone")">Back to the gallery</a>
+        </Footer>
+    </FlCard>
+</main>
+
+@code {
+    private string? _email;
+    private string? _password;
+
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    private GalleryMode Mode => GalleryMode.Of(AssignedRenderMode);
+}
