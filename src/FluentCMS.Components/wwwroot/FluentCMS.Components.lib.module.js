@@ -643,6 +643,35 @@ function onTabKey(event) {
   if (next.getAttribute('aria-selected') !== 'true') next.click();
 }
 
+// The summary of a form's problems. A link opens the tab panels and disclosures around its control as a press would, so
+// .NET hears each, then focuses the control: Blazor would only scroll to it, and the browser alone puts it at the top of
+// the view, above its label. A control that cannot take focus is left to the link.
+const problemLink = 'a.fl-problem-summary__link[href*="#"]';
+
+function revealControl(control) {
+  const closed = [];
+  for (let node = control.parentElement; node; node = node.parentElement) {
+    if (node.matches('.fl-tabs__panel[hidden], details:not([open])')) closed.unshift(node);
+  }
+  for (const part of closed) {
+    if (part.matches('details')) part.open = true;
+    else tabsOf(part.parentElement).find(tab => tab.getAttribute('aria-controls') === part.id)?.click();
+  }
+}
+
+// In the capture phase, before Blazor's listener on the document follows the link.
+function onProblemLink(event) {
+  const link = event.target.closest?.(problemLink);
+  if (!link || event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+  const control = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+  if (!control) return;
+  revealControl(control);
+  control.focus({ preventScroll: true });
+  if (document.activeElement !== control) return;
+  event.preventDefault();
+  (control.closest('.fl-field') ?? control).scrollIntoView({ block: 'nearest' });
+}
+
 // Combobox. The component renders the input, the list as a manual popover and every option, and keeps the options,
 // the filter and the selection in .NET. This opens and closes the list, moves the active option under the arrow keys
 // and keeps focus in the input. A choice goes to .NET as a click on the option, and Backspace as a click on the last
@@ -1849,6 +1878,7 @@ function start() {
   document.addEventListener('compositionend', onLiveCompositionEnd);
   document.addEventListener('click', onTabClick, true);
   document.addEventListener('keydown', onTabKey);
+  document.addEventListener('click', onProblemLink, true);
   document.addEventListener('click', onTreeClick, true);
   document.addEventListener('keydown', onTreeKey);
   document.addEventListener('focusin', onTreeFocusIn);

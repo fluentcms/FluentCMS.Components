@@ -1,0 +1,18 @@
+/* Problem summary: the problems of a form that was refused, each a link to
+   the control of its field. A danger alert (alert.css draws the box) on a
+   <div role="group"> that takes focus, with a list. */
+
+@layer fl.components {
+  .fl-problem-summary {
+    &:focus-visible {
+      outline: var(--fl-focus-ring);
+      outline-offset: var(--fl-focus-ring-offset);
+      box-shadow: var(--fl-focus-halo);
+    }
+
+    & .fl-problem-summary__list {
+      margin: 0;
+      padding-inline-start: var(--fl-space-5);
+    }
+  }
+}
