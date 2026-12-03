@@ -24,6 +24,25 @@
         <Example Code="@OnlyCode" />
     </Section>
 
+    <Section Title="Waiting" Id="waiting">
+        <Demo Column Canvas>
+            <FlEmptyState id="empty-waiting" HeadingLevel="3" Busy="@(!_signedIn)" Icon="FlIcons.CircleCheck" Announce
+                          Title="@(_signedIn ? "You are signed in" : "Signing you in")"
+                          Text="@(_signedIn ? "Your projects open in a moment." : "This takes a few seconds. The page opens by itself.")" />
+            <div class="fl-cluster">
+                <FlButton id="empty-waiting-toggle" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _signedIn = !_signedIn)">@(_signedIn ? "Sign in again" : "Finish signing in")</FlButton>
+            </div>
+        </Demo>
+        <Demo Column Narrow>
+            <FlEmptyState id="empty-export" Size="FlSize.Small" Busy Title="Preparing the export" Text="128 invoices are being written to a file.">
+                <Actions><FlButton Size="FlSize.Small" Href="@Context.Href("empty-state", "waiting")">Cancel</FlButton></Actions>
+            </FlEmptyState>
+        </Demo>
+        <p>Something is being done in the place of the content, such as a sign-in or the first load of an application. With <code>Busy</code> a spinner stands where the icon does, in the same frame, so nothing moves when the result takes its place. The title says what is being done, and <code>Announce</code> makes it a status; the spinner adds nothing to it and stands still under reduced motion. A table and a button have their own way to wait.</p>
+        <Example Code="@WaitingCode" />
+        <p>The button under the first state ends the wait and starts it again; it needs an interactive mode and is disabled in static mode.</p>
+    </Section>
+
     <Section Title="In a card or a panel" Id="card">
         <Demo Column Narrow>
             <FlEmptyState id="empty-members" Size="FlSize.Small" Icon="FlIcons.Users" Title="No members" Text="Invite people to work on this project with you.">
@@ -125,6 +144,7 @@
             <ParameterRow Name="Text, ChildContent" Type="string?, RenderFragment?" Default="null">Why, and what to do next. Both go in one paragraph, so put only text-level content in <code>ChildContent</code>.</ParameterRow>
             <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Buttons or links, one main at most.</ParameterRow>
             <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A decorative drawing above the title.</ParameterRow>
+            <ParameterRow Name="Busy" Type="bool" Default="false">A waiting state: a spinner is drawn in the place of the icon, at its size, whether or not there is an <code>Icon</code>. It is decoration and sets no role; add <code>Announce</code> when the title is a status.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Medium for a page, Small inside a table, a card or a panel. Large is rejected.</ParameterRow>
             <ParameterRow Name="Announce" Type="bool" Default="false">Add <code>role="status"</code>: the intent of a polite message when the empty state is the content of its own live region. How it is spoken depends on the reader, and a status region that was in the page first is the more dependable owner, as in the host example. Do not use it inside another live region.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the root; your classes are added.</ParameterRow>
@@ -149,6 +169,7 @@
     private static readonly IReadOnlyList<string> NoMembers = [];
 
     private readonly List<string> _members = [];
+    private bool _signedIn;
     private IReadOnlyList<FlColumn<string>> _columns = [];
 
     private string Term => Query?.Trim() ?? "";
@@ -176,6 +197,13 @@
                 <Actions><FlButton Variant="FlButtonVariant.Primary" Href="/">Go to the dashboard</FlButton></Actions>
             </FlEmptyState>
         </main>
+        """;
+
+    private const string WaitingCode = """
+        @* The spinner stands in the place of the icon; when the work is done the icon takes it back and nothing moves. *@
+        <FlEmptyState HeadingLevel="1" Busy="@signingIn" Icon="FlIcons.CircleCheck" Announce
+                      Title="@(signingIn ? "Signing you in" : "You are signed in")"
+                      Text="The page opens by itself." />
         """;
 
     private const string TableCode = """

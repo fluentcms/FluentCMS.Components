@@ -1,9 +1,13 @@
 @namespace FluentCMS.Components
 
 <div class="@CssClass" role="@(Announce ? "status" : null)" @attributes="HostAttributes">
-    @if (Icon is { } icon)
+    @if (Busy)
     {
-        <span class="fl-empty-state__icon"><FlIcon Icon="icon" Size="@(Size == FlSize.Small ? FlSize.Medium : FlSize.Large)" /></span>
+        <span class="fl-empty-state__icon"><FlIcon Icon="FlIcons.LoaderCircle" Size="IconSize" Spin /></span>
+    }
+    else if (Icon is { } icon)
+    {
+        <span class="fl-empty-state__icon"><FlIcon Icon="icon" Size="IconSize" /></span>
     }
     @Heading
     @if (Text is not null || ChildContent is not null)

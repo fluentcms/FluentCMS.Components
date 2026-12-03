@@ -25,7 +25,7 @@ internal static class ReferencePages
         new("tooltip", "tooltip", ["FlTooltip"]),
         new("toast", "toast", ["FlToastRegion"], Sources: ["FlToastService"]),
         new("command-palette", "command-palette", ["FlCommandPalette"]),
-        new("empty-state", "empty-state", ["FlEmptyState"], Examples: 4),
+        new("empty-state", "empty-state", ["FlEmptyState"], Examples: 5),
         new("progress", "progress", ["FlProgress"]),
         new("app-shell", "app-shell", ["FlAppShell"]),
         new("navigation", "navigation", ["FlNavigation", "FlNavigationSection", "FlNavigationLink"]),

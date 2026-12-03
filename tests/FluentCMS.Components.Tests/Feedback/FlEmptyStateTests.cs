@@ -176,5 +176,87 @@ public sealed class FlEmptyStateTests : IDisposable
         Assert.Empty(row.QuerySelectorAll("h1,h2,h3,h4,h5,h6"));
     }
 
+    [Fact]
+    public void BusyWithNoIconDrawsOneSpinnerInTheIconFrame()
+    {
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Signing you in").Add(e => e.Busy, true));
+
+        Assert.Equal(["fl-empty-state__icon", "fl-empty-state__title"], cut.Find(".fl-empty-state").Children.Select(c => c.ClassName).ToArray());
+        var spinner = Assert.Single(cut.FindAll(".fl-empty-state__icon svg"));
+        Assert.Contains("fl-icon--spin", spinner.ClassList);
+        Assert.Equal("true", spinner.GetAttribute("aria-hidden"));
+    }
+
+    [Fact]
+    public void BusyDrawsTheSpinnerInThePlaceOfTheIcon()
+    {
+        var spinner = _context.Render<FlIcon>(p => p.Add(i => i.Icon, FlIcons.LoaderCircle)).Find("svg").InnerHtml;
+        var users = _context.Render<FlIcon>(p => p.Add(i => i.Icon, FlIcons.Users)).Find("svg").InnerHtml;
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Loading members").Add(e => e.Icon, FlIcons.Users).Add(e => e.Busy, true));
+
+        var icon = Assert.Single(cut.FindAll(".fl-empty-state__icon svg"));
+        Assert.Contains("fl-icon--spin", icon.ClassList);
+        Assert.Equal(spinner, icon.InnerHtml);
+        Assert.NotEqual(users, icon.InnerHtml);
+    }
+
+    [Theory]
+    [InlineData(FlSize.Medium, "fl-icon fl-icon--l fl-icon--spin")]
+    [InlineData(FlSize.Small, "fl-icon fl-icon--spin")]
+    public void TheSpinnerHasTheSizeOfTheIconOfItsState(FlSize size, string classes)
+    {
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Preparing the export").Add(e => e.Size, size).Add(e => e.Busy, true));
+
+        Assert.Equal(classes, cut.Find(".fl-empty-state__icon svg").ClassName);
+    }
+
+    [Fact]
+    public void BusyAddsNoRoleAndNoBusyState()
+    {
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Signing you in").Add(e => e.Busy, true));
+
+        Assert.Empty(cut.FindAll("[role], [aria-busy], [aria-live]"));
+    }
+
+    [Fact]
+    public void BusyAndAnnounceKeepOneStatusRole()
+    {
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Signing you in").Add(e => e.Busy, true).Add(e => e.Announce, true));
+
+        Assert.Equal("status", cut.Find(".fl-empty-state").GetAttribute("role"));
+        Assert.Single(cut.FindAll("[role]"));
+        Assert.Empty(cut.FindAll("[aria-busy]"));
+    }
+
+    [Fact]
+    public void NotBusyIsTheMarkupOfAStateWithItsIcon()
+    {
+        var plain = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "No members").Add(e => e.Icon, FlIcons.Users));
+        var idle = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "No members").Add(e => e.Icon, FlIcons.Users).Add(e => e.Busy, false));
+
+        idle.MarkupMatches(plain.Markup);
+        Assert.Empty(idle.FindAll(".fl-icon--spin"));
+    }
+
+    [Fact]
+    public void BusyAtLevelOneKeepsTheIdAndTabIndexOfTheTitle()
+    {
+        var host = new Dictionary<string, object> { ["id"] = "sign-in" };
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Signing you in").Add(e => e.HeadingLevel, 1).Add(e => e.Busy, true).Add(e => e.AdditionalAttributes, host));
+
+        var title = cut.Find("h1.fl-empty-state__title");
+        Assert.Equal("sign-in-title", title.GetAttribute("id"));
+        Assert.Equal("-1", title.GetAttribute("tabindex"));
+    }
+
+    [Fact]
+    public void WhenBusyEndsTheIconOfTheHostTakesTheSpinnersPlace()
+    {
+        var cut = _context.Render<FlEmptyState>(p => p.Add(e => e.Title, "Signed in").Add(e => e.Icon, FlIcons.Check).Add(e => e.Busy, true));
+        cut.Render(p => p.Add(e => e.Title, "Signed in").Add(e => e.Icon, FlIcons.Check).Add(e => e.Busy, false));
+
+        Assert.Equal("fl-icon fl-icon--l", Assert.Single(cut.FindAll(".fl-empty-state__icon svg")).ClassName);
+    }
+
     public void Dispose() => _context.Dispose();
 }

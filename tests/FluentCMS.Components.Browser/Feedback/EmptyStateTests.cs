@@ -194,5 +194,81 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
         }
     }
 
+    [Theory]
+    [ModeData]
+    public async Task AWaitingStateSpinsInTheFrameOfTheIconAtItsSize(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state");
+        IPage page = sample.Page;
+        ILocator waiting = page.Locator("#empty-waiting");
+
+        await Expect(waiting).ToHaveAttributeAsync("role", "status");
+        await Expect(waiting.GetByRole(AriaRole.Heading, new() { Name = "Signing you in", Level = 3 })).ToHaveCountAsync(1);
+        await Expect(waiting.Locator(".fl-empty-state__icon > svg.fl-icon--spin[aria-hidden=true]")).ToHaveCountAsync(1);
+        await Expect(page.Locator("#empty-export .fl-empty-state__icon > svg.fl-icon--spin[aria-hidden=true]")).ToHaveCountAsync(1);
+        Assert.Equal(0, await page.Locator("#empty-waiting [aria-busy], #empty-export [aria-busy], #empty-export[role]").CountAsync());
+        Assert.Equal("fl-icon-spin", await waiting.Locator("svg").EvaluateAsync<string>("svg => getComputedStyle(svg).animationName"));
+
+        Assert.Equal(await IconBoxAsync(page, "#empty-page"), await IconBoxAsync(page, "#empty-waiting"));
+        Assert.Equal(await IconBoxAsync(page, "#empty-members"), await IconBoxAsync(page, "#empty-export"));
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task TheSpinnerOfAWaitingStateStandsStillUnderReducedMotion(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state");
+        IPage page = sample.Page;
+
+        await Wcag.AssertNoMotionAsync(page);
+        foreach (string state in new[] { "#empty-waiting", "#empty-export" })
+        {
+            Assert.Equal("none", await page.Locator($"{state} svg.fl-icon--spin").EvaluateAsync<string>("svg => getComputedStyle(svg).animationName"));
+        }
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task WhenTheWaitEndsTheIconTakesThePlaceOfTheSpinnerAndNothingMoves(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "empty-state");
+        IPage page = sample.Page;
+        ILocator toggle = page.Locator("#empty-waiting-toggle");
+
+        if (!mode.IsInteractive())
+        {
+            await Expect(toggle).ToBeDisabledAsync();
+            return;
+        }
+
+        string[] before = await PlacesAsync(page);
+        await toggle.ClickAsync();
+        await Expect(page.Locator("#empty-waiting .fl-empty-state__title")).ToHaveTextAsync("You are signed in");
+        await Expect(page.Locator("#empty-waiting .fl-icon--spin")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#empty-waiting .fl-empty-state__icon > svg")).ToHaveCountAsync(1);
+        await Expect(page.Locator("#empty-waiting")).ToHaveAttributeAsync("role", "status");
+        await Expect(toggle).ToBeFocusedAsync();
+        Assert.Equal(before, await PlacesAsync(page));
+
+        await toggle.ClickAsync();
+        await Expect(page.Locator("#empty-waiting .fl-empty-state__icon > svg.fl-icon--spin")).ToHaveCountAsync(1);
+        await Expect(toggle).ToBeFocusedAsync();
+        Assert.Equal(before, await PlacesAsync(page));
+    }
+
+    // The laid-out size, since the bounding box of a turning spinner is the box of its rotation.
+    private static Task<string> IconBoxAsync(IPage page, string state) =>
+        page.Locator($"{state} .fl-empty-state__icon > svg").EvaluateAsync<string>("svg => { const style = getComputedStyle(svg); return `${style.width}x${style.height}`; }");
+
+    // In the page's coordinates, since the click scrolls. The title's words change, so only its top is compared.
+    private static Task<string[]> PlacesAsync(IPage page) =>
+        page.Locator("#empty-waiting").EvaluateAsync<string[]>("""
+            state => {
+                const frame = state.querySelector('.fl-empty-state__icon').getBoundingClientRect();
+                const title = state.querySelector('.fl-empty-state__title').getBoundingClientRect();
+                return [`${frame.x + scrollX},${frame.y + scrollY},${frame.width},${frame.height}`, `${title.y + scrollY}`];
+            }
+            """);
+
     private const string Only = "empty-state/only";
 }

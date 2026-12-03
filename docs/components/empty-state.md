@@ -36,6 +36,17 @@ Not found, no access, signed out: when the empty state is all a page has, its ti
 </main>
 ```
 
+### Waiting
+
+Something is being done in the place of the content, such as a sign-in or the first load of an application. With `Busy` a spinner stands where the icon does, in the same frame, so nothing moves when the result takes its place. The title says what is being done, and `Announce` makes it a status; the spinner adds nothing to it and stands still under reduced motion. A table and a button have their own way to wait.
+
+```razor
+@* The spinner stands in the place of the icon; when the work is done the icon takes it back and nothing moves. *@
+<FlEmptyState HeadingLevel="1" Busy="@signingIn" Icon="FlIcons.CircleCheck" Announce
+              Title="@(signingIn ? "Signing you in" : "You are signed in")"
+              Text="The page opens by itself." />
+```
+
 ### In a table
 
 Inside a table it fills the one cell that spans the columns, so the table keeps its header and its single row, and the title is a paragraph, not a heading inside a cell.
@@ -75,6 +86,7 @@ The host decides what to show, and the empty state is simply not rendered once t
 | `Text, ChildContent` | `string?, RenderFragment?` | `null` | Why, and what to do next. Both go in one paragraph, so put only text-level content in `ChildContent`. |
 | `Actions` | `RenderFragment?` | `null` | Buttons or links, one main at most. |
 | `Icon` | `FlIconDefinition?` | `null` | A decorative drawing above the title. |
+| `Busy` | `bool` | `false` | A waiting state: a spinner is drawn in the place of the icon, at its size, whether or not there is an `Icon`. It is decoration and sets no role; add `Announce` when the title is a status. |
 | `Size` | `FlSize` | `Medium` | Medium for a page, Small inside a table, a card or a panel. Large is rejected. |
 | `Announce` | `bool` | `false` | Add `role="status"`: the intent of a polite message when the empty state is the content of its own live region. How it is spoken depends on the reader, and a status region that was in the page first is the more dependable owner, as in the host example. Do not use it inside another live region. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the root; your classes are added. |

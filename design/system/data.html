@@ -689,6 +689,24 @@
 </div>
 <h4>Not found, no access, signed out: the title is the one heading of the page, so it is the <code>&lt;h1&gt;</code>, and a page header above it would say the same words twice. It looks as it does at any other level. The host moves focus to it after a navigation; the second is drawn with that focus.</h4>
 
+<h3>Waiting</h3>
+<div class="docs-demo docs-demo--column docs-demo--canvas">
+<div class="fl-empty-state">
+  <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l fl-icon--spin" aria-hidden="true"><use href="icons/lucide.svg#loader-circle"/></svg></span>
+  <p class="fl-empty-state__title" role="heading" aria-level="3" tabindex="-1">Signing you in</p>
+  <p class="fl-empty-state__text">This takes a few seconds. The page opens by itself.</p>
+</div>
+</div>
+<div class="docs-demo docs-demo--column docs-demo--narrow">
+<div class="fl-empty-state fl-empty-state--s">
+  <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--spin" aria-hidden="true"><use href="icons/lucide.svg#loader-circle"/></svg></span>
+  <p class="fl-empty-state__title">Preparing the export</p>
+  <p class="fl-empty-state__text">128 invoices are being written to a file.</p>
+  <div class="fl-empty-state__actions"><button class="fl-button fl-button--s" type="button">Cancel</button></div>
+</div>
+</div>
+<h4>Something is being done in the place of the content: the spinner stands where the icon does, in the same frame, so nothing moves when the result takes its place. The title says what is being done; the spinner adds nothing to it and stands still under reduced motion. Use it where the wait is the whole content, such as a sign-in or the first load of an application; a table and a button have their own.</h4>
+
 <h3>In a card or a panel</h3>
 <div class="docs-demo docs-demo--column docs-demo--narrow">
 <div class="fl-empty-state fl-empty-state--s">
@@ -730,9 +748,9 @@
 <caption>Spec</caption>
 <tbody>
 <tr><th scope="row">Element</th><td><code>&lt;div class="fl-empty-state"&gt;</code>; the title is a heading of the level its place asks for, or a <code>&lt;p&gt;</code> inside a table or a card that has a heading already. On a page that is only a state it is the <code>&lt;h1&gt;</code>, with <code>tabindex="-1"</code>, so that the host can move focus to it. On this page the titles of the examples of a page are a <code>&lt;p role="heading"&gt;</code>, since the page styles its own headings.</td></tr>
-<tr><th scope="row">ARIA and keys</th><td><ul><li>Plain content: the icon is <code>aria-hidden</code>, the actions are buttons or links.</li><li>When it replaces content after a search or a filter, a <code>role="status"</code> around it announces it.</li><li>An error says what failed in the title, and the action tries again; it does not rely on the icon.</li><li>A title of level 1 can take focus from a script and is no stop of Tab; it shows the focus ring then.</li></ul></td></tr>
+<tr><th scope="row">ARIA and keys</th><td><ul><li>Plain content: the icon is <code>aria-hidden</code>, the actions are buttons or links.</li><li>When it replaces content after a search or a filter, a <code>role="status"</code> around it announces it.</li><li>An error says what failed in the title, and the action tries again; it does not rely on the icon.</li><li>A waiting state says what is being done in the title; the spinner is decoration.</li><li>A title of level 1 can take focus from a script and is no stop of Tab; it shows the focus ring then.</li></ul></td></tr>
 <tr><th scope="row">Level</th><td>Static</td></tr>
-<tr><th scope="row">Parameters</th><td><ul><li><code>Icon</code>; <code>Title</code>; <code>Text</code> or child content</li><li><code>Actions</code>: a fragment of buttons</li><li><code>Size</code>: Medium for a page (default), Small inside a table, a card or a panel</li><li><code>HeadingLevel</code>: 1 to 6, or none. Level 1 is for a page that is only a state</li></ul></td></tr>
+<tr><th scope="row">Parameters</th><td><ul><li><code>Icon</code>; <code>Title</code>; <code>Text</code> or child content</li><li><code>Busy</code>: a waiting state. The spinner is drawn in the place of the icon</li><li><code>Actions</code>: a fragment of buttons</li><li><code>Size</code>: Medium for a page (default), Small inside a table, a card or a panel</li><li><code>HeadingLevel</code>: 1 to 6, or none. Level 1 is for a page that is only a state</li></ul></td></tr>
 <tr><th scope="row">Classes</th><td><code>fl-empty-state</code>; <code>--s</code>; parts <code>fl-empty-state__icon</code>, <code>__title</code>, <code>__text</code>, <code>__actions</code></td></tr>
 <tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>text</code>, <code>text-muted</code>, <code>text-subtle</code>, <code>surface-muted</code>, <code>border</code></li><li>Size: <code>--fl-inset-l</code>, <code>--fl-gap-s</code>, <code>--fl-space-1</code>, <code>-3</code>, <code>-4</code>, <code>-10</code>, <code>-12</code>, <code>--fl-size-s</code>, <code>--fl-radius-s</code>, <code>-l</code>, <code>--fl-border-width</code></li><li>Type: <code>--fl-font-size-s</code>, <code>-m</code>, <code>-l</code>, <code>--fl-font-weight-semibold</code></li><li>Other: the focus ring</li><li>Own: <code>--fl-empty-state-padding</code>, <code>-icon</code>, <code>-title</code></li></ul></td></tr>
 </tbody>
