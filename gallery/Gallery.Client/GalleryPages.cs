@@ -26,6 +26,7 @@ public static class GalleryPages
         new("progress", "Progress"),
         new("navigation", "Navigation"),
         new("app-shell", "App shell", Bare: true),
+        new("app-shell/no-navigation", "App shell without navigation", Bare: true),
         new("breadcrumb", "Breadcrumb"),
         new("disclosure", "Disclosure"),
         new("table", "Table"),

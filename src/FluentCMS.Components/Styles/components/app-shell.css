@@ -11,7 +11,11 @@
    the main region: the page, kept to a measure; bands that span the region, one of which can stay
    at the top from 48rem; and a bar at the foot of a narrow shell. The header
    folds at 80rem: details of its controls leave, and a search button can take
-   the place of the search. */
+   the place of the search.
+
+   A shell with no navigation has no sidebar, no drawer and no menu button:
+   the header and the main region take the width, and the start of the header
+   holds the brand. */
 
 @layer fl.components {
   .fl-app-shell {
@@ -98,6 +102,42 @@
         min-inline-size: 0;
       }
 
+      /* The brand, at the start of a shell with no navigation, which holds it elsewhere. It looks as it does there. */
+      & .fl-app-shell__brand {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--fl-space-2);
+        min-inline-size: 0;
+        min-block-size: var(--fl-target-min);
+        border-radius: var(--fl-radius-s);
+        color: var(--fl-color-text);
+        font-size: var(--fl-font-size-l);
+        font-weight: var(--fl-font-weight-bold);
+        letter-spacing: var(--fl-letter-spacing-tight);
+        line-height: var(--fl-line-height-tight);
+        text-decoration: none;
+        white-space: nowrap;
+
+        /* The logo. */
+        & > :is(.fl-icon, img, svg) {
+          flex: none;
+          color: var(--fl-color-accent);
+        }
+
+        /* The name. */
+        & > span {
+          min-inline-size: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          unicode-bidi: plaintext;
+        }
+
+        &:focus-visible {
+          outline: var(--fl-focus-ring);
+          outline-offset: var(--fl-focus-ring-offset);
+        }
+      }
+
       /* The global search. */
       & > .fl-app-shell__center {
         display: flex;
@@ -122,6 +162,11 @@
         max-inline-size: 100%;
         margin-inline-start: auto;
       }
+    }
+
+    /* With no navigation the menu button is not there and the start has its room, so it shows at every width. */
+    &:not(:has(> .fl-app-shell__sidebar)) > .fl-app-shell__header > .fl-app-shell__start {
+      display: flex;
     }
 
     & > .fl-app-shell__main {

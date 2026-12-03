@@ -91,7 +91,7 @@ public sealed class FlAppShellTests : IDisposable
     [Fact]
     public void AnOmittedSlotRendersNoElementAndTheMenuButtonStays()
     {
-        var cut = Render();
+        var cut = Render(p => p.Add(s => s.Navigation, "<nav aria-label=\"Main\">links</nav>"));
 
         Assert.Empty(cut.FindAll(".fl-app-shell__start, .fl-app-shell__center, .fl-app-shell__end"));
         Assert.NotNull(cut.Find(".fl-app-shell__menu"));
@@ -123,7 +123,7 @@ public sealed class FlAppShellTests : IDisposable
     public void TheWordsOfTheShellComeFromTheTextProviderAndTheHostCanReplaceTheSkipText()
     {
         _context.Services.AddSingleton<IFlTextProvider>(new FrenchTexts());
-        var cut = Render(p => p.Add(s => s.SkipLinkText, "Aller au contenu"));
+        var cut = Render(p => p.Add(s => s.SkipLinkText, "Aller au contenu").Add(s => s.Navigation, "<nav aria-label=\"Main\">links</nav>"));
 
         Assert.Equal("Aller au contenu", cut.Find("a.fl-app-shell__skip").TextContent);
         Assert.Equal("Ouvrir la navigation", cut.Find(".fl-app-shell__menu").GetAttribute("aria-label"));
@@ -141,11 +141,61 @@ public sealed class FlAppShellTests : IDisposable
     [Fact]
     public void TheIdsOfThePartsFollowTheIdOfTheShell()
     {
-        var cut = Ready.Render<FlAppShell>(p => p.AddUnmatched("id", "app"));
+        var cut = Ready.Render<FlAppShell>(p => p.AddUnmatched("id", "app").Add(s => s.Navigation, "<nav aria-label=\"Main\">links</nav>"));
 
         Assert.Equal("app-main", cut.Find("main").Id);
         Assert.Equal("app-drawer", cut.Find("dialog").Id);
         Assert.EndsWith("#app-main", cut.Find("a.fl-app-shell__skip").GetAttribute("href"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WithoutNavigationThereIsNoSidebarNoDrawerAndNoMenuButton()
+    {
+        var cut = Render(p => p.Add(s => s.HeaderStart, "<a class=\"fl-app-shell__brand\" href=\"/\"><span>Brand</span></a>")
+            .Add(s => s.HeaderCenter, "<form role=\"search\"></form>").Add(s => s.HeaderEnd, "<span>end</span>")
+            .AddChildContent("<h1>Title</h1>"));
+
+        var shell = cut.Find("div.fl-app-shell#shell");
+        Assert.Equal(["a", "header", "main"], shell.Children.Select(c => c.LocalName));
+        Assert.Empty(cut.FindAll("aside"));
+        Assert.Empty(cut.FindAll("dialog"));
+        Assert.Empty(cut.FindAll("[commandfor]"));
+        Assert.Empty(cut.FindAll(".fl-app-shell__menu, .fl-app-shell__sidebar, .fl-app-shell__drawer"));
+
+        Assert.Equal("fl-app-shell__skip", shell.Children[0].ClassName);
+        Assert.EndsWith("#shell-main", shell.Children[0].GetAttribute("href"), StringComparison.Ordinal);
+        Assert.Equal("shell-main", cut.Find("main").Id);
+        Assert.Equal("-1", cut.Find("main").GetAttribute("tabindex"));
+        Assert.Equal("Title", cut.Find("main h1").TextContent);
+        Assert.Equal(["fl-app-shell__start", "fl-app-shell__center", "fl-app-shell__end"],
+            cut.FindAll("header > *").Select(d => d.ClassName));
+        Assert.Equal("Brand", cut.Find(".fl-app-shell__start > a.fl-app-shell__brand > span").TextContent);
+        Assert.NotNull(cut.Find(".fl-app-shell__center > form[role=search]"));
+        Assert.Equal("end", cut.Find(".fl-app-shell__end > span").TextContent);
+    }
+
+    [Fact]
+    public void ANavigationThatComesAndGoesBringsAndTakesTheSidebarAndTheMenuButton()
+    {
+        RenderFragment navigation = builder => builder.AddMarkupContent(0, "<nav aria-label=\"Main\">links</nav>");
+        var cut = Render(p => p.Add(s => s.HeaderStart, "<span>start</span>").AddChildContent("<h1>Title</h1>"));
+        string without = cut.Markup;
+        Assert.Empty(cut.FindAll("aside"));
+
+        cut.Render(p => p.Add(s => s.Navigation, navigation));
+        var shell = cut.Find("div.fl-app-shell#shell");
+        Assert.Equal(["a", "aside", "header", "main"], shell.Children.Select(c => c.LocalName));
+        Assert.Equal("shell-drawer", cut.Find("aside > dialog.fl-app-shell__drawer").Id);
+        Assert.Equal("Main", cut.Find("dialog .fl-drawer__body > nav").GetAttribute("aria-label"));
+        Assert.Equal("shell-drawer", cut.Find("header > button.fl-app-shell__menu").GetAttribute("commandfor"));
+        var header = cut.Find("header.fl-app-shell__header").Children;
+        Assert.Equal(2, header.Length);
+        Assert.True(header[0].ClassList.Contains("fl-app-shell__menu"));
+        Assert.Equal("fl-app-shell__start", header[1].ClassName);
+
+        cut.Render(p => p.Add(s => s.Navigation, (RenderFragment?)null));
+        Assert.Empty(cut.FindAll("aside, dialog, [commandfor]"));
+        cut.MarkupMatches(without);
     }
 
     public void Dispose() => _context.Dispose();
