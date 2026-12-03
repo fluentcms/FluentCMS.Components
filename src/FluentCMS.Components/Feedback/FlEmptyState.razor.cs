@@ -12,6 +12,7 @@ public sealed partial class FlEmptyState
     [Parameter] public FlSize Size { get; set; } = FlSize.Medium;
     [Parameter] public int? HeadingLevel { get; set; }
     [Parameter] public bool Announce { get; set; }
+    [Parameter] public bool Busy { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase) { "class", "role" };
@@ -21,6 +22,8 @@ public sealed partial class FlEmptyState
 
     private string? HostId => AdditionalAttributes?
         .FirstOrDefault(a => a.Key.Equals("id", StringComparison.OrdinalIgnoreCase)).Value?.ToString() is { } id && !string.IsNullOrWhiteSpace(id) ? id : null;
+
+    private FlSize IconSize => Size == FlSize.Small ? FlSize.Medium : FlSize.Large;
 
     private string CssClass => (Size == FlSize.Small ? "fl-empty-state fl-empty-state--s" : "fl-empty-state") + FlBadge.HostClass(AdditionalAttributes);
 

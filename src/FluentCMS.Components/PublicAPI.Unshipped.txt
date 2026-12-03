@@ -375,6 +375,8 @@ FluentCMS.Components.FlEmptyState.AdditionalAttributes.get -> System.Collections
 FluentCMS.Components.FlEmptyState.AdditionalAttributes.set -> void
 FluentCMS.Components.FlEmptyState.Announce.get -> bool
 FluentCMS.Components.FlEmptyState.Announce.set -> void
+FluentCMS.Components.FlEmptyState.Busy.get -> bool
+FluentCMS.Components.FlEmptyState.Busy.set -> void
 FluentCMS.Components.FlEmptyState.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Components.FlEmptyState.ChildContent.set -> void
 FluentCMS.Components.FlEmptyState.FlEmptyState() -> void
