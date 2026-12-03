@@ -13,8 +13,10 @@
     display: grid;
     grid-template-columns: minmax(0, var(--fl-standalone-measure));
     justify-content: center;
-    /* The page is at least as tall as the window and grows with its content, so a tall page scrolls from its top. */
+    /* The page is at least as tall as the window and grows with its content, so a tall page scrolls from its top.
+       Where a host gives it a height of its own, the safe form keeps the top in reach. */
     align-content: center;
+    align-content: safe center;
     gap: var(--fl-gap-l);
     min-block-size: var(--fl-standalone-block-size);
     padding-block: var(--fl-inset-l);
@@ -24,6 +26,8 @@
     font-family: var(--fl-font-family);
     font-size: var(--fl-font-size-m);
     line-height: var(--fl-line-height-normal);
+    /* An address or the text of an error breaks where it must, so that the page keeps to the window. */
+    overflow-wrap: anywhere;
 
     /* A form with more to fill in, such as a sign-up. */
     &.fl-standalone--wide {
