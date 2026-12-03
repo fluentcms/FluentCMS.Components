@@ -138,6 +138,7 @@ public sealed class DialogTests(GalleryFixture gallery)
         Assert.Equal("0px", expected[0]);
         Assert.Equal("0px", expected[1]);
         Assert.Equal(expected, await withContent.EvaluateAsync<string[]>(look));
+        Assert.NotEqual(await page.Locator("#dialog-site-delete-title").EvaluateAsync<string>("el => getComputedStyle(el).color"), expected[2]);
     }
 
     [Theory]

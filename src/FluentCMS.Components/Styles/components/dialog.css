@@ -78,7 +78,7 @@
       /* The sentence that describes the dialog: alone in the body, or by its class
          above the content, where a stack or a form sets the gap under it. */
       & > p,
-      & .fl-dialog__description {
+      & :where(.fl-dialog__description) {
         margin: 0;
         color: var(--fl-color-text-muted);
       }
