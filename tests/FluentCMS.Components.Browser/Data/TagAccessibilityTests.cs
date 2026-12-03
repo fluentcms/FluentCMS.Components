@@ -52,9 +52,10 @@ public sealed class TagAccessibilityTests(GalleryFixture gallery)
             Assert.Empty(await page.Locator("main .fl-tag").EvaluateAllAsync<string[]>(outside));
             throw;
         }
-        // The long value keeps its whole text in the DOM and shows an ellipsis.
+        // The long value keeps its whole text in the DOM and shows an ellipsis. Its text is wider than its box: not
+        // scrollWidth, which in Firefox leaves out what overflows on the box's start side, where an English value ends.
         ILocator label = page.Locator("#tag-wrap-list li:last-child .fl-tag__label");
-        Assert.True(await label.EvaluateAsync<bool>("el => el.scrollWidth > el.clientWidth"));
+        Assert.True(await label.EvaluateAsync<bool>("el => { const text = document.createRange(); text.selectNodeContents(el); return text.getBoundingClientRect().width > el.clientWidth; }"));
         await Expect(page.Locator("#tag-wrap-list li:last-child button")).ToHaveAccessibleNameAsync(
             new System.Text.RegularExpressions.Regex("^Remove A label that is much longer"));
         await Wcag.AssertNoHorizontalScrollAsync(page);

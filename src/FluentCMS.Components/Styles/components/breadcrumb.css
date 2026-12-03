@@ -71,6 +71,8 @@
       line-height: var(--fl-target-min);
       overflow: hidden;
       text-overflow: ellipsis;
+      /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+      text-overflow: ellipsis ellipsis;
       white-space: nowrap;
       /* The level takes its direction from its own text, so a cut ends the text where it ends, not where the page does. */
       unicode-bidi: plaintext;

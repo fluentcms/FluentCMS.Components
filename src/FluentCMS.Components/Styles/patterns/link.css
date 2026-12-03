@@ -34,11 +34,16 @@
 
     /* Alone on its line or in a header, where its place says it is a link. */
     &.fl-link--standalone {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--fl-space-1);
       font-weight: var(--fl-font-weight-medium);
       text-decoration: none;
+
+      /* An icon sits beside the text. A link of text alone stays a block: Firefox does not give the
+         text of a flex box the direction that unicode-bidi: plaintext finds in it (record 0015). */
+      &:has(> *) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--fl-space-1);
+      }
 
       &:hover {
         text-decoration: underline;

@@ -106,6 +106,8 @@
         min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+        /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+        text-overflow: ellipsis ellipsis;
         unicode-bidi: plaintext;
       }
     }
