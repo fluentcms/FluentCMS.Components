@@ -1,0 +1,71 @@
+/* Standalone page: a page with no shell around it, such as a sign-in, a
+   sign-up, or an error before the application runs. One column of a readable
+   measure in the middle of the window, with a place for the brand above the
+   content, since no navigation holds it here. On the <main> of the page, or
+   on a <div> around it. */
+
+@layer fl.components {
+  .fl-standalone {
+    /* The page fills the window; a length of the viewport is no token. */
+    --fl-standalone-block-size: 100dvh;
+    --fl-standalone-measure: var(--fl-size-m);
+
+    display: grid;
+    grid-template-columns: minmax(0, var(--fl-standalone-measure));
+    justify-content: center;
+    /* The page is at least as tall as the window and grows with its content, so a tall page scrolls from its top. */
+    align-content: center;
+    gap: var(--fl-gap-l);
+    min-block-size: var(--fl-standalone-block-size);
+    padding-block: var(--fl-inset-l);
+    padding-inline: var(--fl-inset-m);
+    background-color: var(--fl-color-canvas);
+    color: var(--fl-color-text);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-m);
+    line-height: var(--fl-line-height-normal);
+
+    /* A form with more to fill in, such as a sign-up. */
+    &.fl-standalone--wide {
+      --fl-standalone-measure: var(--fl-size-l);
+    }
+
+    /* The brand: a logo and a name, with the look they have in the navigation. */
+    & > .fl-standalone__brand {
+      display: flex;
+      align-items: center;
+      justify-self: center;
+      gap: var(--fl-space-2);
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      min-block-size: var(--fl-target-min);
+      border-radius: var(--fl-radius-s);
+      color: var(--fl-color-text);
+      font-size: var(--fl-font-size-l);
+      font-weight: var(--fl-font-weight-bold);
+      letter-spacing: var(--fl-letter-spacing-tight);
+      line-height: var(--fl-line-height-tight);
+      text-decoration: none;
+      white-space: nowrap;
+
+      /* The logo. */
+      & > :is(.fl-icon, img, svg) {
+        flex: none;
+        color: var(--fl-color-accent);
+      }
+
+      /* The name. */
+      & > span {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        unicode-bidi: plaintext;
+      }
+
+      &:focus-visible {
+        outline: var(--fl-focus-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+      }
+    }
+  }
+}

@@ -21,11 +21,13 @@
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/breadcrumb.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/tabs.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/disclosure.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/empty-state.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/popover.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/divider.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/link.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/page-header.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/toolbar.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/standalone.css">
 <link rel="stylesheet" href="docs/docs.css">
 <script src="docs/docs.js"></script>
 </head>
@@ -33,7 +35,7 @@
 <div class="docs-layout">
 <main class="docs-main">
 <h1>Layout and navigation</h1>
-<p class="docs-lede">The frame of an application and the ways through it: card, app shell, navigation, breadcrumb, tabs and disclosure, and two patterns for the top of a page: the page header and the toolbar above a table.</p>
+<p class="docs-lede">The frame of an application and the ways through it: card, app shell, navigation, breadcrumb, tabs and disclosure, two patterns for the top of a page, the page header and the toolbar above a table, and one for a page with no shell around it.</p>
 
 <section class="docs-section" id="card">
 <h2>Card</h2>
@@ -1178,6 +1180,136 @@
 <tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>text</code>, <code>text-muted</code>, <code>accent-soft</code>, <code>accent-border</code></li><li>Size: <code>--fl-inset-s</code>, <code>--fl-gap-s</code>, <code>--fl-control-height-m</code>, <code>--fl-size-xs</code>, <code>--fl-border-width</code></li><li>Type: <code>--fl-font-size-s</code>, <code>--fl-font-weight-regular</code>, <code>-semibold</code>, <code>--fl-line-height-tight</code></li><li>Own: <code>--fl-toolbar-padding</code></li></ul></td></tr>
 </tbody>
 </table>
+</section>
+
+<section class="docs-section" id="standalone">
+<h2>Standalone page</h2>
+<p>A page with no shell around it: a sign-in, a sign-up, a session that has ended, an error before the application runs. One column of a readable measure sits in the middle of the window, with the brand above the content, since no navigation holds it here. The content is anything: most often one card, which holds a small form or a message.</p>
+<p>Each frame below stands for a window.</p>
+
+<h3>A small form</h3>
+<div class="docs-scroll"><div class="ln-frame ln-frame--wide">
+<div class="fl-standalone">
+  <a class="fl-standalone__brand" href="#standalone"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#layers"/></svg><span>Northwind</span></a>
+  <section class="fl-card" aria-labelledby="sa-form-title">
+    <header class="fl-card__header"><h1 class="fl-card__title" id="sa-form-title">Sign in</h1></header>
+    <div class="fl-card__body">
+      <form class="fl-stack" action="#standalone">
+        <div class="fl-field"><label class="fl-field__label" for="sa-form-email">Email</label><span class="fl-input"><input class="fl-input__control" type="email" id="sa-form-email" autocomplete="username" value="ada@example.com"></span></div>
+        <div class="fl-field"><label class="fl-field__label" for="sa-form-password">Password</label><span class="fl-input"><input class="fl-input__control" type="password" id="sa-form-password" autocomplete="current-password"></span></div>
+        <button class="fl-button fl-button--primary fl-button--block" type="button">Sign in</button>
+      </form>
+    </div>
+    <footer class="fl-card__footer"><a class="fl-link fl-link--standalone" href="#standalone">Forgot your password?</a></footer>
+  </section>
+</div>
+</div></div>
+<h4>The column is 30 rem at most and is centred in both directions. The title of the card is the one heading of the page.</h4>
+
+<h3>A message</h3>
+<div class="docs-scroll"><div class="ln-frame ln-frame--wide ln-frame--short">
+<div class="fl-standalone">
+  <a class="fl-standalone__brand" href="#standalone"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#layers"/></svg><span>Northwind</span></a>
+  <section class="fl-card" aria-labelledby="sa-message-title">
+    <div class="fl-card__body fl-card__body--flush">
+      <div class="fl-empty-state">
+        <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#log-out"/></svg></span>
+        <h1 class="fl-empty-state__title" id="sa-message-title" tabindex="-1">Your session has ended</h1>
+        <p class="fl-empty-state__text">You were signed out after a while without activity. Nothing you saved was lost.</p>
+        <div class="fl-empty-state__actions"><a class="fl-button fl-button--primary" href="#standalone">Sign in again</a></div>
+      </div>
+    </div>
+  </section>
+</div>
+</div></div>
+<h4>An empty state in a card. Its title is the heading of level 1, and the host moves focus to it.</h4>
+
+<h3>In a narrow window</h3>
+<div class="ln-frames">
+  <figure><div class="ln-frame ln-frame--narrow ln-frame--320">
+<div class="fl-standalone">
+  <a class="fl-standalone__brand" href="#standalone"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#layers"/></svg><span>Northwind</span></a>
+  <section class="fl-card" aria-labelledby="sa-narrow-title">
+    <header class="fl-card__header"><h1 class="fl-card__title" id="sa-narrow-title">Sign in</h1></header>
+    <div class="fl-card__body">
+      <form class="fl-stack" action="#standalone">
+        <div class="fl-field"><label class="fl-field__label" for="sa-narrow-email">Email</label><span class="fl-input"><input class="fl-input__control" type="email" id="sa-narrow-email" autocomplete="username" value="ada@example.com"></span></div>
+        <div class="fl-field"><label class="fl-field__label" for="sa-narrow-password">Password</label><span class="fl-input"><input class="fl-input__control" type="password" id="sa-narrow-password" autocomplete="current-password"></span></div>
+        <button class="fl-button fl-button--primary fl-button--block" type="button">Sign in</button>
+      </form>
+    </div>
+    <footer class="fl-card__footer"><a class="fl-link fl-link--standalone" href="#standalone">Forgot your password?</a></footer>
+  </section>
+</div>
+  </div><figcaption>At 320 px the column takes the width, less the inset of the page</figcaption></figure>
+  <figure><div class="ln-frame ln-frame--narrow ln-frame--320 ln-frame--low">
+<div class="fl-standalone">
+  <a class="fl-standalone__brand" href="#standalone"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#layers"/></svg><span>Northwind</span></a>
+  <section class="fl-card" aria-labelledby="sa-low-title">
+    <header class="fl-card__header"><h1 class="fl-card__title" id="sa-low-title">Sign in</h1></header>
+    <div class="fl-card__body">
+      <form class="fl-stack" action="#standalone">
+        <div class="fl-field"><label class="fl-field__label" for="sa-low-email">Email</label><span class="fl-input"><input class="fl-input__control" type="email" id="sa-low-email" autocomplete="username" value="ada@example.com"></span></div>
+        <div class="fl-field"><label class="fl-field__label" for="sa-low-password">Password</label><span class="fl-input"><input class="fl-input__control" type="password" id="sa-low-password" autocomplete="current-password"></span></div>
+        <button class="fl-button fl-button--primary fl-button--block" type="button">Sign in</button>
+      </form>
+    </div>
+    <footer class="fl-card__footer"><a class="fl-link fl-link--standalone" href="#standalone">Forgot your password?</a></footer>
+  </section>
+</div>
+  </div><figcaption>A window lower than the page: the page grows and scrolls from its top</figcaption></figure>
+</div>
+
+<h3>A wider measure</h3>
+<div class="docs-scroll"><div class="ln-frame ln-frame--wide">
+<div class="fl-standalone fl-standalone--wide">
+  <a class="fl-standalone__brand" href="#standalone"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#layers"/></svg><span>Northwind</span></a>
+  <section class="fl-card" aria-labelledby="sa-wide-title">
+    <header class="fl-card__header"><h1 class="fl-card__title" id="sa-wide-title">Create your account</h1></header>
+    <div class="fl-card__body">
+      <form class="fl-stack" action="#standalone">
+        <div class="fl-field"><label class="fl-field__label" for="sa-wide-name">Name</label><span class="fl-input"><input class="fl-input__control" type="text" id="sa-wide-name" autocomplete="name"></span></div>
+        <div class="fl-field"><label class="fl-field__label" for="sa-wide-email">Work email</label><span class="fl-input"><input class="fl-input__control" type="email" id="sa-wide-email" autocomplete="email" aria-describedby="sa-wide-email-help"></span><p class="fl-field__help" id="sa-wide-email-help">We send a link to this address to confirm it.</p></div>
+        <div class="fl-field"><label class="fl-field__label" for="sa-wide-password">Password</label><span class="fl-input"><input class="fl-input__control" type="password" id="sa-wide-password" autocomplete="new-password" aria-describedby="sa-wide-password-help"></span><p class="fl-field__help" id="sa-wide-password-help">At least 12 characters.</p></div>
+        <button class="fl-button fl-button--primary fl-button--block" type="button">Create account</button>
+      </form>
+    </div>
+    <footer class="fl-card__footer">Already have an account? <a class="fl-link" href="#standalone">Sign in</a></footer>
+  </section>
+</div>
+</div></div>
+<h4><code>fl-standalone--wide</code>: 40 rem, for a form with more to fill in and to read.</h4>
+
+<h3>Dark, compact, right to left</h3>
+<div class="docs-modes">
+<div class="ln-frame ln-frame--short">
+<div class="fl-standalone">
+  <a class="fl-standalone__brand" href="#standalone"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#layers"/></svg><span>Northwind</span></a>
+  <section class="fl-card" aria-label="Your session has ended">
+    <div class="fl-card__body fl-card__body--flush">
+      <div class="fl-empty-state">
+        <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#log-out"/></svg></span>
+        <h1 class="fl-empty-state__title" tabindex="-1">Your session has ended</h1>
+        <p class="fl-empty-state__text">You were signed out after a while without activity. Nothing you saved was lost.</p>
+        <div class="fl-empty-state__actions"><a class="fl-button fl-button--primary" href="#standalone">Sign in again</a></div>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+</div>
+
+<table class="docs-spec">
+<caption>Spec</caption>
+<tbody>
+<tr><th scope="row">Element</th><td><code>&lt;main class="fl-standalone"&gt;</code>, or a <code>&lt;div&gt;</code> around the <code>&lt;main&gt;</code>. Its children are one column: the brand, an <code>&lt;a&gt;</code> or a <code>&lt;div&gt;</code> that holds a logo and the name in a <code>&lt;span&gt;</code>, then the content. On this page the frames hold a <code>&lt;div&gt;</code>, since the page has its own <code>&lt;main&gt;</code>.</td></tr>
+<tr><th scope="row">ARIA and keys</th><td><ul><li>Plain layout: no role and no keys of its own.</li><li>The page has one heading of level 1: the title of the card, or the title of the empty state, which can take focus from a script.</li><li>The logo is <code>aria-hidden</code> beside the name; a brand that is a link names its destination.</li></ul></td></tr>
+<tr><th scope="row">Level</th><td>Static</td></tr>
+<tr><th scope="row">Classes</th><td><code>fl-standalone</code>; <code>--wide</code>; part <code>fl-standalone__brand</code></td></tr>
+<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>canvas</code>, <code>text</code>, <code>accent</code></li><li>Size: <code>--fl-size-m</code>, <code>-l</code>, <code>--fl-inset-m</code>, <code>-l</code>, <code>--fl-gap-l</code>, <code>--fl-space-2</code>, <code>--fl-target-min</code>, <code>--fl-radius-s</code></li><li>Type: <code>--fl-font-size-m</code>, <code>-l</code>, <code>--fl-font-weight-bold</code>, <code>--fl-letter-spacing-tight</code>, <code>--fl-line-height-normal</code>, <code>-tight</code></li><li>Other: the focus ring</li><li>Own: <code>--fl-standalone-block-size</code> (<code>100dvh</code>, the least height of the page) and <code>--fl-standalone-measure</code></li></ul></td></tr>
+</tbody>
+</table>
+<p class="docs-note"><strong>Not a form of the app shell.</strong> The shell is a grid of a sidebar, a header and a region that scrolls in itself; this page has none of the three and scrolls with the window. A shell with no navigation still has its header, for a user who is signed in.</p>
 </section>
 
 </main>
