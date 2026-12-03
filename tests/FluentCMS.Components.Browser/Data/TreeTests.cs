@@ -419,6 +419,9 @@ public sealed class TreeTests(GalleryFixture gallery)
 
         // So does a press on the row, on a page of its own: how a browser comes back to a page is not what is tested.
         await using GalleryPage again = await gallery.OpenAsync(mode, "tree", new GalleryOptions { Theme = "dark" });
+        // Reports, open from the start in the section above, gets its two rows 300 ms after the page is interactive. WebKit hit-tests a press
+        // sent right after them before it moves the scroll that keeps this tree in place, so the press lands two rows higher (#228).
+        await Expect(Item(again.Page, "tree-shares", "reports-answer")).ToBeVisibleAsync();
         await Item(again.Page, "tree-pages", "pagination").Locator("> a.fl-tree__row").ClickAsync();
         await Expect(again.Page).ToHaveURLAsync(new Regex($"/{mode.Segment()}/pagination\\?theme=dark$"));
         await Expect(again.Page.GetByRole(AriaRole.Heading, new() { Name = "Pagination", Level = 1 })).ToBeVisibleAsync();
