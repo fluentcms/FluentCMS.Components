@@ -94,7 +94,7 @@
 
             <Section Title="Without navigation" Id="no-navigation">
                 <p>A shell has no navigation while the application does not yet know what the user may open, and for a user who may open nothing, such as one whose first reads failed or who has no role anywhere. Leave <code>Navigation</code> out: the shell then has no sidebar, no drawer and no menu button, and the header and the main region take the width. Do not pass an empty fragment, since a fragment that renders nothing cannot be told from one that renders a list, and the shell would draw an empty sidebar and a button that opens an empty drawer. The skip link and the main region stay as they are.</p>
-                <p>The start of the header then shows at every width. Put the brand there in a link with the class <code>fl-app-shell__brand</code>, a logo and then the name in a <code>&lt;span&gt;</code>, and keep the account at the end so that the user can sign out. The gallery has a page of such a shell: the <PageLink Page="app-shell/no-navigation">app shell without navigation</PageLink>. When the navigation comes, pass it, and the sidebar, the drawer and the menu button come with it.</p>
+                <p>The start of the header then shows at every width. Put the brand there in a link with the class <code>fl-app-shell__brand</code>, a logo and then the name in a <code>&lt;span&gt;</code>. A long name is cut with an ellipsis, and a screen reader still reads it whole. Keep the account at the end so that the user can sign out. The gallery has a page of such a shell: the <PageLink Page="app-shell/no-navigation">app shell without navigation</PageLink>. When the navigation comes, pass it, and the sidebar, the drawer and the menu button come with it; the main region and the control that has focus stay as they are. A button on that page adds the navigation and takes it away again where the page is interactive.</p>
                 <Example Code="@NoNavigationCode" />
             </Section>
 
@@ -111,7 +111,7 @@
                 <ParameterTable>
                     <ParameterRow Name="id" Type="string (attribute)" Default="required">The shell makes the ids of its main region and its drawer from it, so that they are the same when the page becomes interactive.</ParameterRow>
                     <ParameterRow Name="Navigation" Type="RenderFragment?" Default="null">The navigation of the sidebar and of the drawer, rendered once. Put one <code>FlNavigation</code> here. Left out, the shell has no sidebar, no drawer and no menu button.</ParameterRow>
-                    <ParameterRow Name="HeaderStart" Type="RenderFragment?" Default="null">The breadcrumb. It is hidden below 48 rem. With no navigation it shows at every width and holds the brand.</ParameterRow>
+                    <ParameterRow Name="HeaderStart" Type="RenderFragment?" Default="null">The breadcrumb. It is hidden while the shell is narrower than 64 rem. With no navigation it shows at every width and holds the brand.</ParameterRow>
                     <ParameterRow Name="HeaderCenter" Type="RenderFragment?" Default="null">The search: a real form with a search input.</ParameterRow>
                     <ParameterRow Name="HeaderEnd" Type="RenderFragment?" Default="null">Actions, the locale, the account.</ParameterRow>
                     <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The main region.</ParameterRow>
@@ -150,8 +150,8 @@
                 </FlMenu>
             </HeaderEnd>
             <ChildContent>
-                <h1>You are not in a workspace yet</h1>
-                <p>An owner of a workspace can invite you.</p>
+                <FlEmptyState id="app-state" HeadingLevel="1" Icon="FlIcons.Users" Title="You are not in a workspace yet"
+                              Text="An owner of a workspace can invite you. You can sign out and come back when they have." />
             </ChildContent>
         </FlAppShell>
         """;
