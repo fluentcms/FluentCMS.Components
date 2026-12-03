@@ -176,6 +176,14 @@
     & > tbody > tr > .fl-table__empty {
       padding: 0;
       white-space: normal;
+
+      /* What it holds is as wide as the region and stays in it: the cell is as wide as
+         the table, which a narrow region shows a part of. */
+      & > * {
+        position: sticky;
+        inset-inline-start: 0;
+        max-inline-size: 100cqi;
+      }
     }
 
     & .fl-table__empty-text {
@@ -220,7 +228,9 @@
   .fl-table-scroll {
     /* Holds what the table hides for sight, so that it scrolls with the table. */
     position: relative;
-    max-inline-size: 100%;
+    /* It measures itself for the cell of an empty table, so it takes the width of its place. */
+    container-type: inline-size;
+    inline-size: 100%;
     overflow-x: auto;
     border: var(--fl-border-width) solid var(--fl-color-border);
     border-radius: var(--fl-radius-l);
