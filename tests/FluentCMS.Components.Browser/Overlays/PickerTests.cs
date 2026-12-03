@@ -54,8 +54,8 @@ public sealed class PickerTests(GalleryFixture gallery)
         await Expect(picker).ToBeVisibleAsync();
         Assert.True(await Overlay.IsModalAsync(picker));
         await keys.AssertFocusNameAsync("Close");
-        await keys.TabAsync();
-        await keys.AssertFocusAsync($"{Picker}-harbour");
+        // Firefox stops on the body of the dialog first, where the tiles make it scroll.
+        await keys.TabToAsync($"{Picker}-harbour", 2);
         await keys.PressAsync("Enter");
 
         await Expect(picker).ToBeHiddenAsync();
