@@ -38,6 +38,26 @@ public sealed class StandalonePatternTests(GalleryFixture gallery)
             $"{what}: the column is {inline} px from the centre across and {block} px down ({layout}).");
     }
 
+    // Rows stretched over the window would also put the column in the middle, so the brand and the card must keep
+    // the height of their content: each is measured, then measured again at the start of its row.
+    private static async Task AssertRowsKeepTheirContentAsync(IPage page, string what)
+    {
+        float[] v = await page.EvaluateAsync<float[]>("""
+            () => {
+              const main = document.querySelector('main.fl-standalone');
+              const parts = [main.querySelector('.fl-standalone__brand'), main.querySelector('.fl-card')];
+              const heights = parts.map(part => part.getBoundingClientRect().height);
+              parts.forEach(part => part.style.alignSelf = 'start');
+              const natural = parts.map(part => part.getBoundingClientRect().height);
+              parts.forEach(part => part.style.alignSelf = '');
+              return [heights[0], natural[0], heights[1], natural[1], parseFloat(getComputedStyle(parts[0]).minBlockSize)];
+            }
+            """);
+        Assert.True(v[0] <= v[4] + 4 && Math.Abs(v[0] - v[1]) <= 0.5,
+            $"{what}: the brand is {v[0]} px high, {v[1]} px at the start of its row, and a target is {v[4]} px.");
+        Assert.True(Math.Abs(v[2] - v[3]) <= 0.5, $"{what}: the card is {v[2]} px high and its content {v[3]} px.");
+    }
+
     [Theory]
     [ModeData(Pages = [Form, Message])]
     public async Task TheColumnIsCentredInTheWindowAtItsMeasure(RenderMode mode, string path)
@@ -47,12 +67,36 @@ public sealed class StandalonePatternTests(GalleryFixture gallery)
 
         Layout layout = await MeasureAsync(page);
         AssertCentred(layout, path);
+        await AssertRowsKeepTheirContentAsync(page, path);
         Assert.Equal(30 * layout.Rem, layout.CardWidth, 0.5f);
 
         await page.Locator("main.fl-standalone").EvaluateAsync("main => main.classList.add('fl-standalone--wide')");
         layout = await MeasureAsync(page);
         AssertCentred(layout, $"{path}, wide");
+        await AssertRowsKeepTheirContentAsync(page, $"{path}, wide");
         Assert.Equal(40 * layout.Rem, layout.CardWidth, 0.5f);
+    }
+
+    [Theory]
+    [ModeData(Pages = [Form, Message])]
+    public async Task ALongWordDoesNotScrollThePageSideways(RenderMode mode, string path)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, path, new() { Width = 320, Height = 640 });
+        IPage page = sample.Page;
+        await page.Locator(".fl-card__body").EvaluateAsync("""
+            body => {
+              const text = document.createElement('p');
+              text.id = 'standalone-long-word';
+              text.textContent = 'https://identity.example.com/connect/authorize/callback?client_id=fluentcms-admin&state=a7f3c9e1b5d2f8a4c6e0b3d7f1a9c5e2';
+              body.append(text);
+            }
+            """);
+        Assert.True(await page.Locator("#standalone-long-word").EvaluateAsync<bool>("el => el.textContent.length >= 120 && !el.textContent.includes(' ')"));
+
+        await Wcag.AssertNoHorizontalScrollAsync(page);
+        // A flush card clips what overflows it, so the word must also break inside its own box rather than be cut off.
+        Assert.True(await page.Locator("#standalone-long-word").EvaluateAsync<bool>("el => el.scrollWidth <= el.clientWidth"),
+            $"{path}: the long word does not break inside its paragraph.");
     }
 
     [Theory]
