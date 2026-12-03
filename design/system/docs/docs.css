@@ -883,12 +883,18 @@ body:has(> .docs-bar) .fl-app-shell__page {
 }
 
 .ln-frame > .fl-app-shell { --fl-app-shell-block-size: 100%; }
+/* A standalone page scrolls with the window, so its frame scrolls. */
+.ln-frame:has(> .fl-standalone) { overflow: auto; }
+.ln-frame > .fl-standalone { --fl-standalone-block-size: 100%; }
 .ln-frame--wide { min-inline-size: 60rem; }
 /* A shell of 80rem, where the header unfolds; the frame adds its border. */
 .ln-frame--xwide { min-inline-size: calc(80rem + 2px); }
 .ln-tall { min-block-size: 16rem; }
 .ln-frame--short { block-size: 27rem; }
 .ln-frame--narrow { flex: none; inline-size: 22.5rem; max-inline-size: 100%; block-size: 34rem; }
+/* A window of 320 px; the frame adds its border. */
+.ln-frame--320 { inline-size: calc(20rem + 2px); }
+.ln-frame--low { block-size: 20rem; }
 
 .ln-frames {
   display: flex;
