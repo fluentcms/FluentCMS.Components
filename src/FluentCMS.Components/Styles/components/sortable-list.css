@@ -1,6 +1,7 @@
 /* Sortable list (candidate): items that a user puts in order, on an <ol>.
    Every item has a handle to drag and two buttons that move it by one place,
-   so the order never depends on dragging. */
+   so the order never depends on dragging. An item that opens holds a
+   disclosure, and its handle stays with the summary. */
 
 @layer fl.components {
   /* While an item is lifted, no scroll container of the page anchors its scroll. The list grows by the place of the
@@ -97,6 +98,27 @@
       display: flex;
       flex: none;
       gap: var(--fl-space-0-5);
+    }
+
+    /* An item that opens: its content is a disclosure, whose summary is the header row of the item. The handle and
+       the buttons stay on that row when it is open, and a closed item is as high as any other. */
+    & > .fl-sortable-list__item:has(> .fl-sortable-list__content > .fl-disclosure) {
+      --fl-sortable-list-header: calc(var(--fl-row-height) - 2 * (var(--fl-space-1) + var(--fl-border-width)));
+
+      align-items: start;
+
+      & > .fl-sortable-list__content > .fl-disclosure {
+        --fl-disclosure-summary-height: var(--fl-sortable-list-header);
+      }
+
+      & > .fl-sortable-list__handle {
+        margin-block: calc((var(--fl-sortable-list-header) - var(--fl-target-min)) / 2);
+      }
+
+      & > .fl-sortable-list__actions {
+        align-items: center;
+        min-block-size: var(--fl-sortable-list-header);
+      }
     }
 
     /* The item while it is lifted, by the pointer or by the keyboard. */

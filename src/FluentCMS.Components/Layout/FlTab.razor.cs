@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
@@ -21,6 +22,7 @@ public sealed partial class FlTab
 
     [CascadingParameter] private FlTabs? Parent { get; set; }
     [CascadingParameter] private FlTabPart? Part { get; set; }
+    [Inject] private IServiceProvider Services { get; set; } = default!;
 
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -77,30 +79,20 @@ public sealed partial class FlTab
             builder.AddAttribute(8, "aria-current", tabs.IsSelected(Value) ? "page" : null);
         }
         builder.AddAttribute(9, "aria-disabled", Disabled ? "true" : null);
+        // Only with a status: a null here would also take away an aria-label of the host's.
+        if (StatusName is { } name)
+        {
+            builder.AddAttribute(10, "aria-label", name);
+        }
         if (panels && !Disabled)
         {
-            builder.AddAttribute(10, "onclick", EventCallback.Factory.Create<MouseEventArgs>(tabs, press => tabs.SelectAsync(this, press)));
+            builder.AddAttribute(11, "onclick", EventCallback.Factory.Create<MouseEventArgs>(tabs, press => tabs.SelectAsync(this, press)));
         }
-        if (Icon is { } icon)
-        {
-            builder.OpenComponent<FlIcon>(11);
-            builder.AddComponentParameter(12, nameof(FlIcon.Icon), icon);
-            builder.CloseComponent();
-        }
-        builder.AddContent(13, Text);
-        // A space between the parts keeps the words of the name apart; between flex items it takes no room.
-        if (Count is { } count)
-        {
-            builder.AddContent(14, " ");
-            builder.OpenElement(15, "span");
-            builder.AddAttribute(16, "class", "fl-tabs__count");
-            builder.AddContent(17, count);
-            builder.CloseElement();
-        }
+        // The dot leads, as the dot of a badge does.
         if (Status is { } status)
         {
-            builder.OpenElement(18, "span");
-            builder.AddAttribute(19, "class", status switch
+            builder.OpenElement(12, "span");
+            builder.AddAttribute(13, "class", status switch
             {
                 FlTabStatus.Success => "fl-tabs__dot fl-tabs__dot--success",
                 FlTabStatus.Warning => "fl-tabs__dot fl-tabs__dot--warning",
@@ -108,14 +100,31 @@ public sealed partial class FlTab
                 _ => "fl-tabs__dot",
             });
             builder.CloseElement();
-            builder.AddContent(20, " ");
-            builder.OpenElement(21, "span");
-            builder.AddAttribute(22, "class", "fl-visually-hidden");
-            builder.AddContent(23, StatusText);
+        }
+        if (Icon is { } icon)
+        {
+            builder.OpenComponent<FlIcon>(14);
+            builder.AddComponentParameter(15, nameof(FlIcon.Icon), icon);
+            builder.CloseComponent();
+        }
+        builder.AddContent(16, Text);
+        // A space between the parts keeps the words of the name apart; between flex items it takes no room.
+        if (Count is { } count)
+        {
+            builder.AddContent(17, " ");
+            builder.OpenElement(18, "span");
+            builder.AddAttribute(19, "class", "fl-tabs__count");
+            builder.AddContent(20, count);
             builder.CloseElement();
         }
         builder.CloseElement();
     }
+
+    // A tab with a status is named in full, "SEO, 1 problem", with the separator of the language. A hidden text in the
+    // tab would be read as "SEO , 1 problem": browsers put a space around a box that is positioned out of the line.
+    private string? StatusName => Status is null
+        ? null
+        : Text + (Count is { } count ? " " + count.ToString(CultureInfo.CurrentCulture) : "") + Services.GetText(FlText.TabStatus, StatusText);
 
     public void Dispose()
     {

@@ -322,6 +322,45 @@ public sealed class SortableListTests(GalleryFixture gallery)
         await Expect(count).ToHaveTextAsync("1");
     }
 
+    // An item whose content is a disclosure keeps its handle and its buttons on the row of the summary, open or closed,
+    // and a closed one is as high as an item of text alone. The page holds the Gallery block open and the others closed.
+    [Theory]
+    [ModeData(RenderMode.Server)]
+    public async Task AnItemThatOpensKeepsItsHandleAndButtonsOnTheRowOfItsSummary(RenderMode mode)
+    {
+        foreach (string density in new[] { "comfortable", "compact" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list", new GalleryOptions { Density = density });
+            IPage page = await ReadyAsync(sample, mode);
+            await Expect(page.Locator("#sortable-block-gallery")).ToHaveJSPropertyAsync("open", true);
+            await Expect(page.Locator("#sortable-block-hero")).ToHaveJSPropertyAsync("open", false);
+
+            double plain = (await page.Locator("#sortable-plain > li").First.BoundingBoxAsync())!.Height;
+            double closed = 0;
+            foreach (string block in new[] { "hero", "gallery" })
+            {
+                double[] rows = await page.Locator($"#sortable-blocks > li[data-fl-sortable-item={block}]").EvaluateAsync<double[]>("""
+                    item => {
+                      const middle = el => { const box = el.getBoundingClientRect(); return box.top + box.height / 2; };
+                      const controls = [item.querySelector(':scope > .fl-sortable-list__handle'), ...item.querySelectorAll(':scope > .fl-sortable-list__actions > button')];
+                      return [item.getBoundingClientRect().height, middle(item.querySelector('summary')), ...controls.map(middle)];
+                    }
+                    """);
+                Assert.Equal(5, rows.Length);
+                Assert.All(rows[2..], centre => Assert.True(Math.Abs(centre - rows[1]) <= 1, $"A control of {block} is off the row of its summary in {density}."));
+                if (block == "hero")
+                {
+                    closed = rows[0];
+                    Assert.True(Math.Abs(closed - plain) <= 0.5, $"A closed block is {closed}px high and an item of text {plain}px in {density}.");
+                }
+                else
+                {
+                    Assert.True(rows[0] > closed + 20, "The open block shows no body.");
+                }
+            }
+        }
+    }
+
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task AnItemKeepsItsContentWhenItMovesAndTheKeysOfItsContentAreNotTheHandles(RenderMode mode)

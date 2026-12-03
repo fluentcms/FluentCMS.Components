@@ -302,4 +302,37 @@ public sealed class TabsTests(GalleryFixture gallery)
         await Expect(page.Locator(Project).GetByRole(AriaRole.Link)).ToHaveCountAsync(0);
         await Expect(page.Locator(Project).GetByRole(AriaRole.Tab)).ToHaveCountAsync(5);
     }
+
+    // The dot comes first in the reading direction, and what it means ends the name after a comma, with no space
+    // before it. A dot that came after the text, or a name such as "Access , 2 problems", fails here.
+    [Theory]
+    [ModeData(Page = "tabs", Check = PageCheck.Look)]
+    public async Task TheDotLeadsTheTabAndWhatItMeansEndsTheName(RenderMode mode)
+    {
+        foreach (string direction in new[] { "ltr", "rtl" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, "tabs", new GalleryOptions { Direction = direction });
+            IPage page = sample.Page;
+            await TabsReadyAsync(page);
+            ILocator dots = page.Locator("#tabs-dots");
+            await Expect(Tab(page, "#tabs-dots", "Access, 2 problems")).ToBeVisibleAsync();
+            await Expect(Tab(page, "#tabs-dots", "Notifications, changes not saved")).ToBeVisibleAsync();
+            await Expect(Tab(page, "#tabs-dots", "General")).ToBeVisibleAsync();
+
+            foreach (ILocator tab in await dots.Locator(".fl-tabs__tab:has(> .fl-tabs__dot)").AllAsync())
+            {
+                double[] edges = await tab.EvaluateAsync<double[]>("""
+                    tab => {
+                      const range = document.createRange();
+                      range.selectNodeContents([...tab.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()));
+                      const text = range.getBoundingClientRect();
+                      const dot = tab.querySelector('.fl-tabs__dot').getBoundingClientRect();
+                      return [dot.left, dot.right, text.left, text.right, dot.top + dot.height / 2, text.top + text.height / 2];
+                    }
+                    """);
+                Assert.True(direction == "rtl" ? edges[0] >= edges[3] : edges[1] <= edges[2], $"The dot of a tab does not come before its text in {direction}.");
+                Assert.True(Math.Abs(edges[4] - edges[5]) <= 1.5, "The dot is not centred on the text of its tab.");
+            }
+        }
+    }
 }

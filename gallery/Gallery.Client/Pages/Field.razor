@@ -1,5 +1,7 @@
 @page "/field"
 @using System.ComponentModel.DataAnnotations
+@using System.Text
+@using System.Text.Json
 @using FluentCMS.Components
 @using Microsoft.AspNetCore.Components.Forms
 
@@ -35,6 +37,34 @@
                 <FlTextInput @bind-Value="_company" name="company" />
             </FlField>
         </Demo>
+    </Section>
+
+    <Section Title="A mark in the label" Id="mark">
+        <p>An icon after the text of the label says one thing more about the value, such as that it has a value per locale. What it means is a text that only a screen reader meets, read with the label as the name of the control.</p>
+        <Demo Column Narrow>
+            <FlField Label="Title" Required Mark="FlIcons.Globe" MarkText="(a value per locale)">
+                <FlTextInput @bind-Value="_localTitle" name="local-title" />
+            </FlField>
+            <FlField Label="Slug" Mark="FlIcons.Globe" MarkText="(a value per locale)">
+                <FlTextInput @bind-Value="_localSlug" name="local-slug" />
+            </FlField>
+        </Demo>
+        <Example Code="@MarkCode" />
+    </Section>
+
+    <Section Title="Actions" Id="actions">
+        <p>Buttons that act on the value come after the help and before the counter, such as one that formats JSON. A button says what it does to which field, since “Format” alone could be any field's. What it does is the host's: here it needs an interactive mode.</p>
+        <Demo Column Narrow>
+            <FlField Label="Details" Help="A JSON object.">
+                <ChildContent>
+                    <FlTextArea @bind-Value="_details" Rows="4" Mono MaxLength="500" name="details" dir="ltr" spellcheck="false" />
+                </ChildContent>
+                <Actions>
+                    <FlButton Size="FlSize.Small" Icon="FlIcons.Code" OnClick="FormatDetails">Format<span class="fl-visually-hidden"> the JSON of Details</span></FlButton>
+                </Actions>
+            </FlField>
+        </Demo>
+        <Example Code="@ActionsCode" />
     </Section>
 
     <Section Title="Horizontal">
@@ -183,19 +213,22 @@
             <ParameterRow Name="Required" Type="bool" Default="false">Shows the mark and makes the control <code>required</code>.</ParameterRow>
             <ParameterRow Name="Hint" Type="string?" Default="null">Short text at the end of the label row, such as Optional. A counter takes its place.</ParameterRow>
             <ParameterRow Name="Horizontal" Type="bool" Default="false">The layout for settings.</ParameterRow>
+            <ParameterRow Name="Mark" Type="FlIconDefinition?" Default="null">An icon after the text of the label, and after its asterisk. It needs <code>MarkText</code>.</ParameterRow>
+            <ParameterRow Name="MarkText" Type="string?" Default="null">What the mark means, for a screen reader, read after the label: “(a value per locale)”.</ParameterRow>
             <ParameterRow Name="For" Type="string?" Default="null">The id of the one control of the field, or of a native control of your own. An <code>id</code> on the control does the same and wins when both are set; the label always names the id the control has. A group of controls takes an id on each control instead.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The control, or the controls of a group.</ParameterRow>
+            <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Buttons that act on the value, after the help and before the counter.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the field's <code>div</code>; your classes are added to its own.</ParameterRow>
         </ParameterTable>
     </Section>
 
     <Section Title="Spec">
         <SpecTable>
-            <SpecRow Name="Element">A <code>div</code>. Around one control its label is a <code>label for</code>. Around several, the field has <code>role="group"</code> and its label is a <code>div</code> with an <code>id</code>. The order is label, control, error, help, counter.</SpecRow>
-            <SpecRow Name="ARIA and keys">The control lists the error, the help and the counter in <code>aria-describedby</code>, the error first, followed by any references of your own. Invalid sets <code>aria-invalid="true"</code> on the control. A group carries <code>aria-labelledby</code> and <code>aria-describedby</code>. No keys of its own.</SpecRow>
+            <SpecRow Name="Element">A <code>div</code>. Around one control its label is a <code>label for</code>. Around several, the field has <code>role="group"</code> and its label is a <code>div</code> with an <code>id</code>. The order is label, control, error, help, actions, counter. A mark is an icon in the label with a hidden text after it.</SpecRow>
+            <SpecRow Name="ARIA and keys">The control lists the error, the help and the counter in <code>aria-describedby</code>, the error first, followed by any references of your own. Invalid sets <code>aria-invalid="true"</code> on the control. A group carries <code>aria-labelledby</code> and <code>aria-describedby</code>. The hidden text of a mark is in the label, so it is part of the name. The actions are not in the description. No keys of its own.</SpecRow>
             <SpecRow Name="Ids">The control takes its own <code>id</code>, else <code>For</code>, else a generated id, checked again on every update so the label, the parts and the control move together. A generated id, such as <code>fl-name_0dw6s8l</code>, comes from the model type, the bound member and the label, so every renderer and every render root computes the same one. Controls identical in all three get <code>_2</code>, <code>_3</code> in render order within one render root; identical controls in different roots, such as a static part and an interactive island, cannot be told apart and need an <code>id</code> each. The parts are the control id with <code>__label</code>, <code>__error</code>, <code>__help</code> or <code>__meta</code>. Ids of your own must be unique in the document, must not start with <code>fl-</code> and must not end with those suffixes.</SpecRow>
             <SpecRow Name="Level">Static. In static mode the counter shows the value that was rendered; in an interactive mode it follows typing.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-field</code>, <code>--horizontal</code>; parts <code>fl-field__label</code>, <code>__required</code>, <code>__meta</code> with <code>--over</code>, <code>__error</code>, <code>__help</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-field</code>, <code>--horizontal</code>; parts <code>fl-field__label</code>, <code>__required</code>, <code>__mark</code>, <code>__meta</code> with <code>--over</code>, <code>__error</code>, <code>__help</code>, <code>__actions</code>.</SpecRow>
             <SpecRow Name="Tokens">Text, subtle text and danger text colours; the space and gap scale; the small and extra-small font sizes and the medium weight.</SpecRow>
         </SpecTable>
     </Section>
@@ -210,6 +243,9 @@
     private string? _email = "ada@example";
     private string? _summary = "A summary that runs past the limit of forty characters";
     private string? _company;
+    private string? _localTitle = "What's new in the spring release";
+    private string? _localSlug = "whats-new";
+    private string? _details = "{\"venue\": \"LX Factory\", \"floor\": 2}";
     private string? _workspace = "Northwind";
     private string? _support = "support";
     private string? _width = "1200";
@@ -238,6 +274,24 @@
     }
 
     private void HearSlug() => _slugHeard++;
+
+    // Text that is not JSON stays as it is; the field's validation would say why.
+    private void FormatDetails()
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(_details ?? "");
+            using MemoryStream stream = new();
+            using (Utf8JsonWriter writer = new(stream, new JsonWriterOptions { Indented = true, NewLine = "\n" }))
+            {
+                document.WriteTo(writer);
+            }
+            _details = Encoding.UTF8.GetString(stream.ToArray());
+        }
+        catch (JsonException)
+        {
+        }
+    }
 
     private void SaveLive() => _liveSaved = $"Slug “{Live!.Slug}”, code “{Live.Code}”, summary “{Live.Summary}”.";
 
@@ -273,6 +327,23 @@
     private const string AnatomyCode = """
         <FlField Label="Project name" Required Help="Shown in lists and in the address of the project.">
             <FlTextInput @bind-Value="project.Name" MaxLength="60" />
+        </FlField>
+        """;
+
+    private const string MarkCode = """
+        <FlField Label="Title" Required Mark="FlIcons.Globe" MarkText="(a value per locale)">
+            <FlTextInput @bind-Value="entry.Title" />
+        </FlField>
+        """;
+
+    private const string ActionsCode = """
+        <FlField Label="Details" Help="A JSON object.">
+            <ChildContent>
+                <FlTextArea @bind-Value="entry.Details" Rows="4" Mono MaxLength="500" dir="ltr" spellcheck="false" />
+            </ChildContent>
+            <Actions>
+                <FlButton Size="FlSize.Small" Icon="FlIcons.Code" OnClick="Format">Format<span class="fl-visually-hidden"> the JSON of Details</span></FlButton>
+            </Actions>
         </FlField>
         """;
 

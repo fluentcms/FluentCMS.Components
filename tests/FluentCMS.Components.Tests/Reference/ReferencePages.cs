@@ -36,7 +36,7 @@ internal static class ReferencePages
         new("pagination", "pagination", ["FlPagination"]),
         new("tree", "tree", ["FlTree"]),
         new("sortable-list", "sortable-list", ["FlSortableList"]),
-        new("field", "field", ["FlField"], Guides: Forms),
+        new("field", "field", ["FlField"], Guides: Forms, Examples: 5),
         new("text-input", "text-input", ["FlTextInput"], Guides: Forms),
         new("text-area", "text-area", ["FlTextArea"], Guides: Forms),
         new("number-input", "number-input", ["FlNumberInput"], Guides: Forms),

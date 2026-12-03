@@ -11,8 +11,11 @@ public sealed partial class FlField : IDisposable
     [Parameter] public string? Hint { get; set; }
     [Parameter] public bool Required { get; set; }
     [Parameter] public bool Horizontal { get; set; }
+    [Parameter] public FlIconDefinition? Mark { get; set; }
+    [Parameter] public string? MarkText { get; set; }
     [Parameter] public string? For { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [CascadingParameter] private EditContext? CascadedEditContext { get; set; }
@@ -70,6 +73,10 @@ public sealed partial class FlField : IDisposable
         if (string.IsNullOrWhiteSpace(Label))
         {
             throw new InvalidOperationException("FlField requires a nonblank Label.");
+        }
+        if (Mark is not null && string.IsNullOrWhiteSpace(MarkText))
+        {
+            throw new InvalidOperationException("A FlField with a Mark needs a MarkText: the icon alone says nothing to a screen reader.");
         }
         if (!ReferenceEquals(_subscribed, CascadedEditContext))
         {

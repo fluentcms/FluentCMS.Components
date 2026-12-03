@@ -323,6 +323,33 @@ public sealed class FlSortableListTests : IDisposable
         Assert.Equal("Reorder Owner", Handle(cut, "owner").GetAttribute("aria-label"));
     }
 
+    // The stylesheet keeps the handle and the buttons on the row of the summary of a disclosure that is the content of
+    // an item, in every mode, so the disclosure must be the direct child of the content and the controls its siblings.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AnItemThatOpensHoldsADisclosureBesideTheHandleAndTheButtons(bool interactive)
+    {
+        if (interactive)
+        {
+            Interactive();
+        }
+        else
+        {
+            Static();
+        }
+        var cut = Render(p => p.Add(c => c.Name, "move").Add<FlDisclosure, Column>(c => c.ItemTemplate, column => d => d
+            .Add(x => x.Summary, column.Title).Add(x => x.Open, column.Key == "owner").AddChildContent($"<p>The {column.Key} block</p>")));
+
+        IElement item = cut.FindAll("ol > li")[2];
+        Assert.Equal(interactive ? ["fl-sortable-list__handle", "fl-sortable-list__content", "fl-sortable-list__actions"] : ["fl-sortable-list__content", "fl-sortable-list__actions"],
+            item.Children.Select(child => child.ClassName));
+        IElement disclosure = item.QuerySelector(":scope > .fl-sortable-list__content > details.fl-disclosure:only-child")!;
+        Assert.True(disclosure.HasAttribute("open"));
+        Assert.Equal("Owner", disclosure.QuerySelector("summary")!.TextContent.Trim());
+        Assert.Equal("The owner block", disclosure.QuerySelector(".fl-disclosure__content")!.TextContent);
+    }
+
     [Fact]
     public void WithoutAnInteractiveModeEachMoveIsANamedSubmitButtonAndThereIsNoHandle()
     {

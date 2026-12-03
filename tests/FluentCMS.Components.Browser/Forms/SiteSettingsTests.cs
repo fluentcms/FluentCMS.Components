@@ -483,7 +483,7 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
         await page.Locator("#set-page-size").FillAsync("500");
         await page.Locator("#settings-save").ClickAsync();
         await AssertRangeErrorAsync(page);
-        await Expect(tabs.Locator("[aria-current=page]")).ToContainTextAsync("has changes that are not saved");
+        await Expect(tabs.Locator("[aria-current=page]")).ToHaveAccessibleNameAsync("General, has changes that are not saved");
         await FollowErrorLinkAsync(page);
         Assert.True(await page.EvaluateAsync<bool>("""
             () => document.activeElement.getBoundingClientRect().top >= document.querySelector('.fl-app-shell__band--sticky').getBoundingClientRect().bottom
