@@ -29,12 +29,12 @@ Tab enters on the selected tab, the arrow keys move along the list and select, a
 
 ### Icon, count and status dot
 
-An icon before the text; a count after it, which takes the accent with the selected tab; a dot in a tone after it, whose meaning is a text that only a screen reader meets.
+An icon before the text; a count after it, which takes the accent with the selected tab; a dot in a tone before both, as on a badge. What the dot means is read with the name of the tab, after a comma: “Access, 2 problems”.
 
 ```razor
 <FlTab Value="overview" Text="Overview" Icon="FlIcons.LayoutDashboard">…</FlTab>
 <FlTab Value="all" Text="All" Count="128">…</FlTab>
-<FlTab Value="access" Text="Access" Status="FlTabStatus.Danger" StatusText="has errors">…</FlTab>
+<FlTab Value="access" Text="Access" Status="FlTabStatus.Danger" StatusText="2 problems">…</FlTab>
 ```
 
 ### As pages
@@ -71,8 +71,8 @@ When each tab has an address of its own, give every tab an `Href`. The list is t
 | `Text` | `string` | `required` | The name of the tab. |
 | `Icon` | `FlIconDefinition?` | `null` | An icon before the text. |
 | `Count` | `int?` | `null` | A count after the text, read as part of the name. |
-| `Status` | `FlTabStatus?` | `null` | A dot after the text: Accent, Success, Warning or Danger. It needs `StatusText`. |
-| `StatusText` | `string?` | `null` | What the dot means, for a screen reader: "has errors". |
+| `Status` | `FlTabStatus?` | `null` | A dot before the icon and the text: Accent, Success, Warning or Danger. It needs `StatusText`. |
+| `StatusText` | `string?` | `null` | What the dot means, for a screen reader: “2 problems”. The tab is then named in full with `aria-label`, the text and the count, a comma and this text: “Access, 2 problems”. The comma is the library's text `TabStatus`, so a host can translate it. |
 | `Disabled` | `bool` | `false` | The tab cannot be chosen and is passed over. Its panel is not rendered unless the host selected it. |
 | `Href` | `string?` | `null` | The address of the page. Every tab of a set has one, or none does. |
 | `ChildContent` | `RenderFragment?` | `null` | The panel. A page has none. |
@@ -85,7 +85,7 @@ When each tab has an address of its own, give every tab an `Href`. The list is t
   - Roving focus: only the selected tab is in the tab order. Left and Right move to the tab before and after, in the reading direction, and wrap around; Home and End go to the first and the last; Space chooses the tab in focus. The tab that takes focus is selected.
   - Tab leaves the list for the panel.
   - A disabled tab has `aria-disabled="true"` and no `href`, and is passed over. A disabled page also keeps `role="link"`.
-  - A status dot has a text for a screen reader beside it.
+  - A tab with a status dot is named by `aria-label`, with what the dot means at the end, after a comma. A hidden text inside the tab would be read with a space before that comma, since a browser puts one around a box that is out of the line.
   - As pages: native links, and `aria-current="page"` on the current one.
 
 ## Spec

@@ -326,17 +326,50 @@ public sealed class FlTabsTests : IDisposable
         Tab[] tabs =
         [
             new("members", "Members") { Icon = FlIcons.Users, Count = 14, Content = "m" },
-            new("access", "Access") { Status = FlTabStatus.Danger, StatusText = "has errors", Content = "a" },
-            new("news", "Integrations") { Status = FlTabStatus.Accent, StatusText = "has news", Content = "n" },
+            new("access", "Access") { Status = FlTabStatus.Danger, StatusText = "2 problems", Content = "a" },
+            new("news", "Integrations") { Status = FlTabStatus.Accent, StatusText = "new", Content = "n" },
+            new("seo", "SEO") { Icon = FlIcons.Search, Count = 3, Status = FlTabStatus.Warning, StatusText = "1 problem", Content = "s" },
         ];
         var cut = RenderTabs(tabs);
         var links = cut.FindAll("a.fl-tabs__tab");
         Assert.NotNull(links[0].QuerySelector(":scope > svg.fl-icon[aria-hidden='true']:first-child"));
         Assert.Equal("14", links[0].QuerySelector(":scope > .fl-tabs__count")!.TextContent);
-        Assert.Equal(["Members 14", "Access has errors", "Integrations has news"], links.Select(l => l.TextContent));
+        Assert.Equal(["Members 14", "Access", "Integrations", "SEO 3"], links.Select(l => l.TextContent));
+        // A tab with a status is named in full, with no space before the comma: "SEO , 1 problem" was the fault.
+        Assert.Equal([null, "Access, 2 problems", "Integrations, new", "SEO 3, 1 problem"], links.Select(l => l.GetAttribute("aria-label")));
         Assert.Equal("fl-tabs__dot fl-tabs__dot--danger", links[1].QuerySelector(".fl-tabs__dot")!.ClassName);
-        Assert.Equal("has errors", links[1].QuerySelector(".fl-tabs__dot + .fl-visually-hidden")!.TextContent);
         Assert.Equal("fl-tabs__dot", links[2].QuerySelector(".fl-tabs__dot")!.ClassName);
+        Assert.Empty(cut.FindAll(".fl-tabs__tab .fl-visually-hidden"));
+        // The dot leads, before the icon and the text.
+        IElement seo = links[3];
+        Assert.Equal(3, seo.Children.Length);
+        Assert.Equal("fl-tabs__dot fl-tabs__dot--warning", seo.Children[0].ClassName);
+        Assert.True(seo.Children[1].ClassList.Contains("fl-icon"));
+        Assert.Equal("fl-tabs__count", seo.Children[2].ClassName);
+    }
+
+    [Fact]
+    public void AHostNamesATabWithoutAStatusAndTheStatusNamesOneWithIt()
+    {
+        var plain = new Dictionary<string, object> { ["aria-label"] = "Overview of the project" };
+        var cut = RenderTabs([
+            new("overview", "Overview") { Content = "o", Attributes = plain },
+            new("access", "Access") { Status = FlTabStatus.Danger, StatusText = "2 problems", Content = "a", Attributes = plain },
+        ]);
+        Assert.Equal(["Overview of the project", "Access, 2 problems"], cut.FindAll("a.fl-tabs__tab").Select(l => l.GetAttribute("aria-label")));
+    }
+
+    [Fact]
+    public void TheSeparatorBeforeTheStatusIsALibraryTextThatAHostTranslates()
+    {
+        _context.Services.AddSingleton<IFlTextProvider>(new Arabic());
+        var cut = RenderTabs([new("access", "الوصول") { Status = FlTabStatus.Danger, StatusText = "مشكلتان", Content = "a" }]);
+        Assert.Equal("الوصول، مشكلتان", cut.Find("a.fl-tabs__tab").GetAttribute("aria-label"));
+    }
+
+    private sealed class Arabic : IFlTextProvider
+    {
+        public string? GetText(FlText text) => text == FlText.TabStatus ? "، {0}" : null;
     }
 
     [Fact]

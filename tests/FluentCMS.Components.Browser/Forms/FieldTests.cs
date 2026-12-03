@@ -124,6 +124,41 @@ public sealed class FieldTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData]
+    public async Task AMarkIsReadWithTheLabelAndAnActionFollowsTheHelp(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "field");
+        IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        KeyboardDriver keys = page.Keys();
+
+        // The hidden text of the mark is a word of its own in the name; the asterisk is not in it.
+        ILocator marked = page.Locator("#mark");
+        await Expect(marked.GetByRole(AriaRole.Textbox, new() { Name = "Title (a value per locale)", Exact = true })).ToBeVisibleAsync();
+        await Expect(marked.GetByRole(AriaRole.Textbox, new() { Name = "Slug (a value per locale)", Exact = true })).ToBeVisibleAsync();
+        var star = (await marked.Locator(".fl-field__required").BoundingBoxAsync())!;
+        var icon = (await marked.Locator(".fl-field__mark").First.BoundingBoxAsync())!;
+        Assert.True(icon.X >= star.X + star.Width, "The mark is not after the asterisk.");
+        Assert.True(Math.Abs(icon.Y + icon.Height / 2 - (star.Y + star.Height / 2)) <= 2, "The mark is not on the row of the label.");
+
+        // The action follows the help and comes next after the control in the order of Tab; it describes nothing.
+        ILocator details = page.GetByRole(AriaRole.Textbox, new() { Name = "Details", Exact = true });
+        await Expect(details).ToHaveAccessibleDescriptionAsync("A JSON object. 35 / 500");
+        var help = (await page.Locator("#actions .fl-field__help").BoundingBoxAsync())!;
+        ILocator format = page.GetByRole(AriaRole.Button, new() { Name = "Format the JSON of Details", Exact = true });
+        Assert.True((await format.BoundingBoxAsync())!.Y >= help.Y + help.Height, "The action is not under the help.");
+        await details.FocusAsync();
+        await keys.TabAsync();
+        await keys.AssertFocusNameAsync("Format the JSON of Details");
+
+        // What it does is the host's, and needs an interactive mode; in static rendering it sends nothing.
+        await keys.PressAsync("Enter");
+        await Expect(details).ToHaveValueAsync(mode.IsInteractive()
+            ? "{\n  \"venue\": \"LX Factory\",\n  \"floor\": 2\n}"
+            : "{\"venue\": \"LX Factory\", \"floor\": 2}");
+    }
+
+    [Theory]
+    [ModeData]
     public async Task ReadOnlyIsATabStopAndDisabledIsSkipped(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "field");

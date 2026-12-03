@@ -1,7 +1,8 @@
-/* Field: the label, the control, the error, the help text and the counter of
-   one value. Always on a <div>, in two forms. Around one control the label is
-   a <label for>. Around a group of controls the field carries the role, group
-   or radiogroup, and its label is a <div> that names it by aria-labelledby. */
+/* Field: the label, the control, the error, the help text, the actions and
+   the counter of one value. Always on a <div>, in two forms. Around one
+   control the label is a <label for>. Around a group of controls the field
+   carries the role, group or radiogroup, and its label is a <div> that names
+   it by aria-labelledby. */
 
 @layer fl.components {
   .fl-field {
@@ -54,6 +55,15 @@
       margin: 0;
       color: var(--fl-color-text-subtle);
       font-size: var(--fl-font-size-xs);
+    }
+
+    /* Buttons that act on the value, such as one that formats it. */
+    & > .fl-field__actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--fl-gap-s);
+      min-inline-size: 0;
     }
 
     & > .fl-field__error {

@@ -352,6 +352,62 @@ public sealed class FlFieldTests : IDisposable
         Assert.Equal("fl-field fl-field--horizontal host", field.ClassName);
     }
 
+    [Fact]
+    public void AMarkIsAnIconAfterTheLabelAndItsAsteriskWithAHiddenText()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Title").Add(f => f.Required, true)
+            .Add(f => f.Mark, FlIcons.Globe).Add(f => f.MarkText, "(a value per locale)")
+            .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Name)));
+
+        var label = cut.Find("label.fl-field__label");
+        Assert.Equal(["fl-field__required", "fl-icon fl-icon--s fl-field__mark", "fl-visually-hidden"], label.Children.Select(child => child.ClassName));
+        Assert.Equal("true", label.Children[1].GetAttribute("aria-hidden"));
+        // The hidden text starts with a space, so the name reads "Title (a value per locale)" in every browser.
+        Assert.Equal(" (a value per locale)", label.Children[2].TextContent);
+        Assert.Equal("Title * (a value per locale)", label.TextContent);
+    }
+
+    [Fact]
+    public void AGroupCarriesTheMarkInItsLabelToo()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Size").Add(f => f.Mark, FlIcons.Globe).Add(f => f.MarkText, "(a value per locale)")
+            .Add(f => f.ChildContent, (RenderFragment)(builder =>
+            {
+                Input(builder, 0, () => _model.Width, "Width");
+                Input(builder, 10, () => _model.Height, "Height");
+            })));
+
+        var label = cut.Find("div.fl-field__label");
+        Assert.NotNull(label.QuerySelector(":scope > svg.fl-field__mark[aria-hidden='true'] + .fl-visually-hidden"));
+        Assert.Equal("Size (a value per locale)", label.TextContent);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public void AMarkNeedsItsText(string? text)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlField>(p => p.Add(f => f.Label, "Title")
+            .Add(f => f.Mark, FlIcons.Globe).Add(f => f.MarkText, text)
+            .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Name))));
+        Assert.Contains("MarkText", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ActionsComeAfterTheHelpAndBeforeTheCounterAndDescribeNothing()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Details").Add(f => f.Help, "A JSON object.").Add(f => f.Error, "The JSON does not parse.")
+            .Add(f => f.Actions, "<button type=\"button\">Format</button>")
+            .AddChildContent<FlTextInput>(i => Bind(i, () => _model.Name).Add(t => t.MaxLength, 60)));
+
+        var field = cut.Find("div.fl-field");
+        Assert.Equal(["fl-field__label", "fl-input", "fl-field__error", "fl-field__help", "fl-field__actions", "fl-field__meta"],
+            field.Children.Select(child => child.ClassName));
+        Assert.Equal("Format", cut.Find("div.fl-field__actions > button").TextContent);
+        string id = cut.Find("input").Id!;
+        Assert.Equal($"{id}__error {id}__help {id}__meta", cut.Find("input").GetAttribute("aria-describedby"));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("  ")]
