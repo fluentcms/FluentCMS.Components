@@ -1,0 +1,192 @@
+/* Tile grid: things that are found by their picture, such as files, templates
+   or images, to open or to choose. On a <ul>; a tile is an <li>. The action of
+   a tile is the link or the button that opens it, or the label of its check
+   when a press on the tile chooses it. */
+
+@layer fl.components {
+  .fl-tile-grid {
+    /* The least width of a tile, and the shape of its picture. */
+    --fl-tile-grid-min: var(--fl-size-2xs);
+    --fl-tile-grid-ratio: 4 / 3;
+    --fl-tile-grid-padding: var(--fl-inset-s);
+    --fl-tile-grid-bg: var(--fl-color-surface);
+    /* Hover and pressed are painted over the fill; a chosen tile replaces them. */
+    --fl-tile-grid-hover: var(--fl-color-hover);
+    --fl-tile-grid-pressed: var(--fl-color-pressed);
+    --fl-tile-grid-overlay: transparent;
+    --fl-tile-grid-border: var(--fl-color-border);
+    --fl-tile-grid-ring: transparent;
+    --fl-tile-grid-title: var(--fl-color-text);
+    --fl-tile-grid-meta: var(--fl-color-text-muted);
+
+    display: grid;
+    /* As many columns as fit, and one where a tile is as wide as its place. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--fl-tile-grid-min)), 1fr));
+    gap: var(--fl-gap-m);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--fl-color-text);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-s);
+    line-height: var(--fl-line-height-normal);
+
+    & > .fl-tile-grid__tile {
+      /* Holds the check, and the action, which covers the tile. */
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      min-inline-size: 0;
+      padding: var(--fl-tile-grid-padding);
+      border: var(--fl-border-width) solid var(--fl-tile-grid-border);
+      border-radius: var(--fl-radius-l);
+      background: linear-gradient(var(--fl-tile-grid-overlay) 0 0) var(--fl-tile-grid-bg);
+      /* Doubles the border of a chosen tile, inside it. */
+      box-shadow: inset 0 0 0 var(--fl-border-width) var(--fl-tile-grid-ring);
+    }
+
+    /* Media: the picture, whole, or an icon where there is none. */
+    & > .fl-tile-grid__tile > .fl-tile-grid__media {
+      /* Holds the picture, which takes the shape of the media and not its own. */
+      position: relative;
+      display: grid;
+      place-items: center;
+      aspect-ratio: var(--fl-tile-grid-ratio);
+      overflow: hidden;
+      /* Transparent, and drawn by the system in forced colours. */
+      border: var(--fl-border-width) solid transparent;
+      border-radius: var(--fl-radius-m);
+      background-color: var(--fl-color-surface-muted);
+      color: var(--fl-color-text-subtle);
+
+      & > img {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: contain;
+      }
+
+      & > .fl-skeleton {
+        block-size: 100%;
+      }
+    }
+
+    /* Check: a lone checkbox or radio in the corner of the media, on a plate
+       that keeps it and its focus ring clear of any picture. */
+    & > .fl-tile-grid__tile > .fl-tile-grid__check {
+      position: absolute;
+      /* Over the action. */
+      z-index: 1;
+      inset-block-start: calc(var(--fl-tile-grid-padding) + var(--fl-space-1-5));
+      inset-inline-start: calc(var(--fl-tile-grid-padding) + var(--fl-space-1-5));
+      display: grid;
+      place-items: center;
+      inline-size: calc(var(--fl-target-min) + var(--fl-space-1));
+      block-size: calc(var(--fl-target-min) + var(--fl-space-1));
+      border: var(--fl-border-width) solid var(--fl-color-border);
+      border-radius: var(--fl-radius-s);
+      background-color: var(--fl-color-surface);
+    }
+
+    & > .fl-tile-grid__tile > .fl-tile-grid__title {
+      margin: 0;
+      margin-block-start: var(--fl-space-2);
+      color: var(--fl-tile-grid-title);
+      font-weight: var(--fl-font-weight-medium);
+      /* A file name has no place to break. */
+      overflow-wrap: anywhere;
+    }
+
+    /* Action: what the tile does. Its text is a name, a value (record 0015). */
+    & > .fl-tile-grid__tile > .fl-tile-grid__title > .fl-tile-grid__action {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      text-decoration: none;
+      unicode-bidi: plaintext;
+      cursor: pointer;
+
+      /* The whole tile is its target, border included. */
+      &::after {
+        position: absolute;
+        inset: calc(-1 * var(--fl-border-width));
+        border-radius: var(--fl-radius-l);
+        content: "";
+      }
+    }
+
+    & > .fl-tile-grid__tile > .fl-tile-grid__meta {
+      margin: 0;
+      color: var(--fl-tile-grid-meta);
+      font-size: var(--fl-font-size-xs);
+      overflow-wrap: anywhere;
+
+      & > * {
+        unicode-bidi: plaintext;
+      }
+    }
+
+    /* States of a tile, once and in this order: a later one wins over an earlier one. */
+
+    & > .fl-tile-grid__tile:has(> .fl-tile-grid__title > .fl-tile-grid__action:hover) {
+      --fl-tile-grid-overlay: var(--fl-tile-grid-hover);
+      --fl-tile-grid-border: var(--fl-color-border-strong);
+    }
+
+    & > .fl-tile-grid__tile:has(> .fl-tile-grid__title > .fl-tile-grid__action:active) {
+      --fl-tile-grid-overlay: var(--fl-tile-grid-pressed);
+    }
+
+    /* A link or a button has focus: the ring is around the tile. A check
+       draws its own, on its plate. */
+    & > .fl-tile-grid__tile > .fl-tile-grid__title > .fl-tile-grid__action:focus-visible::after {
+      outline: var(--fl-focus-ring);
+      outline-offset: var(--fl-focus-ring-offset);
+      box-shadow: var(--fl-focus-halo);
+    }
+
+    & > .fl-tile-grid__tile:has(> .fl-tile-grid__check :checked) {
+      --fl-tile-grid-bg: var(--fl-color-accent-soft);
+      --fl-tile-grid-hover: var(--fl-color-accent-soft-hover);
+      --fl-tile-grid-pressed: var(--fl-color-accent-soft-hover);
+      --fl-tile-grid-border: var(--fl-color-accent);
+      --fl-tile-grid-ring: var(--fl-color-accent);
+      /* The muted text is not measured on the hover of the soft accent. */
+      --fl-tile-grid-meta: var(--fl-color-text);
+    }
+
+    /* A tile that a press would choose, and that cannot be chosen. */
+    & > .fl-tile-grid__tile:has(> .fl-tile-grid__check :disabled):has(> .fl-tile-grid__title > label.fl-tile-grid__action) {
+      --fl-tile-grid-overlay: transparent;
+      --fl-tile-grid-border: var(--fl-color-disabled-border);
+      --fl-tile-grid-title: var(--fl-color-disabled-text);
+      --fl-tile-grid-meta: var(--fl-color-disabled-text);
+
+      & > .fl-tile-grid__title > .fl-tile-grid__action {
+        cursor: not-allowed;
+      }
+    }
+
+    @media (forced-colors: active) {
+      & > .fl-tile-grid__tile:has(> .fl-tile-grid__check :checked) {
+        border-color: Highlight;
+      }
+
+      & > .fl-tile-grid__tile:has(> .fl-tile-grid__check :disabled):has(> .fl-tile-grid__title > label.fl-tile-grid__action) {
+        border-color: GrayText;
+
+        & > :is(.fl-tile-grid__title, .fl-tile-grid__meta) {
+          color: GrayText;
+        }
+      }
+    }
+  }
+}
