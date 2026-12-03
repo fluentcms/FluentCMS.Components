@@ -34,6 +34,17 @@ A `FlNavigation` holds `FlNavigationSection`s of `FlNavigationLink`s. A link wit
 </FlNavigation>
 ```
 
+### Links that are never current
+
+A link that is not a page of the navigation, such as a switch of the language that shows this page with another query, takes `Match="None"`. It is never current, even where it comes before the page's own link, and a group that holds it does not open for it. It keeps its address, icon, count and badge.
+
+```razor
+<FlNavigationSection Title="Switch language" id="nav-locale">
+    <FlNavigationLink Text="English" Href="/media?locale=en" Match="FlNavigationMatch.None" />
+    <FlNavigationLink Text="Français" Href="/media?locale=fr" Match="FlNavigationMatch.None" />
+</FlNavigationSection>
+```
+
 ### A rail, driven by the host
 
 The navigation draws a rail when `Collapsed` is true: icons only, each text kept in the page for a screen reader and shown in a `title`. The host owns the state, the layout around it and the button that collapses, which sits in the `Footer`. When a group is opened in the rail and the host binds `CollapsedChanged`, the navigation raises `CollapsedChanged(false)` and keeps the focus on the summary, so the host can expand the sidebar; the script of the package then leaves it alone. Everything here is the host's: this sample is a small stand-in for the shell of a later release. It needs an interactive render mode. In static rendering the button does nothing.
@@ -79,7 +90,7 @@ The navigation draws a rail when `Collapsed` is true: icons only, each text kept
 | --- | --- | --- | --- |
 | `Text` | `string` | `required` | The visible name. In the rail it stays in the page and is the `title`. |
 | `Href` | `string?` | `null` | The destination, relative to the base of the page. Required unless the link is disabled or a group. |
-| `Match` | `FlNavigationMatch` | `All` | How the address makes the link current: `All` for the same path, `Prefix` for the path and what is below it. |
+| `Match` | `FlNavigationMatch` | `All` | How the address makes the link current: `All` for the same path, `Prefix` for the path and what is below it, `None` for a link that is never current. |
 | `Icon` | `FlIconDefinition?` | `null` | A drawing before the name. Keep it for the top level; the rail shows nothing else. |
 | `Count` | `string?` | `null` | A number or short text at the end. Format it yourself, for the culture of the page. |
 | `Badge` | `string?` | `null` | A short word after the name, such as New. |

@@ -4,4 +4,5 @@ public enum FlNavigationMatch
 {
     All,
     Prefix,
+    None,
 }

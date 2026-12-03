@@ -578,6 +578,7 @@ FluentCMS.Components.FlNavigationLink.Text.set -> void
 FluentCMS.Components.FlNavigationMatch
 FluentCMS.Components.FlNavigationMatch.All = 0 -> FluentCMS.Components.FlNavigationMatch
 FluentCMS.Components.FlNavigationMatch.Prefix = 1 -> FluentCMS.Components.FlNavigationMatch
+FluentCMS.Components.FlNavigationMatch.None = 2 -> FluentCMS.Components.FlNavigationMatch
 FluentCMS.Components.FlNavigationSection
 FluentCMS.Components.FlNavigationSection.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlNavigationSection.AdditionalAttributes.set -> void
