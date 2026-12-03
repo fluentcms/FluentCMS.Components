@@ -18,6 +18,7 @@ public sealed partial class FlTextInput : IFlFieldControl
     [Parameter] public int? MaxLength { get; set; }
     [Parameter] public int? AdvisoryMaxLength { get; set; }
     [Parameter] public bool UpdateOnInput { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
 
     [CascadingParameter] private FlFieldContext? Field { get; set; }
     [Inject] private IServiceProvider Services { get; set; } = default!;

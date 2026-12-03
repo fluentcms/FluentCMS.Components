@@ -11,4 +11,5 @@ public sealed class FlColumn<TRow>(string key, string title, RenderFragment<TRow
     public bool Numeric { get; init; }
     public bool RowHeader { get; init; }
     public bool Actions { get; init; }
+    public bool Choice { get; init; }
 }

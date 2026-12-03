@@ -58,6 +58,41 @@
         <p>A read-only input has no clear action, since its value cannot change.</p>
     </Section>
 
+    <Section Title="An action of the host" Id="input-action">
+        <p>The <code>Actions</code> slot puts buttons of the host in the box, after the value and after the box's own actions. A button there takes the class <code>fl-input__action</code>, which gives it the height of the box, its hover, its focus ring and the accent of a pressed toggle. It has a name of its own, and acts as the host makes it: by a callback, or as a submit button of a form where no code runs. Unlike Clear, it stays where scripting is off and on a read-only input, as a Copy beside an identifier would.</p>
+        <p>Here the slug follows the title while it is locked. The lock is a toggle with <code>aria-pressed</code> and a tooltip. In an interactive mode .NET hears the press; without one the lock is a submit button of a form, and the address holds the state.</p>
+        <Demo Column Narrow>
+            <p>Title: <span id="input-slug-title">@SlugTitle</span></p>
+            <form method="get" action="text-input#input-action" id="input-slug-form">
+                @if (Context.Settings.Theme != "auto")
+                {
+                    <input type="hidden" name="theme" value="@Context.Settings.Theme" />
+                }
+                @if (Context.Settings.Density != "comfortable")
+                {
+                    <input type="hidden" name="density" value="@Context.Settings.Density" />
+                }
+                @if (Context.Settings.Direction != "ltr")
+                {
+                    <input type="hidden" name="dir" value="@Context.Settings.Direction" />
+                }
+                <FlTextInput id="input-slug" Mono ReadOnly="_locked" @bind-Value="_slug" name="slug" aria-label="Slug">
+                    <Actions>
+                        <FlTooltip Text="Lock to the title" RepeatsName Context="trigger">
+                            <button class="fl-input__action" type="submit" name="locked" value="@(_locked ? "false" : "true")" id="input-slug-lock"
+                                    aria-label="Lock the slug to the title" aria-pressed="@(_locked ? "true" : "false")" @attributes="trigger.Attributes"
+                                    @onclick="ToggleLock" @onclick:preventDefault="@RendererInfo.IsInteractive">
+                                <FlIcon Icon="@(_locked ? FlIcons.Lock : FlIcons.LockOpen)" />
+                            </button>
+                        </FlTooltip>
+                    </Actions>
+                </FlTextInput>
+            </form>
+            <p>Locked: <output id="input-slug-locked">@(_locked ? "yes" : "no")</output> · Slug: <output id="input-slug-value">@_slug</output></p>
+        </Demo>
+        <Example Code="@ActionCode" />
+    </Section>
+
     <Section Title="Search field" Id="search">
         <p>Search is a pattern, not a component of its own: a <code>search</code> input in a form with the search role. The list and how it filters belong to the page. Enter submits the form; the clear action shows when there is something to clear.</p>
         <Demo Column>
@@ -103,6 +138,7 @@
             <ParameterRow Name="Disabled" Type="bool" Default="false">Not focusable and not posted.</ParameterRow>
             <ParameterRow Name="MaxLength" Type="int?" Default="null">The native limit. In a field it also shows the counter.</ParameterRow>
             <ParameterRow Name="AdvisoryMaxLength" Type="int?" Default="null">A limit the field's counter counts against without enforcing it, so a longer paste stays whole. Not larger than <code>MaxLength</code>. See <PageLink Page="field" Fragment="live">Updating while typing</PageLink>.</ParameterRow>
+            <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Buttons of the host, in the box after the value and its own actions. Each takes the class <code>fl-input__action</code> and a name of its own; a toggle carries <code>aria-pressed</code>. They stay where scripting is off and on a read-only input.</ParameterRow>
             <ParameterRow Name="UpdateOnInput" Type="bool" Default="false">Sends the value to .NET on every input event instead of on change. An unfinished composition is held back until it ends.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null"><code>class</code> goes on the box. Other attributes, such as <code>name</code>, <code>placeholder</code>, <code>autocomplete</code> and <code>aria-label</code>, go on the input; a <code>name</code> of your own replaces the one from the expression.</ParameterRow>
         </ParameterTable>
@@ -111,9 +147,9 @@
     <Section Title="Spec">
         <SpecTable>
             <SpecRow Name="Element">A <code>span</code> box around a native <code>input</code>, with <code>type</code> text, email, url, tel, password or search.</SpecRow>
-            <SpecRow Name="ARIA and keys">A native text box, named by its field's label or by <code>aria-label</code>. Invalid: <code>aria-invalid="true"</code>. An action is a <code>button</code> with its own name; Show password carries <code>aria-pressed</code>. After Clear, focus returns to the input.</SpecRow>
-            <SpecRow Name="Level">Static. The value posts with its form. The clear and show actions use the library's script and are hidden where scripting is off; the input still works without them.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-input</code> with <code>--s</code>, <code>--l</code>, <code>--mono</code>, <code>--short</code> (a box of 12 rem for a short value); parts <code>fl-input__control</code>, <code>__icon</code>, <code>__affix</code>, <code>__action</code>. Search adds <code>fl-search-field</code> and its parts.</SpecRow>
+            <SpecRow Name="ARIA and keys">A native text box, named by its field's label or by <code>aria-label</code>. Invalid: <code>aria-invalid="true"</code>. An action is a <code>button</code> with its own name; Show password and a toggle of the host carry <code>aria-pressed</code>. After Clear, focus returns to the input.</SpecRow>
+            <SpecRow Name="Level">Static. The value posts with its form. The clear and show actions use the library's script and are hidden where scripting is off; the input still works without them. The host's actions are its own and stay.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-input</code> with <code>--s</code>, <code>--l</code>, <code>--mono</code>, <code>--short</code> (a box of 12 rem for a short value); parts <code>fl-input__control</code>, <code>__icon</code>, <code>__affix</code>, <code>__action</code> (also on a button of the host). Search adds <code>fl-search-field</code> and its parts.</SpecRow>
             <SpecRow Name="Tokens">Control height, padding and radius; the surface, border, text, accent, danger and disabled colours; the focus ring on the border of the box. The input exposes <code>--fl-input-height</code>, <code>-padding</code>, <code>-font-size</code> and <code>-inner-radius</code>.</SpecRow>
         </SpecTable>
     </Section>
@@ -122,6 +158,8 @@
 @code {
     [CascadingParameter] public GalleryContext Context { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "q")] private string? Query { get; set; }
+    [SupplyParameterFromQuery(Name = "locked")] private bool? LockedQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "slug")] private string? SlugQuery { get; set; }
 
     private static readonly FlSize[] Sizes = [FlSize.Small, FlSize.Medium, FlSize.Large];
     private static readonly string[] States = ["Rest", "Hover", "Focus", "Read-only", "Invalid", "Disabled"];
@@ -135,17 +173,63 @@
     private string? _clearable = "Quarterly report";
     private string? _password = "correct horse battery";
     private string? _path = "quarterly-report-2026";
+    private const string SlugTitle = "What's new in the spring release";
+    private const string TitleSlug = "whats-new-in-the-spring-release";
+    private bool _locked;
+    private string? _slug = TitleSlug;
+    private (bool?, string?)? _slugQuery;
     private readonly string? _sample = null;
 
     private List<string> Results => [.. Projects.Where(project => string.IsNullOrWhiteSpace(Query) || project.Contains(Query.Trim(), StringComparison.OrdinalIgnoreCase))];
 
     private static string? Force(string state) => state switch { "Hover" => "hover", "Focus" => "focus-visible", _ => null };
 
+    // Without script the lock posts the form, and the address brings the state back.
+    protected override void OnParametersSet()
+    {
+        if (_slugQuery != (LockedQuery, SlugQuery))
+        {
+            _slugQuery = (LockedQuery, SlugQuery);
+            _locked = LockedQuery ?? false;
+            _slug = _locked || string.IsNullOrWhiteSpace(SlugQuery) ? TitleSlug : SlugQuery;
+        }
+    }
+
+    private void ToggleLock()
+    {
+        _locked = !_locked;
+        if (_locked)
+        {
+            _slug = TitleSlug;
+        }
+    }
+
     private const string PartsCode = """
         <FlTextInput @bind-Value="query" Icon="FlIcons.Search" placeholder="Search" aria-label="Search" />
         <FlTextInput @bind-Value="site" Prefix="https://" aria-label="Web address" />
         <FlTextInput @bind-Value="title" Clearable aria-label="Title" />
         <FlTextInput @bind-Value="password" Type="FlTextInputType.Password" aria-label="Password" />
+        """;
+
+    private const string ActionCode = """
+        <FlTextInput @bind-Value="slug" Mono ReadOnly="locked" aria-label="Slug">
+            <Actions>
+                <FlTooltip Text="Lock to the title" RepeatsName Context="trigger">
+                    <button class="fl-input__action" type="button" aria-label="Lock the slug to the title"
+                            aria-pressed="@(locked ? "true" : "false")" @attributes="trigger.Attributes" @onclick="ToggleLock">
+                        <FlIcon Icon="@(locked ? FlIcons.Lock : FlIcons.LockOpen)" />
+                    </button>
+                </FlTooltip>
+            </Actions>
+        </FlTextInput>
+
+        @code {
+            private void ToggleLock()
+            {
+                locked = !locked;
+                if (locked) slug = Slugs.From(title);
+            }
+        }
         """;
 
     private const string SearchCode = """

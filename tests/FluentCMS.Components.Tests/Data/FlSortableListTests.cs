@@ -383,6 +383,70 @@ public sealed class FlSortableListTests : IDisposable
         Assert.Empty(cut.FindAll("button"));
     }
 
+    // The host's actions of an item come after the two move buttons, in the same group, in every mode; the script tells
+    // the move buttons apart by their mark. A static list with no name has no move buttons, and the group holds the
+    // host's actions alone.
+    [Theory]
+    [InlineData(true, "move")]
+    [InlineData(false, "move")]
+    [InlineData(false, null)]
+    public void TheActionsOfAnItemFollowItsMoveButtons(bool interactive, string? name)
+    {
+        if (interactive)
+        {
+            Interactive();
+        }
+        else
+        {
+            Static();
+        }
+        var cut = Render(p => p.Add(c => c.Name, name).Add(c => c.ItemActions, column => $"<button type=\"button\" class=\"remove\">Remove {column.Title}</button>"));
+
+        Assert.All(cut.FindAll("ol > li"), item => Assert.Equal("fl-sortable-list__actions", item.Children[^1].ClassName));
+        IElement[] group = [.. cut.FindAll("ol > li:nth-child(2) > .fl-sortable-list__actions > *")];
+        string[] expected = name is null ? ["Remove Status"] : ["Move Status up", "Move Status down", "Remove Status"];
+        Assert.Equal(expected, group.Select(button => button.GetAttribute("aria-label") ?? button.TextContent));
+        string?[] marks = interactive ? ["up", "down", null] : name is null ? [null] : [null, null, null];
+        Assert.Equal(marks, group.Select(button => button.GetAttribute("data-fl-sortable-move")));
+    }
+
+    // A read-only list shows the items in their order, drawn as before, with the host's actions and nothing that moves
+    // them: no handle, no move buttons, no help and no status. It needs no id, and a request to move changes nothing.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AReadOnlyListShowsTheOrderWithNothingThatMovesIt(bool interactive)
+    {
+        if (interactive)
+        {
+            Interactive();
+        }
+        else
+        {
+            Static();
+        }
+        var cut = _context.Render<FlSortableList<Column>>(p => p.Add(c => c.Label, "Columns").Add(c => c.Items, Columns)
+            .Add(c => c.ItemId, column => column.Key).Add(c => c.ItemLabel, column => column.Title).Add(c => c.ReadOnly, true).Add(c => c.Name, "move")
+            .Add(c => c.ItemsChanged, items => _orders.Add(string.Join(',', items.Select(item => item.Key)))).Add(c => c.OnReorder, move => _moves.Add(move)));
+
+        Assert.Equal("Columns", cut.Find("ol.fl-sortable-list").GetAttribute("aria-label"));
+        Assert.Equal(["Project", "Status", "Owner", "Budget"], cut.FindAll("ol > li.fl-sortable-list__item > .fl-sortable-list__content").Select(content => content.TextContent));
+        Assert.Empty(cut.FindAll("button, .fl-sortable-list__actions, p"));
+
+        if (interactive)
+        {
+            await RequestAsync(cut, "grab:status");
+            await RequestAsync(cut, "down:status");
+            await RequestAsync(cut, "drop:status");
+            Assert.Empty(cut.FindAll("[aria-pressed], .fl-sortable-list__place"));
+        }
+        cut.Render(p => p.Add(c => c.ItemActions, column => $"<button type=\"button\">Remove {column.Title}</button>"));
+        Assert.Equal(["Remove Project", "Remove Status", "Remove Owner", "Remove Budget"],
+            cut.FindAll("ol > li > .fl-sortable-list__actions > button").Select(button => button.TextContent));
+        Assert.Empty(_moves);
+        Assert.Empty(_orders);
+    }
+
     [Fact]
     public void APostedMoveIsReadAndAppliedOnlyToTheListItWasMadeIn()
     {
@@ -441,6 +505,8 @@ public sealed class FlSortableListTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => With("columns", "Columns", null, column => column.Title));
         Assert.Throws<InvalidOperationException>(() => With("columns", "Columns", _ => "same", column => column.Title));
         Assert.Throws<InvalidOperationException>(() => With("columns", "Columns", column => column.Key, _ => " "));
+        Assert.NotNull(_context.Render<FlSortableList<Column>>(p => p.Add(c => c.Label, "Columns").Add(c => c.Items, Columns)
+            .Add(c => c.ItemId, column => column.Key).Add(c => c.ItemLabel, column => column.Title).Add(c => c.ReadOnly, true)));
     }
 
     public void Dispose() => _context.Dispose();

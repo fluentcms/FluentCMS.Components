@@ -470,6 +470,81 @@ public sealed class SortableListTests(GalleryFixture gallery)
         await Expect(page.Locator("#sortable-fields-order")).ToHaveTextAsync("Title, Author, Updated, Status");
     }
 
+    // The host's Remove follows the two move buttons of an item. Where code runs .NET hears it, and focus goes to the same
+    // button of the item now in its place, or of the last item when the one removed was last; a press of the pointer,
+    // which gives a button no focus in WebKit, ends the same way. Where none runs it is a submit button of the host's
+    // form, and the address keeps what was removed.
+    [Theory]
+    [ModeData]
+    public async Task ARemoveOfTheHostFollowsTheMoveButtonsAndFocusGoesToTheItemInItsPlace(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list");
+        IPage page = await ReadyAsync(sample, mode);
+        const string tags = "#sortable-tags";
+        ILocator order = page.Locator("#sortable-tags-order");
+        ILocator Remove(string tag) => page.Locator(tags).GetByRole(AriaRole.Button, new() { Name = $"Remove {tag}", Exact = true });
+
+        string[] group = await page.Locator($"{tags} > li:nth-child(2) > .fl-sortable-list__actions > button").EvaluateAllAsync<string[]>("els => els.map(el => el.getAttribute('aria-label'))");
+        Assert.Equal(mode.IsInteractive() ? ["Move Product up", "Move Product down", "Remove Product"] : ["Remove Product"], group);
+
+        if (mode.IsInteractive())
+        {
+            KeyboardDriver keys = page.Keys();
+            await Move(page, tags, "Product", "down").FocusAsync();
+            await keys.TabAsync();
+            await keys.AssertFocusNameAsync("Remove Product");
+            await keys.PressAsync("Enter");
+            await Expect(order).ToHaveTextAsync("Releases, Editor, Guides");
+            await WaitForOrderAsync(page, tags, "Releases,Editor,Guides");
+            await keys.AssertFocusNameAsync("Remove Editor");
+
+            await Remove("Guides").FocusAsync();
+            await keys.PressAsync("Space");
+            await Expect(order).ToHaveTextAsync("Releases, Editor");
+            await keys.AssertFocusNameAsync("Remove Editor");
+
+            await Remove("Releases").ClickAsync();
+            await Expect(order).ToHaveTextAsync("Editor");
+            await keys.AssertFocusNameAsync("Remove Editor");
+            await Expect(Move(page, tags, "Editor", "up")).ToBeDisabledAsync();
+            return;
+        }
+
+        await Expect(page.Locator($"{tags} .fl-sortable-list__handle")).ToHaveCountAsync(0);
+        await Expect(Remove("Product")).ToHaveAttributeAsync("type", "submit");
+        IResponse removed = await page.RunAndWaitForResponseAsync(() => Remove("Product").ClickAsync(),
+            res => res.Request.IsNavigationRequest && res.Request.Frame == page.MainFrame);
+        Assert.True(removed.Ok);
+        await Expect(order).ToHaveTextAsync("Releases, Editor, Guides");
+        await Expect(page.Locator($"{tags} > li .fl-sortable-list__content")).ToHaveTextAsync(["Releases", "Editor", "Guides"]);
+        removed = await page.RunAndWaitForResponseAsync(() => Remove("Guides").ClickAsync(),
+            res => res.Request.IsNavigationRequest && res.Request.Frame == page.MainFrame);
+        Assert.True(removed.Ok);
+        await Expect(order).ToHaveTextAsync("Releases, Editor");
+        Assert.Contains("tag-removed=Product", page.Url, StringComparison.Ordinal);
+        Assert.Contains("tag-removed=Guides", page.Url, StringComparison.Ordinal);
+    }
+
+    // A read-only list shows its items as a list that moves does, with nothing that moves them, in every mode.
+    [Theory]
+    [ModeData]
+    public async Task AReadOnlyListIsDrawnTheSameWayWithNothingThatMovesIt(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list");
+        IPage page = await ReadyAsync(sample, mode);
+        ILocator list = page.GetByRole(AriaRole.List, new() { Name = "Tags of the published entry", Exact = true });
+
+        await Expect(list.Locator("> li")).ToHaveTextAsync(["Releases", "Product", "Editor", "Guides"]);
+        await Expect(list.Locator("button")).ToHaveCountAsync(0);
+        string[] looks = await page.EvaluateAsync<string[]>("""
+            () => ["ol[aria-label='Tags of the published entry'] > li", '#sortable-tags > li'].map(selector => {
+              const style = getComputedStyle(document.querySelector(selector));
+              return [style.display, style.borderTopWidth, style.borderTopColor, style.borderRadius, style.backgroundColor, style.paddingInlineEnd, style.minHeight].join(' ');
+            })
+            """);
+        Assert.Equal(looks[1], looks[0]);
+    }
+
     private static async Task<LocatorBoundingBoxResult> BoxAsync(ILocator locator) =>
         await locator.BoundingBoxAsync() ?? throw new InvalidOperationException("The element has no box.");
 }

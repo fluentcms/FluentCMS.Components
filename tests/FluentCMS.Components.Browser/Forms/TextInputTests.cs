@@ -111,6 +111,64 @@ public sealed class TextInputTests(GalleryFixture gallery)
         await FieldIdentity.AssertAsync(page);
     }
 
+    // The host's lock sits in the box after the value, takes Tab after it, and is a toggle. Where code runs .NET hears
+    // the press; where none runs it sends its form, and the address brings the state back. Locked, the slug follows the
+    // title and is read-only; unlocked, it can be edited again.
+    [Theory]
+    [ModeData]
+    public async Task TheHostsActionIsAPressedToggleInTheBoxThatReachesTheHost(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "text-input");
+        IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        KeyboardDriver keys = page.Keys();
+        ILocator slug = page.Locator("#input-slug");
+        ILocator lockButton = page.Locator("#input-action .fl-input:has(> #input-slug) > #input-slug-lock");
+        ILocator value = page.Locator("#input-slug-value");
+
+        await Expect(lockButton).ToHaveAccessibleNameAsync("Lock the slug to the title");
+        await Expect(lockButton).ToHaveAttributeAsync("aria-pressed", "false");
+        await Expect(page.Locator($"#{await lockButton.GetAttributeAsync("interestfor")}")).ToHaveTextAsync("Lock to the title");
+        await Expect(slug).ToBeEditableAsync();
+        await slug.FillAsync("spring-notes");
+        await keys.TabAsync();
+        await keys.AssertFocusAsync("#input-slug-lock");
+
+        async Task PressAsync(string key)
+        {
+            if (mode.IsInteractive())
+            {
+                await keys.PressAsync(key);
+                return;
+            }
+            IResponse response = await page.RunAndWaitForResponseAsync(() => keys.PressAsync(key),
+                res => res.Request.IsNavigationRequest && res.Request.Frame == page.MainFrame);
+            Assert.True(response.Ok);
+        }
+
+        await PressAsync("Enter");
+        await Expect(lockButton).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(page.Locator("#input-slug-locked")).ToHaveTextAsync("yes");
+        await Expect(slug).ToHaveValueAsync("whats-new-in-the-spring-release");
+        await Expect(slug).Not.ToBeEditableAsync();
+        if (mode.IsInteractive())
+        {
+            await keys.AssertFocusAsync("#input-slug-lock");
+            Assert.DoesNotContain("locked=", page.Url, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Contains("locked=true", page.Url, StringComparison.Ordinal);
+            await lockButton.FocusAsync();
+        }
+
+        await PressAsync("Space");
+        await Expect(lockButton).ToHaveAttributeAsync("aria-pressed", "false");
+        await Expect(page.Locator("#input-slug-locked")).ToHaveTextAsync("no");
+        await Expect(slug).ToBeEditableAsync();
+        await Expect(value).ToHaveTextAsync("whats-new-in-the-spring-release");
+    }
+
     [Theory]
     [ModeData(RenderMode.Static)]
     public async Task WithoutScriptTheActionsAreLeftOutAndSearchStillSubmits(RenderMode mode)
@@ -120,11 +178,20 @@ public sealed class TextInputTests(GalleryFixture gallery)
         Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/text-input?theme=dark&dir=rtl");
         Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
 
-        await Expect(page.Locator("main button.fl-input__action")).ToHaveCountAsync(8);
-        foreach (ILocator action in await page.Locator("main button.fl-input__action").AllAsync())
+        await Expect(page.Locator("main button.fl-input__action:is([data-fl-clear], [data-fl-reveal])")).ToHaveCountAsync(8);
+        foreach (ILocator action in await page.Locator("main button.fl-input__action:is([data-fl-clear], [data-fl-reveal])").AllAsync())
         {
             await Expect(action).ToBeHiddenAsync();
         }
+        // The host's action is its own, and stays: here a submit button of its form.
+        await Expect(page.Locator("main button.fl-input__action")).ToHaveCountAsync(9);
+        await Expect(page.Locator("#input-slug-lock")).ToBeVisibleAsync();
+        IResponse locked = await page.RunAndWaitForResponseAsync(() => page.Locator("#input-slug-lock").ClickAsync(),
+            res => res.Request.IsNavigationRequest && res.Request.Frame == page.MainFrame);
+        Assert.True(locked.Ok);
+        Assert.Equal("true", HttpUtility.ParseQueryString(new Uri(locked.Url).Query)["locked"]);
+        await Expect(page.Locator("#input-slug-lock")).ToHaveAttributeAsync("aria-pressed", "true");
+        await page.GotoAsync(address.AbsoluteUri);
         await page.Locator("#input-clear").FocusAsync();
         await page.Keyboard.PressAsync("Tab");
         await Expect(page.Locator("#input-password")).ToBeFocusedAsync();

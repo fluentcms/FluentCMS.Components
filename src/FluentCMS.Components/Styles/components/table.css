@@ -140,13 +140,13 @@
       }
     }
 
-    /* The column that selects rows: as narrow as its checkbox. */
+    /* The column that selects or chooses rows: as narrow as its checkbox or radio. */
     & > :is(thead, tbody) > tr > .fl-table__select {
       inline-size: 0;
       padding-inline-end: 0;
     }
 
-    & > :is(thead, tbody) > tr > .fl-table__select > .fl-checkbox {
+    & > :is(thead, tbody) > tr > .fl-table__select > :is(.fl-checkbox, .fl-radio) {
       vertical-align: middle;
     }
 

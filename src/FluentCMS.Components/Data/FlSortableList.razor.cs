@@ -9,7 +9,8 @@ namespace FluentCMS.Components;
 // .NET owns the order, the item that is lifted and what the status says. The script of the package turns the keys of
 // a lifted handle and the path of a pointer into requests, and keeps focus on the control that had it when an item
 // moves. A lift is provisional: the host hears of one move, when the item is dropped at another place, and of none
-// when it is put back. Where no code runs each button is a named submit button of the host's form.
+// when it is put back. Where no code runs each button is a named submit button of the host's form. A read-only list
+// draws its items the same way, with nothing that moves them; the host's own actions of an item follow its buttons.
 public sealed partial class FlSortableList<TItem>
 {
     [Parameter, EditorRequired] public string Label { get; set; } = "";
@@ -18,9 +19,11 @@ public sealed partial class FlSortableList<TItem>
     [Parameter, EditorRequired] public Func<TItem, string>? ItemId { get; set; }
     [Parameter, EditorRequired] public Func<TItem, string>? ItemLabel { get; set; }
     [Parameter] public RenderFragment<TItem>? ItemTemplate { get; set; }
+    [Parameter] public RenderFragment<TItem>? ItemActions { get; set; }
     [Parameter] public EventCallback<FlSortableMove> OnReorder { get; set; }
     [Parameter] public bool Draggable { get; set; } = true;
     [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
@@ -48,6 +51,8 @@ public sealed partial class FlSortableList<TItem>
     // markup is the markup of the first interactive render.
     private bool IsLive => RendererInfo.IsInteractive || AssignedRenderMode is not null;
 
+    private bool HasHandle => Draggable && !ReadOnly;
+    private bool Posts => !ReadOnly && !string.IsNullOrWhiteSpace(Name);
     private string HelpId => _id + "-help";
     private string StatusId => _id + "-status";
     private string CssClass => FlFieldBinding.WithHostClass("fl-sortable-list", AdditionalAttributes);
@@ -65,11 +70,12 @@ public sealed partial class FlSortableList<TItem>
         {
             throw new InvalidOperationException("A sortable list needs a Label, which is its name, its Items, and ItemId and ItemLabel to tell and to name them.");
         }
-        if (FlFieldBinding.HostValue(AdditionalAttributes, "id")?.ToString() is not { } id || string.IsNullOrWhiteSpace(id))
+        string? id = FlFieldBinding.HostValue(AdditionalAttributes, "id")?.ToString();
+        if (!ReadOnly && string.IsNullOrWhiteSpace(id))
         {
             throw new InvalidOperationException("A sortable list needs an id: its help and its status are named after it.");
         }
-        _id = id;
+        _id = id ?? "";
 
         Dictionary<string, Entry> given = new(StringComparer.Ordinal);
         string[] order = new string[Items.Count];
@@ -93,7 +99,7 @@ public sealed partial class FlSortableList<TItem>
         bool changed = !order.AsSpan().SequenceEqual(_seen);
         _entries = ItemsChanged.HasDelegate || changed ? [.. order.Select(key => given[key])] : [.. _entries.Select(entry => given[entry.Id])];
         _seen = order;
-        if (_lifted is not null && (changed || Disabled || !Draggable || IndexOf(_lifted) != _origin))
+        if (_lifted is not null && (changed || Disabled || !HasHandle || IndexOf(_lifted) != _origin))
         {
             _lifted = null;
         }
@@ -124,7 +130,7 @@ public sealed partial class FlSortableList<TItem>
         // An item that is still lifted is put down where it is first.
         await DropAsync();
         int index = IndexOf(id);
-        if (index < 0 || Disabled || !Draggable)
+        if (index < 0 || Disabled || !HasHandle)
         {
             return;
         }
@@ -175,7 +181,7 @@ public sealed partial class FlSortableList<TItem>
         await DropAsync();
         int from = IndexOf(id);
         int to = from + by;
-        if (Disabled || from < 0 || to < 0 || to >= _entries.Count)
+        if (Disabled || ReadOnly || from < 0 || to < 0 || to >= _entries.Count)
         {
             return;
         }
