@@ -20,12 +20,12 @@
         }
         else if (ChildContent is null)
         {
-            <p id="@DescriptionId">@Description</p>
+            <p class="fl-dialog__description" id="@DescriptionId">@Description</p>
         }
         else
         {
             <div class="fl-stack">
-                <p id="@DescriptionId">@Description</p>
+                <p class="fl-dialog__description" id="@DescriptionId">@Description</p>
                 @ChildContent
             </div>
         }

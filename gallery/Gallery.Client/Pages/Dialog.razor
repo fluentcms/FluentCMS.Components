@@ -104,7 +104,7 @@
     </Section>
 
     <Section Title="Typed confirmation" Id="typed">
-        <p>For an action that cannot be undone, the reader types a name first. The field has <code>autofocus</code>, so the dialog opens on it. It is <code>required</code> and has a <code>pattern</code>, so the browser holds back the form until the name matches, with no script. The host checks the name again when the form arrives, since a page can be changed. The sample site is a line on this page, and nothing is deleted.</p>
+        <p>For an action that cannot be undone, the reader types a name first. The field has <code>autofocus</code>, so the dialog opens on it. It is <code>required</code> and has a <code>pattern</code>, so the browser holds back the form until the name matches, with no script. The host checks the name again when the form arrives, since a page can be changed. The <code>Description</code> lies above the field in a stack and looks as it does in a dialog with no content: the paragraph has the class <code>fl-dialog__description</code>, muted and with no margin of its own, and the gap of the stack sets the space under it. In markup of your own, give the paragraph that class and name it with <code>aria-describedby</code>. The sample site is a line on this page, and nothing is deleted.</p>
         <Demo Column>
             <div class="fl-cluster" id="dialog-site" role="group" aria-label="Sample site" tabindex="-1">
                 @if (!_siteDeleted)
@@ -238,7 +238,7 @@
             <SpecRow Name="ARIA">The title names it with <code>aria-labelledby</code>. A description is tied to it with <code>aria-describedby</code>. An alert dialog has <code>role="alertdialog"</code>.</SpecRow>
             <SpecRow Name="Keyboard">Enter or Space on the button opens it. Focus starts on the control with <code>autofocus</code>, or on the close button. Tab and Shift+Tab stay inside. Escape closes it, and focus goes back to the button that opened it; if that button is gone, to the nearest region around its place that takes focus. A dialog that requires an action ignores Escape, and Tab reaches its footer.</SpecRow>
             <SpecRow Name="Level">Native. Opening, closing, modality and focus are the browser's and work with no script. <code>Open</code>, <code>OpenChanged</code> and <code>OnClose</code> need an interactive mode, apart from an <code>Open</code> that the server renders, which the script of the library carries out when the page loads.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-dialog</code>, <code>--s</code>, <code>--l</code>; parts <code>__header</code>, <code>__title</code>, <code>__close</code>, <code>__body</code>, <code>__footer</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-dialog</code>, <code>--s</code>, <code>--l</code>; parts <code>__header</code>, <code>__title</code>, <code>__close</code>, <code>__body</code>, <code>__description</code>, <code>__footer</code>.</SpecRow>
             <SpecRow Name="Tokens">Raised surface, border, text, muted text and backdrop colours; the sizes <code>--fl-size-m</code>, <code>-l</code> and <code>-xl</code>; inset, gap, radius, shadow and motion tokens. It fades and rises by 8 px, and does neither under reduced motion.</SpecRow>
         </SpecTable>
     </Section>
