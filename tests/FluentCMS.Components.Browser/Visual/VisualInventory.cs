@@ -68,6 +68,7 @@ public static class VisualInventory
         new(VisualGroup.Content, "progress", "Progress", Framing.Demos, Static),
         new(VisualGroup.Layout, "navigation", "Navigation", Framing.Demos, Static),
         new(VisualGroup.Layout, "app-shell", "App shell", Framing.Window, Static),
+        new(VisualGroup.Layout, "app-shell/no-navigation", "App shell without navigation", Framing.Window, Static),
         new(VisualGroup.Layout, "breadcrumb", "Breadcrumb", Framing.Demos, Static),
         new(VisualGroup.Layout, "disclosure", "Disclosure", Framing.Demos, Static),
         new(VisualGroup.Content, "table", "Table", Framing.Demos, StaticAndServer),
