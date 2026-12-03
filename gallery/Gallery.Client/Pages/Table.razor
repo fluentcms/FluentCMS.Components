@@ -59,6 +59,13 @@
         <Example Code="@SeveralCode" />
     </Section>
 
+    <Section Title="Long values" Id="table-long">
+        <p>A value whose length nobody chose, such as a title, an address or a JSON value, can be cut at one line with an ellipsis. Put <code>fl-table__truncate</code> on the element that holds its text: a <code>span</code> around it, or the link of a title. The same class works in a table written by hand. It shows at most 40 characters; a host sets another width with <code>--fl-table-truncate-width</code> in its own stylesheet, on the table or on one element. Where the table is short of room, the column narrows, down to eight characters, before the region scrolls.</p>
+        <p>The whole value stays in the page, so a screen reader reads it and a copy takes it whole; a <code>title</code> with the same text shows it to a pointer. The element takes the direction of its own text, so the cut is at the value's own end: an English title in a right-to-left page loses its end at the right.</p>
+        <FlTable id="table-long-values" Label="Published pages" Columns="_longColumns" Rows="Pages" RowId="@(row => row.Id)" />
+        <Example Code="@LongCode" />
+    </Section>
+
     <Section Title="Loading and empty" Id="table-states">
         <Demo Column Canvas>
             <FlTable id="table-loading" Label="Reviews being loaded" Columns="_columns" Rows="EmptyRows" RowId="@(row => row.Id)" Loading />
@@ -137,6 +144,7 @@
             <SpecRow Name="Sort announcements">Only the primary header carries <code>aria-sort</code>. Additional keys have readable rank and direction in the header.</SpecRow>
             <SpecRow Name="Static fallback">Sort links load the ordered page. Select individual rows and post the form when JavaScript is off. Pagination and selecting all matching records stay with the caller.</SpecRow>
             <SpecRow Name="Single choice">A column marked <code>Choice</code>, whose cell holds <code>span.fl-radio</code> around a native <code>input.fl-radio__control</code> with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.</SpecRow>
+            <SpecRow Name="Long values">No table API: <code>fl-table__truncate</code> on the element that holds a value shows one line of at most <code>--fl-table-truncate-width</code>, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a <code>title</code> shows it to a pointer. The element isolates its text, so the cut is at the value's own end.</SpecRow>
             <SpecRow Name="Row activation">No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.</SpecRow>
         </SpecTable>
     </Section>
@@ -150,6 +158,13 @@
         new("rv-63", "Field audit", "Ready", 71),
     ];
     private static readonly Review[] EmptyRows = [];
+    private static readonly PublishedPage[] Pages =
+    [
+        new("pg-12", "What's new in the spring release: our guide to publishing in many languages and regions",
+            "https://example.com/news/2026/spring-release/whats-new-in-publishing-for-many-languages", 1840),
+        new("pg-31", "دليل النشر بلغات ومناطق كثيرة في إصدار الربيع الجديد: كيف تكتب صفحاتك وتراجعها وتنشرها لكل جمهور","https://example.com/ar/news/2026/spring-release/publishing-guide", 1205),
+        new("pg-07", "Field audit", "https://example.com/audits/field", 320),
+    ];
 
     [CascadingParameter] private GalleryContext Context { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "sort")] private string? SortQuery { get; set; }
@@ -176,6 +191,7 @@
     private IReadOnlyList<FlColumn<Review>> _choiceColumns = [];
     private IReadOnlyList<FlColumn<Review>> _severalColumns = [];
     private IReadOnlyList<string> _linked = ["rv-17"];
+    private IReadOnlyList<FlColumn<PublishedPage>> _longColumns = [];
     private IReadOnlyList<FlSortKey> _choiceSort = [];
     private string? _lastChoiceSortQuery;
     private string? _lastPickQuery;
@@ -212,6 +228,12 @@
         [
             new("title", "Title", PlainTitleCell) { RowHeader = true },
             new("status", "Status", StatusCell),
+        ];
+        _longColumns =
+        [
+            new("title", "Title", PageTitleCell) { RowHeader = true },
+            new("address", "Address", AddressCell),
+            new("words", "Words", WordsCell) { Numeric = true },
         ];
     }
 
@@ -431,6 +453,13 @@
     private RenderFragment ActionCell(Review row) => @<FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Eye"
         Label="@($"Inspect {row.Title}")" OnClick="@(() => _actions++)" />;
 
+    private RenderFragment PageTitleCell(PublishedPage row) =>
+        @<a class="fl-link fl-link--quiet fl-table__truncate" href="@Context.Href("table", "table-long")" title="@row.Title">@row.Title</a>;
+
+    private static RenderFragment AddressCell(PublishedPage row) => @<span class="fl-table__truncate" title="@row.Address">@row.Address</span>;
+
+    private static RenderFragment WordsCell(PublishedPage row) => @<text>@row.Words.ToString("N0", CultureInfo.CurrentCulture)</text>;
+
     private const string TableCode = """
         <FlTable Label="Reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns"
                  SelectionName="selected" RowLabel="@(row => row.Title)"
@@ -476,6 +505,23 @@
                  @bind-SelectedIds="linked" />
         """;
 
+    private const string LongCode = """
+        <FlTable Label="Published pages" Rows="pages" RowId="@(row => row.Id)" Columns="columns" />
+
+        @code {
+            private readonly IReadOnlyList<FlColumn<PublishedPage>> columns =
+            [
+                new("title", "Title", row => @<a class="fl-link fl-link--quiet fl-table__truncate" href="@row.Href"
+                                                  title="@row.Title">@row.Title</a>) { RowHeader = true },
+                new("address", "Address", row => @<span class="fl-table__truncate" title="@row.Address">@row.Address</span>),
+                new("words", "Words", row => @<text>@row.Words</text>) { Numeric = true },
+            ];
+        }
+
+        @* In a table written by hand *@
+        <td><span class="fl-table__truncate" title="@page.Address">@page.Address</span></td>
+        """;
+
     private const string FailedCode = """
         <h1 class="fl-page-header__title" id="archive-title" tabindex="-1" @ref="heading">Archived reviews</h1>
         <FlTable Label="Archived reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" Loading="loading">
@@ -510,4 +556,6 @@
         """;
 
     private sealed record Review(string Id, string Title, string Status, int Score);
+
+    private sealed record PublishedPage(string Id, string Title, string Address, int Words);
 }
