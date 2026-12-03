@@ -80,6 +80,7 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.SortableDropped => "{0} dropped, place {1:N0} of {2:N0}",
         FlText.SortableCancelled => "{0} put back, place {1:N0} of {2:N0}",
         FlText.FieldCountOver => "({0:N0} over the limit)",
+        FlText.ComboboxAdd => "Add “{0}”",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

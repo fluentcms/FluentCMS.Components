@@ -11,7 +11,6 @@ internal static partial class ComponentReference
     private static readonly string[] LevelRows = ["Level", "Static fallback", "Static form", "With no script"];
     private static readonly string[] KeyRows = ["Keyboard", "Keys", "ARIA and keys", "Keys and focus"];
 
-    private const int MaxExamples = 3;
     private const int MaxExampleLines = 30;
 
     public const string Regenerate = "$env:FLUENTCMS_WRITE_REFERENCE = '1'; dotnet test --project tests/FluentCMS.Components.Tests --filter-class \"*ComponentReferenceTests\"";
@@ -80,7 +79,7 @@ internal static partial class ComponentReference
 
     private static string Page(ReferencePage page, GalleryPageModel model, IReadOnlyDictionary<string, string> meanings, List<(string Type, string Message)> throws)
     {
-        List<ExampleUnit> examples = ChooseExamples(model);
+        List<ExampleUnit> examples = ChooseExamples(model, page.Examples);
         PageSection[] parameters = model.Sections.Where(section => section.Blocks.OfType<ParameterBlock>().Any()).ToArray();
         SpecRow[] spec = model.Sections.SelectMany(section => section.Blocks.OfType<SpecBlock>()).SelectMany(block => block.Rows).ToArray();
         SpecRow[] levelRows = spec.Where(row => LevelRows.Contains(row.Name)).Select(row => TrimLevel(row, model.Level)).ToArray();
@@ -172,8 +171,8 @@ internal static partial class ComponentReference
     private sealed record ExampleUnit(string Section, IReadOnlyList<PageBlock> Blocks);
 
     // An example with the prose that leads up to it. A reference is read in one go, so only the first few examples that
-    // are short enough to copy stay; the gallery page holds the rest.
-    private static List<ExampleUnit> ChooseExamples(GalleryPageModel model)
+    // are short enough to copy stay, three unless the page sets another number; the gallery page holds the rest.
+    private static List<ExampleUnit> ChooseExamples(GalleryPageModel model, int count)
     {
         List<ExampleUnit> units = [];
         foreach (PageSection section in model.Sections.Where(section => !section.Blocks.Any(block => block is ParameterBlock or SpecBlock)))
@@ -197,7 +196,7 @@ internal static partial class ComponentReference
             }
         }
 
-        return units.Take(MaxExamples).ToList();
+        return units.Take(count).ToList();
     }
 
     private static SpecRow TrimLevel(SpecRow row, string level) =>

@@ -1,8 +1,8 @@
 namespace FluentCMS.Components.Tests.Reference;
 
 // A page of the gallery that documents components: the file of the reference it becomes, the components it covers and
-// the guides that go with it. A page that documents no component, such as a reference screen, is not listed.
-internal sealed record ReferencePage(string Route, string File, string[] Components, string[]? Sources = null, string[]? Guides = null);
+// the guides that go with it, and how many of its examples it keeps. A page that documents no component, such as a reference screen, is not listed.
+internal sealed record ReferencePage(string Route, string File, string[] Components, string[]? Sources = null, string[]? Guides = null, int Examples = 3);
 
 internal static class ReferencePages
 {
@@ -41,7 +41,7 @@ internal static class ReferencePages
         new("text-area", "text-area", ["FlTextArea"], Guides: Forms),
         new("number-input", "number-input", ["FlNumberInput"], Guides: Forms),
         new("select", "select", ["FlSelect"], Guides: Forms),
-        new("combobox", "combobox", ["FlCombobox"], Guides: Forms),
+        new("combobox", "combobox", ["FlCombobox"], Guides: Forms, Examples: 4),
         new("file-drop-zone", "file-drop-zone", ["FlFileDropZone"], Guides: Forms),
         new("choices", "checkbox-radio-switch", ["FlCheckbox", "FlRadioGroup", "FlSwitch"], Guides: Forms),
         new("segmented", "segmented", ["FlSegmented"], Guides: Forms),

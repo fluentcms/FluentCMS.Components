@@ -39,6 +39,7 @@ What a page shows only after it is used is opened by `StateBaselineTests`, on th
 | `popover/state-open` | A press on its button | static |
 | `tooltip/state-shown` | Tab to the button | static |
 | `combobox/state-open` | A press on the input | server |
+| `combobox/state-open-new` | A press on the input of the labels, then a text with matches, so the list ends with the option that adds it | server |
 | `toast/state-shown` | The button that raises every variant | server |
 | `command-palette/state-open` | A press on its button | server |
 

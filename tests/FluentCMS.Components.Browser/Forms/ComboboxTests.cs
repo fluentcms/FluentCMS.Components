@@ -11,6 +11,7 @@ public sealed class ComboboxTests(GalleryFixture gallery)
     private const string Assignee = "#combo-assignee";
     private const string Teams = "#combo-teams";
     private const string Reviewer = "#combo-reviewer";
+    private const string Labels = "#combo-labels";
 
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
@@ -182,6 +183,74 @@ public sealed class ComboboxTests(GalleryFixture gallery)
         await Expect(output).ToHaveTextAsync("(none)");
         await Expect(tags).ToHaveCountAsync(0);
         await FieldIdentity.AssertAsync(page);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task TheKeysReachTheNewValueAfterTheMatchesAndEnterAddsIt(RenderMode mode)
+    {
+        await using GalleryPage sample = await OpenAsync(mode);
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator input = page.Locator(Labels);
+        ILocator box = page.Locator(".fl-combobox:has(> .fl-combobox__box #combo-labels)");
+        ILocator output = page.Locator("#combo-labels-value");
+        ILocator tags = box.Locator(".fl-combobox__tag-label");
+        await Expect(tags).ToHaveTextAsync(["Urgent", "Launch"]);
+        await Expect(input).ToHaveAttributeAsync("maxlength", "40");
+
+        // With matches the first match is active, and the new value is the last option.
+        await input.FocusAsync();
+        await keys.TypeAsync("Cust");
+        await Expect(Options(input)).ToHaveTextAsync(["Customer", "Custom work", "Add “Cust”"]);
+        await AssertActiveAsync(input, "Customer");
+        await keys.PressAsync("ArrowDown");
+        await keys.PressAsync("ArrowDown");
+        await AssertActiveAsync(input, "Add “Cust”");
+        await Expect(input).ToHaveAttributeAsync("aria-activedescendant", "combo-labels__new");
+        await keys.PressAsync("Enter");
+        await Expect(output).ToHaveTextAsync("Urgent, Launch, Cust");
+        await Expect(tags).ToHaveTextAsync(["Urgent", "Launch", "Cust"]);
+        await Expect(input).ToHaveValueAsync("");
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(box.Locator(".fl-combobox__option--new")).ToHaveCountAsync(0);
+        await keys.AssertFocusAsync(Labels);
+
+        // With no match it is the only option and the active one, and the status does not say that nothing matches.
+        await keys.TypeAsync("Onboarding");
+        await Expect(Options(input)).ToHaveTextAsync(["Add “Onboarding”"]);
+        await AssertActiveAsync(input, "Add “Onboarding”");
+        await Expect(box.Locator(".fl-combobox__status")).ToBeHiddenAsync();
+        await keys.PressAsync("Enter");
+        await Expect(output).ToHaveTextAsync("Urgent, Launch, Cust, Onboarding");
+        Assert.Equal(["Urgent", "Launch", "Cust", "Onboarding"], await HiddenValuesAsync(page, "sample_labels"));
+        await keys.AssertFocusAsync(Labels);
+
+        await keys.PressAsync("Backspace");
+        await Expect(output).ToHaveTextAsync("Urgent, Launch, Cust");
+        await Expect(tags).ToHaveTextAsync(["Urgent", "Launch", "Cust"]);
+        await keys.AssertFocusAsync(Labels);
+
+        // A text that was not added is dropped when focus leaves.
+        await keys.TypeAsync("Draft");
+        await AssertActiveAsync(input, "Add “Draft”");
+        await keys.TabAsync();
+        await Expect(input).ToHaveValueAsync("");
+        await Expect(output).ToHaveTextAsync("Urgent, Launch, Cust");
+        await FieldIdentity.AssertAsync(page);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task WithoutAnInteractiveModeTheNewValuesAreCheckboxesAndNoneIsOffered(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await OpenStaticAsync(context, mode);
+        ILocator boxes = page.Locator("#combo-labels input[type=checkbox][name=sample_labels]");
+        await Expect(boxes).ToHaveCountAsync(6, new() { Timeout = 3000 });
+        Assert.Equal(["Urgent", "Billing", "Customer", "Custom work", "Internal", "Launch"], await boxes.EvaluateAllAsync<string[]>("els => els.map(el => el.value)"));
+        Assert.Equal(["Urgent", "Launch"], await page.Locator("#combo-labels input:checked").EvaluateAllAsync<string[]>("els => els.map(el => el.value)"));
+        await Expect(page.Locator("#combo-labels input[type=text], #combo-labels [role=combobox]")).ToHaveCountAsync(0);
     }
 
     [Theory]
@@ -449,6 +518,20 @@ public sealed class ComboboxTests(GalleryFixture gallery)
             await Expect(page.Locator(id)).ToHaveAttributeAsync("aria-expanded", "true");
             await Accessibility.AssertNoViolationsAsync(page);
         }
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task AnOpenListWithANewValuePassesAxe(RenderMode mode)
+    {
+        await using GalleryPage sample = await OpenAsync(mode, new() { Theme = "dark", Direction = "rtl" });
+        IPage page = sample.Page;
+        ILocator input = page.Locator(Labels);
+        await input.FocusAsync();
+        await page.Keys().TypeAsync("Cust");
+        await page.Keys().PressAsync("ArrowUp");
+        await AssertActiveAsync(input, "Add “Cust”");
+        await Accessibility.AssertNoViolationsAsync(page);
     }
 
     [Theory]
