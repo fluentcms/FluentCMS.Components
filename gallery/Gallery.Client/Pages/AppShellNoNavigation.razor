@@ -1,0 +1,45 @@
+@page "/app-shell/no-navigation"
+@using FluentCMS.Components
+
+@* The shell with its Navigation left out: the frame before the application knows what the user may open, and the frame
+   of a user who may open nothing. Like the app shell page it brings its own header and main region (see
+   GalleryPageInfo.Bare). *@
+<PageTitle>App shell without navigation · FluentCMS Components</PageTitle>
+
+<FlAppShell id="bare" data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
+    <HeaderStart>
+        <a class="fl-app-shell__brand" id="bare-brand" href="@Context.Href("")">
+            <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" />
+            <span>FluentCMS</span>
+        </a>
+    </HeaderStart>
+    <HeaderEnd>
+        <FlButton id="bare-account" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.User" Label="Account" popovertarget="bare-account-menu" aria-haspopup="menu" />
+        <FlMenu id="bare-account-menu" Label="Account" Align="FlMenuAlign.End">
+            <FlMenuItem Href="@Context.Href("app-shell")" Icon="FlIcons.LogOut" Description="Leaves for the app shell page">Sign out</FlMenuItem>
+        </FlMenu>
+    </HeaderEnd>
+    <ChildContent>
+        <div class="gallery-shell-switches"><Switches /></div>
+        <div class="fl-stack fl-app-shell__page">
+            <header class="fl-page-header">
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading"><h1 class="fl-page-header__title">App shell without navigation</h1></div>
+                </div>
+            </header>
+            <p>This shell has no <code>Navigation</code>, so it has no sidebar, no drawer and no menu button. The brand is at the start of the header, and the account is still in reach. <PageLink Page="app-shell" Fragment="no-navigation">Back to the app shell</PageLink>.</p>
+            <FlEmptyState id="bare-empty" HeadingLevel="2" Icon="FlIcons.Users" Title="You are not in a workspace yet"
+                          Text="An owner of a workspace can invite you. You can sign out and come back when they have.">
+                <Actions>
+                    <FlButton Icon="FlIcons.LogOut" Href="@Context.Href("app-shell")">Sign out</FlButton>
+                </Actions>
+            </FlEmptyState>
+        </div>
+    </ChildContent>
+</FlAppShell>
+
+@code {
+    [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    private GalleryMode Mode => GalleryMode.Of(AssignedRenderMode);
+}
