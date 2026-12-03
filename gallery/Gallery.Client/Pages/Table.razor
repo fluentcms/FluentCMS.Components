@@ -57,6 +57,51 @@
         </Demo>
     </Section>
 
+    <Section Title="A failed read" Id="table-failed">
+        <p>The table reads nothing, so a failed read is the host's to say. Pass no rows and put the failure in <code>EmptyContent</code>, in an element with <code>role="alert"</code> around a small empty state whose action reads again: the table keeps its name, its header and its frame, the sort links stay, and the checkbox of the page is disabled while there are no rows.</p>
+        <p><code>Loading</code> wins over <code>EmptyContent</code>, so Try again shows the skeleton rows. The button leaves with the alert, so the host moves focus to the heading above the table and says in a status line what the read brought. Without script, Try again is a GET form that loads the page with the next read and the heading as its target. A fragment that is there replaces the table's own text for no rows, so <code>EmptyContent</code> also says the empty case.</p>
+        <Demo Column Canvas>
+            <header class="fl-page-header">
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading">
+                        <h3 class="fl-page-header__title" id="table-failed-title" tabindex="-1" @ref="_failedTitle">Archived reviews</h3>
+                    </div>
+                </div>
+            </header>
+            <FlTable id="table-failed-reviews" Label="Archived reviews" Columns="_columns" Rows="FailedRows" RowId="@(row => row.Id)"
+                     Loading="_failedLoading" SelectionName="archived" RowLabel="@(row => row.Title)"
+                     SelectedIds="_failedSelection" SelectedIdsChanged="@(values => _failedSelection = values)"
+                     Sort="_failedSort" SortChanged="SortFailedAsync" SortHref="FailedSortUrl">
+                <EmptyContent>
+                    @if (!_failedLoaded)
+                    {
+                        <div role="alert">
+                            <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="The archived reviews could not be loaded"
+                                          Text="The server did not answer in time. Nothing was changed.">
+                                <Actions>
+                                    <form id="table-failed-retry" method="get" action="table#table-failed-title" @onsubmit="RetryFailedAsync">
+                                        @foreach ((string name, string value) in FailedCarried)
+                                        {
+                                            <input type="hidden" name="@name" value="@value" />
+                                        }
+                                        <input type="hidden" name="failed-read" value="2" />
+                                        <FlButton Type="FlButtonType.Submit" Size="FlSize.Small" Icon="FlIcons.RefreshCw">Try again</FlButton>
+                                    </form>
+                                </Actions>
+                            </FlEmptyState>
+                        </div>
+                    }
+                    else
+                    {
+                        <FlEmptyState Size="FlSize.Small" Title="No archived reviews" />
+                    }
+                </EmptyContent>
+            </FlTable>
+        </Demo>
+        <p role="status" id="table-failed-result">@_failedResult</p>
+        <Example Code="@FailedCode" />
+    </Section>
+
     <Section Title="Parameters">
         <ParameterTable>
             <ParameterRow Name="Rows, RowId, Columns" Type="Required">Rows in the caller's order, a stable nonblank ID per row, and typed column descriptors with a key, title and cell fragment.</ParameterRow>
@@ -64,7 +109,7 @@
             <ParameterRow Name="Sort, SortChanged, SortHref" Type="Sort keys, callback, URL function">Ordered keys remain in the caller's model. Supply real destinations that apply each proposed order. An interactive caller may apply a proposal without navigating.</ParameterRow>
             <ParameterRow Name="SelectionName, RowLabel" Type="string?, Func">A form-field name enables native row checkboxes; a function names each item. Only checked row IDs are posted.</ParameterRow>
             <ParameterRow Name="SelectedIds, SelectedIdsChanged" Type="IDs, callback">The full caller-owned selection. The header only changes the IDs on this page.</ParameterRow>
-            <ParameterRow Name="Loading, EmptyContent, Flush" Type="bool, fragment, bool">Show skeleton rows, set a custom empty message, or omit the frame inside a card.</ParameterRow>
+            <ParameterRow Name="Loading, EmptyContent, Flush" Type="bool, fragment, bool">Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. <code>Loading</code> wins over <code>EmptyContent</code>.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="Dictionary">Other attributes such as an ID go on the table.</ParameterRow>
         </ParameterTable>
     </Section>
@@ -97,6 +142,8 @@
     [SupplyParameterFromQuery(Name = "pick")] private string? PickQuery { get; set; }
     [SupplyParameterFromQuery(Name = "open")] private string? OpenQuery { get; set; }
     [SupplyParameterFromForm(FormName = "table-choice", Name = "chosen")] private string? PostedChoice { get; set; }
+    [SupplyParameterFromQuery(Name = "failed-read")] private string? FailedReadQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "failed-sort")] private string? FailedSortQuery { get; set; }
 
     private IReadOnlyList<string> _selection = ["rv-42", "rv-off-page"];
     private IReadOnlyList<FlSortKey> _sort = [];
@@ -116,6 +163,15 @@
     private string? _chosen;
     private string? _confirmed;
     private string? _previewed;
+    private ElementReference _failedTitle;
+    private IReadOnlyList<FlSortKey> _failedSort = [];
+    private IReadOnlyList<string> _failedSelection = [];
+    private (string? Read, string? Sort)? _lastFailedQuery;
+    private bool _failedLoaded;
+    private bool _failedLoading;
+    private bool _focusFailedTitle;
+    private int _failedRequest;
+    private string? _failedResult;
 
     protected override void OnInitialized()
     {
@@ -146,6 +202,14 @@
         {
             _lastPickQuery = PickQuery;
             _chosen = KnownId(PickQuery);
+        }
+        if (_lastFailedQuery != (FailedReadQuery, FailedSortQuery))
+        {
+            // The first read of the section fails; an address that asks for a later one, such as Try again without script, gets the rows.
+            _lastFailedQuery = (FailedReadQuery, FailedSortQuery);
+            _failedSort = ParseSort(FailedSortQuery);
+            _failedLoaded = FailedReadQuery is not null;
+            _failedResult = _failedLoaded ? LoadedText : null;
         }
         if (_lastQuery == SortQuery) return;
         _lastQuery = SortQuery;
@@ -214,6 +278,64 @@
             _chosen = KnownId(PostedChoice);
         }
         _confirmed = _chosen ?? "none";
+    }
+
+    private static readonly string LoadedText = $"{Records.Length} archived reviews loaded.";
+
+    private IReadOnlyList<Review> FailedRows => !_failedLoaded ? EmptyRows : _failedSort.Count == 0 ? Records
+        : Records.Order(Comparer<Review>.Create((first, second) => CompareRows(_failedSort, first, second))).ToArray();
+
+    private IEnumerable<(string Name, string Value)> FailedCarried
+    {
+        get
+        {
+            GallerySettings settings = Context.Settings;
+            if (settings.Theme != GallerySettings.Themes[0]) yield return ("theme", settings.Theme);
+            if (settings.Density != GallerySettings.Densities[0]) yield return ("density", settings.Density);
+            if (settings.Direction != GallerySettings.Directions[0]) yield return ("dir", settings.Direction);
+            if (_failedSort.Count > 0) yield return ("failed-sort", SortText(_failedSort));
+        }
+    }
+
+    // A new order is a new read, so a sort link asks for a later read and gets the rows.
+    private string FailedSortUrl(IReadOnlyList<FlSortKey> sort)
+    {
+        string query = Context.Settings.Query;
+        return "table" + query + (query.Length == 0 ? "?" : "&") + "failed-read=2&failed-sort=" + Uri.EscapeDataString(SortText(sort)) + "#table-failed";
+    }
+
+    private Task RetryFailedAsync()
+    {
+        // Try again leaves with the alert, so focus goes to the heading and not to the body.
+        _focusFailedTitle = true;
+        return ReadFailedAsync();
+    }
+
+    private Task SortFailedAsync(IReadOnlyList<FlSortKey> values)
+    {
+        _failedSort = values;
+        return ReadFailedAsync();
+    }
+
+    private async Task ReadFailedAsync()
+    {
+        int request = ++_failedRequest;
+        _failedLoading = true;
+        _failedResult = null;
+        await Task.Delay(600);
+        if (request != _failedRequest) return;
+        _failedLoading = false;
+        _failedLoaded = true;
+        _failedResult = LoadedText;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusFailedTitle)
+        {
+            _focusFailedTitle = false;
+            await _failedTitle.FocusAsync();
+        }
     }
 
     private void SetSelection(IReadOnlyList<string> values)
@@ -303,6 +425,39 @@
                 new("actions", "Actions", row => @<FlButton IconOnly Icon="FlIcons.Eye" Label="@($"Preview {row.Title}")"
                                                             OnClick="@(() => Preview(row))" />) { Actions = true },
             ];
+        }
+        """;
+
+    private const string FailedCode = """
+        <h1 class="fl-page-header__title" id="archive-title" tabindex="-1" @ref="heading">Archived reviews</h1>
+        <FlTable Label="Archived reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" Loading="loading">
+            <EmptyContent>
+                @if (failed)
+                {
+                    <div role="alert">
+                        <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="The archived reviews could not be loaded" Text="@problem">
+                            <Actions><form method="get" action="reviews#archive-title" @onsubmit="RetryAsync">
+                                <input type="hidden" name="read" value="again" />
+                                <FlButton Type="FlButtonType.Submit" Size="FlSize.Small" Icon="FlIcons.RefreshCw">Try again</FlButton>
+                            </form></Actions>
+                        </FlEmptyState>
+                    </div>
+                }
+                else { <FlEmptyState Size="FlSize.Small" Title="No archived reviews" /> }
+            </EmptyContent>
+        </FlTable>
+        <p role="status">@result</p>
+        @code {
+            private async Task RetryAsync()
+            {
+                (loading, focusHeading, result) = (true, true, null);
+                (reviews, failed, problem) = await ReadAsync();
+                (loading, result) = (false, failed ? null : $"{reviews.Count} archived reviews loaded.");
+            }
+            protected override async Task OnAfterRenderAsync(bool firstRender)
+            {
+                if (focusHeading) { focusHeading = false; await heading.FocusAsync(); }
+            }
         }
         """;
 

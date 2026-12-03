@@ -12,6 +12,21 @@ public sealed class TableAccessibilityTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData]
+    public async Task FailedReadAndTheRowsAfterTryAgainPassAxe(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table", new GalleryOptions { Theme = "dark" });
+        IPage page = sample.Page;
+        ILocator table = page.Locator("#table-failed-reviews");
+        await Expect(table.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        await Accessibility.AssertNoViolationsAsync(page);
+        await table.GetByRole(AriaRole.Button, new() { Name = "Try again" }).ClickAsync();
+        await Expect(table.Locator("tbody tr[data-fl-table-row]")).ToHaveCountAsync(3);
+        await Expect(page.Locator("#table-failed-title")).ToBeFocusedAsync();
+        await Accessibility.AssertNoViolationsAsync(page);
+    }
+
+    [Theory]
+    [ModeData]
     public async Task LongHeaderAndNumericColumnReflowWithinNamedRegion(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })
