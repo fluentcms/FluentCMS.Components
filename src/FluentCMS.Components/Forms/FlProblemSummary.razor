@@ -1,0 +1,27 @@
+@namespace FluentCMS.Components
+
+@if (Problems.Count > 0)
+{
+    <div @attributes="HostAttributes" @ref="_element" class="@CssClass" id="@_id" role="group" aria-labelledby="@TitleId"
+         aria-describedby="@ListId" tabindex="-1" autofocus="@(!RendererInfo.IsInteractive)">
+        <FlIcon Icon="FlIcons.CircleAlert" />
+        <div class="fl-alert__content">
+            <p class="fl-alert__title" id="@TitleId">@Title</p>
+            <ul class="fl-problem-summary__list" id="@ListId">
+                @foreach (FlProblem problem in Problems)
+                {
+                    <li>
+                        @if (string.IsNullOrWhiteSpace(problem.For))
+                        {
+                            @problem.Text
+                        }
+                        else
+                        {
+                            <a class="fl-link fl-problem-summary__link" href="@Href(problem.For)" data-enhance-nav="false">@problem.Text</a>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}

@@ -5,8 +5,8 @@ using static Microsoft.Playwright.Assertions;
 
 namespace FluentCMS.Components.Browser.Visual;
 
-// What a page shows only after it is used: an open dialog, drawer, menu, popover or list, a tooltip
-// and the toasts. Each is opened the way a person opens it, on the specimen of its gallery page. The
+// What a page shows only after it is used: an open dialog, drawer, menu, popover or list, a tooltip,
+// the toasts and the summary of a refused form. Each is opened the way a person opens it, on the specimen of its gallery page. The
 // states a pointer or a key gives a control (hover, focus, pressed) are in the state tables of the
 // pages, which the gallery forces and the captures of the demos hold.
 public sealed class StateBaselineTests(GalleryFixture gallery)
@@ -44,6 +44,8 @@ public sealed class StateBaselineTests(GalleryFixture gallery)
         }, ".fl-combobox:has(#combo-labels) .fl-combobox__popover", ".fl-combobox:has(#combo-labels)"),
         new("toast", "shown", RenderMode.Server, Press("#toast-all"), "#toast-region", Backdrop: true),
         new("command-palette", "open", RenderMode.Server, Press("#palette-open"), "#palette"),
+        // The summary is drawn by the page that answers the refused post.
+        new("problem-summary", "refused", RenderMode.Static, Press("#invite-send"), "#invite-problems"),
     ];
 
     public static IEnumerable<ITheoryDataRow> Rows() =>

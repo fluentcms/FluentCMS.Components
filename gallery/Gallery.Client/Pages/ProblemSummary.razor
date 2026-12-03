@@ -1,0 +1,181 @@
+@page "/problem-summary"
+@using System.ComponentModel.DataAnnotations
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Problem summary" Level="ComponentLevel.Static">
+    <Lede>Says that a form was refused and lists its problems, each a link to the control of its field. It takes focus when the form is refused, and a link takes focus to its control, opening the tab it is on.</Lede>
+
+    <Section Title="A refused form" Id="refused">
+        <p>Press Invite with the form as it is. The summary lists three problems: one of the whole form, which belongs to no field and has no link; the name, on this tab; and the role, on the Access tab. Focus moves to the summary. Follow a link: the tab of its field opens and focus moves to the control, whose message is its description. In a static page the same form posts, the page that comes back takes focus to the summary, and with no script the links are plain links to the ids of the controls.</p>
+        @if (_invited is not null)
+        {
+            <p class="gallery-note" role="status" id="invite-result">@_invited</p>
+        }
+        <Demo Column Narrow>
+            <FlProblemSummary @ref="_summary" id="invite-problems" Title="The person was not invited. Correct the problems and try again." Problems="_problems" />
+            <EditForm id="invite-form" EditContext="_edit" FormName="invite" OnSubmit="Invite" class="fl-stack">
+                <DataAnnotationsValidator />
+                <FlTabs id="invite-tabs" Label="Invitation" @bind-Value="_tab">
+                    <FlTab Value="person" Text="Person">
+                        <div class="fl-stack">
+                            <FlField Label="Name" Required>
+                                <FlTextInput id="invite-name" @bind-Value="Model!.Name" />
+                            </FlField>
+                            <FlField Label="Email address" Help="An email address or a phone number, so that the invitation reaches them.">
+                                <FlTextInput id="invite-email" @bind-Value="Model!.Email" Type="FlTextInputType.Email" />
+                            </FlField>
+                            <FlField Label="Phone number">
+                                <FlTextInput id="invite-phone" @bind-Value="Model!.Phone" Type="FlTextInputType.Tel" />
+                            </FlField>
+                        </div>
+                    </FlTab>
+                    <FlTab Value="access" Text="Access">
+                        <FlField Label="Role" Required>
+                            <FlSelect id="invite-role" @bind-Value="Model!.Role" Options="Roles" Placeholder="Choose a role" />
+                        </FlField>
+                    </FlTab>
+                </FlTabs>
+                <div class="fl-cluster">
+                    <FlButton id="invite-send" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" formnovalidate>Invite</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <Example Code="@RefusedCode" />
+    </Section>
+
+    <Section Title="Focus and what is heard" Id="focus">
+        <p>The summary is no live region, so the refusal is heard once: when focus moves to it, its title names it and its list describes it. Raise no toast and announce nothing else for the same refusal. On a static page the summary has <code>autofocus</code>, since the page that shows it is the answer to the post that was refused. On an interactive page the host calls <code>FocusAsync</code> after the render that shows it, after each refused submit; the summary never takes focus by itself there.</p>
+        <p>A link opens the tab panel or the disclosure of the library that holds its control, as a press would, so a host that binds the tab hears the change. A part of the host's own, such as a block it collapses or a dialog, is the host's to open: open the parts that hold a problem when the summary is shown.</p>
+        <Example Code="@FocusCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Title" Type="string" Default="Required">What was refused, and what to do: "The entry was not published. Correct the problems and try again." It names the summary.</ParameterRow>
+            <ParameterRow Name="Problems" Type="IReadOnlyList<FlProblem>" Default="Required">The problems, in the order of the form; put those of no field first. With none, nothing is rendered. Each has a <code>Text</code> and, for the problem of a field, <code>For</code>, the id of its control.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the summary; your classes are added. An <code>id</code> is the summary's, and its parts are named after it. The role, the name, the description, <code>tabindex</code> and <code>autofocus</code> stay the component's.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>div</code> with <code>role="group"</code> and <code>tabindex="-1"</code>, named by its title through <code>aria-labelledby</code> and described by its list through <code>aria-describedby</code>. The title is a <code>p</code>, the problems a <code>ul</code>. The problem of a field is a link to the path and query of the page with the id of its control as the fragment, not a bare fragment, which resolves against <code>&lt;base href&gt;</code>; a problem of no field is text.</SpecRow>
+            <SpecRow Name="Text">Give the message the field shows. A message that leans on its label next to the field, such as "A value is required.", says which field in the summary: "Title: a value is required." The words and their punctuation are the host's.</SpecRow>
+            <SpecRow Name="Focus"><code>autofocus</code> where the page is not interactive. <code>FocusAsync</code> answers false and asks nothing where the page is static, before the summary has rendered and when it has no problems. Following a link focuses the control, whose field describes it with its message first.</SpecRow>
+            <SpecRow Name="Keys">Each link is a Tab stop and follows with Enter. The library's script opens the tab panels and the closed <code>details</code> that hold the control, focuses it and scrolls its field into view; where it cannot focus it, the link is followed as usual. With no script, every panel of a set of tabs is in the page, and the browser follows the link to the control.</SpecRow>
+            <SpecRow Name="Level">Static. The links work with no script, and the static summary takes focus by itself.</SpecRow>
+            <SpecRow Name="Classes">The danger alert, <code>fl-alert fl-alert--danger</code> with <code>fl-alert__content</code> and <code>__title</code>; <code>fl-problem-summary</code>, <code>__list</code> and <code>__link</code>, with <code>fl-link</code>.</SpecRow>
+            <SpecRow Name="Tokens">Those of the danger alert and the link, the focus ring.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private const string ContactProblem = "Give an email address or a phone number, so that the invitation reaches them.";
+    private static readonly FlSelectOption[] Roles = [new("author", "Author"), new("editor", "Editor"), new("admin", "Administrator")];
+
+    [SupplyParameterFromForm(FormName = "invite")]
+    private Invitation? Model { get; set; }
+
+    private EditContext _edit = default!;
+    private FlProblemSummary? _summary;
+    private IReadOnlyList<FlProblem> _problems = [];
+    private string? _tab = "person";
+    private string? _invited;
+    private bool _focusSummary;
+
+    protected override void OnInitialized()
+    {
+        Model ??= new Invitation();
+        _edit = new EditContext(Model) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void Invite()
+    {
+        bool fields = _edit.Validate();
+        bool contact = !string.IsNullOrWhiteSpace(Model!.Email) || !string.IsNullOrWhiteSpace(Model.Phone);
+        if (fields && contact)
+        {
+            _invited = $"Invited {Model.Name} as {Roles.First(role => role.Value == Model.Role).Label}.";
+            _problems = [];
+            return;
+        }
+        _invited = null;
+        _problems =
+        [
+            .. contact ? [] : new[] { new FlProblem(ContactProblem) },
+            .. _edit.GetValidationMessages(new FieldIdentifier(Model, nameof(Invitation.Name))).Select(message => new FlProblem(message) { For = "invite-name" }),
+            .. _edit.GetValidationMessages(new FieldIdentifier(Model, nameof(Invitation.Role))).Select(message => new FlProblem(message) { For = "invite-role" }),
+        ];
+        _focusSummary = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusSummary && _summary is not null)
+        {
+            _focusSummary = false;
+            await _summary.FocusAsync();
+        }
+    }
+
+    private sealed class Invitation
+    {
+        [Required(ErrorMessage = "Enter a name.")]
+        public string? Name { get; set; }
+
+        public string? Email { get; set; }
+
+        public string? Phone { get; set; }
+
+        [Required(ErrorMessage = "Choose a role.")]
+        public string? Role { get; set; }
+    }
+
+    private const string RefusedCode = """
+        <FlProblemSummary @ref="summary" Title="The person was not invited. Correct the problems and try again."
+                          Problems="problems" />
+
+        <EditForm EditContext="edit" FormName="invite" OnSubmit="Invite">
+            <DataAnnotationsValidator />
+            <FlTabs Label="Invitation" @bind-Value="tab">
+                <FlTab Value="person" Text="Person">
+                    <FlField Label="Name" Required><FlTextInput id="invite-name" @bind-Value="Model!.Name" /></FlField>
+                </FlTab>
+                <FlTab Value="access" Text="Access">
+                    <FlField Label="Role" Required><FlSelect id="invite-role" @bind-Value="Model!.Role" Options="Roles" /></FlField>
+                </FlTab>
+            </FlTabs>
+            <FlButton Type="FlButtonType.Submit" formnovalidate>Invite</FlButton>
+        </EditForm>
+
+        @code {
+            private void Invite()
+            {
+                if (edit.Validate() && HasContact) { /* Save. */ return; }
+                problems =
+                [
+                    .. HasContact ? [] : new[] { new FlProblem("Give an email address or a phone number.") },
+                    .. edit.GetValidationMessages(new FieldIdentifier(Model!, "Name")).Select(m => new FlProblem(m) { For = "invite-name" }),
+                    .. edit.GetValidationMessages(new FieldIdentifier(Model!, "Role")).Select(m => new FlProblem(m) { For = "invite-role" }),
+                ];
+                focusSummary = true;
+            }
+        }
+        """;
+
+    private const string FocusCode = """
+        @code {
+            // On a static page the summary takes focus by itself; this runs only in an interactive mode.
+            protected override async Task OnAfterRenderAsync(bool firstRender)
+            {
+                if (focusSummary && summary is not null)
+                {
+                    focusSummary = false;
+                    await summary.FocusAsync();
+                }
+            }
+        }
+        """;
+}

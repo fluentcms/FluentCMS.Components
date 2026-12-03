@@ -428,6 +428,70 @@ The host decides when, which control and what to do when it cannot. A common cas
 
 The Focus page of the gallery (`focus`, [source](../../gallery/Gallery.Client/Pages/Focus.razor)) shows a field revealed on another tab, each control, and focus that moves to a survivor when an action leaves.
 
+## A summary of the problems
+
+When a form is refused as a whole, `FlProblemSummary` says so above it and lists the problems, each a link to the control of its field. It works in all three render modes and with no script.
+
+```razor
+<FlProblemSummary @ref="_summary" Title="The person was not invited. Correct the problems and try again."
+                  Problems="_problems" />
+
+<EditForm EditContext="_edit" FormName="invite" OnSubmit="Invite" class="fl-stack">
+    <DataAnnotationsValidator />
+    <FlTabs Label="Invitation" @bind-Value="_tab">
+        <FlTab Value="person" Text="Person">
+            <FlField Label="Name" Required><FlTextInput id="invite-name" @bind-Value="Model!.Name" /></FlField>
+        </FlTab>
+        <FlTab Value="access" Text="Access">
+            <FlField Label="Role" Required><FlSelect id="invite-role" @bind-Value="Model!.Role" Options="Roles" /></FlField>
+        </FlTab>
+    </FlTabs>
+    <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" formnovalidate>Invite</FlButton>
+</EditForm>
+
+@code {
+    private FlProblemSummary? _summary;
+    private IReadOnlyList<FlProblem> _problems = [];
+    private bool _focusSummary;
+
+    private void Invite()
+    {
+        bool contact = !string.IsNullOrWhiteSpace(Model!.Email) || !string.IsNullOrWhiteSpace(Model.Phone);
+        if (_edit.Validate() && contact)
+        {
+            _problems = [];
+            // Save.
+            return;
+        }
+        _problems =
+        [
+            .. contact ? [] : new[] { new FlProblem("Give an email address or a phone number.") },
+            .. _edit.GetValidationMessages(new FieldIdentifier(Model, "Name")).Select(m => new FlProblem(m) { For = "invite-name" }),
+            .. _edit.GetValidationMessages(new FieldIdentifier(Model, "Role")).Select(m => new FlProblem(m) { For = "invite-role" }),
+        ];
+        _focusSummary = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusSummary && _summary is not null)
+        {
+            _focusSummary = false;
+            await _summary.FocusAsync();
+        }
+    }
+}
+```
+
+- **The problems are the host's.** Take them from the `EditContext`, from your own rules and from the server's answer. Give each control you link an `id`, and its id as `For`. A problem that belongs to no field, such as a conflict with another person's change, has no `For` and stands as text; put those first, then the fields' in the order of the form. With no problems the summary renders nothing, so it can always be in the page.
+- **The same words as the field.** Repeat the message the field shows, so that the person who follows the link hears it again at the control. A message that leans on its label ("A value is required.") says which field in the summary: "Title: a value is required." The whole text is the link.
+- **Focus goes to the summary.** On a static page the summary takes focus as the page loads, since that page is the answer to the refused post. On an interactive page call `FocusAsync` after the render that shows it, after each refused submit, as above; the summary never takes focus by itself there.
+- **It is heard once.** The summary is no live region: it is read when focus moves to it. Raise no toast and call no `Announce` for the same refusal ([decision record 0012](../decisions/0012-one-announcement-path.md)).
+- **A link opens what the library closed.** It opens the tab of an `FlTabs` and a closed `FlDisclosure` that hold the control, as a press would, so that a bound tab follows. Then focus moves to the control, whose field reads its message. A part of your own that does not render its fields while closed, or a dialog, is yours to open: open the parts that hold a problem when you show the summary.
+- **Use `formnovalidate`** on the submit button, as above, when the server should answer every case: otherwise the browser refuses a required field before the summary can list it with the others.
+
+The Problem summary page of the gallery (`problem-summary`, [source](../../gallery/Gallery.Client/Pages/ProblemSummary.razor)) is this form, and [decision record 0016](../decisions/0016-problem-summary.md) holds the reasons.
+
 ## The `ValueExpression` constraint
 
 Every input needs to know which member it is bound to. The framework reads that from an expression, uses it for the name, the id and the validation messages, and throws when it is missing. `@bind-Value` supplies it. The two other ways of writing a binding must supply it by hand:
@@ -470,6 +534,7 @@ The gallery has the working forms. Run it from a checkout with `dotnet run --pro
 | `editing-culture` | Dates, times and a price typed in the formats of the account, with a contrasting culture, in a static post and interactively. | [EditingCulture.razor](../../gallery/Gallery.Client/Pages/EditingCulture.razor) |
 | `focus` | Focus moved by the host: a field on another tab, each control, and a survivor when an action leaves. | [Focus.razor](../../gallery/Gallery.Client/Pages/Focus.razor) |
 | `form-post` | Most of the inputs in one posted form, with nested and indexed names. | [FormPost.razor](../../gallery/Gallery.Client/Pages/FormPost.razor) |
+| `problem-summary` | A form refused with three problems, one of them in no field: the summary, its focus, and links that open a tab and focus the control. | [ProblemSummary.razor](../../gallery/Gallery.Client/Pages/ProblemSummary.razor) |
 | `file-drop-zone` | Files that a stand-in host reads, with progress, a failure and Try again; and a static form that posts its files. | [FileDropZone.razor](../../gallery/Gallery.Client/Pages/FileDropZone.razor) |
 | `settings` | A whole settings screen with save, error and discard, comboboxes, a logo in a file drop zone and a typed confirmation in a dialog. | [SiteSettings.razor](../../gallery/Gallery.Client/Pages/SiteSettings.razor), and [Settings reference](settings-reference.md) |
 | `content-list/entry` | The entry editor: one form in which every action is a named submit button, answered by an alert on a static page and by a toast on an interactive one. | [EntryEditor.razor](../../gallery/Gallery.Client/Pages/EntryEditor.razor), and [Reference screens](reference-screens.md) |

@@ -669,6 +669,21 @@ FluentCMS.Components.FlPopover.Title.set -> void
 FluentCMS.Components.FlPopoverAlign
 FluentCMS.Components.FlPopoverAlign.End = 1 -> FluentCMS.Components.FlPopoverAlign
 FluentCMS.Components.FlPopoverAlign.Start = 0 -> FluentCMS.Components.FlPopoverAlign
+FluentCMS.Components.FlProblem
+FluentCMS.Components.FlProblem.FlProblem(string! text) -> void
+FluentCMS.Components.FlProblem.For.get -> string?
+FluentCMS.Components.FlProblem.For.init -> void
+FluentCMS.Components.FlProblem.Text.get -> string!
+FluentCMS.Components.FlProblemSummary
+FluentCMS.Components.FlProblemSummary.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlProblemSummary.AdditionalAttributes.set -> void
+FluentCMS.Components.FlProblemSummary.Dispose() -> void
+FluentCMS.Components.FlProblemSummary.FlProblemSummary() -> void
+FluentCMS.Components.FlProblemSummary.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
+FluentCMS.Components.FlProblemSummary.Problems.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlProblem!>!
+FluentCMS.Components.FlProblemSummary.Problems.set -> void
+FluentCMS.Components.FlProblemSummary.Title.get -> string!
+FluentCMS.Components.FlProblemSummary.Title.set -> void
 FluentCMS.Components.FlProgress
 FluentCMS.Components.FlProgress.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlProgress.AdditionalAttributes.set -> void

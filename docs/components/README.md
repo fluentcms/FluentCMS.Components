@@ -52,6 +52,7 @@ Every component has one of three levels. What a level means is the same in every
 | [Checkbox, radio and switch](checkbox-radio-switch.md) | `FlCheckbox`, `FlRadioGroup`, `FlSwitch` | Static | Check several independent choices, choose one from a short list, or turn a setting on and off. |
 | [Segmented](segmented.md) | `FlSegmented` | Static | Two to five exclusive choices in one bordered box. |
 | [Date and time](date-time.md) | `FlDateInput`, `FlTimeInput` | Static | Pick a day, a time, or a day and time with the browser's own controls. |
+| [Problem summary](problem-summary.md) | `FlProblemSummary` | Static | Says that a form was refused and lists its problems, each a link to the control of its field. |
 | [Theme provider](theme-provider.md) | `FlThemeProvider` | Static | Change the theme, density or reading direction in one part of a page without changing the rest. |
 
 ## For coding agents

@@ -46,6 +46,7 @@ internal static class ReferencePages
         new("choices", "checkbox-radio-switch", ["FlCheckbox", "FlRadioGroup", "FlSwitch"], Guides: Forms),
         new("segmented", "segmented", ["FlSegmented"], Guides: Forms),
         new("date-time", "date-time", ["FlDateInput", "FlTimeInput"], Guides: Forms),
+        new("problem-summary", "problem-summary", ["FlProblemSummary"], Guides: Forms),
         new("theme-provider", "theme-provider", ["FlThemeProvider"], Guides: ["theming"]),
     ];
 }

@@ -90,6 +90,7 @@ public static class VisualInventory
         new(VisualGroup.Forms, "segmented", "Segmented", Framing.Demos, Static),
         new(VisualGroup.Forms, "date-time", "Date and time", Framing.Demos, Static),
         new(VisualGroup.Forms, "form-post", "Form submission", Framing.Demos, Static),
+        new(VisualGroup.Forms, "problem-summary", "Problem summary", Framing.Demos, Static),
         new(VisualGroup.Screens, "dashboard", "Good morning, Elena", Framing.Screen, ServerAndStatic),
         new(VisualGroup.Screens, "content-list", "Articles", Framing.Screen, ServerAndStatic),
         new(VisualGroup.Screens, "content-list/entry", "What's new in the spring release", Framing.Screen, ServerAndStatic),
