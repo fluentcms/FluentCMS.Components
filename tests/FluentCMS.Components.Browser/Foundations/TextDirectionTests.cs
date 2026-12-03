@@ -38,18 +38,24 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
             const host = document.querySelector(outer);
             if (host) { host.textContent = ''; el = host.appendChild(document.createElement('span')); }
           }
-          if (!el) return [true, false, false, false];
+          if (!el) return [true, false, false, false, false];
           el.textContent = text;
           const node = el.firstChild;
           const at = i => { const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1); return range.getBoundingClientRect(); };
           const first = at(0), last = at(text.length - 1), box = el.getBoundingClientRect();
-          // Missing, laid out in its own direction, beginning shown, cut.
+          // Not scrollWidth: Firefox leaves out what overflows on the box's start side, where a value in the other direction ends.
+          const whole = document.createRange();
+          whole.selectNodeContents(el);
+          const cut = getComputedStyle(el).overflowX !== 'visible' && whole.getBoundingClientRect().width > el.clientWidth + 1;
+          // Firefox puts a single ellipsis at the box's end only; where two values parse, the box needs one at each end.
+          const ellipsis = CSS.supports('text-overflow', 'ellipsis ellipsis') ? 'ellipsis ellipsis' : 'ellipsis';
+          // Missing, laid out in its own direction, beginning shown, cut, an ellipsis at its end.
           return [false, ltr ? last.left > first.left : last.left < first.left,
-                  first.left >= box.left - 1 && first.right <= box.right + 1, el.scrollWidth > el.clientWidth + 1];
+                  first.left >= box.left - 1 && first.right <= box.right + 1, cut, getComputedStyle(el).textOverflow === ellipsis];
         }
         """;
 
-    private sealed record Seen(bool Missing, bool Ordered, bool StartShown, bool Cut);
+    private sealed record Seen(bool Missing, bool Ordered, bool StartShown, bool Cut, bool Ellipsis);
 
     private async Task<List<string>> CheckAsync(RenderMode mode, (string Page, string Selector)[] cases, int width, bool mustCut)
     {
@@ -62,7 +68,7 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
                 foreach ((_, string selector) in page)
                 {
                     bool[] read = await sample.Page.EvaluateAsync<bool[]>(Measure, new object[] { selector, text, ltr });
-                    Seen seen = new(read[0], read[1], read[2], read[3]);
+                    Seen seen = new(read[0], read[1], read[2], read[3], read[4]);
                     string where = $"{selector} on {page.Key}, page {direction}";
                     if (seen.Missing)
                     {
@@ -80,6 +86,10 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
                     if (seen.Cut && !seen.StartShown)
                     {
                         faults.Add($"{where}: the cut took the beginning of the text");
+                    }
+                    if (seen.Cut && !seen.Ellipsis)
+                    {
+                        faults.Add($"{where}: the cut has no ellipsis at the end of the text");
                     }
                 }
             }

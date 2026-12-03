@@ -70,8 +70,11 @@ public sealed class PatternTests(GalleryFixture gallery)
             Assert.True(await page.Locator("#columns .fl-columns").EvaluateAsync<bool>(
                 "el => { const [a, b] = [...el.children].map(c => c.getBoundingClientRect()); return b.top >= a.bottom && Math.abs(a.width - b.width) < 0.5; }"));
             ILocator title = page.GetByRole(AriaRole.Heading, new() { Level = 3, NameRegex = new("publishing in multiple languages") });
-            await Expect(title).ToHaveCSSAsync("text-overflow", "ellipsis");
-            Assert.True(await title.EvaluateAsync<bool>("el => el.scrollWidth > el.clientWidth"));
+            // The English title ends at the start of its right-to-left box. Firefox puts a single ellipsis at the box's end
+            // only, and leaves what overflows at its start out of scrollWidth, so the width of the text is measured.
+            bool twoEnds = await page.EvaluateAsync<bool>("() => CSS.supports('text-overflow', 'ellipsis ellipsis')");
+            await Expect(title).ToHaveCSSAsync("text-overflow", twoEnds ? "ellipsis ellipsis" : "ellipsis");
+            Assert.True(await title.EvaluateAsync<bool>("el => { const text = document.createRange(); text.selectNodeContents(el); return text.getBoundingClientRect().width > el.clientWidth; }"));
             await Expect(page.GetByRole(AriaRole.Search, new() { Name = "Article filters" }).GetByRole(AriaRole.Searchbox)).ToHaveAccessibleNameAsync("Search articles");
             await Expect(page.Locator("#divider hr.fl-divider")).ToHaveRoleAsync(AriaRole.Separator);
             await Expect(page.Locator("#divider .fl-divider--vertical")).ToHaveAttributeAsync("aria-orientation", "vertical");
