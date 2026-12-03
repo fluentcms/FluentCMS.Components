@@ -306,6 +306,52 @@ public sealed class FlNavigationTests : IDisposable
     }
 
     [Fact]
+    public void InARailALinkThatIsNeverCurrentLeavesItsGroupUnmarked()
+    {
+        Navigation.NavigateTo("/media");
+        var cut = Render(Section(null, Link("Language", children: Join(Link("English", "/media", FlNavigationMatch.None)))), collapsed: true);
+
+        Assert.Empty(cut.FindAll("[aria-current]"));
+        Assert.Empty(cut.Find("details").QuerySelectorAll("[aria-current]"));
+    }
+
+    [Fact]
+    public void ALinkThatIsNeverCurrentLeavesWithoutMovingTheMark()
+    {
+        Navigation.NavigateTo("/media");
+        RenderFragment Content(bool never) => Section(null, never ? Link("English", "/media", FlNavigationMatch.None) : Join(), Plain("Media", "/media"));
+        var cut = Render(Content(never: true));
+        Assert.Equal(["Media"], Current(cut));
+
+        cut.Render(p => p.Add(n => n.ChildContent, Content(never: false)));
+        Assert.Equal(["Media"], Current(cut));
+
+        RenderFragment Elsewhere(bool never) => Section(null, never ? Link("English", "/media", FlNavigationMatch.None) : Join(), Plain("Members", "/members"));
+        cut.Render(p => p.Add(n => n.ChildContent, Elsewhere(never: true)));
+        Assert.Empty(Current(cut));
+        var members = cut.FindComponents<FlNavigationLink>()[^1];
+        Assert.Equal("Members", members.Instance.Text);
+        int renders = members.RenderCount;
+
+        cut.Render(p => p.Add(n => n.ChildContent, Elsewhere(never: false)));
+        Assert.Empty(Current(cut));
+        Assert.Equal(renders, members.RenderCount);
+    }
+
+    [Fact]
+    public void ALinkThatIsNeverCurrentAndJoinsLaterDoesNotTakeTheMark()
+    {
+        Navigation.NavigateTo("/media");
+        RenderFragment Content(bool late) => Section(null, late ? Link("English", "/media?locale=en", FlNavigationMatch.None) : Join(), Link("Media", "/media"));
+        var cut = Render(Content(late: false));
+        Assert.Equal(["Media"], Current(cut));
+
+        cut.Render(p => p.Add(n => n.ChildContent, Content(late: true)));
+        Assert.Equal(2, cut.FindAll("a").Count);
+        Assert.Equal(["Media"], Current(cut));
+    }
+
+    [Fact]
     public void TheCurrentLinkFollowsLaterChangesOfTheAddress()
     {
         Navigation.NavigateTo("/projects");
