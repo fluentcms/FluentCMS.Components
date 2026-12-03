@@ -58,6 +58,45 @@ For a single choice, put a named native radio in a templated cell and leave out 
 }
 ```
 
+### A failed read
+
+The table reads nothing, so a failed read is the host's to say. Pass no rows and put the failure in `EmptyContent`, in an element with `role="alert"` around a small empty state whose action reads again: the table keeps its name, its header and its frame, the sort links stay, and the checkbox of the page is disabled while there are no rows.
+
+`Loading` wins over `EmptyContent`, so Try again shows the skeleton rows. The button leaves with the alert, so the host moves focus to the heading above the table and says in a status line what the read brought. Without script, Try again is a GET form that loads the page with the next read and the heading as its target. A fragment that is there replaces the table's own text for no rows, so `EmptyContent` also says the empty case.
+
+```razor
+<h1 class="fl-page-header__title" id="archive-title" tabindex="-1" @ref="heading">Archived reviews</h1>
+<FlTable Label="Archived reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" Loading="loading">
+    <EmptyContent>
+        @if (failed)
+        {
+            <div role="alert">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="The archived reviews could not be loaded" Text="@problem">
+                    <Actions><form method="get" action="reviews#archive-title" @onsubmit="RetryAsync">
+                        <input type="hidden" name="read" value="again" />
+                        <FlButton Type="FlButtonType.Submit" Size="FlSize.Small" Icon="FlIcons.RefreshCw">Try again</FlButton>
+                    </form></Actions>
+                </FlEmptyState>
+            </div>
+        }
+        else { <FlEmptyState Size="FlSize.Small" Title="No archived reviews" /> }
+    </EmptyContent>
+</FlTable>
+<p role="status">@result</p>
+@code {
+    private async Task RetryAsync()
+    {
+        (loading, focusHeading, result) = (true, true, null);
+        (reviews, failed, problem) = await ReadAsync();
+        (loading, result) = (false, failed ? null : $"{reviews.Count} archived reviews loaded.");
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusHeading) { focusHeading = false; await heading.FocusAsync(); }
+    }
+}
+```
+
 ## Parameters
 
 | Parameter | Type | Default | What it does |
@@ -67,7 +106,7 @@ For a single choice, put a named native radio in a templated cell and leave out 
 | `Sort, SortChanged, SortHref` | `Sort keys, callback, URL function` | | Ordered keys remain in the caller's model. Supply real destinations that apply each proposed order. An interactive caller may apply a proposal without navigating. |
 | `SelectionName, RowLabel` | `string?, Func` | | A form-field name enables native row checkboxes; a function names each item. Only checked row IDs are posted. |
 | `SelectedIds, SelectedIdsChanged` | `IDs, callback` | | The full caller-owned selection. The header only changes the IDs on this page. |
-| `Loading, EmptyContent, Flush` | `bool, fragment, bool` | | Show skeleton rows, set a custom empty message, or omit the frame inside a card. |
+| `Loading, EmptyContent, Flush` | `bool, fragment, bool` | | Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. `Loading` wins over `EmptyContent`. |
 | `AdditionalAttributes` | `Dictionary` | | Other attributes such as an ID go on the table. |
 
 ## Keyboard and ARIA

@@ -72,6 +72,29 @@ public sealed class FlTableTests : IDisposable
         Assert.False(cut.Find("table").HasAttribute("aria-busy"));
     }
 
+    // A failed read is the host's EmptyContent (#206): it is drawn with no rows, and Loading wins over it.
+    [Fact]
+    public void LoadingWinsOverEmptyContentAndTheHeaderStaysActiveAroundIt()
+    {
+        RenderFragment failed = b =>
+        {
+            b.OpenElement(0, "div");
+            b.AddAttribute(1, "role", "alert");
+            b.AddContent(2, "Could not be loaded");
+            b.CloseElement();
+        };
+        var cut = _context.Render<FlTable<Row>>(p => Core(p, rows: []).Add(c => c.EmptyContent, failed).Add(c => c.Loading, true));
+        Assert.Empty(cut.FindAll("td.fl-table__empty, [role=alert]"));
+        Assert.Equal(3, cut.FindAll("tbody[aria-hidden=true] tr").Count);
+        Assert.Equal("Loading", cut.Find("[role=status]").TextContent);
+
+        cut.Render(p => p.Add(c => c.Loading, false));
+        Assert.Equal("Could not be loaded", cut.Find("td.fl-table__empty > [role=alert]").TextContent);
+        Assert.Empty(cut.FindAll("[role=status], [aria-busy]"));
+        Assert.Equal(2, cut.FindAll("thead th[scope=col] a.fl-table__sort[href]").Count);
+        Assert.True(cut.Find("thead input").HasAttribute("disabled"));
+    }
+
     [Fact]
     public void RejectsDuplicateRowIdentityAndMissingSortDestinations()
     {
