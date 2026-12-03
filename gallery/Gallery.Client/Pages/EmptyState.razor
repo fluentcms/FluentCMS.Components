@@ -38,8 +38,9 @@
                 <Actions><FlButton Size="FlSize.Small" Href="@Context.Href("empty-state", "waiting")">Cancel</FlButton></Actions>
             </FlEmptyState>
         </Demo>
-        <p>Something is being done in the place of the content, such as a sign-in or the first load of an application. With <code>Busy</code> a spinner stands where the icon does, in the same frame, so nothing moves when the result takes its place. The title says what is being done, and <code>Announce</code> makes it a status; the spinner adds nothing to it and stands still under reduced motion. A table and a button have their own way to wait. The button needs an interactive mode and is disabled in static mode.</p>
+        <p>Something is being done in the place of the content, such as a sign-in or the first load of an application. With <code>Busy</code> a spinner stands where the icon does, in the same frame, so nothing moves when the result takes its place. The title says what is being done, and <code>Announce</code> makes it a status; the spinner adds nothing to it and stands still under reduced motion. A table and a button have their own way to wait.</p>
         <Example Code="@WaitingCode" />
+        <p>The button under the first state ends the wait and starts it again; it needs an interactive mode and is disabled in static mode.</p>
     </Section>
 
     <Section Title="In a card or a panel" Id="card">

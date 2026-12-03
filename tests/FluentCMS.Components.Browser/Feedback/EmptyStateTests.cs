@@ -209,8 +209,8 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
         Assert.Equal(0, await page.Locator("#empty-waiting [aria-busy], #empty-export [aria-busy], #empty-export[role]").CountAsync());
         Assert.Equal("fl-icon-spin", await waiting.Locator("svg").EvaluateAsync<string>("svg => getComputedStyle(svg).animationName"));
 
-        Assert.Equal(await FrameAsync(page, "#empty-page"), await FrameAsync(page, "#empty-waiting"));
-        Assert.Equal(await FrameAsync(page, "#empty-members"), await FrameAsync(page, "#empty-export"));
+        Assert.Equal(await IconBoxAsync(page, "#empty-page"), await IconBoxAsync(page, "#empty-waiting"));
+        Assert.Equal(await IconBoxAsync(page, "#empty-members"), await IconBoxAsync(page, "#empty-export"));
     }
 
     [Theory]
@@ -247,15 +247,18 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
         await Expect(page.Locator("#empty-waiting .fl-icon--spin")).ToHaveCountAsync(0);
         await Expect(page.Locator("#empty-waiting .fl-empty-state__icon > svg")).ToHaveCountAsync(1);
         await Expect(page.Locator("#empty-waiting")).ToHaveAttributeAsync("role", "status");
+        await Expect(toggle).ToBeFocusedAsync();
         Assert.Equal(before, await PlacesAsync(page));
 
         await toggle.ClickAsync();
         await Expect(page.Locator("#empty-waiting .fl-empty-state__icon > svg.fl-icon--spin")).ToHaveCountAsync(1);
+        await Expect(toggle).ToBeFocusedAsync();
         Assert.Equal(before, await PlacesAsync(page));
     }
 
-    private static Task<string> FrameAsync(IPage page, string state) =>
-        page.Locator($"{state} .fl-empty-state__icon").EvaluateAsync<string>("frame => { const box = frame.getBoundingClientRect(); return `${box.width}x${box.height}`; }");
+    // The laid-out size, since the bounding box of a turning spinner is the box of its rotation.
+    private static Task<string> IconBoxAsync(IPage page, string state) =>
+        page.Locator($"{state} .fl-empty-state__icon > svg").EvaluateAsync<string>("svg => { const style = getComputedStyle(svg); return `${style.width}x${style.height}`; }");
 
     // In the page's coordinates, since the click scrolls. The title's words change, so only its top is compared.
     private static Task<string[]> PlacesAsync(IPage page) =>

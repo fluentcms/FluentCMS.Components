@@ -38,7 +38,7 @@ Not found, no access, signed out: when the empty state is all a page has, its ti
 
 ### Waiting
 
-Something is being done in the place of the content, such as a sign-in or the first load of an application. With `Busy` a spinner stands where the icon does, in the same frame, so nothing moves when the result takes its place. The title says what is being done, and `Announce` makes it a status; the spinner adds nothing to it and stands still under reduced motion. A table and a button have their own way to wait. The button needs an interactive mode and is disabled in static mode.
+Something is being done in the place of the content, such as a sign-in or the first load of an application. With `Busy` a spinner stands where the icon does, in the same frame, so nothing moves when the result takes its place. The title says what is being done, and `Announce` makes it a status; the spinner adds nothing to it and stands still under reduced motion. A table and a button have their own way to wait.
 
 ```razor
 @* The spinner stands in the place of the icon; when the work is done the icon takes it back and nothing moves. *@
