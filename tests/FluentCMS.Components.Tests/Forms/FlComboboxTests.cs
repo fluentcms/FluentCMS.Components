@@ -611,6 +611,24 @@ public sealed class FlComboboxTests : IDisposable
     }
 
     [Fact]
+    public async Task AllowNewIsNotOfferedForTheLabelOfAChosenValueWhoseOptionIsGone()
+    {
+        IReadOnlyList<FlComboboxOption> answer = [new("priya", "Priya Nair")];
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p, []).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels")
+            .Add(c => c.Search, (_, _) => new ValueTask<IReadOnlyList<FlComboboxOption>>(answer)));
+
+        await cut.Find("input[role=combobox]").InputAsync("pr");
+        await cut.Find("[role=option]:not(.fl-combobox__option--new)").ClickAsync(new MouseEventArgs());
+        Assert.Equal(["priya"], _model.Many);
+
+        answer = [];
+        await cut.Find("input[role=combobox]").InputAsync("Priya Nair");
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+        await cut.Find("input[role=combobox]").InputAsync("Priya");
+        Assert.Equal(["Add “Priya”"], Labels(cut));
+    }
+
+    [Fact]
     public void AllowNewIsForSeveralChoicesAndItsTextComesFromTheHostsProvider()
     {
         var error = Assert.Throws<InvalidOperationException>(() =>
