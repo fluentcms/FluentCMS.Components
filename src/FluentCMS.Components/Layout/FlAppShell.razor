@@ -4,15 +4,22 @@
 <div class="@CssClass" @attributes="HostAttributes">
     <a class="fl-app-shell__skip" href="@SkipHref">@SkipText</a>
     @* The navigation is rendered once. Below the breakpoint this drawer opens as a modal; from the breakpoint its dialog,
-       closed, is drawn as the sidebar, so one navigation, with one set of ids, is all there is. *@
-    <aside class="fl-app-shell__sidebar">
-        <FlDrawer class="fl-app-shell__drawer" id="@DrawerId" Title="@NavigationLabel" CloseLabel="@CloseLabel" Side="FlDrawerSide.Start">
-            @Navigation
-        </FlDrawer>
-    </aside>
+       closed, is drawn as the sidebar, so one navigation, with one set of ids, is all there is. A fragment that renders
+       nothing cannot be told from one that renders a list, so only a navigation left out takes the sidebar away. *@
+    @if (Navigation is not null)
+    {
+        <aside class="fl-app-shell__sidebar">
+            <FlDrawer class="fl-app-shell__drawer" id="@DrawerId" Title="@NavigationLabel" CloseLabel="@CloseLabel" Side="FlDrawerSide.Start">
+                @Navigation
+            </FlDrawer>
+        </aside>
+    }
     <header class="fl-app-shell__header">
-        <FlButton class="fl-app-shell__menu" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Menu" Label="@OpenLabel"
-                  aria-haspopup="dialog" command="show-modal" commandfor="@DrawerId" />
+        @if (Navigation is not null)
+        {
+            <FlButton class="fl-app-shell__menu" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Menu" Label="@OpenLabel"
+                      aria-haspopup="dialog" command="show-modal" commandfor="@DrawerId" />
+        }
         @if (HeaderStart is not null)
         {
             <div class="fl-app-shell__start">@HeaderStart</div>

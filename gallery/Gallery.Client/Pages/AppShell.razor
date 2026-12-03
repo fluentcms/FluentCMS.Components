@@ -92,6 +92,12 @@
                 <p>Collapsed: <strong id="shell-state">@(_collapsed ? "yes" : "no")</strong>. Requests to expand: <strong id="shell-requests">@_requests</strong>.</p>
             </Section>
 
+            <Section Title="Without navigation" Id="no-navigation">
+                <p>A shell has no navigation while the application does not yet know what the user may open, and for a user who may open nothing, such as one whose first reads failed or who has no role anywhere. Leave <code>Navigation</code> out: the shell then has no sidebar, no drawer and no menu button, and the header and the main region take the width. Do not pass an empty fragment, since a fragment that renders nothing cannot be told from one that renders a list, and the shell would draw an empty sidebar and a button that opens an empty drawer. The skip link and the main region stay as they are.</p>
+                <p>The start of the header then shows at every width. Put the brand there in a link with the class <code>fl-app-shell__brand</code>, a logo and then the name in a <code>&lt;span&gt;</code>. A long name is cut with an ellipsis, and a screen reader still reads it whole. Keep the account at the end so that the user can sign out. The gallery has a page of such a shell: the <PageLink Page="app-shell/no-navigation">app shell without navigation</PageLink>. When the navigation comes, pass it, and the sidebar, the drawer and the menu button come with it; the main region and the control that has focus stay as they are. A button on that page adds the navigation and takes it away again where the page is interactive.</p>
+                <Example Code="@NoNavigationCode" />
+            </Section>
+
             <Section Title="Header" Id="header">
                 <p>The breadcrumb gives way first, then the search shrinks, and the controls at the end drop to a second line before any of them is cut off. The search slot holds a real search form. A shared command palette comes in a later release.</p>
             </Section>
@@ -104,8 +110,8 @@
             <Section Title="Parameters">
                 <ParameterTable>
                     <ParameterRow Name="id" Type="string (attribute)" Default="required">The shell makes the ids of its main region and its drawer from it, so that they are the same when the page becomes interactive.</ParameterRow>
-                    <ParameterRow Name="Navigation" Type="RenderFragment?" Default="null">The navigation of the sidebar and of the drawer, rendered once. Put one <code>FlNavigation</code> here.</ParameterRow>
-                    <ParameterRow Name="HeaderStart" Type="RenderFragment?" Default="null">The breadcrumb. It is hidden below 48 rem.</ParameterRow>
+                    <ParameterRow Name="Navigation" Type="RenderFragment?" Default="null">The navigation of the sidebar and of the drawer, rendered once. Put one <code>FlNavigation</code> here. Left out, the shell has no sidebar, no drawer and no menu button.</ParameterRow>
+                    <ParameterRow Name="HeaderStart" Type="RenderFragment?" Default="null">The breadcrumb. It is hidden while the shell is narrower than 64 rem. With no navigation it shows at every width and holds the brand.</ParameterRow>
                     <ParameterRow Name="HeaderCenter" Type="RenderFragment?" Default="null">The search: a real form with a search input.</ParameterRow>
                     <ParameterRow Name="HeaderEnd" Type="RenderFragment?" Default="null">Actions, the locale, the account.</ParameterRow>
                     <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The main region.</ParameterRow>
@@ -117,10 +123,10 @@
 
             <Section Title="Spec">
                 <SpecTable>
-                    <SpecRow Name="Element">A <code>div</code> around, in this order: the skip link, an <code>aside</code> with the drawer whose dialog holds the navigation, the <code>header</code> and the <code>main</code> with <code>tabindex="-1"</code>.</SpecRow>
+                    <SpecRow Name="Element">A <code>div</code> around, in this order: the skip link, an <code>aside</code> with the drawer whose dialog holds the navigation, the <code>header</code> and the <code>main</code> with <code>tabindex="-1"</code>. With no navigation there is no <code>aside</code> and no menu button.</SpecRow>
                     <SpecRow Name="ARIA and keys">The first Tab stop is the skip link; Enter moves focus to the main region. The menu button is named "Open navigation" and carries <code>aria-haspopup="dialog"</code>. The dialog is named by its title, opens on its close button, holds focus while it is modal, and gives it back to the menu button when it closes. Following the focus after a resize, the control that had it keeps it. From the breakpoint the one dialog is the sidebar, so assistive technology reaches the navigation as a non-modal dialog named Navigation that holds it: one dialog and one navigation, not two. The breakpoint is the content width of the shell, to the fraction, in the stylesheet and in the script. With no script the drawer still opens by the menu button as a modal; if the window then grows, it stays a modal drawer with its close button and backdrop until it is dismissed.</SpecRow>
                     <SpecRow Name="Level">Native. The drawer is an <code>FlDrawer</code>: a native dialog opened by an invoker command. The script of the package closes it when the shell grows wide, gives focus a place when the browser has none to give back, and closes it when a link in it is followed. The rail is held by the host.</SpecRow>
-                    <SpecRow Name="Classes"><code>fl-app-shell</code> with <code>--collapsed</code>. Parts: <code>__skip</code>, <code>__sidebar</code>, <code>__drawer</code> (on the dialog of the drawer, beside <code>fl-drawer</code> and its parts), <code>__header</code>, <code>__menu</code>, <code>__start</code>, <code>__center</code>, <code>__end</code> and <code>__main</code>. Put there by the host: <code>__detail</code> and <code>__search</code> in the header; <code>__page</code> with <code>--form</code>, <code>__band</code> with <code>--sticky</code>, <code>__bar</code> and <code>__repeated</code> in the main region.</SpecRow>
+                    <SpecRow Name="Classes"><code>fl-app-shell</code> with <code>--collapsed</code>. Parts: <code>__skip</code>, <code>__sidebar</code>, <code>__drawer</code> (on the dialog of the drawer, beside <code>fl-drawer</code> and its parts), <code>__header</code>, <code>__menu</code>, <code>__start</code>, <code>__center</code>, <code>__end</code> and <code>__main</code>. Put there by the host: <code>__brand</code>, <code>__detail</code> and <code>__search</code> in the header; <code>__page</code> with <code>--form</code>, <code>__band</code> with <code>--sticky</code>, <code>__bar</code> and <code>__repeated</code> in the main region.</SpecRow>
                     <SpecRow Name="Tokens">Canvas, surface, border and text colours, the size steps of the sidebar and the drawer, and the header. Own: <code>--fl-app-shell-block-size</code>, <code>-sidebar-size</code>, <code>-drawer-size</code>, <code>-header-size</code>, <code>-inset</code> and <code>-inset-wide</code> (the padding of the main region below and from 48 rem), <code>-measure</code> and <code>-measure-form</code>.</SpecRow>
                 </SpecTable>
             </Section>
@@ -129,6 +135,27 @@
 </FlAppShell>
 
 @code {
+    private const string NoNavigationCode = """
+        <FlAppShell id="app">
+            <HeaderStart>
+                <a class="fl-app-shell__brand" href="/">
+                    <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" />
+                    <span>Northwind</span>
+                </a>
+            </HeaderStart>
+            <HeaderEnd>
+                <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.User" Label="Account" popovertarget="app-account" aria-haspopup="menu" />
+                <FlMenu id="app-account" Label="Account" Align="FlMenuAlign.End">
+                    <FlMenuItem Href="/sign-out" Icon="FlIcons.LogOut">Sign out</FlMenuItem>
+                </FlMenu>
+            </HeaderEnd>
+            <ChildContent>
+                <FlEmptyState id="app-state" HeadingLevel="1" Icon="FlIcons.Users" Title="You are not in a workspace yet"
+                              Text="An owner of a workspace can invite you. You can sign out and come back when they have." />
+            </ChildContent>
+        </FlAppShell>
+        """;
+
     private IReadOnlyList<FlBreadcrumbItem> _trail = [];
     private bool _collapsed;
     private int _requests;

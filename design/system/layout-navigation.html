@@ -352,6 +352,37 @@
   <figure><div class="ln-frame ln-frame--narrow" data-shell-page="narrow-end"></div><figcaption>The same page scrolled: the band is gone, the bar stays</figcaption></figure>
 </div>
 
+<template id="shell-bare-template">
+<div class="fl-app-shell">
+  <a class="fl-app-shell__skip" href="#shell-main">Skip to content</a>
+  <header class="fl-app-shell__header">
+    <div class="fl-app-shell__start">
+      <a class="fl-app-shell__brand" href="#app-shell"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#layers"/></svg><span>Northwind</span></a>
+    </div>
+    <div class="fl-app-shell__end">
+      <button class="fl-button fl-button--subtle fl-button--icon" type="button" aria-label="Account"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#user"/></svg></button>
+    </div>
+  </header>
+  <main class="fl-app-shell__main" id="shell-main" tabindex="-1">
+    <div class="fl-empty-state">
+      <span class="fl-empty-state__icon"><svg class="fl-icon fl-icon--l" aria-hidden="true"><use href="icons/lucide.svg#users"/></svg></span>
+      <h1 class="fl-empty-state__title" tabindex="-1">You are not in a workspace yet</h1>
+      <p class="fl-empty-state__text">An owner of a workspace can invite you. You can sign out and come back when they have.</p>
+      <div class="fl-empty-state__actions"><button class="fl-button" type="button"><svg class="fl-icon" aria-hidden="true"><use href="icons/lucide.svg#log-out"/></svg>Sign out</button></div>
+    </div>
+  </main>
+</div>
+</template>
+
+<h3>Without navigation</h3>
+<div class="docs-scroll"><div class="ln-frame ln-frame--wide ln-frame--short" data-shell-bare="wide"></div></div>
+<h4>The frame before the application knows what the user may open, and the frame of a user who may open nothing. There is no sidebar, no drawer and no menu button: the header and the main region take the width, and the account is still in reach.</h4>
+<div class="ln-frames">
+  <figure><div class="ln-frame ln-frame--narrow" data-shell-bare="narrow"></div><figcaption>Below 48 rem: no menu button, and the brand stays</figcaption></figure>
+  <figure><div class="ln-frame ln-frame--narrow fl-root" dir="rtl" data-fl-theme="dark" data-fl-density="compact" data-shell-bare="modes"></div><figcaption>Dark, compact, right to left</figcaption></figure>
+</div>
+<h4>The brand, which the navigation holds elsewhere, is at the start of the header and shows at every width. It is a logo and a name, with the look they have in the navigation.</h4>
+
 <h3>At full size</h3>
 <div class="docs-demo">
   <a class="fl-button" href="?shell">Open the shell alone<svg class="fl-icon fl-icon--directional" aria-hidden="true"><use href="icons/lucide.svg#arrow-right"/></svg></a>
@@ -373,12 +404,12 @@
 <table class="docs-spec">
 <caption>Spec</caption>
 <tbody>
-<tr><th scope="row">Element</th><td><code>&lt;div class="fl-app-shell"&gt;</code> around, in this order: the skip link <code>&lt;a&gt;</code>, the sidebar <code>&lt;aside&gt;</code>, the header <code>&lt;header&gt;</code>, the main region <code>&lt;main tabindex="-1"&gt;</code> and the drawer <code>&lt;dialog&gt;</code>. The navigation is rendered twice, in the sidebar and in the drawer; the one that is not shown is out of the page for everyone.</td></tr>
+<tr><th scope="row">Element</th><td><code>&lt;div class="fl-app-shell"&gt;</code> around, in this order: the skip link <code>&lt;a&gt;</code>, the sidebar <code>&lt;aside&gt;</code>, the header <code>&lt;header&gt;</code>, the main region <code>&lt;main tabindex="-1"&gt;</code> and the drawer <code>&lt;dialog&gt;</code>. The navigation is rendered twice, in the sidebar and in the drawer; the one that is not shown is out of the page for everyone. A shell with no navigation has the skip link, the header and the main region alone.</td></tr>
 <tr><th scope="row">ARIA and keys</th><td><ul><li>Landmarks: the sidebar is complementary and holds the navigation landmark; the header is the banner; one <code>&lt;main&gt;</code>.</li><li>Skip link: the first stop of Tab; Enter moves focus to the main region.</li><li>Menu button: named "Open navigation", <code>aria-haspopup="dialog"</code>; it opens the drawer with <code>command="show-modal"</code>.</li><li>Drawer: a modal <code>&lt;dialog&gt;</code> with a name. Focus moves into it and is held there; Escape, its close button and a click outside (<code>closedby="any"</code>) close it, and focus returns to the menu button.</li><li>Collapse button: in the navigation, with <code>aria-expanded</code> for the state of the sidebar.</li></ul></td></tr>
 <tr><th scope="row">Level</th><td>Native. The drawer opens and closes through the dialog and its commands. Keeping the collapsed state, and closing the drawer when the window grows past 48 rem, are done by the component.</td></tr>
-<tr><th scope="row">Parameters</th><td><ul><li><code>Navigation</code>: content of the sidebar and of the drawer</li><li><code>HeaderStart</code>, <code>HeaderCenter</code>, <code>HeaderEnd</code>: the three places of the header</li><li><code>ChildContent</code>: the main region</li><li><code>Collapsed</code> with <code>@bind-Collapsed</code>: the sidebar as a rail</li><li><code>SkipLinkText</code>: Skip to content by default</li></ul></td></tr>
-<tr><th scope="row">Classes</th><td><ul><li><code>fl-app-shell</code>; <code>--collapsed</code>; parts <code>fl-app-shell__skip</code>, <code>__sidebar</code>, <code>__header</code> (with <code>__menu</code>, <code>__start</code>, <code>__center</code>, <code>__end</code>), <code>__main</code>, <code>__drawer</code>, on an <code>fl-drawer</code></li><li>In the header, put there by the host: <code>__detail</code>, a part of a control that leaves below 80 rem; <code>__search</code>, a button that opens the search where the header is narrower than 80 rem, and takes the place of <code>__center</code> there</li><li>On direct children of the main region, put there by the host: <code>__page</code> with <code>--form</code>; <code>__band</code> with <code>--sticky</code>, also on an <code>fl-tabs</code>; <code>__bar</code>, at the end, drawn below 48 rem. Inside a band: <code>__repeated</code>, on an action that the bar repeats</li></ul></td></tr>
-<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>canvas</code>, <code>surface</code>, <code>surface-raised</code>, <code>border</code>, <code>text</code>, <code>accent</code>, <code>on-accent</code>, <code>backdrop</code></li><li>Size: <code>--fl-size-xs</code> (sidebar, drawer), <code>-2xs</code>, <code>-m</code>, <code>--fl-space-14</code> (header, rail), <code>-1</code>, <code>-2</code>, <code>-3</code>, <code>-12</code>, <code>-16</code>, <code>-24</code>, <code>--fl-size-3xl</code>, <code>-xl</code>, <code>--fl-inset-s</code>, <code>-m</code>, <code>-l</code>, <code>--fl-gap-s</code>, <code>-m</code>, <code>--fl-control-height-m</code>, <code>--fl-control-padding-m</code></li><li>Other: <code>--fl-shadow-l</code>, <code>--fl-z-sticky</code>, <code>--fl-duration-normal</code>, <code>--fl-ease-standard</code>, the focus ring</li><li>Own: <code>--fl-app-shell-block-size</code>, <code>-sidebar-size</code>, <code>-drawer-size</code>, <code>-header-size</code>, <code>-inset</code> and <code>-inset-wide</code> (the padding of the main region below and from 48 rem, which a band and the bar take back), <code>-measure</code> (<code>--fl-size-3xl</code>) and <code>-measure-form</code> (<code>--fl-size-xl</code>)</li></ul></td></tr>
+<tr><th scope="row">Parameters</th><td><ul><li><code>Navigation</code>: content of the sidebar and of the drawer. Left out, the shell has no sidebar, no drawer and no menu button</li><li><code>HeaderStart</code>, <code>HeaderCenter</code>, <code>HeaderEnd</code>: the three places of the header</li><li><code>ChildContent</code>: the main region</li><li><code>Collapsed</code> with <code>@bind-Collapsed</code>: the sidebar as a rail</li><li><code>SkipLinkText</code>: Skip to content by default</li></ul></td></tr>
+<tr><th scope="row">Classes</th><td><ul><li><code>fl-app-shell</code>; <code>--collapsed</code>; parts <code>fl-app-shell__skip</code>, <code>__sidebar</code>, <code>__header</code> (with <code>__menu</code>, <code>__start</code>, <code>__center</code>, <code>__end</code>), <code>__main</code>, <code>__drawer</code>, on an <code>fl-drawer</code></li><li>In the header, put there by the host: <code>__brand</code>, a logo and a name in a <code>&lt;span&gt;</code>, at the start of a shell with no navigation; <code>__detail</code>, a part of a control that leaves below 80 rem; <code>__search</code>, a button that opens the search where the header is narrower than 80 rem, and takes the place of <code>__center</code> there</li><li>On direct children of the main region, put there by the host: <code>__page</code> with <code>--form</code>; <code>__band</code> with <code>--sticky</code>, also on an <code>fl-tabs</code>; <code>__bar</code>, at the end, drawn below 48 rem. Inside a band: <code>__repeated</code>, on an action that the bar repeats</li></ul></td></tr>
+<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>canvas</code>, <code>surface</code>, <code>surface-raised</code>, <code>border</code>, <code>text</code>, <code>accent</code>, <code>on-accent</code>, <code>backdrop</code></li><li>Size: <code>--fl-size-xs</code> (sidebar, drawer), <code>-2xs</code>, <code>-m</code>, <code>--fl-space-14</code> (header, rail), <code>-1</code>, <code>-2</code>, <code>-3</code>, <code>-12</code>, <code>-16</code>, <code>-24</code>, <code>--fl-size-3xl</code>, <code>-xl</code>, <code>--fl-inset-s</code>, <code>-m</code>, <code>-l</code>, <code>--fl-gap-s</code>, <code>-m</code>, <code>--fl-control-height-m</code>, <code>--fl-control-padding-m</code></li><li>Type, of the brand: <code>--fl-font-size-l</code>, <code>--fl-font-weight-bold</code>, <code>--fl-letter-spacing-tight</code>, <code>--fl-line-height-tight</code></li><li>Other: <code>--fl-target-min</code>, <code>--fl-radius-s</code>, <code>--fl-shadow-l</code>, <code>--fl-z-sticky</code>, <code>--fl-duration-normal</code>, <code>--fl-ease-standard</code>, the focus ring</li><li>Own: <code>--fl-app-shell-block-size</code>, <code>-sidebar-size</code>, <code>-drawer-size</code>, <code>-header-size</code>, <code>-inset</code> and <code>-inset-wide</code> (the padding of the main region below and from 48 rem, which a band and the bar take back), <code>-measure</code> (<code>--fl-size-3xl</code>) and <code>-measure-form</code> (<code>--fl-size-xl</code>)</li></ul></td></tr>
 </tbody>
 </table>
 <p class="docs-note"><strong>The component draws one navigation, not two.</strong> This page clones the navigation into the sidebar and into the drawer. <code>FlAppShell</code> renders it once, in a <code>&lt;dialog&gt;</code> inside the <code>&lt;aside&gt;</code>: from 48 rem the dialog, closed, is drawn as the sidebar, and below that it is the drawer. The rules of <code>app-shell.css</code> serve both drawings: a drawer that is a sibling of the sidebar, as here, keeps its own place.</p>
@@ -1320,6 +1351,7 @@
 (() => {
   const template = document.getElementById('shell-template');
   const pageTemplate = document.getElementById('shell-page-template');
+  const bareTemplate = document.getElementById('shell-bare-template');
   const sample = document.getElementById('nav-sample');
   const REFERENCES = ['aria-labelledby', 'aria-controls', 'commandfor', 'popovertarget'];
 
@@ -1394,6 +1426,9 @@
         const main = node.querySelector('.fl-app-shell__main');
         main.scrollTop = main.scrollHeight;
       }
+    }
+    for (const frame of document.querySelectorAll('[data-shell-bare]')) {
+      frame.append(stamp(bareTemplate.content.firstElementChild, `-bare-${frame.dataset.shellBare}`));
     }
     for (const place of document.querySelectorAll('[data-nav]')) {
       const nav = stamp(sample, `-nav-${place.dataset.nav}`);
