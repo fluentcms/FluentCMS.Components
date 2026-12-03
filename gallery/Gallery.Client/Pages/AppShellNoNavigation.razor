@@ -3,16 +3,12 @@
 
 @* The shell with its Navigation left out: the frame before the application knows what the user may open, and the frame
    of a user who may open nothing. Like the app shell page it brings its own header and main region (see
-   GalleryPageInfo.Bare). *@
+   GalleryPageInfo.Bare). The title of the empty state is the one heading of the document. Where the page is interactive
+   a button adds the navigation and takes it away again, as an application does once it knows what the user may open. *@
 <PageTitle>App shell without navigation · FluentCMS Components</PageTitle>
 
-<FlAppShell id="bare" data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
-    <HeaderStart>
-        <a class="fl-app-shell__brand" id="bare-brand" href="@Context.Href("")">
-            <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" />
-            <span>FluentCMS</span>
-        </a>
-    </HeaderStart>
+<FlAppShell id="bare" Navigation="@(_navigation ? NavigationContent : null)" HeaderStart="@(_navigation ? null : BrandContent)"
+            data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
     <HeaderEnd>
         <FlButton id="bare-account" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.User" Label="Account" popovertarget="bare-account-menu" aria-haspopup="menu" />
         <FlMenu id="bare-account-menu" Label="Account" Align="FlMenuAlign.End">
@@ -21,19 +17,45 @@
     </HeaderEnd>
     <ChildContent>
         <div class="gallery-shell-switches"><Switches /></div>
-        <div class="fl-stack fl-app-shell__page">
-            <header class="fl-page-header">
-                <div class="fl-page-header__main">
-                    <div class="fl-page-header__heading"><h1 class="fl-page-header__title">App shell without navigation</h1></div>
-                </div>
-            </header>
-            <p>This shell has no <code>Navigation</code>, so it has no sidebar, no drawer and no menu button. The brand is at the start of the header, and the account is still in reach. <PageLink Page="app-shell" Fragment="no-navigation">Back to the app shell</PageLink>.</p>
-        </div>
+        <FlEmptyState id="bare-state" HeadingLevel="1" Icon="FlIcons.PanelLeft" Title="App shell without navigation"
+                      Text="This shell has no navigation, so it has no sidebar, no drawer and no menu button. The brand is at the start of the header, and the account is still in reach.">
+            <ChildContent>@StaticNote</ChildContent>
+            <Actions>
+                <FlButton id="bare-back" Variant="FlButtonVariant.Primary" Href="@Context.Href("app-shell", "no-navigation")">Back to the app shell</FlButton>
+                <FlButton id="bare-toggle" Disabled="@(!RendererInfo.IsInteractive)" OnClick="ToggleNavigation">@(_navigation ? "Remove the navigation" : "Add the navigation")</FlButton>
+            </Actions>
+        </FlEmptyState>
     </ChildContent>
 </FlAppShell>
 
 @code {
+    private const string StaticNote = " The button that adds the navigation needs an interactive mode and is disabled in static mode.";
+
+    private bool _navigation;
+
     [CascadingParameter] public GalleryContext Context { get; set; } = default!;
 
     private GalleryMode Mode => GalleryMode.Of(AssignedRenderMode);
+
+    private void ToggleNavigation() => _navigation = !_navigation;
+
+    private RenderFragment BrandContent => @<a class="fl-app-shell__brand" id="bare-brand" href="@Context.Href("")">
+        <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" />
+        <span>FluentCMS</span>
+    </a>;
+
+    // The navigation holds the brand while it is there.
+    private RenderFragment NavigationContent => @<FlNavigation id="bare-nav" Label="Gallery pages" BrandHref="@Context.Href("")">
+        <Brand>
+            <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
+            <span class="fl-navigation__name">FluentCMS</span>
+        </Brand>
+        <ChildContent>
+            <FlNavigationSection>
+                <FlNavigationLink Text="Start" Href="@Context.Href("")" Icon="FlIcons.House" />
+                <FlNavigationLink Text="App shell" Href="@Context.Href("app-shell")" Icon="FlIcons.PanelLeft" />
+                <FlNavigationLink Text="Without navigation" Href="@Context.Href("app-shell/no-navigation")" Icon="FlIcons.Layers" />
+            </FlNavigationSection>
+        </ChildContent>
+    </FlNavigation>;
 }

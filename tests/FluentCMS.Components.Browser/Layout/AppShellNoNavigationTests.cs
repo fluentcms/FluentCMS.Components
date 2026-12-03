@@ -46,6 +46,74 @@ public sealed class AppShellNoNavigationTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task ANavigationThatArrivesLaterBringsTheSidebarAndTheDrawerAndLeavesTheMainRegionAndFocusAlone(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new GalleryOptions { Width = 1280, Height = 360 });
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator toggle = page.Locator("#bare-toggle");
+        await Expect(toggle).ToHaveTextAsync("Add the navigation");
+
+        double before = await page.EvaluateAsync<double>("""
+            () => {
+              const main = document.querySelector('#bare-main');
+              main.__kept = true;
+              main.scrollTop = main.scrollHeight;
+              document.querySelector('#bare-toggle').focus({ preventScroll: true });
+              return main.scrollTop;
+            }
+            """);
+        Assert.True(before > 0, "The main region does not scroll, so its position proves nothing.");
+        await keys.PressAsync("Enter");
+
+        await Expect(page.Locator("aside.fl-app-shell__sidebar")).ToBeVisibleAsync();
+        await Expect(page.Locator("#bare-nav")).ToBeVisibleAsync();
+        await Expect(toggle).ToHaveTextAsync("Remove the navigation");
+        await Expect(page.Locator("#bare-brand")).ToHaveCountAsync(0);
+        await keys.AssertFocusAsync("#bare-toggle");
+        Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#bare-main').__kept === true"), "The main region is a new element.");
+        Assert.Equal(before, await page.EvaluateAsync<double>("() => document.querySelector('#bare-main').scrollTop"), 0.5);
+
+        await page.SetViewportSizeAsync(320, 360);
+        ILocator menu = page.Locator(".fl-app-shell__menu");
+        ILocator drawer = page.Locator("#bare-drawer");
+        await Expect(menu).ToBeVisibleAsync();
+        await menu.FocusAsync();
+        await keys.PressAsync("Enter");
+        await Expect(drawer).ToBeVisibleAsync();
+        await Expect(page.Locator("#bare-nav")).ToBeVisibleAsync();
+        await keys.PressAsync("Escape");
+        await Expect(drawer).ToBeHiddenAsync();
+        await keys.AssertFocusAsync(".fl-app-shell__menu");
+
+        await page.EvaluateAsync("() => document.querySelector('#bare-toggle').focus()");
+        await keys.PressAsync("Enter");
+        await Expect(toggle).ToHaveTextAsync("Add the navigation");
+        await keys.AssertFocusAsync("#bare-toggle");
+        await Expect(page.Locator("aside")).ToHaveCountAsync(0);
+        await Expect(page.Locator("dialog")).ToHaveCountAsync(0);
+        await Expect(page.Locator(".fl-app-shell__menu, [commandfor]")).ToHaveCountAsync(0);
+        await Expect(page.Locator("#bare-brand")).ToBeVisibleAsync();
+        Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('#bare-main').__kept === true"), "The main region is a new element.");
+        foreach (int width in new[] { 320, 1280 })
+        {
+            await page.SetViewportSizeAsync(width, 360);
+            await AssertSpansTheShellAsync(page, "header.fl-app-shell__header", width);
+            await AssertSpansTheShellAsync(page, "main.fl-app-shell__main", width);
+        }
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task InStaticModeTheButtonThatAddsTheNavigationIsDisabled(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        await Expect(sample.Page.Locator("#bare-toggle")).ToBeDisabledAsync();
+        await Expect(sample.Page.Locator("#bare-state-title")).ToHaveTextAsync("App shell without navigation");
+    }
+
+    [Theory]
     [ModeData]
     public async Task TheBrandShowsAtEveryWidth(RenderMode mode)
     {
