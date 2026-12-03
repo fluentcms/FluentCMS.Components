@@ -78,6 +78,30 @@ public sealed class FlDialogTests : IDisposable
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheDescriptionHasItsClassWithAndWithoutContent(bool content)
+    {
+        Static();
+        var cut = _context.Render<FlDialog>(p =>
+        {
+            p.Add(c => c.Title, "Order the columns").Add(c => c.Description, "Drag a column to move it.")
+                .Add(c => c.AdditionalAttributes, Id("columns"));
+            if (content)
+            {
+                p.AddChildContent("<ul></ul>");
+            }
+        });
+
+        var text = Assert.Single(cut.FindAll("dialog .fl-dialog__description"));
+        Assert.Equal("p", text.LocalName);
+        Assert.Equal("columns-description", text.Id);
+        Assert.Equal("Drag a column to move it.", text.TextContent);
+        Assert.Equal("columns-description", cut.Find("dialog").GetAttribute("aria-describedby"));
+        Assert.NotNull(cut.Find(content ? ".fl-dialog__body > .fl-stack > p.fl-dialog__description" : ".fl-dialog__body > p.fl-dialog__description"));
+    }
+
+    [Theory]
     [InlineData(FlSize.Small, "fl-dialog fl-dialog--s")]
     [InlineData(FlSize.Medium, "fl-dialog")]
     [InlineData(FlSize.Large, "fl-dialog fl-dialog--l")]
