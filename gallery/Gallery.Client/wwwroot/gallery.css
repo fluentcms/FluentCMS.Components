@@ -362,6 +362,14 @@ body.gallery {
   outline: none;
 }
 
+/* A page that is only a state: the empty state alone in the main region, in the middle of the window. */
+.gallery-state {
+  display: grid;
+  place-items: center;
+  min-block-size: 100vh;
+  padding: var(--fl-space-6);
+}
+
 /* The level of a component, under its title. */
 .gallery-level {
   display: flex;
