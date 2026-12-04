@@ -129,9 +129,10 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private IReadOnlyList<FlComboboxOption> Offered =>
         [.. Options, .. _values.Where(value => !_options.ContainsKey(value)).Select(OptionOf)];
 
-    // The trimmed text that the list offers as a new value: only once the list answers it, and only when no listed
-    // option, chosen value or option of the component already is that text. A chosen value also counts by the label
-    // of its tag, which may be all that is left of an option the list no longer holds.
+    // The trimmed text that the list offers as a new value: only once the answer for that text is in, and only when no
+    // option in the list (of Options, or of the answer of Search), no value of Options and no chosen value already is
+    // that text. A chosen value also counts by the label of its tag, which may be all that is left of an option that
+    // neither Options nor the search holds any more.
     private string? NewValue(IReadOnlyList<FlComboboxOption> listed)
     {
         string text = _query.Trim();

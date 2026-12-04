@@ -103,7 +103,7 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 | `Options` | `IReadOnlyList<FlComboboxOption>` | `empty` | The choices: a unique nonempty `Value`, a `Label`, and optional `Note`, `Group` and `Disabled`. Consecutive options of one group are listed under its name. They are also the choices of the static form. |
 | `Search` | `Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>>?` | `null` | Returns the options for a typed text. Without it the text filters the labels of `Options`. Only the answer to the latest text is shown; the token is cancelled when a newer text replaces it. |
 | `Placeholder` | `string?` | `null` | Shown in the empty input. In the static select it is the text of the empty choice. |
-| `EmptyText` | `string?` | `No option matches.` | What the list says when it has no option. |
+| `EmptyText` | `string?` | `No option matches.` | What the list says when it has no option. With `AllowNew` and no `Options` the list says it before anything is typed, so a host may say there what to type. |
 | `LoadingText` | `string?` | `Searching…` | What the list says while a search is running. |
 | `Clearable` | `bool` | `false` | Adds the clear action of one choice, and keeps the empty choice in the static select. |
 | `AllowNew` | `bool` | `false` | With several choices, offers a typed text that is no option as the last option, and adds the trimmed text to the value when it is chosen. Needs an interactive mode. With one choice it throws. |

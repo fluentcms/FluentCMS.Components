@@ -295,6 +295,12 @@ body.docs {
   inline-size: 16rem;
 }
 
+/* A tile in the state matrix of the tile grid, whose six columns fit the page at 1440 pixels. */
+.docs-tile {
+  flex: none;
+  inline-size: 8.5rem;
+}
+
 /* Matrix: variants down, states across. */
 
 .docs-matrix {
