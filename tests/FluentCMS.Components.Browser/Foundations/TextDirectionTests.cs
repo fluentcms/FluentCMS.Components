@@ -21,6 +21,22 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
         ("tag", "#tag-plain .fl-tag__label"),
     ];
 
+    // A part that isolates the short value it shows keeps its order. Firefox isolates only text in a box that is its
+    // own, not in a flex or grid box. The value is short, so that it fits an avatar and does not wrap.
+    private const string ShortEnglish = "AB+";
+    private const string ShortArabic = "عن+";
+
+    private static readonly (string Page, string Selector)[] Marks =
+    [
+        ("badge", "#badge-count"),
+        ("avatar", "#avatar-initials > *"),
+        ("text-input", ".fl-input:has(> [name='site']) > .fl-input__affix > *"),
+        ("patterns", "#stat-tile .fl-stat-tile__trend"),
+        ("file-drop-zone", ".fl-file-drop-zone:has(#fdz-statuses) .fl-file-drop-zone__meta"),
+        ("file-drop-zone", ".fl-file-drop-zone:has(#fdz-statuses) .fl-file-drop-zone__error"),
+        ("card", "#card-members .fl-card__actions > .fl-button"),
+    ];
+
     // A part that cuts its text keeps the beginning of a value in the other direction.
     private static readonly (string Page, string Selector)[] Cuts =
     [
@@ -57,10 +73,11 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
 
     private sealed record Seen(bool Missing, bool Ordered, bool StartShown, bool Cut, bool Ellipsis);
 
-    private async Task<List<string>> CheckAsync(RenderMode mode, (string Page, string Selector)[] cases, int width, bool mustCut)
+    private async Task<List<string>> CheckAsync(RenderMode mode, (string Page, string Selector)[] cases, int width, bool mustCut,
+        string english = English, string arabic = Arabic)
     {
         List<string> faults = [];
-        foreach ((string direction, string text, bool ltr) in new[] { ("rtl", English, true), ("ltr", Arabic, false) })
+        foreach ((string direction, string text, bool ltr) in new[] { ("rtl", english, true), ("ltr", arabic, false) })
         {
             foreach (IGrouping<string, (string Page, string Selector)> page in cases.GroupBy(c => c.Page))
             {
@@ -100,6 +117,11 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
     [Theory]
     [ModeData(RenderMode.Static)]
     public async Task AValueKeepsTheOrderOfItsOwnText(RenderMode mode) => AssertNone(await CheckAsync(mode, Values, 1280, mustCut: false));
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task AShortValueKeepsTheOrderOfItsOwnText(RenderMode mode) =>
+        AssertNone(await CheckAsync(mode, Marks, 1280, mustCut: false, ShortEnglish, ShortArabic));
 
     [Theory]
     [ModeData(RenderMode.Static)]

@@ -9,7 +9,7 @@
     }
     @if (Prefix is not null)
     {
-        <span class="fl-input__affix">@Prefix</span>
+        <span class="fl-input__affix"><span>@Prefix</span></span>
     }
     @if (UpdateOnInput)
     {
@@ -25,7 +25,7 @@
     }
     @if (Suffix is not null)
     {
-        <span class="fl-input__affix">@Suffix</span>
+        <span class="fl-input__affix"><span>@Suffix</span></span>
     }
     @if (Clearable && !ReadOnly)
     {

@@ -6,7 +6,7 @@
 <span class="@BoxClass">
     @if (Prefix is not null)
     {
-        <span class="fl-input__affix" id="@PartId("prefix")">@Prefix</span>
+        <span class="fl-input__affix" id="@PartId("prefix")"><span>@Prefix</span></span>
     }
     <input @attributes="ControlAttributes" class="@ControlClass" type="number" id="@_binding.Id" name="@NameAttribute"
            min="@Format(Min)" max="@Format(Max)" step="@StepAttribute" data-fl-value="@CurrentValueAsString"
@@ -14,7 +14,7 @@
            aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" @ref="Element" />
     @if (Suffix is not null)
     {
-        <span class="fl-input__affix" id="@PartId("suffix")">@Suffix</span>
+        <span class="fl-input__affix" id="@PartId("suffix")"><span>@Suffix</span></span>
     }
     @if (HasSteps)
     {

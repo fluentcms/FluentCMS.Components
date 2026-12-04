@@ -53,6 +53,13 @@
         & > * {
           unicode-bidi: plaintext;
         }
+
+        /* A button of text alone is a block: Firefox does not give the text of a flex box that direction. */
+        & > .fl-button:not(:has(> *)) {
+          display: inline-block;
+          align-content: center;
+          text-align: center;
+        }
       }
     }
 

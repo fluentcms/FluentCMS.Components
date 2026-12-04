@@ -139,9 +139,9 @@ public sealed class FlTextInputTests : IDisposable
 
         cut.MarkupMatches("""
             <span class="fl-input fl-input--s fl-input--mono host-box">
-              <span class="fl-input__affix">/projects/</span>
+              <span class="fl-input__affix"><span>/projects/</span></span>
               <input class="fl-input__control" type="text" id="path" name="_model.Name" value="Quarterly report" aria-label="Path" placeholder="slug">
-              <span class="fl-input__affix">.html</span>
+              <span class="fl-input__affix"><span>.html</span></span>
             </span>
             """);
         Assert.Equal("host-box", host["CLASS"]);
