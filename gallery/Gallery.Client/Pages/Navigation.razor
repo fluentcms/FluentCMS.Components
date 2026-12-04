@@ -49,12 +49,12 @@
     </Section>
 
     <Section Title="Current page" Id="current">
-        <p>A link is current when the address of the page is its address. <code>Match="All"</code> (the default) needs the same path. <code>Match="Prefix"</code> also takes paths below it, across a <code>/</code> only: <code>/projects</code> holds <code>/projects/42</code> but not <code>/projects-archive</code>. The query, the fragment, the case and a closing slash do not count, and a link to another site is never current. If two links match, the one with the longer path is current, so one link is current in a navigation. A group is never current itself: the child is, and a group that is closed over it is drawn as current without a second <code>aria-current</code>.</p>
+        <p>A link is current when the address of the page is its address. <code>Match="FlNavigationMatch.All"</code> (the default) needs the same path. <code>Match="FlNavigationMatch.Prefix"</code> also takes paths below it, across a <code>/</code> only: <code>/projects</code> holds <code>/projects/42</code> but not <code>/projects-archive</code>. The query, the fragment, the case and a closing slash do not count, and a link to another site is never current. If two links match, the one with the longer path is current, so one link is current in a navigation. A group is never current itself: the child is, and a group that is closed over it is drawn as current without a second <code>aria-current</code>.</p>
         <p>Links are relative to the base of the page, as in a browser. Where the page navigates in the browser, the current link follows the address. Where it renders on the server only, the new page renders it.</p>
     </Section>
 
     <Section Title="Links that are never current" Id="never-current">
-        <p>A link that is not a page of the navigation, such as a switch of the language that shows this page with another query, takes <code>Match="None"</code>. It is never current, even where it comes before the page's own link, and a group that holds it does not open for it. It keeps its address, icon, count and badge.</p>
+        <p>A link that is not a page of the navigation, such as a switch of the language that shows this page with another query, takes <code>Match="FlNavigationMatch.None"</code>. It is never current, even where it comes before the page's own link, and a group that holds it does not open for it. It keeps its address, icon, count and badge.</p>
         <Demo Canvas Scroll>
             <div class="gallery-nav-side">
                 <FlNavigation id="nav-never" Label="Never current sample">

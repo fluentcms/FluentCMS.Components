@@ -36,7 +36,7 @@ A `FlNavigation` holds `FlNavigationSection`s of `FlNavigationLink`s. A link wit
 
 ### Links that are never current
 
-A link that is not a page of the navigation, such as a switch of the language that shows this page with another query, takes `Match="None"`. It is never current, even where it comes before the page's own link, and a group that holds it does not open for it. It keeps its address, icon, count and badge.
+A link that is not a page of the navigation, such as a switch of the language that shows this page with another query, takes `Match="FlNavigationMatch.None"`. It is never current, even where it comes before the page's own link, and a group that holds it does not open for it. It keeps its address, icon, count and badge.
 
 ```razor
 <FlNavigationSection Title="Switch language" id="nav-locale">
