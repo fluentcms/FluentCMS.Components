@@ -62,16 +62,6 @@ public sealed partial class FlFileDropZone : IFlFieldControl
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
     private string? HintId => string.IsNullOrWhiteSpace(Hint) || _binding.Id is null ? null : $"{_binding.Id}__hint";
 
-    private (string Before, string After) TitleParts
-    {
-        get
-        {
-            string template = Services.GetText(Multiple ? FlText.FileDrop : FlText.FileDropOne);
-            int at = template.IndexOf("{0}", StringComparison.Ordinal);
-            return at < 0 ? (template, "") : (template[..at], template[(at + 3)..]);
-        }
-    }
-
     private Dictionary<string, object> InputAttributes()
     {
         var attributes = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);

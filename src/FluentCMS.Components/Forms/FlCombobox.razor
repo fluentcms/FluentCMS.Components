@@ -63,11 +63,18 @@
                 }
                 @if (newValue is not null)
                 {
-                    (string addBefore, string addAfter) = AddTextParts;
+                    (string addBefore, string addAfter, bool addPlaced) = Services.GetTextAround(FlText.ComboboxAdd, newValue);
                     <div class="fl-combobox__option fl-combobox__option--new" role="option" id="@NewOptionId" aria-selected="false"
                          @onclick="() => Add(newValue)" @key="NewOptionKey">
                         <FlIcon Icon="FlIcons.Plus" />
-                        <span class="fl-combobox__option-label">@addBefore<bdi>@newValue</bdi>@addAfter</span>
+                        @if (addPlaced)
+                        {
+                            <span class="fl-combobox__option-label">@addBefore<bdi>@newValue</bdi>@addAfter</span>
+                        }
+                        else
+                        {
+                            <span class="fl-combobox__option-label">@addBefore</span>
+                        }
                     </div>
                 }
             </div>

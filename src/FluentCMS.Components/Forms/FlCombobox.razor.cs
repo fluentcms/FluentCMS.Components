@@ -143,16 +143,6 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
         return listed.Any(option => option.Value == text || option.Label == text) ? null : text;
     }
 
-    private (string Before, string After) AddTextParts
-    {
-        get
-        {
-            string template = Services.GetText(FlText.ComboboxAdd);
-            int at = template.IndexOf("{0}", StringComparison.Ordinal);
-            return at < 0 ? (template, "") : (template[..at], template[(at + 3)..]);
-        }
-    }
-
     private string? StatusText(int listed) => _loading
         ? LoadingText ?? Services.GetText(FlText.ComboboxSearching)
         : listed == 0 ? EmptyText ?? Services.GetText(FlText.ComboboxEmpty) : null;

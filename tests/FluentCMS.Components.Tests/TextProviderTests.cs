@@ -88,6 +88,21 @@ public sealed class TextProviderTests : IDisposable
         Assert.All(Enum.GetValues<FlText>(), text => Assert.False(string.IsNullOrWhiteSpace(english.GetText(text))));
     }
 
+    [Theory]
+    [InlineData("Add “{0}”", "Add “", "”", true)]
+    [InlineData("{{{0}}}", "{", "}", true)]
+    [InlineData("Add {0:G}.", "Add ", ".", true)]
+    [InlineData("{0} or {0}", "", " or new", true)]
+    [InlineData("Add a value", "Add a value", "", false)]
+    [InlineData("Add {{0}}", "Add {0}", "", false)]
+    public void TextAroundAnArgumentFollowsTheRulesOfEveryOtherText(string template, string before, string after, bool placed)
+    {
+        _context.Services.AddSingleton<IFlTextProvider>(new TestProvider(template));
+
+        Assert.Equal((before, after, placed), _context.Services.GetTextAround(FlText.Close, "new"));
+        Assert.Equal(placed ? before + "new" + after : before, _context.Services.GetText(FlText.Close, "new"));
+    }
+
     private string RenderText(FlText text, params object?[] arguments) =>
         _context.Render<TextComponent>(parameters => parameters
             .Add(component => component.Text, text)
