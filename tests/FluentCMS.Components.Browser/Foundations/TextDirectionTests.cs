@@ -45,6 +45,15 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
         ("tag", "#tag-plain .fl-tag__label"),
     ];
 
+    // The same parts, in boxes wide enough for a character and an ellipsis. At 320 pixels a level of the narrow
+    // breadcrumb is as narrow as its target, where Firefox paints no ellipsis at all.
+    private static readonly (string Page, string Selector)[] Painted =
+    [
+        ("patterns", "#page-header .fl-page-header__title"),
+        ("breadcrumb", "#breadcrumb-one .fl-breadcrumb__current"),
+        ("tag", "#tag-plain .fl-tag__label"),
+    ];
+
     private const string Measure = """
         ([selector, text, ltr]) => {
           // An element of a cell or of a value is what holds a value there: one is made where the specimen has text alone.
@@ -58,16 +67,59 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
           el.textContent = text;
           const node = el.firstChild;
           const at = i => { const range = document.createRange(); range.setStart(node, i); range.setEnd(node, i + 1); return range.getBoundingClientRect(); };
+          // WebKit gives a character hidden by an ellipsis no width, so the characters are read with the text clipped.
+          el.style.textOverflow = 'clip';
           const first = at(0), last = at(text.length - 1), box = el.getBoundingClientRect();
           // Not scrollWidth: Firefox leaves out what overflows on the box's start side, where a value in the other direction ends.
           const whole = document.createRange();
           whole.selectNodeContents(el);
           const cut = getComputedStyle(el).overflowX !== 'visible' && whole.getBoundingClientRect().width > el.clientWidth + 1;
+          el.style.textOverflow = '';
           // Firefox puts a single ellipsis at the box's end only; where two values parse, the box needs one at each end.
           const ellipsis = CSS.supports('text-overflow', 'ellipsis ellipsis') ? 'ellipsis ellipsis' : 'ellipsis';
           // Missing, laid out in its own direction, beginning shown, cut, an ellipsis at its end.
           return [false, ltr ? last.left > first.left : last.left < first.left,
                   first.left >= box.left - 1 && first.right <= box.right + 1, cut, getComputedStyle(el).textOverflow === ellipsis];
+        }
+        """;
+
+    // Puts the text in, away from the sticky header of the gallery, which would lie over the capture.
+    private const string PutText = "(el, text) => { el.textContent = text; el.scrollIntoView({ block: 'center' }); }";
+
+    // Cuts the text with no ellipsis and returns where its first character is, from the left of the box. Measured
+    // here, since WebKit gives a character hidden by an ellipsis no width.
+    private const string Clip = """
+        el => {
+          el.style.textOverflow = 'clip';
+          const first = document.createRange();
+          first.setStart(el.firstChild, 0);
+          first.setEnd(el.firstChild, 1);
+          const char = first.getBoundingClientRect(), box = el.getBoundingClientRect();
+          return [char.left - box.left, char.right - box.left];
+        }
+        """;
+
+    // The pixels that differ between the part with its ellipsis and with clip are the ellipsis: over the first
+    // character, and on the half of the box where the text ends.
+    private const string Compare = """
+        async ([withEllipsis, clipped, [from, to], ltr]) => {
+          const load = async png => {
+            const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0));
+            const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+            const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+            context.drawImage(image, 0, 0);
+            return context.getImageData(0, 0, image.width, image.height);
+          };
+          const [a, b] = [await load(withEllipsis), await load(clipped)];
+          let overFirst = false, atEnd = false, min = a.width, max = -1;
+          for (let i = 0; i < a.data.length; i += 4) {
+            if (Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) <= 60) continue;
+            const x = (i / 4) % a.width;
+            min = Math.min(min, x); max = Math.max(max, x);
+            if (x > from + 1 && x < to - 1) overFirst = true;
+            if (ltr ? x > a.width / 2 : x < a.width / 2) atEnd = true;
+          }
+          return [overFirst ? 1 : 0, atEnd ? 1 : 0, min, max, a.width];
         }
         """;
 
@@ -126,6 +178,44 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
     [Theory]
     [ModeData(RenderMode.Static)]
     public async Task ACutValueLosesItsOwnEnd(RenderMode mode) => AssertNone(await CheckAsync(mode, Cuts, 320, mustCut: true));
+
+    // The layout does not say where the ellipsis is painted. Without dir="auto" WebKit painted it at the end of the box,
+    // over the beginning of a value in the other direction (record 0018).
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ACutValueHasItsEllipsisPaintedAtItsOwnEnd(RenderMode mode)
+    {
+        LocatorScreenshotOptions shot = new() { Scale = ScreenshotScale.Css, Animations = ScreenshotAnimations.Disabled };
+        List<string> faults = [];
+        foreach ((string direction, string text, bool ltr) in new[] { ("rtl", English, true), ("ltr", Arabic, false) })
+        {
+            foreach (IGrouping<string, (string Page, string Selector)> page in Painted.GroupBy(c => c.Page))
+            {
+                await using GalleryPage sample = await gallery.OpenAsync(mode, page.Key, new() { Direction = direction, Width = 320 });
+                foreach ((_, string selector) in page)
+                {
+                    ILocator part = sample.Page.Locator(selector);
+                    await part.EvaluateAsync(PutText, text);
+                    byte[] withEllipsis = await part.ScreenshotAsync(shot);
+                    double[] first = await part.EvaluateAsync<double[]>(Clip);
+                    byte[] clipped = await part.ScreenshotAsync(shot);
+                    double[] painted = await sample.Page.EvaluateAsync<double[]>(Compare,
+                        new object[] { Convert.ToBase64String(withEllipsis), Convert.ToBase64String(clipped), first, ltr });
+                    string drawn = painted[3] < 0 ? "nothing painted" : $"ellipsis at {painted[2]}-{painted[3]}";
+                    string where = $"{selector} on {page.Key}, page {direction} (first character at {first[0]:0}-{first[1]:0}, {drawn} of {painted[4]})";
+                    if (painted[0] == 1)
+                    {
+                        faults.Add($"{where}: the ellipsis is painted over the beginning of the text");
+                    }
+                    if (painted[1] == 0)
+                    {
+                        faults.Add($"{where}: no ellipsis is painted where the text ends");
+                    }
+                }
+            }
+        }
+        AssertNone(faults);
+    }
 
     // In the page's own language a cell keeps the direction of the page: a number stays at the end of its column, and
     // a badge and the link of a title at its start, though each of them takes the direction of its own text.

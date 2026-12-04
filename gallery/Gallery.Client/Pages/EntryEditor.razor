@@ -30,7 +30,7 @@
                 <header class="fl-page-header">
                     <div class="fl-page-header__main">
                         <div class="fl-page-header__heading">
-                            <h1 class="fl-page-header__title">@Heading</h1>
+                            <h1 class="fl-page-header__title" dir="auto">@Heading</h1>
                             <span class="fl-page-header__state"><FlBadge id="entry-state" Tone="FlBadgeTone.Danger" Dot>In the trash</FlBadge></span>
                         </div>
                     </div>
@@ -64,7 +64,7 @@
                     <FlButton id="entry-back" class="fl-page-header__back" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.ArrowLeft" DirectionalIcon Label="Back to Articles" Href="@Screen("content-list")" />
                     <div class="fl-page-header__main">
                         <div class="fl-page-header__heading">
-                            <h1 class="fl-page-header__title" id="entry-heading" title="@Heading" tabindex="-1">@Heading</h1>
+                            <h1 class="fl-page-header__title" dir="auto" id="entry-heading" title="@Heading" tabindex="-1">@Heading</h1>
                             <span class="fl-page-header__state">
                                 <FlBadge id="entry-state" Tone="Tone(state)" Dot>@(entry.IsNew && state == LocaleState.Missing ? "Not saved yet" : StateText(state))</FlBadge>
                                 @if (HasUnsavedChanges)

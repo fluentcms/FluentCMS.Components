@@ -156,6 +156,7 @@ public sealed class FlComboboxTests : IDisposable
 
         Assert.Equal("true", cut.Find("[role=listbox]").GetAttribute("aria-multiselectable"));
         Assert.Equal(["Design", "Ada Lindqvist"], cut.FindAll(".fl-combobox__tag > .fl-combobox__tag-label").Select(label => label.TextContent));
+        Assert.All(cut.FindAll(".fl-combobox__tag-label"), label => Assert.Equal("auto", label.GetAttribute("dir")));
         Assert.Equal(["Remove Design", "Remove Ada Lindqvist"], cut.FindAll("button.fl-combobox__remove[type=button]").Select(button => button.GetAttribute("aria-label")));
         Assert.Equal(["design", "ada"], cut.FindAll("input[type=hidden][name=team_ids]").Select(hidden => hidden.GetAttribute("value")));
         Assert.Equal("", cut.Find("input[role=combobox]").GetAttribute("value"));

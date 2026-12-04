@@ -80,15 +80,15 @@ The whole value stays in the page, so a screen reader reads it and a copy takes 
 @code {
     private readonly IReadOnlyList<FlColumn<PublishedPage>> columns =
     [
-        new("title", "Title", row => @<a class="fl-link fl-link--quiet fl-table__truncate" href="@row.Href"
+        new("title", "Title", row => @<a class="fl-link fl-link--quiet fl-table__truncate" dir="auto" href="@row.Href"
                                           title="@row.Title">@row.Title</a>) { RowHeader = true },
-        new("address", "Address", row => @<span class="fl-table__truncate" title="@row.Address">@row.Address</span>),
+        new("address", "Address", row => @<span class="fl-table__truncate" dir="auto" title="@row.Address">@row.Address</span>),
         new("words", "Words", row => @<text>@row.Words</text>) { Numeric = true },
     ];
 }
 
 @* In a table written by hand *@
-<td><span class="fl-table__truncate" title="@page.Address">@page.Address</span></td>
+<td><span class="fl-table__truncate" dir="auto" title="@page.Address">@page.Address</span></td>
 ```
 
 ### A failed read
@@ -154,7 +154,7 @@ The table reads nothing, so a failed read is the host's to say. Pass no rows and
 - **Markup.** A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end.
 - **Sort announcements.** Only the primary header carries `aria-sort`. Additional keys have readable rank and direction in the header.
 - **Single choice.** A column marked `Choice`, whose cell holds `span.fl-radio` around a native `input.fl-radio__control` with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.
-- **Long values.** No table API: `fl-table__truncate` on the element that holds a value shows one line of at most `--fl-table-truncate-width`, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a `title` shows it to a pointer. The element isolates its text, so the cut is at the value's own end.
+- **Long values.** No table API: `fl-table__truncate` on the element that holds a value shows one line of at most `--fl-table-truncate-width`, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a `title` shows it to a pointer. The element isolates its text and has `dir="auto"`, so the cut is at the value's own end.
 - **Row activation.** No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.
 
 ## Throws

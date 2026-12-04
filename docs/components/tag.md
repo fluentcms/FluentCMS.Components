@@ -47,7 +47,7 @@ Without script, a removal is a form. `RemoveSubmit` makes the button a submit bu
 
 ## Spec
 
-- **Element.** A `span`, or an `li` in a `ul.fl-tag-list` that you name. The text is in `fl-tag__label`. Remove is a native `button`.
+- **Element.** A `span`, or an `li` in a `ul.fl-tag-list` that you name. The text is in `fl-tag__label`, with `dir="auto"` so that a value in the other direction is cut at its own end; markup written by hand needs it too. Remove is a native `button`.
 - **Name.** The remove button is named Remove and the value, from `FlText.Remove`, so a host can translate it. The value is not translated. The drawing inside is hidden from assistive technology, so the name is spoken once.
 - **Not included.** A tooltip for a cut value, a tag that is itself a link, and the add control. The first needs the tooltip of a later release.
 - **Classes.** `fl-tag`; parts `fl-tag__label` and `fl-tag__remove`; `fl-tag-list`.

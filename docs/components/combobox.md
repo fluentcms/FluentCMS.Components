@@ -118,7 +118,7 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 
 ## Spec
 
-- **Element.** A box around the tags and an `input` with `role="combobox"`, one or two buttons, and a manual popover that holds the `listbox`, its options and groups, and a status. One hidden input per chosen value carries the name.
+- **Element.** A box around the tags and an `input` with `role="combobox"`, one or two buttons, and a manual popover that holds the `listbox`, its options and groups, and a status. One hidden input per chosen value carries the name. The label of a tag has `dir="auto"`, so that a value in the other direction is cut at its own end.
 - **Classes.** fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, \_\_values, \_\_input, \_\_tag, \_\_tag-label, \_\_remove, \_\_action, \_\_popover, \_\_list, \_\_group, \_\_group-label, \_\_option, \_\_option--new, \_\_option-label, \_\_option-note, \_\_check and \_\_status. The static forms use fl-select and fl-checkbox.
 
 ## Throws

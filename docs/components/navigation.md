@@ -19,7 +19,7 @@ A `FlNavigation` holds `FlNavigationSection`s of `FlNavigationLink`s. A link wit
 <FlNavigation Label="Main" BrandHref="/">
     <Brand>
         <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
-        <span class="fl-navigation__name">Northwind</span>
+        <span class="fl-navigation__name" dir="auto">Northwind</span>
     </Brand>
     <ChildContent>
         <FlNavigationSection Title="Workspace" id="nav-work">
@@ -67,7 +67,7 @@ The navigation draws a rail when `Collapsed` is true: icons only, each text kept
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `Label` | `string` | `required` | The name of the navigation landmark, for a screen reader. Your words, in the language of the page. |
-| `Brand` | `RenderFragment?` | `null` | The logo and the name, in a bar as high as the header of the shell. Put `fl-navigation__logo` on the icon and `fl-navigation__name` on the name. |
+| `Brand` | `RenderFragment?` | `null` | The logo and the name, in a bar as high as the header of the shell. Put `fl-navigation__logo` on the icon and `fl-navigation__name` on the name, with `dir="auto"` when the name is a value, such as the name a person gave the site, so that a name in the other direction is cut at its own end. |
 | `BrandHref` | `string?` | `null` | Makes the brand a link, to the start page. Without it the brand is plain content. |
 | `Switcher` | `RenderFragment?` | `null` | A place for the control that changes the workspace. |
 | `ChildContent` | `RenderFragment?` | `null` | The sections, in the scrolling body. |

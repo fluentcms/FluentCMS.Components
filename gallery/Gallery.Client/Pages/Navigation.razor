@@ -11,7 +11,7 @@
                 <FlNavigation id="nav-anatomy" Label="Anatomy sample" BrandHref="@Context.Href("")">
                     <Brand>
                         <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
-                        <span class="fl-navigation__name">Northwind</span>
+                        <span class="fl-navigation__name" dir="auto">Northwind</span>
                     </Brand>
                     <Switcher>
                         <span class="fl-input"><select class="fl-input__control" aria-label="Workspace"><option>Marketing</option><option>Engineering</option><option>Operations</option></select></span>
@@ -115,7 +115,7 @@
                     <FlNavigation id="nav-shell" Label="Shell sample" BrandHref="@Context.Href("")" Collapsed="_collapsed" CollapsedChanged="OnCollapsedChanged">
                         <Brand>
                             <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
-                            <span class="fl-navigation__name">Northwind</span>
+                            <span class="fl-navigation__name" dir="auto">Northwind</span>
                         </Brand>
                         <ChildContent>
                             <FlNavigationSection Title="Workspace" id="nav-shell-work">
@@ -305,7 +305,7 @@
         <h3>FlNavigation</h3>
         <ParameterTable>
             <ParameterRow Name="Label" Type="string" Default="required">The name of the navigation landmark, for a screen reader. Your words, in the language of the page.</ParameterRow>
-            <ParameterRow Name="Brand" Type="RenderFragment?" Default="null">The logo and the name, in a bar as high as the header of the shell. Put <code>fl-navigation__logo</code> on the icon and <code>fl-navigation__name</code> on the name.</ParameterRow>
+            <ParameterRow Name="Brand" Type="RenderFragment?" Default="null">The logo and the name, in a bar as high as the header of the shell. Put <code>fl-navigation__logo</code> on the icon and <code>fl-navigation__name</code> on the name, with <code>dir="auto"</code> when the name is a value, such as the name a person gave the site, so that a name in the other direction is cut at its own end.</ParameterRow>
             <ParameterRow Name="BrandHref" Type="string?" Default="null">Makes the brand a link, to the start page. Without it the brand is plain content.</ParameterRow>
             <ParameterRow Name="Switcher" Type="RenderFragment?" Default="null">A place for the control that changes the workspace.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The sections, in the scrolling body.</ParameterRow>
@@ -414,7 +414,7 @@
         <FlNavigation Label="Main" BrandHref="/">
             <Brand>
                 <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" class="fl-navigation__logo" />
-                <span class="fl-navigation__name">Northwind</span>
+                <span class="fl-navigation__name" dir="auto">Northwind</span>
             </Brand>
             <ChildContent>
                 <FlNavigationSection Title="Workspace" id="nav-work">

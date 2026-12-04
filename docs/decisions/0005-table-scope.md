@@ -41,3 +41,5 @@ The component can express the same user intent on a server-rendered page and in 
 - **The whole value stays reachable.** The text is whole in the page, for a screen reader and a copy; the host gives the element a `title` with the same text for a pointer.
 - **No wrapping variant.** Two lines and then a cut is the same clamp with another count; nothing needs it yet.
 - **Seen** in the Playwright builds of Chromium, Firefox and WebKit, at 320 pixels in both directions and densities. The Windows build of WebKit puts the ellipsis at the page's end for an English value in a right-to-left page, as it does for the cut level of the breadcrumb and the label of a tag; `dir="auto"` on the element corrects it there. Not seen: Safari, and what a screen reader says for the `title`.
+
+[Record 0018](0018-the-direction-of-a-cut-value.md) amends the cut of a long value: the element with `fl-table__truncate` also has `dir="auto"`. Without it Firefox paints the ellipsis of a value in the other direction over its beginning, and WebKit paints none.

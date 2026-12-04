@@ -21,7 +21,7 @@
                 }
                 @if (i == Items.Count - 1)
                 {
-                    <span class="fl-breadcrumb__current" aria-current="page" title="@item.Text">@item.Text</span>
+                    <span class="fl-breadcrumb__current" dir="auto" aria-current="page" title="@item.Text">@item.Text</span>
                 }
                 else if (string.IsNullOrWhiteSpace(item.Href))
                 {
@@ -32,7 +32,7 @@
                     }
                     else
                     {
-                        <span class="fl-breadcrumb__text" title="@item.Text">@item.Text</span>
+                        <span class="fl-breadcrumb__text" dir="auto" title="@item.Text">@item.Text</span>
                     }
                 }
                 else if (item.Icon is { } icon)
@@ -41,7 +41,7 @@
                 }
                 else
                 {
-                    <a class="fl-breadcrumb__link" href="@item.Href" title="@item.Text">@item.Text</a>
+                    <a class="fl-breadcrumb__link" dir="auto" href="@item.Href" title="@item.Text">@item.Text</a>
                 }
             </li>
         }

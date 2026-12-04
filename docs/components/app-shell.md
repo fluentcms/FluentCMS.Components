@@ -15,14 +15,14 @@ The frame of an application: a skip link, a sidebar that holds the navigation, a
 
 A shell has no navigation while the application does not yet know what the user may open, and for a user who may open nothing, such as one whose first reads failed or who has no role anywhere. Leave `Navigation` out: the shell then has no sidebar, no drawer and no menu button, and the header and the main region take the width. Do not pass an empty fragment, since a fragment that renders nothing cannot be told from one that renders a list, and the shell would draw an empty sidebar and a button that opens an empty drawer. The skip link and the main region stay as they are.
 
-The start of the header then shows at every width. Put the brand there in a link with the class `fl-app-shell__brand`, a logo and then the name in a `<span>`. A long name is cut with an ellipsis, and a screen reader still reads it whole. Keep the account at the end so that the user can sign out. The gallery has a page of such a shell: the app shell without navigation. When the navigation comes, pass it, and the sidebar, the drawer and the menu button come with it; the main region and the control that has focus stay as they are. A button on that page adds the navigation and takes it away again where the page is interactive.
+The start of the header then shows at every width. Put the brand there in a link with the class `fl-app-shell__brand`, a logo and then the name in a `<span>` with `dir="auto"`. A long name is cut with an ellipsis at its own end, in either direction, and a screen reader still reads it whole. Keep the account at the end so that the user can sign out. The gallery has a page of such a shell: the app shell without navigation. When the navigation comes, pass it, and the sidebar, the drawer and the menu button come with it; the main region and the control that has focus stay as they are. A button on that page adds the navigation and takes it away again where the page is interactive.
 
 ```razor
 <FlAppShell id="app">
     <HeaderStart>
         <a class="fl-app-shell__brand" href="/">
             <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" />
-            <span>Northwind</span>
+            <span dir="auto">Northwind</span>
         </a>
     </HeaderStart>
     <HeaderEnd>
