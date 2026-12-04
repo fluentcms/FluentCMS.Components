@@ -53,7 +53,10 @@ public sealed class ComponentPartsTests(GalleryFixture gallery)
         await Expect(trail.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(4);
         ILocator text = trail.Locator(".fl-breadcrumb__text");
         await Expect(text).ToHaveTextAsync("Content");
-        await Expect(text).ToHaveCSSAsync("text-overflow", "ellipsis");
+        // A browser that takes two values, such as Firefox, puts an ellipsis at both ends, so a value in the other
+        // direction ends at its start.
+        bool twoEnds = await page.EvaluateAsync<bool>("() => CSS.supports('text-overflow', 'ellipsis ellipsis')");
+        await Expect(text).ToHaveCSSAsync("text-overflow", twoEnds ? "ellipsis ellipsis" : "ellipsis");
 
         await trail.GetByRole(AriaRole.Link, new() { Name = "Northwind" }).FocusAsync();
         await page.Keyboard.PressAsync("Tab");

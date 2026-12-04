@@ -59,8 +59,9 @@ public sealed class FrameTests(GalleryFixture gallery)
         await page.Locator("#screen-site").ClickAsync();
         await Expect(sites.GetByRole(AriaRole.Menuitemradio, new() { Name = "Northwind Journal" })).ToHaveAttributeAsync("aria-checked", "true");
         await Expect(sites.GetByRole(AriaRole.Menuitemradio, new() { Name = "Northwind Docs" })).ToHaveAttributeAsync("aria-disabled", "true");
-        // The menu fades in; a scan before the fade ends measures the contrast of text that is not yet opaque.
-        await sites.EvaluateAsync("menu => Promise.all(menu.getAnimations().map(animation => animation.finished))");
+        // The menu fades in; a scan before the fade ends measures the contrast of text that is not yet opaque. WebKit was
+        // still fading after the menu's animations had been waited for, so the wait is on the opacity itself (#249).
+        await Expect(sites).ToHaveCSSAsync("opacity", "1");
         await Accessibility.AssertNoViolationsAsync(page);
         await sites.GetByRole(AriaRole.Menuitem, new() { Name = "Manage sites" }).ClickAsync();
         await Expect(page).ToHaveURLAsync(Address(mode, "settings?theme=dark&locale=fr"));

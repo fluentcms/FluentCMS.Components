@@ -241,19 +241,19 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
             return;
         }
 
-        string[] before = await PlacesAsync(page);
+        double[] before = await PlacesAsync(page);
         await toggle.ClickAsync();
         await Expect(page.Locator("#empty-waiting .fl-empty-state__title")).ToHaveTextAsync("You are signed in");
         await Expect(page.Locator("#empty-waiting .fl-icon--spin")).ToHaveCountAsync(0);
         await Expect(page.Locator("#empty-waiting .fl-empty-state__icon > svg")).ToHaveCountAsync(1);
         await Expect(page.Locator("#empty-waiting")).ToHaveAttributeAsync("role", "status");
         await Expect(toggle).ToBeFocusedAsync();
-        Assert.Equal(before, await PlacesAsync(page));
+        AssertSamePlaces(before, await PlacesAsync(page));
 
         await toggle.ClickAsync();
         await Expect(page.Locator("#empty-waiting .fl-empty-state__icon > svg.fl-icon--spin")).ToHaveCountAsync(1);
         await Expect(toggle).ToBeFocusedAsync();
-        Assert.Equal(before, await PlacesAsync(page));
+        AssertSamePlaces(before, await PlacesAsync(page));
     }
 
     // The laid-out size, since the bounding box of a turning spinner is the box of its rotation.
@@ -261,14 +261,26 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
         page.Locator($"{state} .fl-empty-state__icon > svg").EvaluateAsync<string>("svg => { const style = getComputedStyle(svg); return `${style.width}x${style.height}`; }");
 
     // In the page's coordinates, since the click scrolls. The title's words change, so only its top is compared.
-    private static Task<string[]> PlacesAsync(IPage page) =>
-        page.Locator("#empty-waiting").EvaluateAsync<string[]>("""
+    private static Task<double[]> PlacesAsync(IPage page) =>
+        page.Locator("#empty-waiting").EvaluateAsync<double[]>("""
             state => {
                 const frame = state.querySelector('.fl-empty-state__icon').getBoundingClientRect();
                 const title = state.querySelector('.fl-empty-state__title').getBoundingClientRect();
-                return [`${frame.x + scrollX},${frame.y + scrollY},${frame.width},${frame.height}`, `${title.y + scrollY}`];
+                return [frame.x + scrollX, frame.y + scrollY, frame.width, frame.height, title.y + scrollY];
             }
             """);
+
+    // Once the click has scrolled the page, Firefox gives the same place a few hundred-thousandths of a pixel apart. A
+    // hundredth is less than one unit of layout in any engine, so a part that moved at all still fails.
+    private static void AssertSamePlaces(double[] before, double[] after)
+    {
+        string[] names = ["icon left", "icon top", "icon width", "icon height", "title top"];
+        Assert.Equal(names.Length, after.Length);
+        for (int i = 0; i < names.Length; i++)
+        {
+            Assert.True(Math.Abs(before[i] - after[i]) < 0.01, $"The {names[i]} moved from {before[i]} to {after[i]}.");
+        }
+    }
 
     private const string Only = "empty-state/only";
 }
