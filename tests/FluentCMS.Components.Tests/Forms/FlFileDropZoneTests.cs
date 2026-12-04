@@ -411,6 +411,20 @@ public sealed class FlFileDropZoneTests : IDisposable
         Assert.False(input.HasAttribute("onchange"));
     }
 
+    [Theory]
+    [InlineData("Déposez un fichier {{ici}}, ou {0}", "Déposez un fichier {ici}, ou parcourez", true)]
+    [InlineData("Déposez un fichier ici", "Déposez un fichier ici", false)]
+    public void TheTitleIsFormattedAsEveryOtherText(string template, string title, bool placed)
+    {
+        using var context = new BunitContext();
+        context.Services.AddSingleton<IFlTextProvider>(new DropText(template));
+        context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var cut = context.Render<FlFileDropZone>(p => Zone(p).AddUnmatched("aria-label", "Fichier"));
+
+        Assert.Equal(title, cut.FindAll("p.fl-file-drop-zone__title")[0].TextContent);
+        Assert.Equal(placed, cut.FindAll(".fl-file-drop-zone__browse").Count == 1);
+    }
+
     [Fact]
     public void TextsComeFromTheProvider()
     {
@@ -485,6 +499,16 @@ public sealed class FlFileDropZoneTests : IDisposable
             FlText.Remove => "Supprimer {0}",
             FlText.FileSizeKilobytes => "{0:N0} Ko",
             FlText.FileTooLarge => "Plus de {0}.",
+            _ => null,
+        };
+    }
+
+    private sealed class DropText(string template) : IFlTextProvider
+    {
+        public string? GetText(FlText text) => text switch
+        {
+            FlText.FileDropOne => template,
+            FlText.FileBrowse => "parcourez",
             _ => null,
         };
     }

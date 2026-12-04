@@ -645,6 +645,21 @@ public sealed class FlComboboxTests : IDisposable
         Assert.Equal("Urgent", cut.Find(".fl-combobox__option--new bdi").TextContent);
     }
 
+    [Theory]
+    [InlineData("Ajouter {{{0}}}", "Ajouter {Urgent}", true)]
+    [InlineData("Ajouter une valeur", "Ajouter une valeur", false)]
+    public void TheTextOfANewValueIsFormattedAsEveryOtherText(string template, string label, bool placed)
+    {
+        using var context = new BunitContext();
+        context.Services.AddSingleton<IFlTextProvider>(new AddText(template));
+        context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var cut = context.Render<FlCombobox<string[]>>(p => Many(p, []).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Étiquettes"));
+        cut.Find("input[role=combobox]").Input("Urgent");
+
+        Assert.Equal(label, cut.Find(".fl-combobox__option--new .fl-combobox__option-label").TextContent);
+        Assert.Equal(placed, cut.FindAll(".fl-combobox__option--new bdi").Count == 1);
+    }
+
     [Fact]
     public void AllowNewLeavesTheStaticCheckboxGroupAsItIs()
     {
@@ -699,5 +714,10 @@ public sealed class FlComboboxTests : IDisposable
             FlText.ComboboxAdd => "Ajouter « {0} »",
             _ => null,
         };
+    }
+
+    private sealed class AddText(string template) : IFlTextProvider
+    {
+        public string? GetText(FlText text) => text == FlText.ComboboxAdd ? template : null;
     }
 }

@@ -14,7 +14,6 @@
     }
     else
     {
-        (string before, string after) = TitleParts;
         <div class="fl-file-drop-zone__area">
             <FlIcon Icon="FlIcons.Upload" Size="FlSize.Large" class="fl-file-drop-zone__icon" />
             <FlIcon Icon="FlIcons.Download" Size="FlSize.Large" class="fl-file-drop-zone__icon fl-file-drop-zone__icon--over" />
@@ -24,7 +23,16 @@
             }
             else
             {
-                <p class="fl-file-drop-zone__title">@before<span class="fl-file-drop-zone__browse">@Services.GetText(FlText.FileBrowse)</span>@after</p>
+                string browse = Services.GetText(FlText.FileBrowse);
+                (string before, string after, bool placed) = Services.GetTextAround(Multiple ? FlText.FileDrop : FlText.FileDropOne, browse);
+                if (placed)
+                {
+                    <p class="fl-file-drop-zone__title">@before<span class="fl-file-drop-zone__browse">@browse</span>@after</p>
+                }
+                else
+                {
+                    <p class="fl-file-drop-zone__title">@before</p>
+                }
             }
             <p class="fl-file-drop-zone__title fl-file-drop-zone__title--over">@Services.GetText(Multiple ? FlText.FileDropOver : FlText.FileDropOverOne)</p>
             @if (!string.IsNullOrWhiteSpace(Hint))
