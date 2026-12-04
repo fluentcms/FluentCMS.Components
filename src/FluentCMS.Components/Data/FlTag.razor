@@ -16,7 +16,7 @@ else
         {
             <FlIcon Icon="icon" Size="FlSize.Small" />
         }
-        <span class="fl-tag__label">@Text</span>
+        <span class="fl-tag__label" dir="auto">@Text</span>
         @if (Removable)
         {
             <button @ref="_remove" class="fl-tag__remove" type="@(RemoveSubmit ? "submit" : "button")" disabled="@Disabled"

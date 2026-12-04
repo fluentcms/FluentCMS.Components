@@ -94,7 +94,7 @@
 
             <Section Title="Without navigation" Id="no-navigation">
                 <p>A shell has no navigation while the application does not yet know what the user may open, and for a user who may open nothing, such as one whose first reads failed or who has no role anywhere. Leave <code>Navigation</code> out: the shell then has no sidebar, no drawer and no menu button, and the header and the main region take the width. Do not pass an empty fragment, since a fragment that renders nothing cannot be told from one that renders a list, and the shell would draw an empty sidebar and a button that opens an empty drawer. The skip link and the main region stay as they are.</p>
-                <p>The start of the header then shows at every width. Put the brand there in a link with the class <code>fl-app-shell__brand</code>, a logo and then the name in a <code>&lt;span&gt;</code>. A long name is cut with an ellipsis, and a screen reader still reads it whole. Keep the account at the end so that the user can sign out. The gallery has a page of such a shell: the <PageLink Page="app-shell/no-navigation">app shell without navigation</PageLink>. When the navigation comes, pass it, and the sidebar, the drawer and the menu button come with it; the main region and the control that has focus stay as they are. A button on that page adds the navigation and takes it away again where the page is interactive.</p>
+                <p>The start of the header then shows at every width. Put the brand there in a link with the class <code>fl-app-shell__brand</code>, a logo and then the name in a <code>&lt;span&gt;</code> with <code>dir="auto"</code>. A long name is cut with an ellipsis at its own end, in either direction, and a screen reader still reads it whole. Keep the account at the end so that the user can sign out. The gallery has a page of such a shell: the <PageLink Page="app-shell/no-navigation">app shell without navigation</PageLink>. When the navigation comes, pass it, and the sidebar, the drawer and the menu button come with it; the main region and the control that has focus stay as they are. A button on that page adds the navigation and takes it away again where the page is interactive.</p>
                 <Example Code="@NoNavigationCode" />
             </Section>
 
@@ -140,7 +140,7 @@
             <HeaderStart>
                 <a class="fl-app-shell__brand" href="/">
                     <FlIcon Icon="FlIcons.Layers" Size="FlSize.Large" />
-                    <span>Northwind</span>
+                    <span dir="auto">Northwind</span>
                 </a>
             </HeaderStart>
             <HeaderEnd>

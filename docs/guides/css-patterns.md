@@ -7,7 +7,7 @@ Load the package stylesheet at `_content/FluentCMS.Components/fluentcms-componen
 | Stack | Any element with `fl-stack`; the default gap follows density. `--gap-1`, `--gap-2`, `--gap-3`, `--gap-4`, `--gap-6` and `--gap-8` set a fixed gap; `--start` aligns items at the start. | Space related vertical blocks, such as the groups in [Settings][settings]. |
 | Cluster | Any element with `fl-cluster`. It wraps and centers items across the row by default; `--nowrap` is for groups known to fit. Use `--end` or `--between` to position items along the row, or `--top` to align them at the top. | Keep related actions or links in a row, like the block choices in the [entry editor][editor]. Keep `ul` and `li` when the content is a list. |
 | Columns | `fl-columns` with a `fl-columns__main` and a `fl-columns__side` child. The main column takes two parts and the side one; where the side would be narrower than a sidebar (16rem), it goes under the main column. | Put a main column beside a column of details, as the [Dashboard][dashboard] and the [entry editor][editor] do. |
-| Page header | `header.fl-page-header`. Put the actual heading in `__heading` with `__title`; put it and a `__subtitle` or `ul.__meta` inside `__main`. Optional parts include `__back`, `__count`, `__state` and `__actions`. | Show the title and nearby actions. See the [Articles list][articles] for a count and the [entry editor][editor] for version metadata. Use the heading level the page needs, not a level chosen for its size. |
+| Page header | `header.fl-page-header`. Put the actual heading in `__heading` with `__title`; put it and a `__subtitle` or `ul.__meta` inside `__main`. Optional parts include `__back`, `__count`, `__state` and `__actions`. A `__title` that holds a value has `dir="auto"`; see [a value in the other direction](#a-value-in-the-other-direction). | Show the title and nearby actions. See the [Articles list][articles] for a count and the [entry editor][editor] for version metadata. Use the heading level the page needs, not a level chosen for its size. |
 | Toolbar | `fl-toolbar` with `__search`, `__group` and `__end`. `--flush` removes the inset. `--selection` shows a selected count in `__count` and related actions. | Put filters and views above a table, as in the [Articles list][articles]. Use a native form or named group; the CSS class alone does not require `role="toolbar"` or add arrow-key handling. |
 | Search field | `fl-search-field` beside `fl-input`; `fl-search-field__control` beside `fl-input__control` on a named `input type="search"`. `--global` allows a wider box. | Use a labelled search control, for example to filter [Articles][articles]. The optional `__clear` and `__hint` parts only handle visibility; the host must implement the clear action and shortcut. The default example is a native GET form without either optional part. |
 | Divider | `hr.fl-divider`, or `span.fl-divider.fl-divider--vertical` with `role="separator" aria-orientation="vertical"`. Use `--strong` for more contrast. | Divide related groups as the [entry editor][editor] does in its control rows. Do not make the divider a Tab stop. |
@@ -18,9 +18,19 @@ Load the package stylesheet at `_content/FluentCMS.Components/fluentcms-componen
 | Stat tile | `div.fl-stat-tile` or `a.fl-stat-tile` inside `fl-stat-tile-group`. Parts include `__label`, `__value`, `__note`, `__chart` and `__trend` with `--good` or `--bad`. | Show key [Dashboard][dashboard] figures. If the tile is a link, its text names the destination; don't nest another action. A decorative chart uses `currentColor` and `aria-hidden="true"`. Explain the trend in words. |
 | Timeline | `ol.fl-timeline` with `li.fl-timeline__item` entries and `__marker`, `__text`, `__detail` and `__time` parts. Use `time datetime="…"` for the date. `role="list"` preserves list announcements where removing markers disables them. | Show ordered activity on [Dashboard][dashboard] or version history in the [entry editor][editor]. Keep entries in reading order and hide decorative icons from assistive technology. |
 | Tile grid | `ul.fl-tile-grid` with `role="list"` and a name; each tile is `li.fl-tile-grid__tile` with `__check`, `__media`, `__title` holding `__action`, and `__meta`. `--fl-tile-grid-min` and `--fl-tile-grid-ratio` set the least width of a tile and the shape of its picture. | Show things that are found by their picture, to open or to choose: the files of a folder, the images of a picker, the templates of a new page. See [the tile grid](#tile-grid) below. |
-| Standalone page | `main.fl-standalone`, or a `div` around the `main`. Its children are one column: `__brand`, an `a` or a `div` with a logo and the name in a `span`, then the content. `--wide` gives a measure of 40rem. `--fl-standalone-measure` and `--fl-standalone-block-size` set the measure and the least height. | Lay out a page with no shell around it: a sign-in, a sign-up, a session that has ended, an error before the application runs. A page inside the application uses the app shell instead. See [the standalone page](#standalone-page) below. |
+| Standalone page | `main.fl-standalone`, or a `div` around the `main`. Its children are one column: `__brand`, an `a` or a `div` with a logo and the name in a `span`, which has `dir="auto"` when the name is a value, then the content. `--wide` gives a measure of 40rem. `--fl-standalone-measure` and `--fl-standalone-block-size` set the measure and the least height. | Lay out a page with no shell around it: a sign-in, a sign-up, a session that has ended, an error before the application runs. A page inside the application uses the app shell instead. See [the standalone page](#standalone-page) below. |
 
 In the table, a part begins with its pattern name: for example `__end` is `fl-toolbar__end`. A modifier similarly begins with its pattern or part name.
+
+## A value in the other direction
+
+A part that cuts its text with an ellipsis takes the direction of the text it holds, so that an English title in a right-to-left page loses its end, not its beginning ([record 0015](../decisions/0015-text-in-the-other-direction.md)). In the patterns these are the title of a page header and the name in `fl-standalone__brand`; in the [navigation](../components/navigation.md) and the [app shell](../components/app-shell.md), the name of the site; in the [table](../components/table.md), a value with `fl-table__truncate`. Where that text is a value, such as the title of an entry or the name a person gave the site, put `dir="auto"` on the element with the class:
+
+```html
+<h1 class="fl-page-header__title" dir="auto">What's new in the spring release</h1>
+```
+
+Without it WebKit paints the ellipsis over the beginning of the value; on a value of a table Firefox does, and WebKit paints none ([record 0018](../decisions/0018-the-direction-of-a-cut-value.md)). Words of the interface, in the language of the page, need nothing. The tag, the breadcrumb and the combobox render the attribute themselves.
 
 ## Tile grid
 
@@ -58,7 +68,7 @@ A page with no shell around it: one column of a readable measure in the middle o
 <main class="fl-standalone">
   <a class="fl-standalone__brand" href="/">
     <svg class="fl-icon fl-icon--l" aria-hidden="true">…</svg>
-    <span>Northwind</span>
+    <span dir="auto">Northwind</span>
   </a>
   <section class="fl-card" aria-labelledby="sign-in-title">
     <header class="fl-card__header">
@@ -70,7 +80,7 @@ A page with no shell around it: one column of a readable measure in the middle o
 ```
 
 - **The element.** `fl-standalone` goes on the `main` of the page, or on a `div` around it. The column is centred in the window in both directions and the page is at least as tall as the window; when its content is taller, the page grows and scrolls with the window from its top. At 320 CSS pixels the column takes the width, less the inset of the page.
-- **The brand.** `fl-standalone__brand` is the first child: an `a` that names its destination, or a `div`, with a logo (an `fl-icon`, an `img` or an `svg`, hidden from assistive technology beside the name) and the name in a `span`. The logo stays at the start of the name, in either direction.
+- **The brand.** `fl-standalone__brand` is the first child: an `a` that names its destination, or a `div`, with a logo (an `fl-icon`, an `img` or an `svg`, hidden from assistive technology beside the name) and the name in a `span`, with `dir="auto"` when the name is a value. The logo stays at the start of the name, in either direction.
 - **The content** is anything, most often one card that holds a small form or a message. The page has one heading of level 1: the title of the card, or the title of an empty state in a flush card. With `tabindex="-1"` the title can take focus from a script, and a host that moves focus after a navigation, as the router of an interactive Blazor page does, lands on it.
 - **Long content.** A long word, such as an address or the text of an error, breaks where it must, so the page keeps to the window. Content that cannot break, such as a table or preformatted text, scrolls in a region of its own.
 - **Custom properties.** `--fl-standalone-measure` (default `--fl-size-m`, 30rem) is the width of the column; `fl-standalone--wide` sets it to `--fl-size-l`, 40rem, for a form with more to fill in, such as a sign-up. `--fl-standalone-block-size` (default `100dvh`) is the least height of the page; set it to `100%` where the page is drawn inside a frame of its own. Set them on the element in your own stylesheet.

@@ -12,7 +12,7 @@ public sealed class FlTagTests : IDisposable
     {
         var cut = _context.Render<FlTag>(p => p.Add(t => t.Text, "Design"));
 
-        cut.MarkupMatches("""<span class="fl-tag"><span class="fl-tag__label">Design</span></span>""");
+        cut.MarkupMatches("""<span class="fl-tag"><span class="fl-tag__label" dir="auto">Design</span></span>""");
         Assert.Empty(cut.FindAll("button"));
     }
 

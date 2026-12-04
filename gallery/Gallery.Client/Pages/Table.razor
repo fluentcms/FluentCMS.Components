@@ -144,7 +144,7 @@
             <SpecRow Name="Sort announcements">Only the primary header carries <code>aria-sort</code>. Additional keys have readable rank and direction in the header.</SpecRow>
             <SpecRow Name="Static fallback">Sort links load the ordered page. Select individual rows and post the form when JavaScript is off. Pagination and selecting all matching records stay with the caller.</SpecRow>
             <SpecRow Name="Single choice">A column marked <code>Choice</code>, whose cell holds <code>span.fl-radio</code> around a native <code>input.fl-radio__control</code> with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.</SpecRow>
-            <SpecRow Name="Long values">No table API: <code>fl-table__truncate</code> on the element that holds a value shows one line of at most <code>--fl-table-truncate-width</code>, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a <code>title</code> shows it to a pointer. The element isolates its text, so the cut is at the value's own end.</SpecRow>
+            <SpecRow Name="Long values">No table API: <code>fl-table__truncate</code> on the element that holds a value shows one line of at most <code>--fl-table-truncate-width</code>, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a <code>title</code> shows it to a pointer. The element isolates its text and has <code>dir="auto"</code>, so the cut is at the value's own end.</SpecRow>
             <SpecRow Name="Row activation">No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.</SpecRow>
         </SpecTable>
     </Section>
@@ -454,9 +454,9 @@
         Label="@($"Inspect {row.Title}")" OnClick="@(() => _actions++)" />;
 
     private RenderFragment PageTitleCell(PublishedPage row) =>
-        @<a class="fl-link fl-link--quiet fl-table__truncate" href="@Context.Href("table", "table-long")" title="@row.Title">@row.Title</a>;
+        @<a class="fl-link fl-link--quiet fl-table__truncate" dir="auto" href="@Context.Href("table", "table-long")" title="@row.Title">@row.Title</a>;
 
-    private static RenderFragment AddressCell(PublishedPage row) => @<span class="fl-table__truncate" title="@row.Address">@row.Address</span>;
+    private static RenderFragment AddressCell(PublishedPage row) => @<span class="fl-table__truncate" dir="auto" title="@row.Address">@row.Address</span>;
 
     private static RenderFragment WordsCell(PublishedPage row) => @<text>@row.Words.ToString("N0", CultureInfo.CurrentCulture)</text>;
 
@@ -511,15 +511,15 @@
         @code {
             private readonly IReadOnlyList<FlColumn<PublishedPage>> columns =
             [
-                new("title", "Title", row => @<a class="fl-link fl-link--quiet fl-table__truncate" href="@row.Href"
+                new("title", "Title", row => @<a class="fl-link fl-link--quiet fl-table__truncate" dir="auto" href="@row.Href"
                                                   title="@row.Title">@row.Title</a>) { RowHeader = true },
-                new("address", "Address", row => @<span class="fl-table__truncate" title="@row.Address">@row.Address</span>),
+                new("address", "Address", row => @<span class="fl-table__truncate" dir="auto" title="@row.Address">@row.Address</span>),
                 new("words", "Words", row => @<text>@row.Words</text>) { Numeric = true },
             ];
         }
 
         @* In a table written by hand *@
-        <td><span class="fl-table__truncate" title="@page.Address">@page.Address</span></td>
+        <td><span class="fl-table__truncate" dir="auto" title="@page.Address">@page.Address</span></td>
         """;
 
     private const string FailedCode = """

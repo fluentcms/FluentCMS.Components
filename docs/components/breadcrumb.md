@@ -60,7 +60,7 @@ Past `MaxItems` levels the middle is left out: the root, a button for the levels
 
 ## Spec
 
-- **Element.** A `nav` around an `ol`. A level is an `li` with an `a`, or a `span` where it has no address; the last holds a `span aria-current="page"`. The separator is an icon inside the `li` it comes before, hidden from a screen reader.
+- **Element.** A `nav` around an `ol`. A level is an `li` with an `a`, or a `span` where it has no address; the last holds a `span aria-current="page"`. A level that shows text has `dir="auto"`, so that it is cut at the end of its own text; markup written by hand needs it too. The separator is an icon inside the `li` it comes before, hidden from a screen reader.
 - **Classes.** `fl-breadcrumb`; parts `fl-breadcrumb__list`, `__item`, `__separator`, `__link`, `__text` (an ancestor that is not a page), `__current` and `__more`.
 - **Tokens.** Colour: text, muted and subtle text, hover and pressed. Size: `--fl-target-min`, small icon and radius. Type: small size, medium weight, tight line height. The focus ring is drawn inside the level.
 

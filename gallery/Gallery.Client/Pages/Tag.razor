@@ -140,7 +140,7 @@
 
     <Section Title="Spec">
         <SpecTable>
-            <SpecRow Name="Element">A <code>span</code>, or an <code>li</code> in a <code>ul.fl-tag-list</code> that you name. The text is in <code>fl-tag__label</code>. Remove is a native <code>button</code>.</SpecRow>
+            <SpecRow Name="Element">A <code>span</code>, or an <code>li</code> in a <code>ul.fl-tag-list</code> that you name. The text is in <code>fl-tag__label</code>, with <code>dir="auto"</code> so that a value in the other direction is cut at its own end; markup written by hand needs it too. Remove is a native <code>button</code>.</SpecRow>
             <SpecRow Name="Name">The remove button is named <q>Remove</q> and the value, from <code>FlText.Remove</code>, so a host can translate it. The value is not translated. The drawing inside is hidden from assistive technology, so the name is spoken once.</SpecRow>
             <SpecRow Name="Keys and focus">Enter and Space activate the button. After a removal the host decides where focus goes; <code>FocusRemoveAsync</code> and your own control are the tools. A disabled button is not a Tab stop.</SpecRow>
             <SpecRow Name="Level">Static. A plain tag is text. Removal posts a form in static rendering and runs <code>OnRemove</code> in an interactive mode. No inert buttons: a removable tag must have one of the two.</SpecRow>

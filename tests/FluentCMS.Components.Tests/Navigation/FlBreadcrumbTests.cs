@@ -242,6 +242,23 @@ public sealed class FlBreadcrumbTests : IDisposable
         Assert.Contains("Items", error.Message);
     }
 
+    // Record 0018: a level that shows text is cut at the end of its own text, in WebKit too. An icon has no text.
+    [Fact]
+    public void ALevelOfTextTakesTheDirectionOfItsText()
+    {
+        var cut = _context.Render<FlBreadcrumb>(p => p.Add(b => b.Items,
+        [
+            new FlBreadcrumbItem("Home", "/") { Icon = FlIcons.House },
+            new FlBreadcrumbItem("Content", "/content"),
+            new FlBreadcrumbItem("Archive"),
+            new FlBreadcrumbItem("Settings") { Icon = FlIcons.Settings },
+            new FlBreadcrumbItem("Report"),
+        ]));
+
+        Assert.Equal(["Content", "Archive", "Report"], cut.FindAll("[dir=auto]").Select(level => level.TextContent));
+        Assert.Equal(3, cut.FindAll(":is(.fl-breadcrumb__link, .fl-breadcrumb__text, .fl-breadcrumb__current)[dir=auto]").Count);
+    }
+
     [Fact]
     public void AnAncestorWithoutAnAddressIsTextAndNotALink()
     {

@@ -16,7 +16,7 @@
                     foreach (FlComboboxOption option in Selected)
                     {
                         <span class="fl-combobox__tag" aria-disabled="@(Disabled ? "true" : null)" @key="option.Value">
-                            <span class="fl-combobox__tag-label">@option.Label</span>
+                            <span class="fl-combobox__tag-label" dir="auto">@option.Label</span>
                             @if (CanChange)
                             {
                                 string value = option.Value;
