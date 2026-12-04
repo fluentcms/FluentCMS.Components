@@ -36,6 +36,23 @@ With `IconOnly` each option's label, and its count, becomes the name of its radi
 ])" />
 ```
 
+### A hidden part of a label
+
+`HiddenText` adds to the name of an option what the eye does not need, after its label and before its count: here the width of each preview, read as “Phone (390 pixels)”.
+
+```razor
+<FlSegmented @bind-Value="width" Options="widths" Size="FlSize.Small" aria-label="Width" />
+
+@code {
+    private static readonly FlSegmentedOption[] widths =
+    [
+        new("phone", "Phone") { HiddenText = "(390 pixels)" },
+        new("tablet", "Tablet") { HiddenText = "(820 pixels)" },
+        new("full", "Full width"),
+    ];
+}
+```
+
 ### In a form
 
 This `EditForm` posts one value as an ordinary form in static mode. The choice is required, so the first post without one is refused.
@@ -55,7 +72,7 @@ This `EditForm` posts one value as an ordinary form in static mode. The choice i
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `Value` | `string?` | `null` | The chosen option's value. Bind with `@bind-Value`. `null` leaves every option unchosen. |
-| `Options` | `IReadOnlyList<FlSegmentedOption>` | `required` | Each with a unique nonempty `Value`, a `Label`, an optional `Icon`, `Count` and `Disabled`. |
+| `Options` | `IReadOnlyList<FlSegmentedOption>` | `required` | Each with a unique nonempty `Value`, a `Label`, an optional `Icon`, `Count`, `HiddenText` (a part of its name that is not shown) and `Disabled`. |
 | `Size` | `FlSize` | `Medium` | Small, Medium or Large. |
 | `IconOnly` | `bool` | `false` | Shows only the icons; each label, with its count, becomes the name of its radio. Every option needs an icon. |
 | `Block` | `bool` | `false` | Fills its container with items of one width. |
@@ -68,7 +85,7 @@ This `EditForm` posts one value as an ordinary form in static mode. The choice i
 
 ## Spec
 
-- **Element.** A `div` with `role="radiogroup"`, or in a field the field takes the role. For each option a `label` around a native radio, an optional icon, the label and an optional count.
+- **Element.** A `div` with `role="radiogroup"`, or in a field the field takes the role. For each option a `label` around a native radio, an optional icon, the label with an optional hidden part, and an optional count.
 - **Names and ids.** The radios post under the framework's name or yours. Where the framework gives none (WebAssembly, outside a form that asks for field names) they share one made from the group id, so they stay exclusive. Each radio's id is the group id with `__choice-` and its value, so it survives a reorder.
 - **Classes.** `fl-segmented` with `--s`, `--l`, `--icon`, `--block`; parts `fl-segmented__item`, `__control`, `__label`, `__count`.
 - **Tokens.** Control height, padding and radius; the surface, border, text, hover, pressed, accent and disabled colours; the focus ring around the item. Own: `--fl-segmented-height`, `-padding`, `-font-size`, `-inset`, `-reach`, `-item-flex`.

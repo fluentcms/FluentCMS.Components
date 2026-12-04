@@ -403,15 +403,15 @@ public sealed class HelperFaultTests(GalleryFixture gallery)
     }
 
     // Playwright's Firefox has left an element that lost focus still matching :focus (#197). Every read follows
-    // document.activeElement; here the page reports an active element that :focus does not match.
+    // document.activeElement; here :focus matches a button in a frame, and the document gives the frame as its active element,
+    // which :focus does not match. Not a faked activeElement: the name is read in Playwright's isolated world, which would not see it.
     [Fact]
     public async Task KeyboardReadsFocusFromTheActiveElementWhereFocusMatchesAnother()
     {
-        await using GalleryPage page = await gallery.OpenBlankAsync($"{Head}<body><button>First</button><button id='second'>Second</button></body></html>");
+        await using GalleryPage page = await gallery.OpenBlankAsync($"{Head}<body><iframe id='second' title='Second' srcdoc='<button>First</button>'></iframe></body></html>");
         KeyboardDriver keys = page.Page.Keys();
         await keys.TabAsync();
-        await page.Page.EvaluateAsync("() => { const second = document.getElementById('second'); Object.defineProperty(document, 'activeElement', { get: () => second }); }");
-        Assert.Equal("First", await page.Page.Locator("button:focus").InnerTextAsync());
+        Assert.Equal("First", await page.Page.Locator("#second").ContentFrame.Locator("button:focus").InnerTextAsync());
 
         await keys.AssertFocusNameAsync("Second");
         Assert.Equal("second", (await keys.FocusAsync()).Id);

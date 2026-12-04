@@ -31,7 +31,7 @@ Click a heading to make it the primary sort. Click again to reverse it, then aga
 
 ### Choose one
 
-For a single choice, put a named native radio in a templated cell and leave out `SelectionName`, so there is no select-all checkbox. Tab to the radios, and the arrow keys change the choice. The title link opens the record and the preview button is a separate row action; Enter on a focused row does neither.
+For a single choice, put a named native radio in the cell of a column marked `Choice` and leave out `SelectionName`, so there is no select-all checkbox. The column is as narrow as the radio, its title is hidden, and the chosen row takes the colour of a selected one; a checkbox of the host in such a column does the same. Tab to the radios, and the arrow keys change the choice. The title link opens the record and the preview button is a separate row action; Enter on a focused row does neither.
 
 ```razor
 <form method="post" @formname="relation" @onsubmit="Confirm">
@@ -46,16 +46,49 @@ For a single choice, put a named native radio in a templated cell and leave out 
 
     protected override void OnInitialized() => columns =
     [
-        new("choose", "Choice", row => @<span class="fl-radio">
+        new("choose", "Chosen", row => @<span class="fl-radio">
             <input class="fl-radio__control" type="radio" name="chosen" value="@row.Id"
                    checked="@(chosen == row.Id)" aria-label="@($"Choose {row.Title}")"
                    @onchange="@(() => chosen = row.Id)" />
-        </span>),
+        </span>) { Choice = true },
         new("title", "Title", row => @<a class="fl-link fl-link--quiet" href="@($"reviews/{row.Id}")">@row.Title</a>) { RowHeader = true },
         new("actions", "Actions", row => @<FlButton IconOnly Icon="FlIcons.Eye" Label="@($"Preview {row.Title}")"
                                                     OnClick="@(() => Preview(row))" />) { Actions = true },
     ];
 }
+```
+
+### Choose several
+
+A picker chooses rows with the table's own checkboxes but without the checkbox of the whole page. `SelectionTitle` puts a hidden title in the header of that column in place of that checkbox, and `SelectionLabel` names each checkbox from its row: “Choose Field audit” here, where the table would say “Select Field audit”. The chosen IDs post with the form. This relation holds two reviews at most, so the host refuses a third, and its checkbox goes back.
+
+```razor
+<FlTable Label="Reviews to link" Rows="reviews" RowId="@(row => row.Id)" Columns="columns"
+         SelectionName="linked" SelectionTitle="Chosen" SelectionLabel="@(row => $"Choose {row.Title}")"
+         @bind-SelectedIds="linked" />
+```
+
+### Long values
+
+A value whose length nobody chose, such as a title, an address or a JSON value, can be cut at one line with an ellipsis. Put `fl-table__truncate` on the element that holds its text: a `span` around it, or the link of a title. The same class works in a table written by hand. It shows at most 40 characters; a host sets another width with `--fl-table-truncate-width` in its own stylesheet, on the table or on one element. Where the table is short of room, the column narrows, down to eight characters, before the region scrolls.
+
+The whole value stays in the page, so a screen reader reads it and a copy takes it whole; a `title` with the same text shows it to a pointer. The element takes the direction of its own text, so the cut is at the value's own end: an English title in a right-to-left page loses its end at the right.
+
+```razor
+<FlTable Label="Published pages" Rows="pages" RowId="@(row => row.Id)" Columns="columns" />
+
+@code {
+    private readonly IReadOnlyList<FlColumn<PublishedPage>> columns =
+    [
+        new("title", "Title", row => @<a class="fl-link fl-link--quiet fl-table__truncate" href="@row.Href"
+                                          title="@row.Title">@row.Title</a>) { RowHeader = true },
+        new("address", "Address", row => @<span class="fl-table__truncate" title="@row.Address">@row.Address</span>),
+        new("words", "Words", row => @<text>@row.Words</text>) { Numeric = true },
+    ];
+}
+
+@* In a table written by hand *@
+<td><span class="fl-table__truncate" title="@page.Address">@page.Address</span></td>
 ```
 
 ### A failed read
@@ -105,7 +138,10 @@ The table reads nothing, so a failed read is the host's to say. Pass no rows and
 | `Label` | `string` | | Names both the table and its scroll region. |
 | `Sort, SortChanged, SortHref` | `Sort keys, callback, URL function` | | Ordered keys remain in the caller's model. Supply real destinations that apply each proposed order. An interactive caller may apply a proposal without navigating. |
 | `SelectionName, RowLabel` | `string?, Func` | | A form-field name enables native row checkboxes; a function names each item. Only checked row IDs are posted. |
+| `SelectionLabel` | `Func<TRow, string>?` | | Names each row's checkbox outright, in place of “Select” and the row's label. Either it or `RowLabel` is needed for a selection. |
+| `SelectionTitle` | `string?` | | A hidden title for the header of the selection column, in place of the checkbox of the whole page. |
 | `SelectedIds, SelectedIdsChanged` | `IDs, callback` | | The full caller-owned selection. The header only changes the IDs on this page. |
+| `FlColumn.Choice` | `bool` | | A column whose cells hold the control that chooses the row, a radio or a checkbox of the host: as narrow as the control, with its title hidden, and a row whose control is checked takes the colour of a selected row. Not a row header or a column of actions. |
 | `Loading, EmptyContent, Flush` | `bool, fragment, bool` | | Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. `Loading` wins over `EmptyContent`. |
 | `AdditionalAttributes` | `Dictionary` | | Other attributes such as an ID go on the table. |
 
@@ -117,7 +153,8 @@ The table reads nothing, so a failed read is the host's to say. Pass no rows and
 
 - **Markup.** A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end.
 - **Sort announcements.** Only the primary header carries `aria-sort`. Additional keys have readable rank and direction in the header.
-- **Single choice.** No table API: a cell holds `span.fl-radio` around a native `input.fl-radio__control` with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.
+- **Single choice.** A column marked `Choice`, whose cell holds `span.fl-radio` around a native `input.fl-radio__control` with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.
+- **Long values.** No table API: `fl-table__truncate` on the element that holds a value shows one line of at most `--fl-table-truncate-width`, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a `title` shows it to a pointer. The element isolates its text, so the cut is at the value's own end.
 - **Row activation.** No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.
 
 ## Throws
@@ -125,9 +162,10 @@ The table reads nothing, so a failed read is the host's to say. Pass no rows and
 The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
 
 - A table needs a Label, at least one column, and a stable RowId function.
-- A selectable table needs a RowLabel to name each checkbox.
+- A selectable table needs a RowLabel or a SelectionLabel to name each checkbox.
 - SortChanged needs a SortHref to keep sorting available without script.
 - Each table column needs a unique Key, Title and Cell.
+- A Choice column holds the control that chooses its row, so it is neither a RowHeader nor a column of Actions.
 - RowId must return a unique nonblank value for each row on the page.
 - SortHref must return a destination for each sortable column.
 

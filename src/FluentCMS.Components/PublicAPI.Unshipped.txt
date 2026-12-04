@@ -185,6 +185,8 @@ FluentCMS.Components.FlColumn<TRow>
 FluentCMS.Components.FlColumn<TRow>.Actions.get -> bool
 FluentCMS.Components.FlColumn<TRow>.Actions.init -> void
 FluentCMS.Components.FlColumn<TRow>.Cell.get -> Microsoft.AspNetCore.Components.RenderFragment<TRow>!
+FluentCMS.Components.FlColumn<TRow>.Choice.get -> bool
+FluentCMS.Components.FlColumn<TRow>.Choice.init -> void
 FluentCMS.Components.FlColumn<TRow>.FlColumn(string! key, string! title, Microsoft.AspNetCore.Components.RenderFragment<TRow>! cell) -> void
 FluentCMS.Components.FlColumn<TRow>.Key.get -> string!
 FluentCMS.Components.FlColumn<TRow>.Numeric.get -> bool
@@ -736,6 +738,8 @@ FluentCMS.Components.FlSegmentedOption.Count.init -> void
 FluentCMS.Components.FlSegmentedOption.Disabled.get -> bool
 FluentCMS.Components.FlSegmentedOption.Disabled.init -> void
 FluentCMS.Components.FlSegmentedOption.FlSegmentedOption(string! value, string! label) -> void
+FluentCMS.Components.FlSegmentedOption.HiddenText.get -> string?
+FluentCMS.Components.FlSegmentedOption.HiddenText.init -> void
 FluentCMS.Components.FlSegmentedOption.Icon.get -> FluentCMS.Components.FlIconDefinition?
 FluentCMS.Components.FlSegmentedOption.Icon.init -> void
 FluentCMS.Components.FlSegmentedOption.Label.get -> string!
@@ -775,6 +779,8 @@ FluentCMS.Components.FlSortableList<TItem>.Disabled.set -> void
 FluentCMS.Components.FlSortableList<TItem>.Draggable.get -> bool
 FluentCMS.Components.FlSortableList<TItem>.Draggable.set -> void
 FluentCMS.Components.FlSortableList<TItem>.FlSortableList() -> void
+FluentCMS.Components.FlSortableList<TItem>.ItemActions.get -> Microsoft.AspNetCore.Components.RenderFragment<TItem>?
+FluentCMS.Components.FlSortableList<TItem>.ItemActions.set -> void
 FluentCMS.Components.FlSortableList<TItem>.ItemId.get -> System.Func<TItem, string!>?
 FluentCMS.Components.FlSortableList<TItem>.ItemId.set -> void
 FluentCMS.Components.FlSortableList<TItem>.ItemLabel.get -> System.Func<TItem, string!>?
@@ -791,6 +797,8 @@ FluentCMS.Components.FlSortableList<TItem>.Name.get -> string?
 FluentCMS.Components.FlSortableList<TItem>.Name.set -> void
 FluentCMS.Components.FlSortableList<TItem>.OnReorder.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlSortableMove!>
 FluentCMS.Components.FlSortableList<TItem>.OnReorder.set -> void
+FluentCMS.Components.FlSortableList<TItem>.ReadOnly.get -> bool
+FluentCMS.Components.FlSortableList<TItem>.ReadOnly.set -> void
 FluentCMS.Components.FlSortableMove
 FluentCMS.Components.FlSortableMove.FlSortableMove(string! itemId, int oldIndex, int newIndex) -> void
 FluentCMS.Components.FlSortableMove.ItemId.get -> string!
@@ -888,8 +896,12 @@ FluentCMS.Components.FlTable<TRow>.SelectedIds.get -> System.Collections.Generic
 FluentCMS.Components.FlTable<TRow>.SelectedIds.set -> void
 FluentCMS.Components.FlTable<TRow>.SelectedIdsChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<string!>!>
 FluentCMS.Components.FlTable<TRow>.SelectedIdsChanged.set -> void
+FluentCMS.Components.FlTable<TRow>.SelectionLabel.get -> System.Func<TRow, string!>?
+FluentCMS.Components.FlTable<TRow>.SelectionLabel.set -> void
 FluentCMS.Components.FlTable<TRow>.SelectionName.get -> string?
 FluentCMS.Components.FlTable<TRow>.SelectionName.set -> void
+FluentCMS.Components.FlTable<TRow>.SelectionTitle.get -> string?
+FluentCMS.Components.FlTable<TRow>.SelectionTitle.set -> void
 FluentCMS.Components.FlTable<TRow>.Sort.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlSortKey!>!
 FluentCMS.Components.FlTable<TRow>.Sort.set -> void
 FluentCMS.Components.FlTable<TRow>.SortChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlSortKey!>!>
@@ -1035,6 +1047,8 @@ FluentCMS.Components.FlTextArea.Size.set -> void
 FluentCMS.Components.FlTextArea.UpdateOnInput.get -> bool
 FluentCMS.Components.FlTextArea.UpdateOnInput.set -> void
 FluentCMS.Components.FlTextInput
+FluentCMS.Components.FlTextInput.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlTextInput.Actions.set -> void
 FluentCMS.Components.FlTextInput.AdvisoryMaxLength.get -> int?
 FluentCMS.Components.FlTextInput.AdvisoryMaxLength.set -> void
 FluentCMS.Components.FlTextInput.Clearable.get -> bool

@@ -250,6 +250,8 @@ In the WebKit build that Playwright installs on Windows, links are left out of t
 
 Firefox keeps one capture of the mouse for all the pages of a browser, so a drag that captures the pointer can take the presses of a test running beside it. A test that drags opens its page with `CapturesPointer = true`, which gives that page a browser of its own in Firefox. [#148](https://github.com/fluentcms/FluentCMS.Components/issues/148) lists what each row of the first full nightly run turned out to be.
 
+In a Firefox page opened with JavaScript off, a promise in the page's own world never settles: an `evaluate` of async code there never returns, and neither does an expect on a selector engine of that world, whatever its timeout. The engine of `page.Keys()` runs in Playwright's isolated world for that reason ([#241](https://github.com/fluentcms/FluentCMS.Components/issues/241)).
+
 ### Visual baselines
 
 `tests/FluentCMS.Components.Browser/Visual` compares a picture of every demo of the gallery, of the reference screens and of the open overlays with the baselines committed under `Visual/Baselines`, in three appearances. The rows are skipped unless `FLUENTCMS_VISUAL` is set, since a baseline holds only on the platform it was taken on: the CI job compares, and a developer's machine does not. A new page of the gallery adds its line to `Visual/VisualInventory.cs`, as a route with baselines or with the reason it has none; a test fails until it does.

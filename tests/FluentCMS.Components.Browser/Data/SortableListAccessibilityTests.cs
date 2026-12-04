@@ -148,7 +148,7 @@ public sealed class SortableListAccessibilityTests(GalleryFixture gallery)
         IPage page = sample.Page;
         await Wcag.AssertNoHorizontalScrollAsync(page);
         await Wcag.AssertTargetSizesAsync(page);
-        foreach (string list in new[] { Columns, "#sortable-fields", "#sortable-blocks" })
+        foreach (string list in new[] { Columns, "#sortable-fields", "#sortable-tags", "#sortable-blocks" })
         {
             foreach (ILocator item in await page.Locator($"{list} > li").AllAsync())
             {

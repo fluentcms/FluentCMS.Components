@@ -153,6 +153,34 @@ public sealed class SegmentedTests(GalleryFixture gallery)
         Assert.All(before, id => Assert.Matches("^segmented-bound__choice-[0-9a-f]+$", id));
     }
 
+    // The hidden part of a label is in the name of its radio and takes no room: an item with one is as wide as its
+    // label shows.
+    [Theory]
+    [ModeData]
+    public async Task AHiddenPartOfALabelIsReadAndNotShown(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "segmented");
+        IPage page = sample.Page;
+        ILocator width = page.GetByRole(AriaRole.Radiogroup, new() { Name = "Width", Exact = true });
+        await Expect(width.GetByRole(AriaRole.Radio, new() { Name = "Phone (390 pixels)", Exact = true })).ToBeCheckedAsync();
+        await Expect(width.GetByRole(AriaRole.Radio, new() { Name = "Tablet (820 pixels)", Exact = true })).Not.ToBeCheckedAsync();
+        await Expect(width.GetByRole(AriaRole.Radio, new() { Name = "Full width", Exact = true })).ToBeVisibleAsync();
+        string[] faults = await page.Locator("#segmented-width .fl-segmented__label").EvaluateAllAsync<string[]>("""
+            labels => labels.flatMap(label => {
+              const hidden = label.querySelector('.fl-visually-hidden');
+              if (!hidden) return [];
+              const range = document.createRange();
+              range.selectNodeContents(label.firstChild);
+              const shown = range.getBoundingClientRect().width;
+              return label.getBoundingClientRect().width > shown + 1 ? [`${label.textContent} takes ${label.getBoundingClientRect().width}px for ${shown}px of text`] : [];
+            })
+            """);
+        Assert.True(faults.Length == 0, string.Join("; ", faults));
+
+        await width.GetByRole(AriaRole.Radio, new() { Name = "Tablet (820 pixels)", Exact = true }).CheckAsync();
+        await Expect(width.GetByRole(AriaRole.Radio, new() { Name = "Tablet (820 pixels)", Exact = true })).ToBeCheckedAsync();
+    }
+
     [Theory]
     [ModeData]
     public async Task IconOnlyAndCountedChoicesAreNamedAndShowTheirSelectionInRtl(RenderMode mode)

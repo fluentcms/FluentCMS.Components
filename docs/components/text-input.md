@@ -7,7 +7,7 @@ One line of text in a bordered box, with an optional icon, fixed text before or 
 
 ## Level and the static fallback
 
-- **Level.** The value posts with its form. The clear and show actions use the library's script and are hidden where scripting is off; the input still works without them.
+- **Level.** The value posts with its form. The clear and show actions use the library's script and are hidden where scripting is off; the input still works without them. The host's actions are its own and stay.
 
 ## Examples
 
@@ -20,6 +20,33 @@ Outside a field, give the input a name with `aria-label`. The actions are button
 <FlTextInput @bind-Value="site" Prefix="https://" aria-label="Web address" />
 <FlTextInput @bind-Value="title" Clearable aria-label="Title" />
 <FlTextInput @bind-Value="password" Type="FlTextInputType.Password" aria-label="Password" />
+```
+
+### An action of the host
+
+The `Actions` slot puts buttons of the host in the box, after the value and after the box's own actions. A button there takes the class `fl-input__action`, which gives it the height of the box, its hover, its focus ring and the accent of a pressed toggle. It has a name of its own, and acts as the host makes it: by a callback, or as a submit button of a form where no code runs. Unlike Clear, it stays where scripting is off and on a read-only input, as a Copy beside an identifier would.
+
+Here the slug follows the title while it is locked. The lock is a toggle with `aria-pressed` and a tooltip. In an interactive mode .NET hears the press; without one the lock is a submit button of a form, and the address holds the state.
+
+```razor
+<FlTextInput @bind-Value="slug" Mono ReadOnly="locked" aria-label="Slug">
+    <Actions>
+        <FlTooltip Text="Lock to the title" RepeatsName Context="trigger">
+            <button class="fl-input__action" type="button" aria-label="Lock the slug to the title"
+                    aria-pressed="@(locked ? "true" : "false")" @attributes="trigger.Attributes" @onclick="ToggleLock">
+                <FlIcon Icon="@(locked ? FlIcons.Lock : FlIcons.LockOpen)" />
+            </button>
+        </FlTooltip>
+    </Actions>
+</FlTextInput>
+
+@code {
+    private void ToggleLock()
+    {
+        locked = !locked;
+        if (locked) slug = Slugs.From(title);
+    }
+}
 ```
 
 ### Search field
@@ -54,17 +81,18 @@ Search is a pattern, not a component of its own: a `search` input in a form with
 | `Disabled` | `bool` | `false` | Not focusable and not posted. |
 | `MaxLength` | `int?` | `null` | The native limit. In a field it also shows the counter. |
 | `AdvisoryMaxLength` | `int?` | `null` | A limit the field's counter counts against without enforcing it, so a longer paste stays whole. Not larger than `MaxLength`. See [Updating while typing](field.md). |
+| `Actions` | `RenderFragment?` | `null` | Buttons of the host, in the box after the value and its own actions. Each takes the class `fl-input__action` and a name of its own; a toggle carries `aria-pressed`. They stay where scripting is off and on a read-only input. |
 | `UpdateOnInput` | `bool` | `false` | Sends the value to .NET on every input event instead of on change. An unfinished composition is held back until it ends. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | `class` goes on the box. Other attributes, such as `name`, `placeholder`, `autocomplete` and `aria-label`, go on the input; a `name` of your own replaces the one from the expression. |
 
 ## Keyboard and ARIA
 
-- **ARIA and keys.** A native text box, named by its field's label or by `aria-label`. Invalid: `aria-invalid="true"`. An action is a `button` with its own name; Show password carries `aria-pressed`. After Clear, focus returns to the input.
+- **ARIA and keys.** A native text box, named by its field's label or by `aria-label`. Invalid: `aria-invalid="true"`. An action is a `button` with its own name; Show password and a toggle of the host carry `aria-pressed`. After Clear, focus returns to the input.
 
 ## Spec
 
 - **Element.** A `span` box around a native `input`, with `type` text, email, url, tel, password or search.
-- **Classes.** `fl-input` with `--s`, `--l`, `--mono`, `--short` (a box of 12 rem for a short value); parts `fl-input__control`, `__icon`, `__affix`, `__action`. Search adds `fl-search-field` and its parts.
+- **Classes.** `fl-input` with `--s`, `--l`, `--mono`, `--short` (a box of 12 rem for a short value); parts `fl-input__control`, `__icon`, `__affix`, `__action` (also on a button of the host). Search adds `fl-search-field` and its parts.
 - **Tokens.** Control height, padding and radius; the surface, border, text, accent, danger and disabled colours; the focus ring on the border of the box. The input exposes `--fl-input-height`, `-padding`, `-font-size` and `-inner-radius`.
 
 ## Throws

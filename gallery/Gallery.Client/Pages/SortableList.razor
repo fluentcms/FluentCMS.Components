@@ -52,6 +52,46 @@
         </Demo>
     </Section>
 
+    <Section Title="Actions of an item" Id="item-actions">
+        <p><code>ItemActions</code> puts buttons of the host after the two move buttons of an item, such as Remove for the chosen entries of a relation. A button there acts as the host makes it: here it is a callback in an interactive mode and a submit button of a form where no code runs, and the address holds what was removed. When a press takes the item away, focus goes to the same button of the item now in its place, or of the last item.</p>
+        <Demo Column Narrow>
+            <form method="get" action="sortable-list#item-actions" id="sortable-tags-form">
+                @if (Context.Settings.Theme != "auto")
+                {
+                    <input type="hidden" name="theme" value="@Context.Settings.Theme" />
+                }
+                @if (Context.Settings.Density != "comfortable")
+                {
+                    <input type="hidden" name="density" value="@Context.Settings.Density" />
+                }
+                @if (Context.Settings.Direction != "ltr")
+                {
+                    <input type="hidden" name="dir" value="@Context.Settings.Direction" />
+                }
+                @foreach (string tag in Tags.Except(_tags))
+                {
+                    <input type="hidden" name="tag-removed" value="@tag" />
+                }
+                <FlSortableList id="sortable-tags" Label="Tags" @bind-Items="_tags" ItemId="tag => tag" ItemLabel="tag => tag">
+                    <ItemActions Context="tag">
+                        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X" Label="@($"Remove {tag}")"
+                                  Type="@(Live ? FlButtonType.Button : FlButtonType.Submit)" name="tag-removed" value="@tag" OnClick="() => RemoveTag(tag)" />
+                    </ItemActions>
+                </FlSortableList>
+            </form>
+            <p>Tags: <output id="sortable-tags-order">@(_tags.Count == 0 ? "(none)" : string.Join(", ", _tags))</output></p>
+            <div><a class="fl-link" id="sortable-tags-reset" href="@Context.Href("sortable-list", "item-actions")">Put the tags back</a></div>
+        </Demo>
+        <Example Code="@ActionsCode" />
+    </Section>
+
+    <Section Title="Read-only" Id="read-only">
+        <p><code>ReadOnly</code> shows the order and nothing that changes it: no handle and no move buttons, in every mode, with the items drawn as in a list that moves. A read-only list needs no id.</p>
+        <Demo Column Narrow>
+            <FlSortableList Label="Tags of the published entry" ReadOnly Items="Tags" ItemId="tag => tag" ItemLabel="tag => tag" />
+        </Demo>
+    </Section>
+
     <Section Title="Items with content" Id="content">
         <p>An item holds whatever <code>ItemTemplate</code> renders. An item that opens holds a <code>FlDisclosure</code>: its summary is the header row of the item, and the handle and the two buttons stay on that row when it is open instead of moving to the middle of a tall item. A closed item is as high as any other. Here each block of an entry is a disclosure: its summary opens the block with no script, and the keys of the handle and of the two buttons are theirs alone. A block stays open when it moves, since an item keeps its identity.</p>
         <Demo Column>
@@ -95,23 +135,25 @@
 
     <Section Title="Parameters">
         <ParameterTable>
-            <ParameterRow Name="id" Type="attribute" Default="Required">The hidden help and the status of the list take their ids from it.</ParameterRow>
+            <ParameterRow Name="id" Type="attribute" Default="Required">The hidden help and the status of the list take their ids from it. A read-only list needs none.</ParameterRow>
             <ParameterRow Name="Label" Type="string" Default="Required">The name of the list.</ParameterRow>
             <ParameterRow Name="Items / ItemsChanged" Type="IReadOnlyList<TItem>" Default="Required">The items in their order. Use <code>@@bind-Items</code>: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one.</ParameterRow>
             <ParameterRow Name="ItemId" Type="Func<TItem, string>" Default="Required">The identity of an item: unique, not empty, and the same after a move.</ParameterRow>
             <ParameterRow Name="ItemLabel" Type="Func<TItem, string>" Default="Required">The name of an item, for its buttons and for the status. It is also the content of the item when there is no template.</ParameterRow>
             <ParameterRow Name="ItemTemplate" Type="RenderFragment<TItem>?" Default="null">The content of an item. A <code>FlDisclosure</code> makes an item that opens, with its summary as the header row.</ParameterRow>
+            <ParameterRow Name="ItemActions" Type="RenderFragment<TItem>?" Default="null">Buttons of the host after the move buttons of an item, such as Remove, in every mode and in a read-only list.</ParameterRow>
             <ParameterRow Name="OnReorder" Type="EventCallback<FlSortableMove>" Default="None">Called once for a move that is done, with <code>ItemId</code>, <code>OldIndex</code> and <code>NewIndex</code>, after <code>ItemsChanged</code>.</ParameterRow>
             <ParameterRow Name="Draggable" Type="bool" Default="true">Off leaves the two buttons and no handle.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">Takes every control out of use.</ParameterRow>
+            <ParameterRow Name="ReadOnly" Type="bool" Default="false">Shows the order alone: no handle, no move buttons, no help and no status. The items and their actions are drawn as before.</ParameterRow>
             <ParameterRow Name="Name" Type="string?" Default="null">The name of the submit buttons in static rendering. Without it a static list has no buttons. Read the posted value with <code>FlSortableMove.TryParse</code> and apply it with <code>TryApply</code>, which refuses a move that was made in another order.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>ol</code>; your class is added to the block.</ParameterRow>
         </ParameterTable>
         <SpecTable>
             <SpecRow Name="Element">An <code>ol</code> of <code>li</code>: the order is the content. The handle is a <code>button</code>, and move up and move down are icon buttons. While a pointer drags an item, an empty <code>li</code> with <code>aria-hidden</code> marks the place it would drop at. A hidden sentence describes the keys of the handle, and a <code>status</code> says each move. When the content of an item is a disclosure, the handle and the buttons line up with its summary, and the summary takes the height of a row.</SpecRow>
-            <SpecRow Name="ARIA and keys">The list has a name, and each button is named after its item: “Move Status up”, “Reorder Status”. The handle is a toggle with <code>aria-pressed</code>: Space or Enter lifts and drops, Arrow up and Arrow down move, Escape puts the item back, and Tab drops it and moves on. At an end of the list the button that cannot move the item is <code>disabled</code>. The status says “Status lifted, place 2 of 5”, “Status, place 3 of 5”, “Status dropped, place 3 of 5” and “Status put back, place 2 of 5”.</SpecRow>
+            <SpecRow Name="ARIA and keys">The list has a name, and each button is named after its item: “Move Status up”, “Reorder Status”. The handle is a toggle with <code>aria-pressed</code>: Space or Enter lifts and drops, Arrow up and Arrow down move, Escape puts the item back, and Tab drops it and moves on. At an end of the list the button that cannot move the item is <code>disabled</code>. An action of the host that takes its item away leaves focus on the same action of the item in its place. The status says “Status lifted, place 2 of 5”, “Status, place 3 of 5”, “Status dropped, place 3 of 5” and “Status put back, place 2 of 5”.</SpecRow>
             <SpecRow Name="Level">Interactive. .NET owns the order and the lifted item; the script of the package turns the keys of a lifted handle and the path of a pointer into requests, and keeps focus on the button that had it. In static rendering there is no handle, and each move is a named submit button of the host's form.</SpecRow>
-            <SpecRow Name="Classes">fl-sortable-list; parts fl-sortable-list__item, __handle, __content, __actions and __place. The move buttons are fl-button.</SpecRow>
+            <SpecRow Name="Classes">fl-sortable-list; parts fl-sortable-list__item, __handle, __content, __actions and __place. The move buttons are fl-button, and the actions of the host follow them in __actions.</SpecRow>
         </SpecTable>
     </Section>
 </GalleryPage>
@@ -162,6 +204,17 @@
         }
         """;
 
+    private const string ActionsCode = """
+        <FlSortableList id="tags" Label="Tags" @bind-Items="_tags" ItemId="tag => tag.Id" ItemLabel="tag => tag.Name">
+            <ItemActions Context="tag">
+                <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
+                          Label="@($"Remove {tag.Name}")" OnClick="() => Remove(tag)" />
+            </ItemActions>
+        </FlSortableList>
+
+        <FlSortableList Label="Tags" ReadOnly Items="_tags" ItemId="tag => tag.Id" ItemLabel="tag => tag.Name" />
+        """;
+
     private sealed record Column(string Key, string Title, bool Fixed = false);
     private sealed record Field(string Key, string Title, int Cell);
     private sealed record Block(string Key, string Title, string Text);
@@ -174,12 +227,15 @@
         ["Inside image delivery", "Modified", "Priya Nair", "Yesterday"],
     ];
     private static readonly string[] Locked = ["Hero", "Body", "Footer"];
+    private static readonly string[] Tags = ["Releases", "Product", "Editor", "Guides"];
     private static readonly string[] One = ["Status"];
     private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Disabled"];
 
     private IReadOnlyList<Column> _columns =
         [new("project", "Project", Fixed: true), new("status", "Status"), new("owner", "Owner"), new("budget", "Budget"), new("updated", "Updated")];
     private IReadOnlyList<string> _sections = ["Summary", "Details", "History"];
+    private IReadOnlyList<string> _tags = Tags;
+    private string? _removedTags;
     private IReadOnlyList<Block> _blocks =
     [
         new("hero", "Hero", "A wide image with the title of the entry over it."),
@@ -197,13 +253,25 @@
 
     [SupplyParameterFromForm(FormName = "sortable-fields", Name = "move")] private string? Move { get; set; }
 
+    [SupplyParameterFromQuery(Name = "tag-removed")] private string[]? RemovedTags { get; set; }
+
+    private bool Live => RendererInfo.IsInteractive || AssignedRenderMode is not null;
+
     protected override void OnParametersSet()
     {
         // The order of the address, as far as it names the fields: a key it leaves out keeps its place after the others.
         string[] keys = Order?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
         _fields = [.. Fields.OrderBy(field => Place(keys, field.Key))];
         _tableColumns = [.. _fields.Select((field, index) => new FlColumn<string[]>(field.Key, field.Title, row => @<text>@row[field.Cell]</text>) { RowHeader = index == 0 })];
+        string removed = string.Join(',', RemovedTags ?? []);
+        if (_removedTags != removed)
+        {
+            _removedTags = removed;
+            _tags = [.. Tags.Except(RemovedTags ?? [])];
+        }
     }
+
+    private void RemoveTag(string tag) => _tags = [.. _tags.Where(each => each != tag)];
 
     private static int Place(string[] keys, string key) => Array.IndexOf(keys, key) is >= 0 and int at ? at : keys.Length;
 

@@ -202,5 +202,71 @@ public sealed class TableChoiceTests(GalleryFixture gallery)
         await Expect(table.Locator("input[type=radio]:checked")).ToHaveAttributeAsync("value", "rv-63");
     }
 
+    // A column marked Choice is as narrow as its radio, with its title hidden but still the name of the column.
+    [Theory]
+    [ModeData]
+    public async Task AChoiceColumnIsAsNarrowAsItsRadioAndKeepsAHiddenTitle(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        ILocator table = sample.Page.Locator("#table-choose-reviews");
+
+        await Expect(table.GetByRole(AriaRole.Columnheader, new() { Name = "Chosen", Exact = true })).ToHaveClassAsync("fl-table__select");
+        string[] faults = await table.EvaluateAsync<string[]>("""
+            table => {
+              const cells = [...table.querySelectorAll(':scope > :is(thead, tbody) > tr > :first-child')];
+              const radio = Math.max(...cells.map(cell => cell.querySelector('.fl-radio')?.getBoundingClientRect().width ?? 0));
+              return cells.flatMap(cell => {
+                const style = getComputedStyle(cell);
+                const room = cell.getBoundingClientRect().width - parseFloat(style.paddingInlineStart) - parseFloat(style.paddingInlineEnd);
+                return room > radio + 1 ? [`${cell.localName} is ${room}px wide inside for a radio of ${radio}px`] : [];
+              });
+            }
+            """);
+        Assert.True(faults.Length == 0, string.Join("; ", faults));
+    }
+
+    // A picker's selection has no checkbox for the page: its header holds a hidden title, and each checkbox is named
+    // by the host. A host that refuses a third choice gets its checkbox back unchecked, by the script where code runs.
+    [Theory]
+    [ModeData]
+    public async Task ASelectionWithATitleHasNoPageCheckboxAndTheHostNamesAndRefusesRows(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator table = page.Locator("#table-several-reviews");
+        ILocator linked = page.Locator("#table-linked");
+        ILocator Choose(string title) => table.GetByRole(AriaRole.Checkbox, new() { Name = $"Choose {title}", Exact = true });
+
+        await Expect(table.Locator("thead input")).ToHaveCountAsync(0);
+        await Expect(table.GetByRole(AriaRole.Columnheader, new() { Name = "Chosen", Exact = true })).ToHaveClassAsync("fl-table__select");
+        await Expect(table.GetByRole(AriaRole.Checkbox)).ToHaveCountAsync(3);
+        await Expect(Choose("Archive retention review")).ToBeCheckedAsync();
+        await Expect(linked).ToHaveTextAsync("rv-17");
+
+        await Choose("Field audit").CheckAsync();
+        Assert.True(await table.EvaluateAsync<bool>("""
+            table => {
+              const look = id => getComputedStyle(table.querySelector(`[data-fl-table-row="${id}"]`)).getPropertyValue('--fl-table-row-bg');
+              return look('rv-63') === look('rv-17') && look('rv-63') !== look('rv-42');
+            }
+            """));
+        if (mode.IsInteractive())
+        {
+            await Expect(linked).ToHaveTextAsync("rv-17, rv-63");
+            await Choose("Harbor access review").ClickAsync();
+            await Expect(Choose("Harbor access review")).Not.ToBeCheckedAsync();
+            await Expect(linked).ToHaveTextAsync("rv-17, rv-63");
+            return;
+        }
+
+        IResponse posted = await page.RunAndWaitForResponseAsync(() => page.GetByRole(AriaRole.Button, new() { Name = "Link the chosen reviews" }).ClickAsync(),
+            response => response.Request.IsNavigationRequest && response.Request.Method == "POST");
+        Assert.True(posted.Ok);
+        Assert.Contains("linked=rv-17", posted.Request.PostData, StringComparison.Ordinal);
+        Assert.Contains("linked=rv-63", posted.Request.PostData, StringComparison.Ordinal);
+        await Expect(linked).ToHaveTextAsync("rv-17, rv-63");
+        await Expect(Choose("Field audit")).ToBeCheckedAsync();
+    }
+
     private static Task<string[]> RowIdsAsync(ILocator rows) => rows.EvaluateAllAsync<string[]>("els => els.map(el => el.dataset.flTableRow)");
 }

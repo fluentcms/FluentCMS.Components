@@ -10,10 +10,17 @@
                 @if (Selectable)
                 {
                     <th scope="col" class="fl-table__select">
-                        <span class="fl-checkbox" hidden>
-                            <input class="fl-checkbox__control" type="checkbox" data-fl-table-page="" checked="@AllVisibleSelected"
-                                   disabled="@(Loading || _rows.Count == 0)" aria-label="@Services.GetText(FlText.TableSelectPage)" @onchange="PageHandler" />
-                        </span>
+                        @if (SelectionTitle is not null)
+                        {
+                            <span class="fl-visually-hidden">@SelectionTitle</span>
+                        }
+                        else
+                        {
+                            <span class="fl-checkbox" hidden>
+                                <input class="fl-checkbox__control" type="checkbox" data-fl-table-page="" checked="@AllVisibleSelected"
+                                       disabled="@(Loading || _rows.Count == 0)" aria-label="@Services.GetText(FlText.TableSelectPage)" @onchange="PageHandler" />
+                            </span>
+                        }
                     </th>
                 }
                 @foreach (FlColumn<TRow> column in Columns)
@@ -48,7 +55,7 @@
                         @foreach (FlColumn<TRow> column in Columns)
                         {
                             <td class="@ColumnClass(column)">
-                                @if (!column.Actions)
+                                @if (!column.Actions && !column.Choice)
                                 {
                                     <span class="@(i == 1 ? "fl-skeleton fl-skeleton--short" : "fl-skeleton")"></span>
                                 }
@@ -87,7 +94,7 @@
                                 <span class="fl-checkbox">
                                     <input class="fl-checkbox__control" type="checkbox" name="@SelectionName" value="@id" checked="@_selection.Contains(id)"
                                            data-fl-table-check="" data-fl-table-checked="@ExpectedSelection(id)"
-                                           aria-label="@Services.GetText(FlText.TableSelectRow, RowLabel!(row))" @onchange="SelectionHandler(entry)" />
+                                           aria-label="@SelectLabel(row)" @onchange="SelectionHandler(entry)" />
                                 </span>
                             </td>
                         }
@@ -115,7 +122,7 @@
 
 @code {
     private RenderFragment Header(FlColumn<TRow> column, int index) => @<text>
-        @if (column.Actions)
+        @if (column.Actions || column.Choice)
         {
             <span class="fl-visually-hidden">@column.Title</span>
         }

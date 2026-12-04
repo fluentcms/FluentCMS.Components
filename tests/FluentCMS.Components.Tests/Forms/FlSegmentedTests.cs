@@ -64,6 +64,27 @@ public sealed class FlSegmentedTests : IDisposable
         Assert.Empty(cut.FindAll(".fl-segmented__label, .fl-segmented__count"));
     }
 
+    // A hidden part of a label is read after the label and before the count, and shown nowhere.
+    [Fact]
+    public void AHiddenPartOfALabelJoinsTheNameOfItsOption()
+    {
+        FlSegmentedOption[] options =
+        [
+            new("phone", "Phone") { HiddenText = "(390 pixels)", Icon = FlIcons.Smartphone, Count = 2 },
+            new("full", "Full width") { HiddenText = " ", Icon = FlIcons.Monitor },
+        ];
+        var cut = _context.Render<FlSegmented>(p => Bind(p, () => _model.Period, _ => { }).Add(s => s.Options, options).AddUnmatched("aria-label", "Width"));
+
+        var label = cut.Find(".fl-segmented__item .fl-segmented__label");
+        Assert.Equal("Phone (390 pixels)", label.TextContent);
+        Assert.Equal(" (390 pixels)", label.QuerySelector(":scope > span.fl-visually-hidden")!.TextContent);
+        Assert.NotNull(cut.Find(".fl-segmented__label + .fl-segmented__count"));
+        Assert.Empty(cut.FindAll(".fl-segmented__item:last-child .fl-visually-hidden"));
+
+        cut.Render(p => p.Add(s => s.IconOnly, true));
+        Assert.Equal(["Phone (390 pixels) 2", "Full width"], cut.FindAll("input").Select(i => i.GetAttribute("aria-label")));
+    }
+
     [Fact]
     public void IconOnlyNeedsAnIconOnEveryOption()
     {

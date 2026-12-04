@@ -15,6 +15,8 @@ public sealed partial class FlTable<TRow>
     [Parameter] public Func<IReadOnlyList<FlSortKey>, string>? SortHref { get; set; }
     [Parameter] public string? SelectionName { get; set; }
     [Parameter] public Func<TRow, string>? RowLabel { get; set; }
+    [Parameter] public Func<TRow, string>? SelectionLabel { get; set; }
+    [Parameter] public string? SelectionTitle { get; set; }
     [Parameter] public IReadOnlyList<string> SelectedIds { get; set; } = [];
     [Parameter] public EventCallback<IReadOnlyList<string>> SelectedIdsChanged { get; set; }
     [Parameter] public bool Loading { get; set; }
@@ -52,7 +54,10 @@ public sealed partial class FlTable<TRow>
     private string CssClass => AdditionalAttributes?.FirstOrDefault(attribute => attribute.Key.Equals("class", StringComparison.OrdinalIgnoreCase)).Value?.ToString() is { Length: > 0 } extra
         ? "fl-table " + extra : "fl-table";
 
-    private static string? ColumnClass(FlColumn<TRow> column) => column.Actions ? "fl-table__actions" : column.Numeric ? "fl-table__num" : null;
+    private static string? ColumnClass(FlColumn<TRow> column) =>
+        column.Actions ? "fl-table__actions" : column.Choice ? "fl-table__select" : column.Numeric ? "fl-table__num" : null;
+
+    private string SelectLabel(TRow row) => SelectionLabel?.Invoke(row) ?? Services.GetText(FlText.TableSelectRow, RowLabel!(row));
 
     protected override void OnParametersSet()
     {
@@ -60,9 +65,9 @@ public sealed partial class FlTable<TRow>
         {
             throw new InvalidOperationException("A table needs a Label, at least one column, and a stable RowId function.");
         }
-        if (Selectable && RowLabel is null)
+        if (Selectable && RowLabel is null && SelectionLabel is null)
         {
-            throw new InvalidOperationException("A selectable table needs a RowLabel to name each checkbox.");
+            throw new InvalidOperationException("A selectable table needs a RowLabel or a SelectionLabel to name each checkbox.");
         }
         if (SortChanged.HasDelegate && SortHref is null)
         {
@@ -78,6 +83,10 @@ public sealed partial class FlTable<TRow>
                 if (string.IsNullOrWhiteSpace(column.Key) || !_keys.Add(column.Key) || string.IsNullOrWhiteSpace(column.Title) || column.Cell is null)
                 {
                     throw new InvalidOperationException("Each table column needs a unique Key, Title and Cell.");
+                }
+                if (column.Choice && (column.Actions || column.RowHeader))
+                {
+                    throw new InvalidOperationException("A Choice column holds the control that chooses its row, so it is neither a RowHeader nor a column of Actions.");
                 }
             }
             _builtColumns = Columns;

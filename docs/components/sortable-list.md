@@ -54,6 +54,21 @@ Give the list a `Name` and put it in a form of the page. Where no code runs the 
 }
 ```
 
+### Actions of an item
+
+`ItemActions` puts buttons of the host after the two move buttons of an item, such as Remove for the chosen entries of a relation. A button there acts as the host makes it: here it is a callback in an interactive mode and a submit button of a form where no code runs, and the address holds what was removed. When a press takes the item away, focus goes to the same button of the item now in its place, or of the last item.
+
+```razor
+<FlSortableList id="tags" Label="Tags" @bind-Items="_tags" ItemId="tag => tag.Id" ItemLabel="tag => tag.Name">
+    <ItemActions Context="tag">
+        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" IconOnly Icon="FlIcons.X"
+                  Label="@($"Remove {tag.Name}")" OnClick="() => Remove(tag)" />
+    </ItemActions>
+</FlSortableList>
+
+<FlSortableList Label="Tags" ReadOnly Items="_tags" ItemId="tag => tag.Id" ItemLabel="tag => tag.Name" />
+```
+
 ### Items with content
 
 An item holds whatever `ItemTemplate` renders. An item that opens holds a `FlDisclosure`: its summary is the header row of the item, and the handle and the two buttons stay on that row when it is open instead of moving to the middle of a tall item. A closed item is as high as any other. Here each block of an entry is a disclosure: its summary opens the block with no script, and the keys of the handle and of the two buttons are theirs alone. A block stays open when it moves, since an item keeps its identity.
@@ -74,26 +89,28 @@ An item holds whatever `ItemTemplate` renders. An item that opens holds a `FlDis
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `id` | `attribute` | `Required` | The hidden help and the status of the list take their ids from it. |
+| `id` | `attribute` | `Required` | The hidden help and the status of the list take their ids from it. A read-only list needs none. |
 | `Label` | `string` | `Required` | The name of the list. |
 | `Items / ItemsChanged` | `IReadOnlyList<TItem>` | `Required` | The items in their order. Use `@bind-Items`: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one. |
 | `ItemId` | `Func<TItem, string>` | `Required` | The identity of an item: unique, not empty, and the same after a move. |
 | `ItemLabel` | `Func<TItem, string>` | `Required` | The name of an item, for its buttons and for the status. It is also the content of the item when there is no template. |
 | `ItemTemplate` | `RenderFragment<TItem>?` | `null` | The content of an item. A `FlDisclosure` makes an item that opens, with its summary as the header row. |
+| `ItemActions` | `RenderFragment<TItem>?` | `null` | Buttons of the host after the move buttons of an item, such as Remove, in every mode and in a read-only list. |
 | `OnReorder` | `EventCallback<FlSortableMove>` | `None` | Called once for a move that is done, with `ItemId`, `OldIndex` and `NewIndex`, after `ItemsChanged`. |
 | `Draggable` | `bool` | `true` | Off leaves the two buttons and no handle. |
 | `Disabled` | `bool` | `false` | Takes every control out of use. |
+| `ReadOnly` | `bool` | `false` | Shows the order alone: no handle, no move buttons, no help and no status. The items and their actions are drawn as before. |
 | `Name` | `string?` | `null` | The name of the submit buttons in static rendering. Without it a static list has no buttons. Read the posted value with `FlSortableMove.TryParse` and apply it with `TryApply`, which refuses a move that was made in another order. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the `ol`; your class is added to the block. |
 
 ## Keyboard and ARIA
 
-- **ARIA and keys.** The list has a name, and each button is named after its item: “Move Status up”, “Reorder Status”. The handle is a toggle with `aria-pressed`: Space or Enter lifts and drops, Arrow up and Arrow down move, Escape puts the item back, and Tab drops it and moves on. At an end of the list the button that cannot move the item is `disabled`. The status says “Status lifted, place 2 of 5”, “Status, place 3 of 5”, “Status dropped, place 3 of 5” and “Status put back, place 2 of 5”.
+- **ARIA and keys.** The list has a name, and each button is named after its item: “Move Status up”, “Reorder Status”. The handle is a toggle with `aria-pressed`: Space or Enter lifts and drops, Arrow up and Arrow down move, Escape puts the item back, and Tab drops it and moves on. At an end of the list the button that cannot move the item is `disabled`. An action of the host that takes its item away leaves focus on the same action of the item in its place. The status says “Status lifted, place 2 of 5”, “Status, place 3 of 5”, “Status dropped, place 3 of 5” and “Status put back, place 2 of 5”.
 
 ## Spec
 
 - **Element.** An `ol` of `li`: the order is the content. The handle is a `button`, and move up and move down are icon buttons. While a pointer drags an item, an empty `li` with `aria-hidden` marks the place it would drop at. A hidden sentence describes the keys of the handle, and a `status` says each move. When the content of an item is a disclosure, the handle and the buttons line up with its summary, and the summary takes the height of a row.
-- **Classes.** fl-sortable-list; parts fl-sortable-list__item, \_\_handle, \_\_content, \_\_actions and \_\_place. The move buttons are fl-button.
+- **Classes.** fl-sortable-list; parts fl-sortable-list__item, \_\_handle, \_\_content, \_\_actions and \_\_place. The move buttons are fl-button, and the actions of the host follow them in \_\_actions.
 
 ## Throws
 

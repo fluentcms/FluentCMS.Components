@@ -208,6 +208,36 @@ public sealed class FlTextInputTests : IDisposable
         Assert.Equal(2, cut.FindAll("button.fl-input__action[disabled]").Count);
     }
 
+    // The host's buttons come last in the box, after the suffix and the box's own actions, and stay on a read-only
+    // input, where Clear is left out. The box draws what the host wrote, pressed state and all.
+    [Fact]
+    public void TheActionsOfTheHostFollowTheValueAndTheBoxsOwnActions()
+    {
+        bool locked = false;
+        RenderFragment actions = builder =>
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "class", "fl-input__action");
+            builder.AddAttribute(2, "type", "button");
+            builder.AddAttribute(3, "aria-label", "Lock the slug to the title");
+            builder.AddAttribute(4, "aria-pressed", locked ? "true" : "false");
+            builder.CloseElement();
+        };
+        var cut = _context.Render<FlTextInput>(p => Bind(p, () => _model.Name, _ => { }).Add(i => i.Suffix, ".html").Add(i => i.Clearable, true)
+            .Add(i => i.Actions, actions).AddUnmatched("aria-label", "Slug"));
+
+        Assert.Equal(["INPUT", "SPAN", "BUTTON", "BUTTON"], cut.Find("span.fl-input").Children.Select(child => child.TagName));
+        var buttons = cut.FindAll("span.fl-input > button.fl-input__action");
+        Assert.True(buttons[0].HasAttribute("data-fl-clear"));
+        Assert.Equal("Lock the slug to the title", buttons[1].GetAttribute("aria-label"));
+        Assert.Equal("false", buttons[1].GetAttribute("aria-pressed"));
+
+        locked = true;
+        cut.Render(p => p.Add(i => i.ReadOnly, true).Add(i => i.Actions, actions));
+        Assert.Empty(cut.FindAll("[data-fl-clear]"));
+        Assert.Equal("true", cut.Find("span.fl-input > input[readonly] ~ button.fl-input__action:last-child").GetAttribute("aria-pressed"));
+    }
+
     [Fact]
     public void SearchUsesThePatternPartsOnTheBox()
     {
