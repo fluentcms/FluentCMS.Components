@@ -77,15 +77,21 @@
     /* The trend: a figure with an arrow. Its tone says whether the change is
        good, which the direction alone does not. */
     & .fl-stat-tile__trend {
-      display: inline-flex;
-      align-items: center;
-      gap: var(--fl-space-1);
+      display: inline-block;
       margin-inline-end: var(--fl-space-1);
       color: var(--fl-color-text-muted);
       font-weight: var(--fl-font-weight-semibold);
       font-variant-numeric: tabular-nums;
       vertical-align: bottom;
       unicode-bidi: plaintext;
+
+      /* An icon sits beside the figure. A trend of text alone stays a block: Firefox does not give the
+         text of a flex box the direction that unicode-bidi: plaintext finds in it (record 0015). */
+      &:has(> :not(.fl-visually-hidden)) {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--fl-space-1);
+      }
 
       &.fl-stat-tile__trend--good {
         color: var(--fl-color-success-text);

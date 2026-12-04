@@ -36,6 +36,14 @@
     /* Keeps "99+" in that order in right-to-left. */
     unicode-bidi: plaintext;
 
+    /* Text alone, with no icon or dot beside it, is in a block: Firefox does not give the text of a flex box
+       the direction that unicode-bidi: plaintext finds in it (record 0015). */
+    &:not(.fl-badge--dot, :has(> :not(.fl-visually-hidden))) {
+      display: inline-block;
+      align-content: center;
+      text-align: center;
+    }
+
     & > .fl-icon {
       margin-inline-start: calc(-1 * var(--fl-space-0-5));
     }

@@ -29,6 +29,12 @@
     /* Keeps "+3" in that order in right-to-left. */
     unicode-bidi: plaintext;
 
+    /* The initials, in an element of their own: Firefox does not give the text of a grid the direction that
+       unicode-bidi: plaintext finds in it (record 0015). */
+    & > span {
+      unicode-bidi: plaintext;
+    }
+
     /* The image covers the initials, which stay as its fallback. */
     /* The picture is fitted to the width of the avatar and centred, and it has no height of its own. An img with a
        definite height draws the browser's broken-image glyph over the initials when it fails, in WebKit as a box that

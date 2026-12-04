@@ -6,9 +6,9 @@
     {
         <FlIcon Icon="icon" Size="IconSize" />
     }
-    else
+    else if (InitialsText.Length > 0)
     {
-        @InitialsText
+        <span>@InitialsText</span>
     }
     @if (!string.IsNullOrEmpty(Src))
     {

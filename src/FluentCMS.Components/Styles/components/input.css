@@ -81,6 +81,12 @@
       white-space: nowrap;
       /* Keeps "https://" in that order in right-to-left. */
       unicode-bidi: plaintext;
+
+      /* The text, in an element of its own: Firefox does not give the text of a flex box the direction that
+         unicode-bidi: plaintext finds in it (record 0015). */
+      & > span {
+        unicode-bidi: plaintext;
+      }
     }
 
     & > .fl-input__control ~ .fl-input__affix {
