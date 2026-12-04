@@ -33,9 +33,12 @@ public sealed class KeyboardDriver(IPage page)
     private const string ActiveEngine = "fl-active";
     private ILocator Focused => page.Locator($"{ActiveEngine}=element");
 
-    // The fixture registers the engine once, before it launches a browser.
+    // The fixture registers the engine once, before it launches a browser. It runs in Playwright's isolated world: an engine of
+    // the page's own world takes an expect there too, and with JavaScript off Firefox never settles a promise in that world,
+    // so the expect's first check, which Playwright gives no timeout, never returns (#241).
     internal static Task RegisterAsync(IPlaywright playwright) => playwright.Selectors.RegisterAsync(ActiveEngine, new()
     {
+        ContentScript = true,
         Script = """
             {
               query(root) { return this.queryAll(root)[0] ?? null; },
