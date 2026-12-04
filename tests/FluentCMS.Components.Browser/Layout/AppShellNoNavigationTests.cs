@@ -139,7 +139,7 @@ public sealed class AppShellNoNavigationTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         await Expect(sample.Page.Locator("#bare-toggle")).ToBeDisabledAsync();
-        await Expect(sample.Page.Locator("#bare-state-title")).ToHaveTextAsync("App shell without navigation");
+        await Expect(sample.Page.Locator("#bare-state-title")).ToHaveTextAsync("You are not in a workspace yet");
     }
 
     [Theory]
