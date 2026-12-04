@@ -1782,6 +1782,7 @@ function onMutations(records) {
   const changedPanels = new Set();
   const changedTabsets = new Set();
   let changedOpen;
+  let changedShells;
   let changedTables;
   let changedTableModels;
   let recoverTable;
@@ -1828,6 +1829,9 @@ function onMutations(records) {
         if (supports.popover) visit(node, toastRegion, region => placeToastRegion(region));
       }
       if (openOverlays.size) noteRemovedOpeners(target, removedNodes);
+      if (target.matches?.(appShell) && [...removedNodes].some(node => node.matches?.('.fl-app-shell__sidebar'))) {
+        (changedShells ??= new Set()).add(target);
+      }
       // A tab or a panel came or went.
       const root = target.closest?.(tabset);
       if (root && (target === root || target.parentElement === root)) changedTabsets.add(root);
@@ -1842,6 +1846,10 @@ function onMutations(records) {
   if (changedOpen) reconcileOpen(changedOpen);
   for (const target of [...openOverlays.keys()]) {
     if (!target.isConnected) returnFocus(target);
+  }
+  // A navigation taken out of the shell takes its drawer and the menu button with it, and no close is fired.
+  for (const shell of changedShells ?? []) {
+    if (shell.isConnected) recoverShellFocus(shell);
   }
   if (focusedTable && !focusedTable.isConnected) focusedTable = null;
   syncTip();

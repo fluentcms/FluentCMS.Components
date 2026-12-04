@@ -105,6 +105,35 @@ public sealed class AppShellNoNavigationTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task ANavigationTakenAwayWhileItsDrawerIsOpenLeavesFocusInTheMainRegion(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new GalleryOptions { Width = 320, Height = 600 });
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator toggle = page.Locator("#bare-toggle");
+        await page.EvaluateAsync("() => document.querySelector('#bare-toggle').focus()");
+        await keys.PressAsync("Enter");
+        await Expect(toggle).ToHaveTextAsync("Remove the navigation");
+
+        await page.Locator(".fl-app-shell__menu").FocusAsync();
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#bare-drawer")).ToBeVisibleAsync();
+
+        // The page behind the modal drawer is inert, so the press stands for the application taking the navigation away.
+        // A key after it makes it no press of the reader's, which focus would otherwise go back to.
+        await page.EvaluateAsync("""
+            () => {
+              document.querySelector('#bare-toggle').click();
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+            }
+            """);
+        await Expect(toggle).ToHaveTextAsync("Add the navigation");
+        await Expect(page.Locator("dialog")).ToHaveCountAsync(0);
+        await keys.AssertFocusAsync("#bare-main");
+    }
+
+    [Theory]
     [ModeData(RenderMode.Static)]
     public async Task InStaticModeTheButtonThatAddsTheNavigationIsDisabled(RenderMode mode)
     {
