@@ -186,6 +186,7 @@
     [SupplyParameterFromForm(FormName = "combobox-assignment", Name = "disabled_owner")] private string? Owner { get; set; }
 
     private readonly List<string> _answers = [];
+    private TaskCompletionSource? _longerAnswered;
     private EditContext _editContext = default!;
     private IReadOnlyList<FlComboboxOption> _members = Members;
     private string? _assignee = "jonas";
@@ -213,18 +214,25 @@
 
     private void DropChosen() => _members = [.. Members.Where(member => member.Value != _assignee)];
 
-    // The first letter is answered late and does not observe the token: the component alone keeps its answer out.
+    // The first letter is answered late and does not observe the token: the component alone keeps its answer out. It
+    // waits for the answer to a longer text rather than for a time alone, so it comes last however slowly the second
+    // key reaches the page (#198).
     private async ValueTask<IReadOnlyList<FlComboboxOption>> FindAsync(string text, CancellationToken cancellation)
     {
         if (text.Length == 1)
         {
-            await Task.Delay(1500, CancellationToken.None);
+            TaskCompletionSource longerAnswered = _longerAnswered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            await Task.WhenAny(longerAnswered.Task, Task.Delay(3000, CancellationToken.None));
         }
         else
         {
             await Task.Delay(500, cancellation);
         }
         _answers.Add(text);
+        if (text.Length > 1)
+        {
+            _longerAnswered?.TrySetResult();
+        }
         StateHasChanged();
         return [.. Workspace.Where(member => member.Label.Contains(text, StringComparison.OrdinalIgnoreCase))];
     }
