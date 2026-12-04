@@ -95,6 +95,70 @@ public sealed class FlTableTests : IDisposable
         Assert.True(cut.Find("thead input").HasAttribute("disabled"));
     }
 
+    // A picker's selection: a hidden title in place of the checkbox of the page, and each checkbox named by the host's
+    // function of its row in place of "Select" and the row's label. The rows still post and propose as before.
+    [Fact]
+    public async Task ASelectionWithATitleHasNoPageCheckboxAndTheHostNamesEachRow()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var selections = new List<IReadOnlyList<string>>();
+        var cut = _context.Render<FlTable<Row>>(p => p.Add(c => c.Label, "Work items").Add(c => c.Rows, Rows).Add(c => c.Columns, Columns)
+            .Add(c => c.RowId, row => row.Id).Add(c => c.SelectionName, "items").Add(c => c.SelectionTitle, "Chosen")
+            .Add(c => c.SelectionLabel, row => $"Choose {row.Title}").Add(c => c.SelectedIdsChanged, selections.Add));
+
+        var header = cut.Find("thead th.fl-table__select");
+        Assert.Equal("col", header.GetAttribute("scope"));
+        Assert.Equal("Chosen", header.QuerySelector(":scope > span.fl-visually-hidden")!.TextContent);
+        Assert.Empty(cut.FindAll("thead input, [data-fl-table-page]"));
+        Assert.Equal(["Choose Beta", "Choose Alpha"], cut.FindAll("tbody td.fl-table__select input[name=items]").Select(input => input.GetAttribute("aria-label")));
+
+        await cut.Find("input[value=item-1]").ChangeAsync(true);
+        Assert.Equal(["item-1"], Assert.Single(selections));
+
+        // Without a function of its own, the row's checkbox is named by the table's text and the row's label.
+        cut.Render(p => p.Add(c => c.SelectionLabel, null).Add(c => c.RowLabel, row => row.Title));
+        Assert.Equal("Select Beta", cut.Find("input[value=item-2]").GetAttribute("aria-label"));
+        Assert.Contains("RowLabel", Assert.Throws<InvalidOperationException>(() => cut.Render(p => p.Add(c => c.RowLabel, null))).Message, StringComparison.Ordinal);
+    }
+
+    // The column of a choice holds the host's radio or checkbox: it has the narrow class of the selection, which also
+    // gives a row whose control is checked the colour of a selected row, and its title is hidden. A loading row leaves
+    // it empty.
+    [Fact]
+    public void AChoiceColumnIsNarrowWithItsTitleHiddenAndNoSkeleton()
+    {
+        FlColumn<Row>[] columns =
+        [
+            new("chosen", "Chosen", row => b =>
+            {
+                b.OpenElement(0, "span");
+                b.AddAttribute(1, "class", "fl-radio");
+                b.OpenElement(2, "input");
+                b.AddAttribute(3, "class", "fl-radio__control");
+                b.AddAttribute(4, "type", "radio");
+                b.AddAttribute(5, "name", "chosen");
+                b.AddAttribute(6, "value", row.Id);
+                b.AddAttribute(7, "aria-label", "Choose " + row.Title);
+                b.CloseElement();
+                b.CloseElement();
+            }) { Choice = true },
+            Columns[0],
+        ];
+        var cut = _context.Render<FlTable<Row>>(p => p.Add(c => c.Label, "Work items").Add(c => c.Rows, Rows).Add(c => c.Columns, columns)
+            .Add(c => c.RowId, row => row.Id));
+
+        var header = cut.Find("thead th.fl-table__select");
+        Assert.Equal("Chosen", header.QuerySelector(":scope > span.fl-visually-hidden")!.TextContent.Trim());
+        Assert.Equal(["Choose Beta", "Choose Alpha"], cut.FindAll("tbody tr > td.fl-table__select:first-child > .fl-radio > input").Select(input => input.GetAttribute("aria-label")));
+
+        cut.Render(p => p.Add(c => c.Loading, true));
+        Assert.All(cut.FindAll("tbody[aria-hidden=true] td.fl-table__select"), cell => Assert.Empty(cell.Children));
+        Assert.Equal(3, cut.FindAll("tbody[aria-hidden=true] td:not(.fl-table__select) .fl-skeleton").Count);
+
+        FlColumn<Row> rowHeader = new("chosen", "Chosen", Columns[0].Cell) { Choice = true, RowHeader = true };
+        Assert.Contains("Choice", Assert.Throws<InvalidOperationException>(() => _context.Render<FlTable<Row>>(p => Core(p, columns: [rowHeader]))).Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void RejectsDuplicateRowIdentityAndMissingSortDestinations()
     {

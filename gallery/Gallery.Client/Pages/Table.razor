@@ -31,7 +31,7 @@
     </Section>
 
     <Section Title="Choose one" Id="table-choose">
-        <p>For a single choice, put a named native radio in a templated cell and leave out <code>SelectionName</code>, so there is no select-all checkbox. Tab to the radios, and the arrow keys change the choice. The title link opens the record and the preview button is a separate row action; Enter on a focused row does neither.</p>
+        <p>For a single choice, put a named native radio in the cell of a column marked <code>Choice</code> and leave out <code>SelectionName</code>, so there is no select-all checkbox. The column is as narrow as the radio, its title is hidden, and the chosen row takes the colour of a selected one; a checkbox of the host in such a column does the same. Tab to the radios, and the arrow keys change the choice. The title link opens the record and the preview button is a separate row action; Enter on a focused row does neither.</p>
         <form method="post" @formname="table-choice" @onsubmit="ReceiveChoice" class="fl-stack">
             <AntiforgeryToken />
             <FlTable id="table-choose-reviews" Label="Related review" Columns="_choiceColumns" Rows="ChoiceRows" RowId="@(row => row.Id)"
@@ -44,6 +44,19 @@
             <p>Received: <output id="table-confirmed">@_confirmed</output></p>
         }
         <Example Code="@ChoiceCode" />
+    </Section>
+
+    <Section Title="Choose several" Id="table-several">
+        <p>A picker chooses rows with the table's own checkboxes but without the checkbox of the whole page. <code>SelectionTitle</code> puts a hidden title in the header of that column in place of that checkbox, and <code>SelectionLabel</code> names each checkbox from its row: “Choose Field audit” here, where the table would say “Select Field audit”. The chosen IDs post with the form. This relation holds two reviews at most, so the host refuses a third, and its checkbox goes back.</p>
+        <form method="post" @formname="table-several" @onsubmit="ReceiveSeveral" class="fl-stack">
+            <AntiforgeryToken />
+            <FlTable id="table-several-reviews" Label="Reviews to link" Columns="_severalColumns" Rows="Records" RowId="@(row => row.Id)"
+                     SelectionName="linked" SelectionTitle="Chosen" SelectionLabel="@(row => $"Choose {row.Title}")"
+                     SelectedIds="_linked" SelectedIdsChanged="Link" />
+            <div class="fl-cluster"><FlButton Type="FlButtonType.Submit">Link the chosen reviews</FlButton></div>
+        </form>
+        <p>Chosen: <output id="table-linked">@(_linked.Count == 0 ? "none" : string.Join(", ", Records.Where(row => _linked.Contains(row.Id)).Select(row => row.Id)))</output></p>
+        <Example Code="@SeveralCode" />
     </Section>
 
     <Section Title="Long values" Id="table-long">
@@ -115,7 +128,10 @@
             <ParameterRow Name="Label" Type="string">Names both the table and its scroll region.</ParameterRow>
             <ParameterRow Name="Sort, SortChanged, SortHref" Type="Sort keys, callback, URL function">Ordered keys remain in the caller's model. Supply real destinations that apply each proposed order. An interactive caller may apply a proposal without navigating.</ParameterRow>
             <ParameterRow Name="SelectionName, RowLabel" Type="string?, Func">A form-field name enables native row checkboxes; a function names each item. Only checked row IDs are posted.</ParameterRow>
+            <ParameterRow Name="SelectionLabel" Type="Func<TRow, string>?">Names each row's checkbox outright, in place of “Select” and the row's label. Either it or <code>RowLabel</code> is needed for a selection.</ParameterRow>
+            <ParameterRow Name="SelectionTitle" Type="string?">A hidden title for the header of the selection column, in place of the checkbox of the whole page.</ParameterRow>
             <ParameterRow Name="SelectedIds, SelectedIdsChanged" Type="IDs, callback">The full caller-owned selection. The header only changes the IDs on this page.</ParameterRow>
+            <ParameterRow Name="FlColumn.Choice" Type="bool">A column whose cells hold the control that chooses the row, a radio or a checkbox of the host: as narrow as the control, with its title hidden, and a row whose control is checked takes the colour of a selected row. Not a row header or a column of actions.</ParameterRow>
             <ParameterRow Name="Loading, EmptyContent, Flush" Type="bool, fragment, bool">Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. <code>Loading</code> wins over <code>EmptyContent</code>.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="Dictionary">Other attributes such as an ID go on the table.</ParameterRow>
         </ParameterTable>
@@ -127,7 +143,7 @@
             <SpecRow Name="Keyboard">Tab to the region, links, controls and active row. Up and Down move the focused row; Home and End go to the ends. Space on a row activates its checkbox. A control inside a row keeps its own keys.</SpecRow>
             <SpecRow Name="Sort announcements">Only the primary header carries <code>aria-sort</code>. Additional keys have readable rank and direction in the header.</SpecRow>
             <SpecRow Name="Static fallback">Sort links load the ordered page. Select individual rows and post the form when JavaScript is off. Pagination and selecting all matching records stay with the caller.</SpecRow>
-            <SpecRow Name="Single choice">No table API: a cell holds <code>span.fl-radio</code> around a native <code>input.fl-radio__control</code> with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.</SpecRow>
+            <SpecRow Name="Single choice">A column marked <code>Choice</code>, whose cell holds <code>span.fl-radio</code> around a native <code>input.fl-radio__control</code> with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.</SpecRow>
             <SpecRow Name="Long values">No table API: <code>fl-table__truncate</code> on the element that holds a value shows one line of at most <code>--fl-table-truncate-width</code>, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a <code>title</code> shows it to a pointer. The element isolates its text, so the cut is at the value's own end.</SpecRow>
             <SpecRow Name="Row activation">No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.</SpecRow>
         </SpecTable>
@@ -157,6 +173,7 @@
     [SupplyParameterFromQuery(Name = "pick")] private string? PickQuery { get; set; }
     [SupplyParameterFromQuery(Name = "open")] private string? OpenQuery { get; set; }
     [SupplyParameterFromForm(FormName = "table-choice", Name = "chosen")] private string? PostedChoice { get; set; }
+    [SupplyParameterFromForm(FormName = "table-several", Name = "linked")] private string[]? PostedLinked { get; set; }
     [SupplyParameterFromQuery(Name = "failed-read")] private string? FailedReadQuery { get; set; }
     [SupplyParameterFromQuery(Name = "failed-sort")] private string? FailedSortQuery { get; set; }
 
@@ -172,6 +189,8 @@
     private int _sortRequests;
     private int _actions;
     private IReadOnlyList<FlColumn<Review>> _choiceColumns = [];
+    private IReadOnlyList<FlColumn<Review>> _severalColumns = [];
+    private IReadOnlyList<string> _linked = ["rv-17"];
     private IReadOnlyList<FlColumn<PublishedPage>> _longColumns = [];
     private IReadOnlyList<FlSortKey> _choiceSort = [];
     private string? _lastChoiceSortQuery;
@@ -200,10 +219,15 @@
         ];
         _choiceColumns =
         [
-            new("choose", "Choice", ChoiceCell),
+            new("choose", "Chosen", ChoiceCell) { Choice = true },
             new("title", "Title", ChoiceTitleCell) { Sortable = true, RowHeader = true },
             new("score", "Score", ScoreCell) { Sortable = true, Numeric = true },
             new("actions", "Actions", PreviewCell) { Actions = true },
+        ];
+        _severalColumns =
+        [
+            new("title", "Title", PlainTitleCell) { RowHeader = true },
+            new("status", "Status", StatusCell),
         ];
         _longColumns =
         [
@@ -292,6 +316,22 @@
     private string ChoiceSortUrl(IReadOnlyList<FlSortKey> sort) => ChoiceHref(sort, OpenQuery);
 
     private void SetChoiceSort(IReadOnlyList<FlSortKey> values) => _choiceSort = values;
+
+    private void Link(IReadOnlyList<string> ids)
+    {
+        if (ids.Count <= 2)
+        {
+            _linked = ids;
+        }
+    }
+
+    private void ReceiveSeveral()
+    {
+        if (!RendererInfo.IsInteractive)
+        {
+            _linked = [.. (PostedLinked ?? []).Where(id => Records.Any(row => row.Id == id)).Take(2)];
+        }
+    }
 
     private void ReceiveChoice()
     {
@@ -404,6 +444,8 @@
     private RenderFragment PreviewCell(Review row) => @<FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Eye"
         Label="@($"Preview {row.Title}")" OnClick="@(() => _previewed = row.Id)" />;
 
+    private static RenderFragment PlainTitleCell(Review row) => @<text>@row.Title</text>;
+
     private static RenderFragment StatusCell(Review row) => @<FlBadge Tone="@(row.Status == "Ready" ? FlBadgeTone.Success : FlBadgeTone.Neutral)" Dot>@row.Status</FlBadge>;
 
     private static RenderFragment ScoreCell(Review row) => @<text>@row.Score.ToString("N0", CultureInfo.CurrentCulture)</text>;
@@ -445,16 +487,22 @@
 
             protected override void OnInitialized() => columns =
             [
-                new("choose", "Choice", row => @<span class="fl-radio">
+                new("choose", "Chosen", row => @<span class="fl-radio">
                     <input class="fl-radio__control" type="radio" name="chosen" value="@row.Id"
                            checked="@(chosen == row.Id)" aria-label="@($"Choose {row.Title}")"
                            @onchange="@(() => chosen = row.Id)" />
-                </span>),
+                </span>) { Choice = true },
                 new("title", "Title", row => @<a class="fl-link fl-link--quiet" href="@($"reviews/{row.Id}")">@row.Title</a>) { RowHeader = true },
                 new("actions", "Actions", row => @<FlButton IconOnly Icon="FlIcons.Eye" Label="@($"Preview {row.Title}")"
                                                             OnClick="@(() => Preview(row))" />) { Actions = true },
             ];
         }
+        """;
+
+    private const string SeveralCode = """
+        <FlTable Label="Reviews to link" Rows="reviews" RowId="@(row => row.Id)" Columns="columns"
+                 SelectionName="linked" SelectionTitle="Chosen" SelectionLabel="@(row => $"Choose {row.Title}")"
+                 @bind-SelectedIds="linked" />
         """;
 
     private const string LongCode = """

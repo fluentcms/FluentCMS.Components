@@ -14,7 +14,7 @@
             }
             @if (!IconOnly)
             {
-                <span class="fl-segmented__label">@option.Label</span>
+                <span class="fl-segmented__label">@option.Label@if (!string.IsNullOrWhiteSpace(option.HiddenText)) {<span class="fl-visually-hidden">@(" " + option.HiddenText)</span>}</span>
                 @if (option.Count is { } count)
                 {
                     <span class="fl-segmented__count">@count</span>

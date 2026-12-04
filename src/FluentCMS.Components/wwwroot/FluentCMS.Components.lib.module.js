@@ -54,12 +54,13 @@ const visibleRows = table => [...table.querySelectorAll(`:scope > tbody > ${tabl
 const rowChecks = table => [...table.querySelectorAll(`:scope > tbody > tr > .fl-table__select > .fl-checkbox > ${tableCheck}`)];
 
 function syncTableSelection(table, reconcile = false) {
-  const all = table.querySelector(`:scope > thead > tr > .fl-table__select > .fl-checkbox > ${tablePageCheck}`);
-  if (!all) return;
   const inputs = rowChecks(table);
   if (reconcile) {
     for (const input of inputs) input.checked = input.getAttribute(tableChecked) === 'true';
   }
+  // A selection with a title in its header has no checkbox for the page.
+  const all = table.querySelector(`:scope > thead > tr > .fl-table__select > .fl-checkbox > ${tablePageCheck}`);
+  if (!all) return;
   const selected = inputs.filter(input => input.checked).length;
   all.checked = inputs.length > 0 && selected === inputs.length;
   if (supports.mixed) all.indeterminate = selected > 0 && selected < inputs.length;
@@ -971,12 +972,14 @@ function onPaletteKey(event) {
 // which drops it; and the path of a pointer that drags a handle, as the place the item would have. The dragged item
 // follows the pointer here. A render that moves an item takes focus from the button in it, since the browser drops the
 // focus of a node that is moved; focus is put back on the button that was focused or pressed last, or on the other one
-// of the pair where that one is now disabled.
+// of the pair where that one is now disabled. An action of the host that takes its item away, such as Remove, leaves
+// focus on the same action of the item now in that place, or of the last item.
 const sortable = 'ol.fl-sortable-list[data-fl-sortable]';
 const sortItem = 'li.fl-sortable-list__item';
 const sortHandle = 'button.fl-sortable-list__handle';
 const sortEvent = 'flsortablerequest';
 const sortId = 'data-fl-sortable-item';
+const sortMove = 'data-fl-sortable-move';
 const sortLifted = `${sortable} > ${sortItem} > ${sortHandle}[aria-pressed="true"]`;
 const sortThreshold = 4;
 let sortFocus = null;
@@ -992,15 +995,20 @@ function requestSort(item, action, to) {
   item.dispatchEvent(new CustomEvent(sortEvent, { bubbles: true, detail }));
 }
 
-// The handle or the move button of an item that a control is, as the item and the part, so that it is found again
-// after a render has made or moved it.
+const sortItems = list => [...list.children].filter(each => each.matches(sortItem));
+const sortActions = item => [...item.querySelectorAll(`:scope > .fl-sortable-list__actions button:not([${sortMove}])`)];
+
+// The handle, a move button or an action of the host that a control is, as the item and the part, so that it is found
+// again after a render has made, moved or removed it.
 function sortPart(control) {
   const item = control?.closest(`${sortable} > ${sortItem}`);
-  const part = !item ? null
-    : control.matches(sortHandle) && control.parentElement === item ? 'handle'
-    : control.parentElement.matches('.fl-sortable-list__actions') && control.parentElement.parentElement === item ? (control.previousElementSibling ? 'down' : 'up')
-    : null;
-  return part ? { list: item.parentElement, id: item.getAttribute(sortId), part } : null;
+  if (!item) return null;
+  const list = item.parentElement;
+  const id = item.getAttribute(sortId);
+  if (control.matches(sortHandle) && control.parentElement === item) return { list, id, part: 'handle' };
+  if (control.closest('.fl-sortable-list__actions')?.parentElement !== item) return null;
+  const move = control.getAttribute(sortMove);
+  return move ? { list, id, part: move } : { list, id, part: 'action', at: sortActions(item).indexOf(control), place: sortItems(list).indexOf(item) };
 }
 
 function onSortFocus({ target }) {
@@ -1020,8 +1028,15 @@ function restoreSortFocus() {
   const active = document.activeElement;
   if (active && active !== document.body && active.isConnected && !active.disabled) return;
   const item = [...focus.list.children].find(each => each.getAttribute(sortId) === focus.id);
+  if (focus.part === 'action') {
+    const items = sortItems(focus.list);
+    const next = item ?? items[Math.min(focus.place, items.length - 1)];
+    const wanted = next ? sortActions(next)[focus.at] : null;
+    if (wanted && !wanted.disabled) wanted.focus();
+    return;
+  }
   if (!item) return;
-  const buttons = [...item.querySelectorAll(':scope > .fl-sortable-list__actions > button')];
+  const buttons = [...item.querySelectorAll(`:scope > .fl-sortable-list__actions > [${sortMove}]`)];
   const wanted = focus.part === 'handle' ? item.querySelector(`:scope > ${sortHandle}`) : buttons[focus.part === 'up' ? 0 : 1];
   // The browser scrolls to it if the move took it out of view.
   (wanted && !wanted.disabled ? wanted : buttons.find(button => !button.disabled))?.focus();

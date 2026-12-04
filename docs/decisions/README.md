@@ -20,5 +20,6 @@ A decision record is a short document that says what was decided, why, and what 
 | [0014](0014-picker-completion.md) | How a picker answers after its dialog closes | Accepted |
 | [0015](0015-text-in-the-other-direction.md) | Text in the other direction: which parts isolate it, and where a cut ends | Accepted |
 | [0016](0016-problem-summary.md) | The summary of a form's problems | Accepted |
+| [0017](0017-places-for-the-host.md) | Places for the host in a text input, a sortable list and a table | Accepted |
 
 A new record takes the next number. The [implementation plan](../planning/implementation-plan.md) is the larger context.

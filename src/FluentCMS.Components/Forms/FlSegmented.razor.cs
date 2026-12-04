@@ -77,7 +77,11 @@ public sealed partial class FlSegmented : IFlFieldControl
     // Ids come from the value, not the position, so a reordered list keeps them.
     private string OptionId(FlSegmentedOption option) => $"{_binding.Id}__choice-{Convert.ToHexStringLower(Encoding.UTF8.GetBytes(option.Value))}";
 
-    private static string? IconOnlyName(FlSegmentedOption option) => option.Count is { } count ? $"{option.Label} {count}" : option.Label;
+    private static string IconOnlyName(FlSegmentedOption option)
+    {
+        string name = string.IsNullOrWhiteSpace(option.HiddenText) ? option.Label : $"{option.Label} {option.HiddenText}";
+        return option.Count is { } count ? $"{name} {count}" : name;
+    }
 
     protected override void OnParametersSet()
     {
