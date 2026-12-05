@@ -1643,6 +1643,39 @@ function recoverFileFocus() {
   (next ?? zone.querySelector(`${dropInput}:not(:disabled)`))?.focus();
 }
 
+// A step of the pager that reaches the first or the last page is drawn as text, or disabled, and so loses focus. Focus
+// goes to the current page, or where the pager shows no pages, to its other step.
+const pager = 'nav.fl-pagination';
+const pagerControl = ':scope > .fl-pagination__pages :is(a[href], button:not(:disabled))';
+let pagerFocus = null;
+
+function onPagerFocusIn({ target }) {
+  const nav = target.closest?.(pager);
+  pagerFocus = nav ? { nav, target } : null;
+}
+
+function onPagerFocusOut({ target, relatedTarget }) {
+  const focus = pagerFocus;
+  if (!focus || relatedTarget || focus.target !== target) return;
+  // As for the files of a drop zone: let a render that took the control away be answered first.
+  queueMicrotask(() => {
+    if (pagerFocus !== focus) return;
+    const records = observer.takeRecords();
+    if (records.length) onMutations(records);
+    if (pagerFocus === focus && document.activeElement !== target) pagerFocus = null;
+  });
+}
+
+function recoverPagerFocus() {
+  const { nav, target } = pagerFocus;
+  if (target.isConnected && !target.matches(':disabled')) return;
+  pagerFocus = null;
+  const active = document.activeElement;
+  if (!nav.isConnected || (active && active !== document.body && active !== target)) return;
+  const controls = [...nav.querySelectorAll(pagerControl)];
+  (controls.find(control => control.getAttribute('aria-current') === 'page') ?? controls[0])?.focus();
+}
+
 // The server renders every ancestor as a link, or as text where it has no page. A trail with a button starts shortened,
 // and the button shows the levels in place. The state lives in the markup, so a page that is updated in place and writes the server's value back
 // is shortened again by the attribute observer.
@@ -1885,6 +1918,7 @@ function onMutations(records) {
   flushTrees();
   if (toastHomes.size || modalDialogs.size) syncToasts();
   if (dropFocus) recoverFileFocus();
+  if (pagerFocus) recoverPagerFocus();
 }
 
 const observer = new MutationObserver(onMutations);
@@ -1951,6 +1985,8 @@ function start() {
   document.addEventListener('paste', onFilePaste);
   document.addEventListener('focusin', onFileFocusIn);
   document.addEventListener('focusout', onFileFocusOut);
+  document.addEventListener('focusin', onPagerFocusIn);
+  document.addEventListener('focusout', onPagerFocusOut);
   document.addEventListener('click', onShellClick);
   document.addEventListener('click', onSkipLink);
   document.addEventListener('close', onShellClose, true);

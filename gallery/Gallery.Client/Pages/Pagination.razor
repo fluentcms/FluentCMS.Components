@@ -97,7 +97,7 @@
     <Section Title="Spec">
         <SpecTable>
             <SpecRow Name="Element">A named <code>nav</code>. Pages have native links or buttons. An ellipsis is not actionable.</SpecRow>
-            <SpecRow Name="Keyboard">Tab and Enter on links; Tab, Enter or Space on buttons. Unavailable steps are not Tab stops. In place, the current button stays focusable but sends no further request.</SpecRow>
+            <SpecRow Name="Keyboard">Tab and Enter on links; Tab, Enter or Space on buttons. Unavailable steps are not Tab stops. In place, the current button stays focusable but sends no further request. A step that reaches the first or the last page gives focus to the current page, or to the other step where the pager shows no pages.</SpecRow>
             <SpecRow Name="Layout">At narrow widths only previous, current and next remain visible. At wider widths the number window takes at most seven places.</SpecRow>
             <SpecRow Name="State">The caller keeps the page and size. The range is announced when it changes in place. The pager does not load records.</SpecRow>
             <SpecRow Name="Limits">Any total from 0 to Int64.MaxValue with any page size from 1 to Int32.MaxValue. No page, item number or destination wraps, and the work does not grow with the total. A cursor or an unknown total uses Load more, not this pager.</SpecRow>

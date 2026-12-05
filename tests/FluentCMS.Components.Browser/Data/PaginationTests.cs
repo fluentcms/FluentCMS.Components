@@ -126,6 +126,52 @@ public sealed class PaginationTests(GalleryFixture gallery)
         }
     }
 
+    // A step that reaches the first or the last page is drawn as text, or disabled, so it cannot keep focus (#267). Focus
+    // goes to the current page, and the next Tab goes on from there.
+    [Theory]
+    [ModeData]
+    public async Task AStepThatReachesAnEndGivesFocusToTheCurrentPage(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "pagination?links=1&page=3");
+        IPage page = sample.Page;
+        ILocator pager = page.GetByRole(AriaRole.Navigation, new() { Name = "Review pages" });
+        ILocator current = pager.Locator("[aria-current=page]");
+
+        await pager.GetByRole(AriaRole.Link, new() { Name = "Next page" }).PressAsync("Enter");
+        await Expect(current).ToHaveAccessibleNameAsync("Page 4");
+        await Expect(current).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Shift+Tab");
+        await Expect(pager.GetByRole(AriaRole.Link, new() { Name = "Page 3" })).ToBeFocusedAsync();
+
+        await pager.GetByRole(AriaRole.Link, new() { Name = "Page 2" }).PressAsync("Enter");
+        await Expect(current).ToHaveAccessibleNameAsync("Page 2");
+        await pager.GetByRole(AriaRole.Link, new() { Name = "Previous page" }).PressAsync("Enter");
+        await Expect(current).ToHaveAccessibleNameAsync("Page 1");
+        await Expect(current).ToBeFocusedAsync();
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task AStepButtonThatReachesAnEndGivesFocusToTheCurrentPage(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "pagination?page=3");
+        IPage page = sample.Page;
+        ILocator pager = page.GetByRole(AriaRole.Navigation, new() { Name = "Review pages" });
+        ILocator current = pager.Locator("[aria-current=page]");
+        ILocator next = pager.GetByRole(AriaRole.Button, new() { Name = "Next page" });
+
+        await next.PressAsync("Enter");
+        await Expect(current).ToHaveAccessibleNameAsync("Page 4");
+        await Expect(next).ToBeDisabledAsync();
+        await Expect(current).ToBeFocusedAsync();
+
+        await pager.GetByRole(AriaRole.Button, new() { Name = "Page 2" }).PressAsync("Enter");
+        await Expect(current).ToHaveAccessibleNameAsync("Page 2");
+        await pager.GetByRole(AriaRole.Button, new() { Name = "Previous page" }).PressAsync("Enter");
+        await Expect(current).ToHaveAccessibleNameAsync("Page 1");
+        await Expect(current).ToBeFocusedAsync();
+    }
+
     [Theory]
     [ModeData(RenderMode.Static)]
     public async Task StaleAddressReturnsTheLastAvailableRecordsAndAnUnavailableNextStep(RenderMode mode)
