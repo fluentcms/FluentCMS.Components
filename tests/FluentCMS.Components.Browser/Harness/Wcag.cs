@@ -154,6 +154,8 @@ public static class Wcag
         const findings = [];
         for (const el of document.querySelectorAll(SELECTOR)) {
           if (el.matches(':disabled') || el.closest('[inert]')) continue;
+          // WCAG 2.5.8 exempts a target in a sentence, which is what an inline link is for.
+          if (el.matches('.fl-link--inline')) continue;
           // A checkbox or a radio that is hidden in favour of its label is the label's target.
           const labels = el.matches('input[type=checkbox], input[type=radio]') ? [...el.labels].filter(rendered) : [];
           if (!rendered(el) && labels.length === 0) continue;
