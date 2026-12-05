@@ -60,7 +60,7 @@ The total, the page and each destination are 64-bit numbers. The page shown is p
 
 ## Keyboard and ARIA
 
-- **Keyboard.** Tab and Enter on links; Tab, Enter or Space on buttons. Unavailable steps are not Tab stops. In place, the current button stays focusable but sends no further request.
+- **Keyboard.** Tab and Enter on links; Tab, Enter or Space on buttons. Unavailable steps are not Tab stops. In place, the current button stays focusable but sends no further request. A step that reaches the first or the last page gives focus to the current page, or to the other step where the pager shows no pages.
 
 ## Spec
 
