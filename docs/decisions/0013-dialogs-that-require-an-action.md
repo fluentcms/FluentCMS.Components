@@ -1,6 +1,6 @@
 # 0013. Dialogs and drawers that close only by an action
 
-Status: accepted, 30 November 2026.
+Status: accepted, 30 November 2026. Amended by [record 0019](0019-escape-where-closedby-is-missing.md), for a browser with no `closedby`.
 
 ## Context
 

@@ -2,6 +2,7 @@ const supports = {
   popover: 'popover' in HTMLElement.prototype,
   mixed: 'indeterminate' in HTMLInputElement.prototype,
   steps: 'stepUp' in HTMLInputElement.prototype && 'stepDown' in HTMLInputElement.prototype,
+  closedBy: 'closedBy' in HTMLDialogElement.prototype,
 };
 
 const mixedAttribute = 'data-fl-indeterminate';
@@ -501,6 +502,12 @@ function onSkipLink(event) {
 // A close that left focus on the page itself (a pointer opening in WebKit, a removed opener) is given a place.
 function onShellClose({ target }) {
   if (target.matches?.(`.fl-app-shell__sidebar > ${shellDrawer}`)) recoverShellFocus(target.closest(appShell));
+}
+
+// A dialog or a drawer that closes only by an action has closedby="none". A browser with no closedby closes it on
+// Escape, the default of its cancel event, so the cancel is refused here. The keydown still reaches the page.
+function onRequiredCancel(event) {
+  if (event.target.matches?.(`${overlayDialog}[closedby="none" i]`)) event.preventDefault();
 }
 
 // A navigation that the script expanded in a collapsed shell expands the shell with it.
@@ -1947,6 +1954,7 @@ function start() {
   document.addEventListener('click', onShellClick);
   document.addEventListener('click', onSkipLink);
   document.addEventListener('close', onShellClose, true);
+  if (!supports.closedBy) document.addEventListener('cancel', onRequiredCancel, true);
   document.addEventListener('fl-navigation-expand', onNavigationExpand);
   document.addEventListener('reset', onReset, true);
   if (supports.popover) document.addEventListener('toggle', onTipLayerToggle, true);
