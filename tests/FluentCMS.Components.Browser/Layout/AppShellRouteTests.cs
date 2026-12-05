@@ -15,6 +15,10 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
     private static Task<IJSHandle> ScriptLoadedAsync(IPage page) => page.WaitForFunctionAsync(
         "() => performance.getEntriesByType('resource').some(entry => /FluentCMS\\.Components(\\.\\w+)?\\.lib\\.module\\.js/.test(entry.name) && entry.responseEnd > 0)");
 
+    // The address that a switch leads to, not the load of its page: what a test reads next waits for itself. On a slow runner
+    // the address had changed and the load had not come after 30 seconds, three times in one hour.
+    private static Task AddressAsync(IPage page, Regex address) => page.WaitForURLAsync(address, new() { WaitUntil = WaitUntilState.Commit });
+
     private static Task<bool> IsModalAsync(IPage page) => page.EvaluateAsync<bool>("() => document.querySelector('#shell-drawer').matches(':modal')");
 
     [Theory]
@@ -161,7 +165,7 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
 
         await page.Locator(".gallery-shell-switches").GetByRole(AriaRole.Link, new() { Name = "Dark", Exact = true }).ClickAsync();
 
-        await page.WaitForURLAsync(new Regex("theme=dark"));
+        await AddressAsync(page, new Regex("theme=dark"));
         var query = System.Web.HttpUtility.ParseQueryString(new Uri(page.Url).Query);
         Assert.Equal("a b&c=d", query["q"]);
         Assert.Equal("1", query["rail"]);
@@ -182,7 +186,7 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
 
         // Back to the default of one setting: it leaves the address, the rest stays.
         await page.Locator(".gallery-shell-switches").GetByRole(AriaRole.Link, new() { Name = "Auto", Exact = true }).ClickAsync();
-        await page.WaitForURLAsync(new Regex(@"^(?!.*theme=)"));
+        await AddressAsync(page, new Regex(@"^(?!.*theme=)"));
         query = System.Web.HttpUtility.ParseQueryString(new Uri(page.Url).Query);
         Assert.Equal("a b&c=d", query["q"]);
         Assert.Null(query["theme"]);
@@ -199,7 +203,7 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
 
         await page.Locator(".gallery-shell-switches").GetByRole(AriaRole.Link, new() { Name = label, Exact = true }).ClickAsync();
 
-        await page.WaitForURLAsync(new Regex($"/{other.Segment()}/app-shell"));
+        await AddressAsync(page, new Regex($"/{other.Segment()}/app-shell"));
         var query = System.Web.HttpUtility.ParseQueryString(new Uri(page.Url).Query);
         Assert.Equal("kept", query["q"]);
         Assert.Equal("1", query["rail"]);
@@ -311,7 +315,7 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
 
         // The switch to Light: one theme, and it is Light.
         await page.Locator(".gallery-shell-switches").GetByRole(AriaRole.Link, new() { Name = "Light", Exact = true }).ClickAsync();
-        await page.WaitForURLAsync(new Regex("theme=light", RegexOptions.IgnoreCase));
+        await AddressAsync(page, new Regex("theme=light", RegexOptions.IgnoreCase));
         Assert.Single(Keys(page.Url), key => key.Equals("theme", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("light", System.Web.HttpUtility.ParseQueryString(new Uri(page.Url).Query)["theme"]);
         await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-theme", "light");
@@ -327,7 +331,7 @@ public sealed class AppShellRouteTests(GalleryFixture gallery)
 
         // The link to another render mode carries the dark theme once, and every other parameter whole.
         await page.Locator(".gallery-shell-switches").GetByRole(AriaRole.Link, new() { Name = "Dark", Exact = true }).ClickAsync();
-        await page.WaitForURLAsync(new Regex("theme=dark", RegexOptions.IgnoreCase));
+        await AddressAsync(page, new Regex("theme=dark", RegexOptions.IgnoreCase));
         string modeLink = (await page.Locator(".gallery-shell-switches [aria-label='Render mode'] a").First.GetAttributeAsync("href"))!;
         string[] modeKeys = [.. modeLink[(modeLink.IndexOf('?') + 1)..].Split('&', StringSplitOptions.RemoveEmptyEntries).Select(part => part.Split('=')[0])];
         Assert.Single(modeKeys, key => key.Equals("theme", StringComparison.OrdinalIgnoreCase));
