@@ -1,6 +1,7 @@
 /* Page header: the title of a page with its actions. On a <header>. For a list
    it holds a title with a count and a subtitle; for an item being edited, a
-   back button, a title that truncates, a state and a line of meta. */
+   back button, a title that truncates, a state and a line of meta. With
+   fl-page-header--wrap the title wraps instead. */
 
 @layer fl.components {
   .fl-page-header {
@@ -47,6 +48,13 @@
       text-overflow: ellipsis ellipsis;
       unicode-bidi: plaintext;
       white-space: nowrap;
+    }
+
+    /* A title made of a person's data, such as a greeting with a name, wraps instead of losing its end. */
+    &.fl-page-header--wrap .fl-page-header__title {
+      overflow: visible;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     & .fl-page-header__count {
