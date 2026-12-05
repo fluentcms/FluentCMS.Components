@@ -29,6 +29,31 @@ public sealed class PatternTests(GalleryFixture gallery)
         }
     }
 
+    // A title made of a person's data wraps instead of losing its end (#263).
+    [Theory]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
+    public async Task AWrappingPageHeaderTitleKeepsAllOfItsTextAt320(RenderMode mode)
+    {
+        foreach (string density in new[] { "comfortable", "compact" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Density = density, Width = 320 });
+            ILocator title = sample.Page.Locator("#page-header .fl-page-header--wrap .fl-page-header__title");
+            await Expect(title).ToHaveCSSAsync("white-space", "normal");
+            string[] geometry = await title.EvaluateAsync<string[]>("""
+                el => {
+                  const text = document.createRange();
+                  text.selectNodeContents(el);
+                  const rects = [...text.getClientRects()];
+                  const box = el.getBoundingClientRect();
+                  const lines = new Set(rects.map(r => Math.round(r.top))).size;
+                  const inside = rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1);
+                  return lines >= 2 && inside && el.scrollWidth <= el.clientWidth ? [] : [`${lines} lines, inside: ${inside}, ${el.scrollWidth} of ${el.clientWidth} px`];
+                }
+                """);
+            Assert.True(geometry.Length == 0, $"{density}: {string.Join("; ", geometry)}");
+        }
+    }
+
     [Theory]
     [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task ToolbarKeepsSearchAndEveryEndActionInsideAt320(RenderMode mode)
@@ -244,7 +269,7 @@ public sealed class PatternTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(16, before.Length);
+        Assert.Equal(17, before.Length);
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractivePatterns).replaced"));
         Assert.Equal(before, await page.EvaluateAsync<string[]>("async () => (await window.firstInteractivePatterns).markup"));
