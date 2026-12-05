@@ -29,6 +29,62 @@ public sealed class PatternTests(GalleryFixture gallery)
         }
     }
 
+    // A link inside a sentence that wraps leaves the words after it on its last line, and each of its lines shows the
+    // focus ring (#261).
+    [Theory]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
+    public async Task AnInlineLinkThatWrapsKeepsTheWordsAfterItOnItsLastLineAndARingOnEachLine(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = 320 });
+        IPage page = sample.Page;
+        ILocator link = page.Locator("#pattern-inline-prose a");
+        await link.ScrollIntoViewIfNeededAsync();
+        int lines = await link.EvaluateAsync<int>("el => el.getClientRects().length");
+        Assert.True(lines >= 2, $"The link takes {lines} line at 320 pixels.");
+        Assert.True(await link.EvaluateAsync<bool>("""
+            el => {
+              const text = el.nextSibling;
+              const start = text.nodeValue.search(/\S/);
+              const range = document.createRange();
+              range.setStart(text, start);
+              range.setEnd(text, start + 1);
+              const word = range.getBoundingClientRect();
+              const last = [...el.getClientRects()].at(-1);
+              const middle = (word.top + word.bottom) / 2;
+              return middle > last.top && middle < last.bottom;
+            }
+            """), "The words after the link went to the next line.");
+
+        string[] before = await LineStartsAsync(page, link);
+        await page.Locator("#pattern-prose button").FocusAsync();
+        await page.Keys().TabAsync();
+        await Expect(link).ToBeFocusedAsync();
+        string[] after = await LineStartsAsync(page, link);
+        Assert.Equal(before.Length, after.Length);
+        for (int line = 0; line < before.Length; line++)
+        {
+            Assert.True(before[line] != after[line], $"Line {line + 1} of the focused link shows no focus ring at its start.");
+        }
+    }
+
+    // A pixel just before the start of each line of a link, where its focus ring is drawn.
+    private static async Task<string[]> LineStartsAsync(IPage page, ILocator link)
+    {
+        double[][] lines = await link.EvaluateAsync<double[][]>("el => [...el.getClientRects()].map(r => [r.left - 3, r.top + r.height / 2])");
+        List<string> pixels = [];
+        foreach (double[] line in lines)
+        {
+            byte[] png = await page.ScreenshotAsync(new()
+            {
+                Clip = new() { X = (float)Math.Floor(line[0]), Y = (float)Math.Floor(line[1]), Width = 1, Height = 1 },
+                Scale = ScreenshotScale.Css,
+            });
+            pixels.Add(Convert.ToBase64String(png));
+        }
+
+        return [.. pixels];
+    }
+
     [Theory]
     [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task ToolbarKeepsSearchAndEveryEndActionInsideAt320(RenderMode mode)
@@ -244,7 +300,7 @@ public sealed class PatternTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(16, before.Length);
+        Assert.Equal(17, before.Length);
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractivePatterns).replaced"));
         Assert.Equal(before, await page.EvaluateAsync<string[]>("async () => (await window.firstInteractivePatterns).markup"));

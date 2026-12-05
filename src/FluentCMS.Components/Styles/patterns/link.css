@@ -51,6 +51,16 @@
       }
     }
 
+    /* Inside a sentence, where WCAG 2.5.8 asks no target size: the link flows with the words around it, so one that
+       wraps leaves the words after it on its last line. Each line keeps its own focus ring. */
+    &.fl-link--inline {
+      display: inline;
+      min-inline-size: 0;
+      min-block-size: 0;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
     /* A title that opens its item: the text colour until it is pointed at. */
     &.fl-link--quiet {
       color: inherit;
