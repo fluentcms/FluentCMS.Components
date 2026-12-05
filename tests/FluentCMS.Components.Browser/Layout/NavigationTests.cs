@@ -117,6 +117,27 @@ public sealed class NavigationTests(GalleryFixture gallery)
         Assert.False(await page.EvaluateAsync<bool>("() => document.activeElement?.id === 'nav-disabled'"));
     }
 
+    // The badge shows its word, and the name of the link holds its hidden part (#265).
+    [Theory]
+    [ModeData]
+    public async Task ABadgeShowsItsWordAndTheLinkIsNamedWithItsHiddenPart(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "navigation");
+        ILocator link = sample.Page.Locator("#nav-anatomy-files");
+
+        await Expect(link).ToHaveAccessibleNameAsync("Files New since your last visit 2,310");
+        double[] shown = await link.Locator(".fl-navigation__badge").EvaluateAsync<double[]>("""
+            el => {
+              const word = document.createRange();
+              word.selectNodeContents(el.firstChild);
+              const hidden = el.querySelector('.fl-visually-hidden').getBoundingClientRect();
+              return [el.getBoundingClientRect().width, word.getBoundingClientRect().width, hidden.width * hidden.height];
+            }
+            """);
+        Assert.True(shown[0] < shown[1] + 16, $"The badge is {shown[0]} pixels wide for a word of {shown[1]}.");
+        Assert.True(shown[2] <= 1, "The hidden part of the badge is drawn.");
+    }
+
     [Theory]
     [ModeData]
     public async Task ALongTranslatedLabelTruncatesInsideTheSidebarAndKeepsItsBadgeAndCount(RenderMode mode)

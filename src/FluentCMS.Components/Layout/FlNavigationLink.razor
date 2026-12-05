@@ -36,7 +36,7 @@
         <span class="fl-navigation__label">@Text</span>
         @if (Badge is not null)
         {
-            <span class="fl-navigation__badge">@Badge</span>
+            <span class="fl-navigation__badge">@Badge@if (!string.IsNullOrWhiteSpace(BadgeHiddenText)) {<span class="fl-visually-hidden">@(" " + BadgeHiddenText)</span>}</span>
         }
         @if (Count is not null)
         {
