@@ -22,6 +22,17 @@ public sealed class TileGridPatternTests(GalleryFixture gallery)
         await page.Mouse.ClickAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
     }
 
+    // A press on the border, at the middle of its left or of its bottom edge, at whole pixels inside the border.
+    private static async Task PressBorderAsync(IPage page, ILocator tile, bool left)
+    {
+        await tile.ScrollIntoViewIfNeededAsync();
+        LocatorBoundingBoxResult box = await tile.BoundingBoxAsync() ?? throw new InvalidOperationException($"No box for {tile}.");
+        (float x, float y) = left
+            ? (MathF.Ceiling(box.X), box.Y + box.Height / 2)
+            : (box.X + box.Width / 2, MathF.Floor(box.Y + box.Height - 0.01f));
+        await page.Mouse.ClickAsync(x, y);
+    }
+
     [Theory]
     [ModeData]
     public async Task ThePictureActsAsTheTileWhileTheCheckStaysItsOwnTarget(RenderMode mode)
@@ -54,6 +65,48 @@ public sealed class TileGridPatternTests(GalleryFixture gallery)
             "Opened: harbour-at-dawn.jpg. Chosen: harbour-at-dawn.jpg, forest-path.jpg, city-at-night.png. Layout: Grid.");
         await Expect(page.Locator("#tile-grid-layout-grid")).ToBeCheckedAsync();
         await Expect(Tile(page, Files, 1).Locator(".fl-tile-grid__check input")).ToBeCheckedAsync();
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task TheRadioOfATileThatChoosesAndTheBorderOfATileAreHitWhereTheyArePainted(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = sample.Page;
+        string address = page.Url;
+
+        // The radio lies over the label, which covers the tile: a press on it chooses the tile.
+        ILocator article = page.Locator("#tile-grid-layout-article");
+        await article.ScrollIntoViewIfNeededAsync();
+        Assert.True(await article.EvaluateAsync<bool>("""
+            el => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el; }
+            """));
+        await PressCentreAsync(page, article);
+        await Expect(article).ToBeCheckedAsync();
+        Assert.Equal(address, page.Url);
+
+        // The border of a tile is the action's too, on its left, its right and its bottom edge.
+        const string edges = """
+            tile => {
+              const r = tile.getBoundingClientRect(), action = tile.querySelector('.fl-tile-grid__action');
+              const points = [[r.left + 0.5, r.top + r.height / 2], [r.right - 0.5, r.top + r.height / 2], [r.left + r.width / 2, r.bottom - 0.5]];
+              return points.filter(([x, y]) => document.elementFromPoint(x, y) !== action).map(([x, y]) => `${x}, ${y}`);
+            }
+            """;
+        foreach ((string list, int index) in new[] { (Layouts, 1), (Files, 0) })
+        {
+            ILocator tile = Tile(page, list, index);
+            await tile.ScrollIntoViewIfNeededAsync();
+            string[] missed = await tile.EvaluateAsync<string[]>(edges);
+            Assert.True(missed.Length == 0, $"{list}, tile {index}: the action is not hit at {string.Join("; ", missed)}.");
+        }
+
+        await PressBorderAsync(page, Tile(page, Layouts, 1), left: true);
+        await Expect(page.Locator("#tile-grid-layout-grid")).ToBeCheckedAsync();
+        Assert.Equal(address, page.Url);
+
+        await PressBorderAsync(page, Tile(page, Files, 0), left: false);
+        await Expect(page.Locator(Result)).ToHaveTextAsync("Opened: harbour-at-dawn.jpg. Chosen: harbour-at-dawn.jpg, city-at-night.png. Layout: Grid.");
     }
 
     [Theory]

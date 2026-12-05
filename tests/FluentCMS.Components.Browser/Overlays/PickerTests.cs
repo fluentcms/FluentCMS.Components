@@ -74,6 +74,37 @@ public sealed class PickerTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Server)]
+    public async Task At320AndInTheCompactDensityTheTilesFitTheSmallDialogInOneColumn(RenderMode mode)
+    {
+        foreach (string density in new[] { "comfortable", "compact" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, "dialog", new GalleryOptions { Width = 320, Height = 640, Density = density });
+            IPage page = await ReadyAsync(sample, mode);
+            ILocator picker = page.Locator(Picker);
+            await PressOnAsync(page, Open);
+            await Expect(picker).ToBeVisibleAsync();
+
+            string[] faults = await picker.EvaluateAsync<string[]>("""
+                dialog => {
+                  const faults = [], body = dialog.querySelector('.fl-dialog__body'), grid = dialog.querySelector('.fl-tile-grid');
+                  const frame = dialog.getBoundingClientRect(), box = grid.getBoundingClientRect();
+                  if (frame.left < 0 || frame.right > innerWidth) faults.push(`the dialog is ${frame.left} to ${frame.right}`);
+                  if (body.scrollWidth > body.clientWidth + 1) faults.push(`the body is ${body.scrollWidth} wide in ${body.clientWidth}`);
+                  for (const tile of grid.children) {
+                    const r = tile.getBoundingClientRect(), picture = tile.querySelector('img').getBoundingClientRect();
+                    if (Math.abs(r.left - box.left) > 0.5 || Math.abs(r.width - box.width) > 0.5) faults.push(`a tile is ${r.left} + ${r.width} in ${box.left} + ${box.width}`);
+                    if (picture.width < 1 || picture.height < 1) faults.push(`a picture is ${picture.width} by ${picture.height}`);
+                  }
+                  return faults;
+                }
+                """);
+            Assert.True(faults.Length == 0, $"{density}: {string.Join("; ", faults)}");
+            await Wcag.AssertTargetSizesAsync(page);
+        }
+    }
+
+    [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task EscapeAndCancelAreAnsweredAsCancelledAfterFocusIsBackOnTheOpener(RenderMode mode)
     {

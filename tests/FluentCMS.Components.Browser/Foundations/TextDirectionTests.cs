@@ -11,7 +11,7 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
     private const string English = "What's new in the spring release, our guide to publishing in many languages and regions?";
     private const string Arabic = "ما الجديد في إصدار الربيع، دليلنا إلى النشر بلغات ومناطق كثيرة!";
 
-    // A value in a cell, in a description list, among the actions of a card and in a tag keeps the order of its own text.
+    // A value in a cell, in a description list, among the actions of a card, in a tag and in a tile keeps the order of its own text.
     private static readonly (string Page, string Selector)[] Values =
     [
         ("table", "#table-reviews > tbody > tr:first-child .fl-table__title > a"),
@@ -19,6 +19,9 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
         ("patterns", "#description-list dd > *"),
         ("card", "#card-text-action .fl-card__actions > a"),
         ("tag", "#tag-plain .fl-tag__label"),
+        ("patterns", "#tile-grid ul[aria-label='Files'] > li:first-child .fl-tile-grid__action"),
+        ("patterns", "#tile-grid ul[aria-label='Files'] > li:first-child .fl-tile-grid__meta > *"),
+        ("patterns", "#tile-grid ul[aria-label='Layout'] > li:first-child .fl-tile-grid__action"),
     ];
 
     // A part that isolates the short value it shows keeps its order. Firefox isolates only text in a box that is its
