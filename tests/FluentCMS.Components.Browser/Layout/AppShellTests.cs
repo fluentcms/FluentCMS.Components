@@ -415,6 +415,45 @@ public sealed class AppShellTests(GalleryFixture gallery)
         }
     }
 
+    // A long name beside the avatar of the account is cut, so that the breadcrumb keeps its room, and the account is
+    // still named whole (#266). From 64 rem the breadcrumb shows, and the header holds one row.
+    [Theory]
+    [ModeData]
+    public async Task ALongNameAtTheEndOfTheHeaderIsCutAndTheBreadcrumbKeepsItsRoom(RenderMode mode)
+    {
+        foreach (int width in new[] { 1440, 768 })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, "app-shell", new GalleryOptions { Width = width, Height = 800 });
+            IPage page = sample.Page;
+            ILocator account = page.Locator("#shell-account");
+            await Expect(account).ToHaveAccessibleNameAsync(new Regex(@"^ada\.lindqvist\.editorial-review-team@northwind-traders\.example, Editor"));
+            Assert.True(await account.Locator(".fl-avatar__text > span").EvaluateAsync<bool>("el => el.scrollWidth > el.clientWidth"), $"{width}: the name is not cut.");
+
+            string[] faults = await page.Locator("header.fl-app-shell__header").EvaluateAsync<string[]>("""
+                header => {
+                  const faults = [];
+                  const box = header.getBoundingClientRect();
+                  for (const el of header.querySelectorAll('*')) {
+                    if (!el.checkVisibility()) continue;
+                    const r = el.getBoundingClientRect();
+                    if (r.left < box.left - 0.5 || r.right > box.right + 0.5) faults.push(`${el.localName}.${el.className} is outside the header`);
+                  }
+                  for (const level of header.querySelectorAll('.fl-breadcrumb :is(.fl-breadcrumb__current, .fl-breadcrumb__text)')) {
+                    if (level.checkVisibility() && level.scrollWidth > level.clientWidth) faults.push(`the level ${level.textContent} is cut`);
+                  }
+                  const start = header.querySelector(':scope > .fl-app-shell__start'), end = header.querySelector(':scope > .fl-app-shell__end');
+                  if (start.checkVisibility() && Math.abs(start.getBoundingClientRect().top - end.getBoundingClientRect().top) > 8) faults.push('the end is on a row of its own');
+                  return faults;
+                }
+                """);
+            Assert.True(faults.Length == 0, $"{width}: {string.Join("; ", faults)}");
+            if (width >= 1024)
+            {
+                await Expect(page.Locator(".fl-app-shell__start .fl-breadcrumb")).ToBeVisibleAsync();
+            }
+        }
+    }
+
     [Theory]
     [ModeData]
     public async Task TheAccessibilityTreeHoldsTheNavigationOnceInTheSidebarAndOnceInTheOpenDrawer(RenderMode mode)
