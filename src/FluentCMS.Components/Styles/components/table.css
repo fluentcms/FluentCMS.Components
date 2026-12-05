@@ -195,10 +195,12 @@
       white-space: normal;
 
       /* What it holds is as wide as the region and stays in it: the cell is as wide as
-         the table, which a narrow region shows a part of. */
+         the table, which a narrow region shows a part of. Both edges, for a child with a
+         direction of its own; its padding is inside the width, for a child with no class. */
       & > * {
         position: sticky;
-        inset-inline-start: 0;
+        inset-inline: 0;
+        box-sizing: border-box;
         max-inline-size: 100cqi;
       }
     }

@@ -39,7 +39,7 @@ public sealed class TableTests(GalleryFixture gallery)
     {
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
         IPage page = await context.NewPageAsync();
-        Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/table?theme=dark&dir=rtl");
+        Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/table?theme=dark&density=compact&dir=rtl");
         Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
         ILocator table = page.Locator("#table-reviews");
         await Expect(table.Locator("thead input[type=checkbox]")).ToBeHiddenAsync();
@@ -49,9 +49,8 @@ public sealed class TableTests(GalleryFixture gallery)
             response => response.Request.IsNavigationRequest && response.Request.Method == "GET");
         Assert.True(sorted.Ok);
         Assert.Contains("sort=title", sorted.Url, StringComparison.Ordinal);
-        Assert.Contains("theme=dark", sorted.Url, StringComparison.Ordinal);
-        Assert.Contains("dir=rtl", sorted.Url, StringComparison.Ordinal);
         await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-17");
+        await AssertSettingsAsync(page, sorted.Url);
         await table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Harbor access review" }).UncheckAsync();
         await table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Archive retention review" }).CheckAsync();
         await table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Field audit" }).CheckAsync();
@@ -288,8 +287,12 @@ public sealed class TableTests(GalleryFixture gallery)
             await table.EvaluateAsync("""
                 table => {
                   window.failedReadBusy = false;
-                  new MutationObserver(() => { if (table.getAttribute('aria-busy') === 'true') window.failedReadBusy = true; })
-                    .observe(table, { attributes: true, attributeFilter: ['aria-busy'] });
+                  window.failedReadAlertWhileBusy = null;
+                  new MutationObserver(() => {
+                    if (table.getAttribute('aria-busy') !== 'true') return;
+                    window.failedReadBusy = true;
+                    window.failedReadAlertWhileBusy ??= table.querySelector('[role=alert]') !== null;
+                  }).observe(table, { attributes: true, attributeFilter: ['aria-busy'] });
                 }
                 """);
             await page.Keyboard.PressAsync("Enter");
@@ -304,6 +307,7 @@ public sealed class TableTests(GalleryFixture gallery)
         if (mode != RenderMode.Static)
         {
             Assert.True(await page.EvaluateAsync<bool>("() => window.failedReadBusy"));
+            Assert.False(await page.EvaluateAsync<bool>("() => window.failedReadAlertWhileBusy"), "The alert stayed while the next read ran.");
             await Expect(table.Locator("thead input[type=checkbox]")).ToBeEnabledAsync();
         }
     }
@@ -332,7 +336,7 @@ public sealed class TableTests(GalleryFixture gallery)
     {
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
         IPage page = await context.NewPageAsync();
-        Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/table?theme=dark&dir=rtl");
+        Uri address = new(gallery.BaseAddress, $"{mode.Segment()}/table?theme=dark&density=compact&dir=rtl");
         Assert.True((await page.GotoAsync(address.AbsoluteUri))?.Ok);
         ILocator table = page.Locator("#table-failed-reviews");
         await Expect(table.GetByRole(AriaRole.Alert)).ToContainTextAsync("The archived reviews could not be loaded");
@@ -341,18 +345,29 @@ public sealed class TableTests(GalleryFixture gallery)
             response => response.Request.IsNavigationRequest && response.Request.Method == "GET");
         Assert.True(read.Ok);
         Assert.Contains("failed-read=2", read.Url, StringComparison.Ordinal);
-        Assert.Contains("theme=dark", read.Url, StringComparison.Ordinal);
-        Assert.Contains("dir=rtl", read.Url, StringComparison.Ordinal);
         await Expect(table.Locator("tbody tr[data-fl-table-row]")).ToHaveCountAsync(3);
         await Expect(page.Locator("#table-failed-title")).ToBeFocusedAsync();
-        await Expect(page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
+        await AssertSettingsAsync(page, read.Url);
 
         IResponse sorted = await page.RunAndWaitForResponseAsync(() => table.Locator("thead").GetByRole(AriaRole.Link, new() { Name = "Title" }).ClickAsync(),
             response => response.Request.IsNavigationRequest && response.Request.Method == "GET");
         Assert.True(sorted.Ok);
         Assert.Contains("failed-sort=title", sorted.Url, StringComparison.Ordinal);
-        Assert.Contains("theme=dark", sorted.Url, StringComparison.Ordinal);
         await Expect(table.Locator("tbody tr").First).ToHaveAttributeAsync("data-fl-table-row", "rv-17");
+        await AssertSettingsAsync(page, sorted.Url);
+    }
+
+    // The settings of the gallery that a page loaded without script keeps from the address it came from.
+    private static async Task AssertSettingsAsync(IPage page, string url)
+    {
+        foreach (string setting in new[] { "theme=dark", "density=compact", "dir=rtl" })
+        {
+            Assert.Contains(setting, url, StringComparison.Ordinal);
+        }
+        ILocator root = page.Locator("html");
+        await Expect(root).ToHaveAttributeAsync("data-fl-theme", "dark");
+        await Expect(root).ToHaveAttributeAsync("data-fl-density", "compact");
+        await Expect(root).ToHaveAttributeAsync("dir", "rtl");
     }
 
     private static Task<string[]> RowIdsAsync(ILocator rows) => rows.EvaluateAllAsync<string[]>("els => els.map(el => el.dataset.flTableRow)");
