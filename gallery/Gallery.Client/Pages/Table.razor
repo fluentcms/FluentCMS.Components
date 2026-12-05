@@ -119,6 +119,7 @@
             </FlTable>
         </Demo>
         <p role="status" id="table-failed-result">@_failedResult</p>
+        <p>Where the page is prerendered, the alert is inserted again when the page becomes interactive, so a screen reader that read it at load may read it twice. A page rendered without prerendering, as <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/render-modes.md#turning-prerendering-off">the render modes guide</a> shows, inserts it once.</p>
         <Example Code="@FailedCode" />
     </Section>
 
@@ -139,7 +140,7 @@
 
     <Section Title="Spec">
         <SpecTable>
-            <SpecRow Name="Markup">A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end.</SpecRow>
+            <SpecRow Name="Markup">A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end. The region takes the width of its place, so a parent that takes its width from its content (an <code>inline-block</code>, a float, a <code>&lt;dialog&gt;</code> with no width, a grid track of <code>auto</code>) squeezes the table.</SpecRow>
             <SpecRow Name="Keyboard">Tab to the region, links, controls and active row. Up and Down move the focused row; Home and End go to the ends. Space on a row activates its checkbox. A control inside a row keeps its own keys.</SpecRow>
             <SpecRow Name="Sort announcements">Only the primary header carries <code>aria-sort</code>. Additional keys have readable rank and direction in the header.</SpecRow>
             <SpecRow Name="Static fallback">Sort links load the ordered page. Select individual rows and post the form when JavaScript is off. Pagination and selecting all matching records stay with the caller.</SpecRow>
@@ -383,7 +384,7 @@
     {
         int request = ++_failedRequest;
         _failedLoading = true;
-        _failedResult = null;
+        // The status line is left as it is, so a sort that reads the same rows again does not say them again.
         await Task.Delay(600);
         if (request != _failedRequest) return;
         _failedLoading = false;

@@ -5,7 +5,7 @@
    of a user who may open nothing. Like the app shell page it brings its own header and main region (see
    GalleryPageInfo.Bare). The title of the empty state is the one heading of the document. Where the page is interactive
    a button adds the navigation and takes it away again, as an application does once it knows what the user may open. *@
-<PageTitle>App shell without navigation · FluentCMS Components</PageTitle>
+<PageTitle>You are not in a workspace yet · FluentCMS Components</PageTitle>
 
 <FlAppShell id="bare" Navigation="@(_navigation ? NavigationContent : null)" HeaderStart="@(_navigation ? null : BrandContent)"
             data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
@@ -17,11 +17,11 @@
     </HeaderEnd>
     <ChildContent>
         <div class="gallery-shell-switches"><Switches /></div>
-        <FlEmptyState id="bare-state" HeadingLevel="1" Icon="FlIcons.PanelLeft" Title="App shell without navigation"
-                      Text="This shell has no navigation, so it has no sidebar, no drawer and no menu button. The brand is at the start of the header, and the account is still in reach.">
+        <FlEmptyState id="bare-state" HeadingLevel="1" Icon="FlIcons.Users" Title="You are not in a workspace yet"
+                      Text="An owner of a workspace can invite you. You can sign out and come back when they have.">
             <ChildContent>@StaticNote</ChildContent>
             <Actions>
-                <FlButton id="bare-back" Variant="FlButtonVariant.Primary" Href="@Context.Href("app-shell", "no-navigation")">Back to the app shell</FlButton>
+                <FlButton id="bare-sign-out" Icon="FlIcons.LogOut" Href="@Context.Href("app-shell", "no-navigation")">Sign out</FlButton>
                 <FlButton id="bare-toggle" Disabled="@(!RendererInfo.IsInteractive)" OnClick="ToggleNavigation">@(_navigation ? "Remove the navigation" : "Add the navigation")</FlButton>
             </Actions>
         </FlEmptyState>

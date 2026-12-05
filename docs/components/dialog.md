@@ -108,7 +108,7 @@ Set `RequireAction` for a dialog that must not be lost by accident, such as a ke
 
 - **Element.** `dialog` with a `header` that holds the title in an `h2` and the close button, a body and an optional `footer`. It is opened as a modal, never with the `open` attribute.
 - **ARIA.** The title names it with `aria-labelledby`. A description is tied to it with `aria-describedby`. An alert dialog has `role="alertdialog"`.
-- **Classes.** `fl-dialog`, `--s`, `--l`; parts `__header`, `__title`, `__close`, `__body`, `__description`, `__footer`.
+- **Classes.** `fl-dialog`, `--s`, `--l`; parts `__header`, `__title`, `__close`, `__body`, `__description`, `__footer`. In markup written by hand, the sentence that describes the dialog takes `__description`. The gap under it is the gap of the stack or the form that holds it, so in another container the host sets one.
 - **Tokens.** Raised surface, border, text, muted text and backdrop colours; the sizes `--fl-size-m`, `-l` and `-xl`; inset, gap, radius, shadow and motion tokens. It fades and rises by 8 px, and does neither under reduced motion.
 
 ## Throws

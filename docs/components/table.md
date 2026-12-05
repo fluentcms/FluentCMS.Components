@@ -97,6 +97,8 @@ The table reads nothing, so a failed read is the host's to say. Pass no rows and
 
 `Loading` wins over `EmptyContent`, so Try again shows the skeleton rows. The button leaves with the alert, so the host moves focus to the heading above the table and says in a status line what the read brought. Without script, Try again is a GET form that loads the page with the next read and the heading as its target. A fragment that is there replaces the table's own text for no rows, so `EmptyContent` also says the empty case.
 
+Where the page is prerendered, the alert is inserted again when the page becomes interactive, so a screen reader that read it at load may read it twice. A page rendered without prerendering, as the render modes guide shows, inserts it once.
+
 ```razor
 <h1 class="fl-page-header__title" id="archive-title" tabindex="-1" @ref="heading">Archived reviews</h1>
 <FlTable Label="Archived reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" Loading="loading">
@@ -151,7 +153,7 @@ The table reads nothing, so a failed read is the host's to say. Pass no rows and
 
 ## Spec
 
-- **Markup.** A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end.
+- **Markup.** A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end. The region takes the width of its place, so a parent that takes its width from its content (an `inline-block`, a float, a `<dialog>` with no width, a grid track of `auto`) squeezes the table.
 - **Sort announcements.** Only the primary header carries `aria-sort`. Additional keys have readable rank and direction in the header.
 - **Single choice.** A column marked `Choice`, whose cell holds `span.fl-radio` around a native `input.fl-radio__control` with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.
 - **Long values.** No table API: `fl-table__truncate` on the element that holds a value shows one line of at most `--fl-table-truncate-width`, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a `title` shows it to a pointer. The element isolates its text and has `dir="auto"`, so the cut is at the value's own end.
