@@ -71,7 +71,7 @@ Four kinds of probe were used:
 | A floated `<legend>` as a grid item of its `<fieldset>` | Field around a group of controls | Yes | Yes | **No**: the legend keeps its place above the grid (see below). |
 | Native `date`, `time` and `datetime-local` inputs in the box of the text input | Date input, time input | Yes, with the icon of the library on the button | Yes, with the buttons that Firefox draws | Not seen: the build has no such inputs |
 | `overscroll-behavior: contain` | Lists inside overlays | Yes | Yes | Not in the build; Safari is documented to have it |
-| `text-wrap: balance`, `100dvh`, `100vi` and `100vb`, `scrollbar-width`, `content-visibility`, `mask` without a prefix, `resize: block`, `rotate` and `translate` as properties | Several | Yes | Yes | Yes. `resize: block` is reported as known, but the build draws no handle. |
+| `text-wrap: balance`, `100dvh` and `100svh`, `100vi` and `100vb`, `scrollbar-width`, `content-visibility`, `mask` without a prefix, `resize: block`, `rotate` and `translate` as properties | Several | Yes | Yes | Yes. `resize: block` is reported as known, but the build draws no handle. |
 
 Details that the table cannot hold:
 

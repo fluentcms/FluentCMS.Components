@@ -22,7 +22,7 @@ public static class GalleryPages
         new("toast", "Toast"),
         new("command-palette", "Command palette"),
         new("empty-state", "Empty state"),
-        new("empty-state/only", "Empty state page", Bare: true),
+        new("empty-state/only", "Page not found", Bare: true),
         new("progress", "Progress"),
         new("navigation", "Navigation"),
         new("app-shell", "App shell", Bare: true),

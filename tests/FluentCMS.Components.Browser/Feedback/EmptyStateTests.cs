@@ -137,6 +137,7 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
         await using GalleryPage sample = await gallery.OpenAsync(mode, Only);
         IPage page = sample.Page;
 
+        await Expect(page).ToHaveTitleAsync("Page not found · FluentCMS Components");
         await Expect(page.Locator("h1")).ToHaveCountAsync(1);
         await Expect(page.Locator("main > #state-not-found > h1.fl-empty-state__title")).ToHaveTextAsync("Page not found");
         await Expect(page.GetByRole(AriaRole.Heading)).ToHaveCountAsync(1);
@@ -156,6 +157,7 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
 
         await page.Locator("#empty-only-link").ClickAsync();
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Page not found", Level = 1 })).ToBeVisibleAsync();
+        await Expect(page).ToHaveTitleAsync("Page not found · FluentCMS Components");
     }
 
     [Theory]
@@ -167,8 +169,13 @@ public sealed class EmptyStateTests(GalleryFixture gallery)
         KeyboardDriver keys = page.Keys();
 
         await keys.StartAtTopAsync();
-        await page.Locator("h1").EvaluateAsync("title => title.focus()");
+        ILocator title = page.Locator("h1");
+        await Expect(title).ToHaveCSSAsync("outline-style", "none");
+        await title.EvaluateAsync("title => title.focus()");
         Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement === document.querySelector('h1')"));
+        // Focus that a script moves after a key shows its ring, as after the move of a host's router.
+        await Expect(title).ToHaveCSSAsync("outline-style", "solid");
+        await Expect(title).ToHaveCSSAsync("outline-width", "2px");
 
         await keys.StartAtTopAsync();
         await keys.TabAsync();

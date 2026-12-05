@@ -192,6 +192,71 @@ public sealed class AppShellNoNavigationTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData]
+    public async Task InForcedColoursAndRightToLeftTheBrandIsDrawnAsALinkAndShowsItsFocusRing(RenderMode mode)
+    {
+        foreach ((string direction, bool forced) in new[] { ("ltr", true), ("rtl", false), ("rtl", true) })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new GalleryOptions { Width = 320, Height = 700, Direction = direction });
+            IPage page = sample.Page;
+            if (forced)
+            {
+                await page.EmulateMediaAsync(new PageEmulateMediaOptions { ForcedColors = ForcedColors.Active });
+            }
+
+            string where = $"{direction}{(forced ? ", forced colours" : "")}";
+            string[] colours = await page.Locator("#bare-brand").EvaluateAsync<string[]>("""
+                brand => [brand, brand.querySelector('span'), brand.querySelector('svg'), brand.closest('header')]
+                  .map((el, i) => getComputedStyle(el)[i === 3 ? 'backgroundColor' : 'color'])
+                """);
+            Assert.True(colours[1] != colours[3] && colours[2] != colours[3], $"{where}: the name is {colours[1]} and the logo {colours[2]} on {colours[3]}.");
+            if (forced)
+            {
+                // The system draws the name as a link; the logo keeps its own colour, as a picture does.
+                Assert.True(colours[1] == colours[0], $"{where}: the link is {colours[0]} and its name {colours[1]}.");
+            }
+
+            KeyboardDriver keys = page.Keys();
+            await keys.StartAtTopAsync();
+            await keys.TabToAndAssertPaintChangeAsync("#bare-brand", -3);
+        }
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ALongBrandNameIsCutAt320AndLeavesTheAccountInView(RenderMode mode)
+    {
+        const string name = "Northwind Traders Content Management for Every Region";
+        foreach (string direction in new[] { "ltr", "rtl" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new GalleryOptions { Width = 320, Height = 700, Direction = direction });
+            IPage page = sample.Page;
+            ILocator text = page.Locator("#bare-brand > span");
+            await text.EvaluateAsync("(el, name) => { el.textContent = name; }", name);
+
+            // Not scrollWidth: Firefox leaves out what overflows on the start side of the box.
+            Assert.True(await text.EvaluateAsync<bool>("""
+                el => {
+                  const whole = document.createRange();
+                  whole.selectNodeContents(el);
+                  return whole.getBoundingClientRect().width > el.clientWidth + 1 && getComputedStyle(el).textOverflow.startsWith('ellipsis');
+                }
+                """), $"{direction}: the name is not cut with an ellipsis.");
+            await Expect(page.GetByRole(AriaRole.Link, new() { Name = name, Exact = true })).ToHaveCountAsync(1);
+            await Expect(page.Locator("#bare-account")).ToBeVisibleAsync();
+            LocatorBoundingBoxResult header = await BoxAsync(page, "header.fl-app-shell__header");
+            LocatorBoundingBoxResult brand = await BoxAsync(page, "#bare-brand");
+            LocatorBoundingBoxResult account = await BoxAsync(page, "#bare-account");
+            bool apart = direction == "rtl" ? brand.X >= account.X + account.Width : brand.X + brand.Width <= account.X;
+            bool inside = brand.X >= header.X && brand.X + brand.Width <= header.X + header.Width
+                && account.X >= header.X && account.X + account.Width <= header.X + header.Width;
+            Assert.True(apart && inside,
+                $"{direction}: the brand is {brand.X} + {brand.Width} and the account {account.X} + {account.Width} in a header of {header.X} + {header.Width}.");
+            await Wcag.AssertNoHorizontalScrollAsync(page);
+        }
+    }
+
+    [Theory]
+    [ModeData]
     public async Task InForcedColoursAndRightToLeftTheBrandIsAtTheStart(RenderMode mode)
     {
         foreach ((string direction, bool forced) in new[] { ("ltr", true), ("rtl", false), ("rtl", true) })
