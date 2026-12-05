@@ -385,6 +385,41 @@ public sealed class DialogTests(GalleryFixture gallery)
         await Expect(page.Locator(KeyOpen)).ToBeFocusedAsync();
     }
 
+    // A browser with no closedby closes a dialog on Escape, the default of its cancel event (#258). Chromium has
+    // closedby, so the test takes it away before the script loads and sends the cancel itself: the script refuses it for
+    // the dialog that requires an action and for no other, and a keydown handler of the page still hears Escape.
+    [Theory]
+    [ModeData]
+    public async Task WithNoClosedbyTheScriptRefusesTheCancelOfADialogThatRequiresAnAction(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync();
+        await context.AddInitScriptAsync("delete HTMLDialogElement.prototype.closedBy;");
+        IPage page = await context.NewPageAsync();
+        Assert.True((await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/dialog").AbsoluteUri))?.Ok);
+        await GalleryFixture.WaitUntilReadyAsync(page, mode);
+        await FormsPage.ScriptReadyAsync(page);
+        await FormsPage.FocusSettledAsync(page, mode);
+        Assert.False(await page.EvaluateAsync<bool>("() => 'closedBy' in HTMLDialogElement.prototype"));
+        const string refused = "el => !el.dispatchEvent(new Event('cancel', { cancelable: true }))";
+        ILocator dialog = page.Locator(Key);
+
+        await PressOnAsync(page, KeyOpen);
+        await Expect(dialog).ToBeVisibleAsync();
+        await HeardAsync(dialog, mode, 1);
+        await dialog.EvaluateAsync("el => { window.flEscapes = 0; el.addEventListener('keydown', e => e.key === 'Escape' && window.flEscapes++); }");
+        await page.Keyboard.PressAsync("Escape");
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => window.flEscapes"));
+        Assert.True(await dialog.EvaluateAsync<bool>(refused), "The cancel of a dialog that requires an action kept its default.");
+        await Expect(dialog).ToBeVisibleAsync();
+        await page.Locator(KeyDone).ClickAsync();
+        await Expect(dialog).ToBeHiddenAsync();
+
+        ILocator rename = page.Locator("#dialog-rename");
+        await PressOnAsync(page, "#dialog-rename-open");
+        await Expect(rename).ToBeVisibleAsync();
+        Assert.False(await rename.EvaluateAsync<bool>(refused), "The cancel of an ordinary dialog was refused.");
+    }
+
     // Cancel and Escape are heard by .NET as a close, and the field starts empty the next time.
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
