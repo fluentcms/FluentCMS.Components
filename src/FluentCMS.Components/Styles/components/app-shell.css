@@ -163,6 +163,12 @@
         flex: none;
         max-inline-size: 100%;
         margin-inline-start: auto;
+
+        /* A name there, such as the one beside the avatar of the account, is cut past a width so that the start keeps
+           its room. A screen reader still reads it whole. */
+        & .fl-avatar__text {
+          max-inline-size: var(--fl-size-2xs);
+        }
       }
     }
 

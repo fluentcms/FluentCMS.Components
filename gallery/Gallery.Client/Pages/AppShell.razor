@@ -65,6 +65,14 @@
     <HeaderEnd>
         <FlButton id="shell-language" Variant="FlButtonVariant.Subtle" Icon="FlIcons.Globe" Href="@Context.Href("texts")">Language and texts of the library</FlButton>
         <FlButton id="shell-tokens" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Settings" Label="Tokens" Href="@Context.Href("tokens")" />
+        <FlButton id="shell-account" Variant="FlButtonVariant.Subtle" Size="FlSize.Large" popovertarget="shell-account-menu" aria-haspopup="menu">
+            <FlAvatar Initials="AL" Category="2" Decorative />
+            <span class="fl-avatar__text" aria-hidden="true"><span>@AccountName</span><small>Editor</small></span>
+            <span class="fl-visually-hidden">@AccountName, Editor. Open the account menu</span>
+        </FlButton>
+        <FlMenu id="shell-account-menu" Label="Account" Align="FlMenuAlign.End">
+            <FlMenuItem Href="@Context.Href("")" Icon="FlIcons.LogOut" Description="Leaves the sample for the start page">Sign out</FlMenuItem>
+        </FlMenu>
     </HeaderEnd>
     <ChildContent>
         <div class="gallery-shell-switches"><Switches /></div>
@@ -104,6 +112,7 @@
 
             <Section Title="Parts of a page" Id="page-parts">
                 <p>The main region takes classes that the host puts on its own markup, so that a page needs no layout rules of its own. Each goes on a direct child of the region: an <code>EditForm</code> or another wrapper around them takes them out of the region's rules, so put a form inside the page, or point the buttons of the band at it with <code>form</code>. <code>fl-app-shell__page</code> keeps the content to a measure of 90 rem, and <code>--form</code> to 50 rem. <code>fl-app-shell__band</code> spans the region on the surface and lines its content up with the page; on an <code>FlTabs</code> its list takes the inset. <code>--sticky</code> keeps a band, such as the page header of a page that edits one thing, at the top from 48 rem. Below 48 rem a band scrolls away, and <code>fl-app-shell__bar</code>, at the end of the region, stays at its foot with what must stay in reach; an action of a band marked <code>fl-app-shell__repeated</code> leaves the band there. The <PageLink Page="content-list/entry">entry editor</PageLink> and the <PageLink Page="settings">settings</PageLink> use them all.</p>
+                <p>A name in the end of the header, such as the name beside the avatar of the account, is cut with an ellipsis past 12 rem, so that the breadcrumb at the start keeps its room. Give the button the whole name in hidden text, as the account of this page does with a long address, and a screen reader reads it whole.</p>
                 <p>The header folds below 80 rem. A part of a control marked <code>fl-app-shell__detail</code>, such as the code of a locale beside its icon or a name beside an avatar, leaves. A button marked <code>fl-app-shell__search</code> shows there and the search leaves for it; the button opens the search in a popover of the host. Without such a button the search stays at every width, as on this page.</p>
             </Section>
 
@@ -155,6 +164,8 @@
             </ChildContent>
         </FlAppShell>
         """;
+
+    private const string AccountName = "ada.lindqvist.editorial-review-team@northwind-traders.example";
 
     private IReadOnlyList<FlBreadcrumbItem> _trail = [];
     private bool _collapsed;
