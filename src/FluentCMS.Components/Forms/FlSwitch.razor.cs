@@ -10,6 +10,9 @@ public sealed partial class FlSwitch : IFlFieldControl
     [Parameter] public string? Description { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool LabelStart { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public FlIconDefinition? Mark { get; set; }
+    [Parameter] public string? MarkText { get; set; }
 
     [CascadingParameter] private FlFieldContext? Field { get; set; }
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -27,12 +30,21 @@ public sealed partial class FlSwitch : IFlFieldControl
 
     private string? Name => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
     private string? DescriptionId => !string.IsNullOrWhiteSpace(Description) ? $"{_binding.Id}__description" : null;
+    private bool DrawsLabel => !_binding.InSingleField && !string.IsNullOrWhiteSpace(Label);
 
     protected override void OnParametersSet()
     {
         AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);
         string? identity = !string.IsNullOrWhiteSpace(Label) ? Label : !string.IsNullOrWhiteSpace(Description) ? Description : null;
         _binding.Update(Field, FieldIdentifier, AdditionalAttributes, Services, identity);
+        if (Mark is not null && string.IsNullOrWhiteSpace(MarkText))
+        {
+            throw new InvalidOperationException("A FlSwitch with a Mark needs a MarkText: the icon alone says nothing to a screen reader.");
+        }
+        if ((Required || Mark is not null) && !DrawsLabel)
+        {
+            throw new InvalidOperationException("Required and Mark are drawn in the Label of the switch; for a switch alone in a field, set them on the FlField.");
+        }
     }
 
     protected override bool TryParseValueFromString(string? value, out bool result, [NotNullWhen(false)] out string? validationErrorMessage) =>

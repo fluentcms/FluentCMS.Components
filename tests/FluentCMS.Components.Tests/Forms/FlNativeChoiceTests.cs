@@ -56,6 +56,64 @@ public sealed class FlNativeChoiceTests : IDisposable
         Assert.Equal("Scheduled publishing", cut.Find("label[for=schedule]").TextContent);
     }
 
+    // A switch of a form of settings draws the required mark and a mark in its own label, as a field does (#256).
+    [Fact]
+    public void ARequiredSwitchWithAMarkDrawsBothAfterItsLabelAndIsNotRequiredToBeOn()
+    {
+        var cut = _context.Render<FlSwitch>(p => p.Add(s => s.Value, _settings.Schedule).Add(s => s.ValueExpression, () => _settings.Schedule)
+            .Add(s => s.Label, "Online").Add(s => s.Required, true).Add(s => s.Mark, FlIcons.Globe).Add(s => s.MarkText, "(a value per locale)"));
+
+        var label = cut.Find("label.fl-switch__label");
+        Assert.Equal(["fl-switch__required", "fl-icon fl-icon--s fl-switch__mark", "fl-visually-hidden"], label.Children.Select(child => child.ClassName));
+        Assert.Equal("true", label.Children[0].GetAttribute("aria-hidden"));
+        Assert.Equal("true", label.Children[1].GetAttribute("aria-hidden"));
+        Assert.Equal("Online * (a value per locale)", label.TextContent);
+        var input = cut.Find("input[role=switch]");
+        Assert.Equal("true", input.GetAttribute("aria-required"));
+        // Off is a value of a switch, so the browser must not refuse a form with the switch off.
+        Assert.False(input.HasAttribute("required"));
+    }
+
+    [Fact]
+    public void ASwitchThatIsNotRequiredHasNoMarkAndNoAriaRequired()
+    {
+        var cut = _context.Render<FlSwitch>(p => p.Add(s => s.Value, _settings.Schedule).Add(s => s.ValueExpression, () => _settings.Schedule)
+            .Add(s => s.Label, "Online"));
+
+        Assert.Empty(cut.Find("label.fl-switch__label").Children);
+        Assert.False(cut.Find("input").HasAttribute("aria-required"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public void AMarkOfASwitchNeedsItsText(string? text)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlSwitch>(p => p.Add(s => s.Value, _settings.Schedule)
+            .Add(s => s.ValueExpression, () => _settings.Schedule).Add(s => s.Label, "Online").Add(s => s.Mark, FlIcons.Globe).Add(s => s.MarkText, text)));
+        Assert.Contains("MarkText", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RequiredAndAMarkNeedTheLabelOfTheSwitch()
+    {
+        var bare = Assert.Throws<InvalidOperationException>(() => _context.Render<FlSwitch>(p => p.Add(s => s.Value, _settings.Schedule)
+            .Add(s => s.ValueExpression, () => _settings.Schedule).Add(s => s.Required, true).AddUnmatched("aria-label", "Online")));
+        Assert.Contains("Label", bare.Message, StringComparison.Ordinal);
+
+        var inField = Assert.Throws<InvalidOperationException>(() => _context.Render<FlField>(p => p.Add(f => f.Label, "Online")
+            .Add(f => f.ChildContent, (RenderFragment)(builder =>
+            {
+                builder.OpenComponent<FlSwitch>(0);
+                builder.AddComponentParameter(1, nameof(FlSwitch.Value), _settings.Schedule);
+                builder.AddComponentParameter(2, nameof(FlSwitch.ValueExpression), (Expression<Func<bool>>)(() => _settings.Schedule));
+                builder.AddComponentParameter(3, nameof(FlSwitch.Mark), FlIcons.Globe);
+                builder.AddComponentParameter(4, nameof(FlSwitch.MarkText), "(a value per locale)");
+                builder.CloseComponent();
+            }))));
+        Assert.Contains("FlField", inField.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void AFieldSuppliesTheSingleCheckboxLabelAndKeepsOrderedDescriptions()
     {

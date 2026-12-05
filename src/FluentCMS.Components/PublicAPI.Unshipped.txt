@@ -844,6 +844,12 @@ FluentCMS.Components.FlSwitch.Label.get -> string?
 FluentCMS.Components.FlSwitch.Label.set -> void
 FluentCMS.Components.FlSwitch.LabelStart.get -> bool
 FluentCMS.Components.FlSwitch.LabelStart.set -> void
+FluentCMS.Components.FlSwitch.Mark.get -> FluentCMS.Components.FlIconDefinition?
+FluentCMS.Components.FlSwitch.Mark.set -> void
+FluentCMS.Components.FlSwitch.MarkText.get -> string?
+FluentCMS.Components.FlSwitch.MarkText.set -> void
+FluentCMS.Components.FlSwitch.Required.get -> bool
+FluentCMS.Components.FlSwitch.Required.set -> void
 FluentCMS.Components.FlTab
 FluentCMS.Components.FlTab.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlTab.AdditionalAttributes.set -> void

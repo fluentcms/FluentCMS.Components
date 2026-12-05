@@ -44,6 +44,11 @@
             <FlSwitch name="versions" @bind-Value="_locked" Label="Version history" LabelStart Disabled />
         </Demo>
         <p>A switch is a native checkbox with a switch role. Keep its label the same in both states. Like a checkbox, it does not submit a value when off or disabled.</p>
+        <p>In a form of settings a switch carries its own label, so it also draws what a field draws after its label. <code>Required</code> draws the required mark and sets <code>aria-required</code>; it does not make the switch need to be on, since off is a value too. <code>Mark</code> puts an icon after the label, and <code>MarkText</code> says what it means to a screen reader. For a switch alone in a field, set both on the field.</p>
+        <Demo Column Narrow>
+            <FlSwitch id="choice-online" name="online" @bind-Value="_online" Label="Online" LabelStart Required />
+            <FlSwitch id="choice-featured" name="featured" @bind-Value="_featured" Label="Featured" LabelStart Mark="FlIcons.Globe" MarkText="(a value per locale)" />
+        </Demo>
     </Section>
 
     <Section Title="In a form" Id="form">
@@ -82,6 +87,8 @@
             <ParameterRow Name="Disabled" Type="bool" Default="false">Disable the control, or every radio in a group.</ParameterRow>
             <ParameterRow Name="Indeterminate" Type="bool" Default="false">Checkbox only. Toggle the mixed appearance without changing what the boolean submits.</ParameterRow>
             <ParameterRow Name="LabelStart" Type="bool" Default="false">Switch only. Put the label first and the switch at the end of the row.</ParameterRow>
+            <ParameterRow Name="Required" Type="bool" Default="false">Switch only. Draws the required mark after the label and sets <code>aria-required</code>. The switch may still be off. Needs the <code>Label</code> of the switch.</ParameterRow>
+            <ParameterRow Name="Mark / MarkText" Type="FlIconDefinition? / string?" Default="null">Switch only. An icon after the label and its required mark, and what it means for a screen reader, read after the label: “(a value per locale)”. Needs the <code>Label</code> of the switch.</ParameterRow>
             <ParameterRow Name="Options / Horizontal" Type="IReadOnlyList&lt;FlRadioOption&gt; / bool">Radio group only. Supply choices in order, and optionally lay them out in a wrapping row.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?">Use <code>name</code> to set the form name. A radio group's <code>aria-describedby</code> is kept on the element with the group role, and <code>required</code> marks an enabled choice as required even inside a field.</ParameterRow>
         </ParameterTable>
@@ -111,6 +118,8 @@
     private bool _summary = true;
     private bool _locked = true;
     private bool _schedule = true;
+    private bool _online = true;
+    private bool _featured;
     private bool _mixed = true;
     private bool _all;
     private bool _alert;

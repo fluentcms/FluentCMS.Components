@@ -47,6 +47,8 @@ Save the signup and notification settings. The signup choice is required. Check 
 | `Disabled` | `bool` | `false` | Disable the control, or every radio in a group. |
 | `Indeterminate` | `bool` | `false` | Checkbox only. Toggle the mixed appearance without changing what the boolean submits. |
 | `LabelStart` | `bool` | `false` | Switch only. Put the label first and the switch at the end of the row. |
+| `Required` | `bool` | `false` | Switch only. Draws the required mark after the label and sets `aria-required`. The switch may still be off. Needs the `Label` of the switch. |
+| `Mark / MarkText` | `FlIconDefinition? / string?` | `null` | Switch only. An icon after the label and its required mark, and what it means for a screen reader, read after the label: “(a value per locale)”. Needs the `Label` of the switch. |
 | `Options / Horizontal` | `IReadOnlyList<FlRadioOption> / bool` | | Radio group only. Supply choices in order, and optionally lay them out in a wrapping row. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | | Use `name` to set the form name. A radio group's `aria-describedby` is kept on the element with the group role, and `required` marks an enabled choice as required even inside a field. |
 
@@ -65,6 +67,8 @@ The component, or its service, throws for each of these, and the message says wh
 - FlCheckbox binds to Boolean values, not strings. (`NotSupportedException`)
 - FlRadioGroup requires unique, nonempty option values and nonblank labels.
 - A standalone FlRadioGroup needs a nonblank aria-label or aria-labelledby.
+- A FlSwitch with a Mark needs a MarkText: the icon alone says nothing to a screen reader.
+- Required and Mark are drawn in the Label of the switch; for a switch alone in a field, set them on the FlField.
 - FlSwitch binds to Boolean values, not strings. (`NotSupportedException`)
 
 ## See also
