@@ -630,6 +630,95 @@ public sealed class FlComboboxTests : IDisposable
     }
 
     [Fact]
+    public async Task AllowNewIsNotOfferedForTheValueOfAnOptionThatItsLabelDoesNotShow()
+    {
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p, [new("x7", "Billing")]).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels"));
+
+        await cut.Find("input[role=combobox]").InputAsync("x7");
+        Assert.Empty(Labels(cut));
+        await cut.Find("input[role=combobox]").InputAsync("x8");
+        Assert.Equal(["Add “x8”"], Labels(cut));
+    }
+
+    [Fact]
+    public async Task AllowNewOffersNothingWhileTheSearchForTheLatestTextRuns()
+    {
+        var answers = new List<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p, []).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels").Add(c => c.Search, (_, _) =>
+        {
+            answers.Add(new());
+            return new ValueTask<IReadOnlyList<FlComboboxOption>>(answers[^1].Task);
+        }));
+
+        Task typed = cut.Find("input[role=combobox]").InputAsync("pr");
+        answers[0].SetResult([]);
+        await typed;
+        Assert.Equal(["Add “pr”"], Labels(cut));
+
+        typed = cut.Find("input[role=combobox]").InputAsync("pri");
+        Assert.Empty(cut.FindAll("[role=option]"));
+        answers[1].SetResult([]);
+        await typed;
+        Assert.Equal(["Add “pri”"], Labels(cut));
+    }
+
+    [Fact]
+    public async Task AllowNewShowsAndAddsATextWithMarkupCharactersAsItWasTyped()
+    {
+        const string text = "<b>Q&A</b> \"draft\"";
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p, []).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels"));
+
+        await cut.Find("input[role=combobox]").InputAsync(text);
+        Assert.Equal(text, cut.Find(".fl-combobox__option--new bdi").TextContent);
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new b"));
+        await cut.Find(".fl-combobox__option--new").ClickAsync(new MouseEventArgs());
+        Assert.Equal([text], _model.Many);
+    }
+
+    [Fact]
+    public async Task AllowNewPutsTheNewValueLastAndOutsideTheGroups()
+    {
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels"));
+
+        await cut.Find("input[role=combobox]").InputAsync("es");
+        Assert.Equal(["Design", "Research", "Add “es”"], Labels(cut));
+        IElement added = cut.Find(".fl-combobox__option--new");
+        Assert.Null(added.Closest(".fl-combobox__group"));
+        Assert.Equal("listbox", added.ParentElement!.GetAttribute("role"));
+        Assert.True(added.ParentElement.LastElementChild!.ClassList.Contains("fl-combobox__option--new"));
+    }
+
+    [Fact]
+    public async Task AllowNewIsNotOfferedForAChosenValueOrTheLabelOfItsTagAfterItsOptionLeavesTheOptions()
+    {
+        _model.Many = ["a"];
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p, [new("a", "b"), new("c", "d")]).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels"));
+
+        cut.Render(p => p.Add(c => c.Options, [new FlComboboxOption("c", "d")]));
+        await cut.Find("input[role=combobox]").InputAsync("b");
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+        await cut.Find("input[role=combobox]").InputAsync("a");
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+        await cut.Find("input[role=combobox]").InputAsync("e");
+        Assert.Equal(["Add “e”"], Labels(cut));
+    }
+
+    [Fact]
+    public async Task UnderSearchAllowNewIsNotOfferedForAChosenValueOrAnOptionThatTheSearchDoesNotReturn()
+    {
+        _model.Many = ["ada"];
+        var cut = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels")
+            .Add(c => c.Search, (_, _) => new ValueTask<IReadOnlyList<FlComboboxOption>>(Array.Empty<FlComboboxOption>())));
+
+        await cut.Find("input[role=combobox]").InputAsync("Ada Lindqvist");
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+        await cut.Find("input[role=combobox]").InputAsync("Jonas Weber");
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+        await cut.Find("input[role=combobox]").InputAsync("Jonas");
+        Assert.Equal(["Add “Jonas”"], Labels(cut));
+    }
+
+    [Fact]
     public void AllowNewIsForSeveralChoicesAndItsTextComesFromTheHostsProvider()
     {
         var error = Assert.Throws<InvalidOperationException>(() =>
