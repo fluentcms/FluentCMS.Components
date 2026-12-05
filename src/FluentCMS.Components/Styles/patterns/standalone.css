@@ -6,8 +6,9 @@
 
 @layer fl.components {
   .fl-standalone {
-    /* The page fills the window; a length of the viewport is no token. */
-    --fl-standalone-block-size: 100dvh;
+    /* The page fills the window; a length of the viewport is no token. The small height does not change as the
+       address bar of a phone shows and hides, so the column stays still. */
+    --fl-standalone-block-size: 100svh;
     --fl-standalone-measure: var(--fl-size-m);
 
     display: grid;
