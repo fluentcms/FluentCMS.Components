@@ -13,7 +13,7 @@ The main navigation of an application: a brand, a place for the control that cha
 
 ### Anatomy
 
-A `FlNavigation` holds `FlNavigationSection`s of `FlNavigationLink`s. A link with child links is a group, drawn as a native `details` whose summary looks like a link. Projects is the current page: it has `aria-current="page"`, the soft accent and a bar at its start. The group is open because the sample sets `Expanded`.
+A `FlNavigation` holds `FlNavigationSection`s of `FlNavigationLink`s. A link with child links is a group, drawn as a native `details` whose summary looks like a link. Projects is the current page: it has `aria-current="page"`, the soft accent and a bar at its start. The group is open because the sample sets `Expanded`. The badge of Files shows New and is read "New since your last visit", from `BadgeHiddenText`.
 
 ```razor
 <FlNavigation Label="Main" BrandHref="/">
@@ -94,6 +94,7 @@ The navigation draws a rail when `Collapsed` is true: icons only, each text kept
 | `Icon` | `FlIconDefinition?` | `null` | A drawing before the name. Keep it for the top level; the rail shows nothing else. |
 | `Count` | `string?` | `null` | A number or short text at the end. Format it yourself, for the culture of the page. |
 | `Badge` | `string?` | `null` | A short word after the name, such as New. |
+| `BadgeHiddenText` | `string?` | `null` | A part of the badge that is read and not shown, joined to it with a space, such as "since your last visit" after New. Needs a `Badge`. |
 | `Disabled` | `bool` | `false` | No destination: the link has no `href`, is not a Tab stop and is never current. A group cannot be disabled. |
 | `ChildContent` | `RenderFragment?` | `null` | Child links. They make the link a group, drawn as a `details`. A group has no `Href` and does not nest. |
 | `Expanded` | `bool` | `false` | Whether a group is open. A group also opens while it holds the current link. |
@@ -119,6 +120,7 @@ The component, or its service, throws for each of these, and the message says wh
 - Title must contain text; omit it for a list with no heading.
 - FlNavigationLink belongs inside an FlNavigation.
 - Text must contain the visible name of the link.
+- BadgeHiddenText is read after the Badge; give a Badge or remove it.
 - A group opens and closes; it has no Href. Remove Href or the child links.
 - A group cannot be Disabled; disable its child links.
 - A group cannot nest in another group; keep its child links in one level.

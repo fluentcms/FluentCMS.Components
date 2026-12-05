@@ -10,6 +10,7 @@ public sealed partial class FlNavigationLink : IDisposable
     [Parameter] public FlIconDefinition? Icon { get; set; }
     [Parameter] public string? Count { get; set; }
     [Parameter] public string? Badge { get; set; }
+    [Parameter] public string? BadgeHiddenText { get; set; }
     [Parameter] public FlNavigationMatch Match { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public bool Expanded { get; set; }
@@ -102,6 +103,10 @@ public sealed partial class FlNavigationLink : IDisposable
         if (string.IsNullOrWhiteSpace(Text))
         {
             throw new InvalidOperationException("Text must contain the visible name of the link.");
+        }
+        if (!string.IsNullOrWhiteSpace(BadgeHiddenText) && Badge is null)
+        {
+            throw new InvalidOperationException("BadgeHiddenText is read after the Badge; give a Badge or remove it.");
         }
         if (IsGroup)
         {

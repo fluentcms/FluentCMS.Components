@@ -5,7 +5,7 @@
     <Lede>The main navigation of an application: a brand, a place for the control that changes the workspace, sections of links and a footer. It is a navigation landmark of native links, not an application menu. Links, groups and the current page work in static rendering, and the script of the package opens a rail from its groups. A host that holds the state of the rail takes the request instead.</Lede>
 
     <Section Title="Anatomy" Id="anatomy">
-        <p>A <code>FlNavigation</code> holds <code>FlNavigationSection</code>s of <code>FlNavigationLink</code>s. A link with child links is a group, drawn as a native <code>details</code> whose summary looks like a link. Projects is the current page: it has <code>aria-current="page"</code>, the soft accent and a bar at its start. The group is open because the sample sets <code>Expanded</code>.</p>
+        <p>A <code>FlNavigation</code> holds <code>FlNavigationSection</code>s of <code>FlNavigationLink</code>s. A link with child links is a group, drawn as a native <code>details</code> whose summary looks like a link. Projects is the current page: it has <code>aria-current="page"</code>, the soft accent and a bar at its start. The group is open because the sample sets <code>Expanded</code>. The badge of Files shows New and is read "New since your last visit", from <code>BadgeHiddenText</code>.</p>
         <Demo Canvas Scroll>
             <div class="gallery-nav-side gallery-nav-side--tall">
                 <FlNavigation id="nav-anatomy" Label="Anatomy sample" BrandHref="@Context.Href("")">
@@ -24,7 +24,7 @@
                         <FlNavigationSection Title="Workspace" id="nav-anatomy-work">
                             <FlNavigationLink Text="Projects" Href="@Context.Href("navigation")" Icon="FlIcons.Folder" Count="128" />
                             <FlNavigationLink Text="Members" Href="@Context.Href("avatar")" Icon="FlIcons.Users" Count="14" />
-                            <FlNavigationLink Text="Files" Href="@Context.Href("card")" Icon="FlIcons.FileText" Badge="New" Count="2,310" />
+                            <FlNavigationLink Text="Files" Href="@Context.Href("card")" Icon="FlIcons.FileText" Badge="New" BadgeHiddenText="since your last visit" Count="2,310" id="nav-anatomy-files" />
                             <FlNavigationLink Text="Reports" Href="@Context.Href("badge")" Icon="FlIcons.TrendingUp" />
                         </FlNavigationSection>
                         <FlNavigationSection Title="Manage" id="nav-anatomy-manage">
@@ -328,6 +328,7 @@
             <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A drawing before the name. Keep it for the top level; the rail shows nothing else.</ParameterRow>
             <ParameterRow Name="Count" Type="string?" Default="null">A number or short text at the end. Format it yourself, for the culture of the page.</ParameterRow>
             <ParameterRow Name="Badge" Type="string?" Default="null">A short word after the name, such as New.</ParameterRow>
+            <ParameterRow Name="BadgeHiddenText" Type="string?" Default="null">A part of the badge that is read and not shown, joined to it with a space, such as "since your last visit" after New. Needs a <code>Badge</code>.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">No destination: the link has no <code>href</code>, is not a Tab stop and is never current. A group cannot be disabled.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">Child links. They make the link a group, drawn as a <code>details</code>. A group has no <code>Href</code> and does not nest.</ParameterRow>
             <ParameterRow Name="Expanded" Type="bool" Default="false">Whether a group is open. A group also opens while it holds the current link.</ParameterRow>

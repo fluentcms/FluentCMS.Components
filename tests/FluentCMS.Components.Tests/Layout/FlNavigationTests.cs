@@ -16,7 +16,8 @@ public sealed class FlNavigationTests : IDisposable
 
     private static RenderFragment Link(string text, string? href = null, FlNavigationMatch match = FlNavigationMatch.All,
         bool disabled = false, string? count = null, string? badge = null, FlIconDefinition? icon = null,
-        bool expanded = false, EventCallback<bool> expandedChanged = default, RenderFragment? children = null) => builder =>
+        bool expanded = false, EventCallback<bool> expandedChanged = default, RenderFragment? children = null,
+        string? badgeHiddenText = null) => builder =>
     {
         int seq = 0;
         builder.OpenComponent<FlNavigationLink>(seq++);
@@ -26,6 +27,7 @@ public sealed class FlNavigationTests : IDisposable
         builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Disabled), disabled);
         builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Count), count);
         builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Badge), badge);
+        builder.AddComponentParameter(seq++, nameof(FlNavigationLink.BadgeHiddenText), badgeHiddenText);
         builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Icon), icon);
         builder.AddComponentParameter(seq++, nameof(FlNavigationLink.Expanded), expanded);
         builder.AddComponentParameter(seq++, nameof(FlNavigationLink.ExpandedChanged), expandedChanged);
@@ -263,6 +265,39 @@ public sealed class FlNavigationTests : IDisposable
         var cut = Render(Section(null, Link("Media", "/media", FlNavigationMatch.None)));
 
         Assert.Empty(cut.FindAll("[aria-current]"));
+    }
+
+    // A short badge often needs words that the eye does not (#265).
+    [Fact]
+    public void ABadgeShowsItsWordAndHasAHiddenPartThatIsReadAfterIt()
+    {
+        Navigation.NavigateTo("/");
+        var cut = Render(Section(null, Link("Content types", "/types", count: "4", badge: "Global", badgeHiddenText: "shared by all sites")));
+
+        var badge = cut.Find("a.fl-navigation__link > .fl-navigation__badge");
+        Assert.Equal("Global", badge.ChildNodes[0].TextContent);
+        Assert.Equal(" shared by all sites", badge.QuerySelector(":scope > .fl-visually-hidden")!.TextContent);
+        Assert.Equal(["Content types", "Global shared by all sites", "4"],
+            cut.Find("a.fl-navigation__link").QuerySelectorAll(".fl-navigation__label, .fl-navigation__badge, .fl-navigation__count").Select(e => e.TextContent));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public void ABadgeWithNoHiddenPartHasNoHiddenText(string? hidden)
+    {
+        Navigation.NavigateTo("/");
+        var cut = Render(Section(null, Link("Files", "/files", badge: "New", badgeHiddenText: hidden)));
+
+        Assert.Empty(cut.FindAll(".fl-navigation__badge .fl-visually-hidden"));
+        Assert.Equal("New", cut.Find(".fl-navigation__badge").TextContent);
+    }
+
+    [Fact]
+    public void AHiddenPartOfABadgeNeedsTheBadge()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => Render(Section(null, Link("Files", "/files", badgeHiddenText: "since your last visit"))));
+        Assert.Contains("BadgeHiddenText", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
