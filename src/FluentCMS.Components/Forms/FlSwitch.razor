@@ -7,13 +7,21 @@
            class="@FlFieldBinding.WithValidationClass("fl-switch__control", EditContext, FieldIdentifier)"
            type="checkbox" role="switch" id="@_binding.Id" name="@Name" value="true" @bind="CurrentValue" disabled="@Disabled"
            required="@_binding.IsRequired(AdditionalAttributes, binary: true)" aria-invalid="@_binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes)"
-           aria-describedby="@_binding.DescribedBy(AdditionalAttributes, DescriptionId)" />
+           aria-describedby="@_binding.DescribedBy(AdditionalAttributes, DescriptionId)" aria-required="@(Required ? "true" : null)" />
     @if (!_binding.InSingleField && !string.IsNullOrWhiteSpace(Label))
     {
-        <label class="fl-switch__label" for="@_binding.Id">@Label</label>
+        <label class="fl-switch__label" for="@_binding.Id">@Label@RequiredMark@LabelMark</label>
     }
     @if (DescriptionId is { } id)
     {
         <p class="fl-switch__description" id="@id">@Description</p>
     }
 </div>
+
+@code {
+    // As on a field: the asterisk is for the eye, aria-required for a screen reader, and the mark is read as its text.
+    private RenderFragment? RequiredMark => Required ? @<text> <span class="fl-switch__required" aria-hidden="true">*</span></text> : null;
+    private RenderFragment? LabelMark => Mark is { } mark
+        ? @<text><FlIcon Icon="mark" Size="FlSize.Small" class="fl-switch__mark" /><span class="fl-visually-hidden">@(" " + MarkText)</span></text>
+        : null;
+}

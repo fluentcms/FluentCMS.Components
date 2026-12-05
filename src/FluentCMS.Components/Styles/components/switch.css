@@ -112,6 +112,14 @@
       grid-column: 2;
       padding-inline-start: var(--fl-switch-gap);
       cursor: pointer;
+
+      & > .fl-switch__required {
+        color: var(--fl-color-danger-text);
+      }
+
+      & > .fl-switch__mark {
+        margin-inline-start: var(--fl-space-1);
+      }
     }
 
     & > .fl-switch__description {

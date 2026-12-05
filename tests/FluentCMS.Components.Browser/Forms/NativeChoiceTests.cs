@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Web;
 using FluentCMS.Components.Browser.Harness;
 using Microsoft.Playwright;
@@ -12,6 +13,26 @@ public sealed class NativeChoiceTests(GalleryFixture gallery)
     private const string Preview = "#choice-preview";
     private const string Mixed = "#choice-mixed";
     private const string Switch = "#choice-schedule";
+
+    // The required mark and the mark are in the label of the switch with no script, and only their words are read (#256).
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task WithNoScriptASwitchShowsItsRequiredMarkAndItsMarkAndReadsTheirWords(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await context.NewPageAsync();
+        Assert.True((await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/{Path}").AbsoluteUri))?.Ok);
+
+        ILocator online = page.Locator("#choice-online");
+        await Expect(online).ToHaveAccessibleNameAsync("Online");
+        await Expect(online).ToHaveAttributeAsync("aria-required", "true");
+        await Expect(online).Not.ToHaveAttributeAsync("required", new Regex(".*"));
+        await Expect(page.Locator("label[for=choice-online] .fl-switch__required")).ToBeVisibleAsync();
+
+        ILocator featured = page.Locator("#choice-featured");
+        await Expect(featured).ToHaveAccessibleNameAsync("Featured (a value per locale)");
+        await Expect(page.Locator("label[for=choice-featured] svg.fl-switch__mark")).ToBeVisibleAsync();
+    }
 
     [Theory]
     [ModeData(RenderMode.Static)]
