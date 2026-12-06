@@ -8,6 +8,7 @@ public sealed partial class FlCard
     [Parameter] public int HeadingLevel { get; set; } = 2;
     [Parameter] public string? Href { get; set; }
     [Parameter] public bool Flush { get; set; }
+    [Parameter] public RenderFragment? Status { get; set; }
     [Parameter] public RenderFragment? Actions { get; set; }
     [Parameter] public RenderFragment? Footer { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -56,7 +57,7 @@ public sealed partial class FlCard
     {
         if (Href is not null)
         {
-            string? part = Title is not null ? nameof(Title) : Actions is not null ? nameof(Actions)
+            string? part = Title is not null ? nameof(Title) : Status is not null ? nameof(Status) : Actions is not null ? nameof(Actions)
                 : Footer is not null ? nameof(Footer) : Flush ? nameof(Flush) : null;
             if (part is not null)
             {
@@ -79,9 +80,9 @@ public sealed partial class FlCard
         }
         if (Title is null)
         {
-            if (Actions is not null)
+            if (Actions is not null || Status is not null)
             {
-                throw new InvalidOperationException("Actions sit beside the Title; supply a Title.");
+                throw new InvalidOperationException("Actions and Status sit beside the Title; supply a Title.");
             }
             if (!HasHostName)
             {

@@ -31,7 +31,7 @@
       border-block-end: var(--fl-border-width) solid var(--fl-color-border);
 
       & > .fl-card__title {
-        flex: 1;
+        flex: 0 1 auto;
         min-inline-size: 0;
         margin: 0;
         font-size: var(--fl-font-size-m);
@@ -42,8 +42,15 @@
         white-space: nowrap;
       }
 
+      & > .fl-card__status {
+        display: flex;
+        align-items: center;
+        flex: none;
+      }
+
       & > .fl-card__actions {
         display: flex;
+        margin-inline-start: auto;
         align-items: center;
         gap: var(--fl-space-1);
         flex: none;
@@ -68,10 +75,26 @@
       min-inline-size: 0;
       padding: var(--fl-card-padding);
 
+      /* A paragraph has no browser margins, as in a dialog; two have a gap. */
+      & > p {
+        margin: 0;
+      }
+
+      & > p + p {
+        margin-block-start: var(--fl-space-3);
+      }
+
       /* Flush: a table or a list reaches the border and is clipped to the corners. */
       &.fl-card__body--flush {
         padding: 0;
         overflow: hidden;
+
+        /* A padded part above the flush content: one sentence before a table or a list. */
+        & > .fl-card__intro {
+          margin: 0;
+          padding: var(--fl-card-padding);
+          color: var(--fl-color-text-muted);
+        }
 
         &:first-child {
           border-start-start-radius: var(--fl-card-inner-radius);

@@ -205,6 +205,11 @@
       --fl-tabs-gap: 0;
     }
 
+    /* The inset of a panel that holds a list or a form; a flush table needs none. */
+    & .fl-tabs__inset {
+      padding: var(--fl-inset-m);
+    }
+
     /* Where the list scrolls, the end that hides tabs fades out. */
     @supports (animation-timeline: scroll()) {
       & > .fl-tabs__list {

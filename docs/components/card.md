@@ -24,26 +24,25 @@ The title names the section. The host sets the heading level, here `h3` under th
 </FlCard>
 ```
 
-### Flush body
+### A status beside the title
 
-A flush body has no padding, so a list or a table reaches the border and is clipped to the corners. A card with no title is named by `aria-label`. These rows stand in for the table of a later release.
+`Status` is a slot after the title, for the state of the feature the card names, such as a badge. `Actions` stay at the far end of the header.
 
 ```razor
-<FlCard Title="Members" Flush>
-    <Actions><FlButton Size="FlSize.Small">Invite</FlButton></Actions>
-    <ChildContent><ul>…</ul></ChildContent>
-    <Footer>Showing 3 of 14 members</Footer>
+<FlCard Title="Two-factor sign-in">
+    <Status><FlBadge Tone="FlBadgeTone.Success">On</FlBadge></Status>
+    <ChildContent>…</ChildContent>
 </FlCard>
 ```
 
-### A card that is one link
+### Running text
 
-Give the card an `Href` and the whole surface is one link and one Tab stop. It has no title, actions, footer or flush body parameter. The card does not inspect what you put in `ChildContent`: you keep it free of links, buttons and other controls, and give it text that names the destination. With no visible text, supply `aria-label` or `aria-labelledby`.
+A paragraph that is a direct child of the body has no browser margins, and two have a gap. In a flush card, `fl-card__intro` is a padded, muted part above the flush content: one sentence before a table or a list. It is a class, put on a `p` inside the body.
 
 ```razor
-<FlCard Href="/projects">
-    <strong>Projects</strong>
-    <span>Plan the work and follow it.</span>
+<FlCard Title="Sessions" Flush>
+    <p class="fl-card__intro">Devices that signed in to your account.</p>
+    <ul>…</ul>
 </FlCard>
 ```
 
@@ -53,10 +52,11 @@ Give the card an `Href` and the whole surface is one link and one Tab stop. It h
 | --- | --- | --- | --- |
 | `Title` | `string?` | `null` | The heading of a section. Without it the card has no header. |
 | `HeadingLevel` | `int` | `2` | The level of the heading, 1 to 6. The host knows where the card sits in the page. |
+| `Status` | `RenderFragment?` | `null` | A status beside the title, such as a badge. Needs a `Title`. |
 | `Actions` | `RenderFragment?` | `null` | Controls or a short text at the end of the header. Needs a `Title`. |
 | `Flush` | `bool` | `false` | Remove the padding of the body for a list or a table. |
 | `Footer` | `RenderFragment?` | `null` | Text or the actions of a form, below the body. |
-| `Href` | `string?` | `null` | Make the whole card one link. Cannot be combined with `Title`, `Actions`, `Footer` or `Flush`. Needs `ChildContent` or a nonblank `aria-label` or `aria-labelledby`. |
+| `Href` | `string?` | `null` | Make the whole card one link. Cannot be combined with `Title`, `Status`, `Actions`, `Footer` or `Flush`. Needs `ChildContent` or a nonblank `aria-label` or `aria-labelledby`. |
 | `ChildContent` | `RenderFragment?` | `null` | The body. On a linked card it becomes the link's name, so it needs meaningful text and must hold no interactive element; the card cannot check this. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the section or the link. Your classes are added to its own. A titled section keeps its own name; an untitled one needs `aria-label` or `aria-labelledby`. |
 
@@ -69,7 +69,7 @@ Give the card an `Href` and the whole surface is one link and one Tab stop. It h
 - **Element.** A `section` with a header, a body and a footer, or one `a` holding a body `span`.
 - **Name.** A section is named by its heading through `aria-labelledby` when it has an `id`, or by `aria-label` when it has not. The component never makes up an id. A blank `Title` or a blank `aria-label` is rejected. A link takes its name from its content, or from a nonblank `aria-label` or `aria-labelledby`.
 - **Your content.** Content you pass is yours. The card renders it as is and does not check it for meaningful text, nested links or buttons, or an `aria-labelledby` id that exists. Keep a linked card's content non-interactive.
-- **Classes.** `fl-card` with `--link`. Parts: `fl-card__header`, `__title`, `__actions`, `__body` with `--flush`, and `__footer`.
+- **Classes.** `fl-card` with `--link`. Parts: `fl-card__header`, `__title`, `__status`, `__actions`, `__body` with `--flush` and, in it, `__intro`, and `__footer`.
 - **Tokens.** Radius, border, surface, text and spacing tokens. The card exposes `--fl-card-padding` and `--fl-card-border`.
 
 ## Throws
@@ -80,7 +80,7 @@ The component, or its service, throws for each of these, and the message says wh
 - A linked card needs ChildContent, or an aria-label or aria-labelledby with text, to have a name.
 - Title must contain text; omit it for a card with no header.
 - HeadingLevel must be from 1 to 6.
-- Actions sit beside the Title; supply a Title.
+- Actions and Status sit beside the Title; supply a Title.
 - A card section needs a Title, or an aria-label or aria-labelledby.
 
 ## See also

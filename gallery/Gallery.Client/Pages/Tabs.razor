@@ -128,6 +128,20 @@
         </Demo>
     </Section>
 
+    <Section Title="An inset for a panel" Id="inset">
+        <p>A contained panel has no padding, which suits a flush table. For a list or a form, put the content in an element with <code>fl-tabs__inset</code>.</p>
+        <Demo Canvas Column>
+            <div class="gallery-card-width">
+                <FlCard Flush aria-label="Checks">
+                    <FlTabs id="tabs-inset" Label="Checks" Contained>
+                        <FlTab Value="open" Text="Open"><div class="fl-tabs__inset"><p class="fl-help">Two checks need a look.</p></div></FlTab>
+                        <FlTab Value="done" Text="Done"><div class="fl-tabs__inset"><p class="fl-help">Nothing yet.</p></div></FlTab>
+                    </FlTabs>
+                </FlCard>
+            </div>
+        </Demo>
+    </Section>
+
     <Section Title="Binding" Id="binding">
         <p>In an interactive mode the selected tab reaches .NET each time it changes, once per change. The host owns the value: when it refuses a change, the tab it kept stays selected and its panel stays in view. A host that sets the value moves the selection; the ids stay. In static mode the script selects the tabs and nothing reaches .NET.</p>
         <Demo Column>
@@ -225,7 +239,7 @@
             <SpecRow Name="Order">The host's children are rendered twice, once in the list, where each <code>FlTab</code> draws its tab, and once after it, where each draws its panel, so tabs and panels keep the host's order and keys. Put only <code>FlTab</code> components in a <code>FlTabs</code>.</SpecRow>
             <SpecRow Name="Ownership">The component renders the ids, the links, <code>aria-controls</code>, <code>aria-disabled</code>, the selected panel's <code>data-fl-selected</code> and <code>data-fl-tabs</code>, which counts the presses .NET has answered. The script owns <code>role</code>, <code>aria-selected</code>, <code>tabindex</code>, <code>hidden</code> and the panel's <code>aria-labelledby</code>. It shows a press at once; in an interactive mode, once the host has decided every press, it shows the tab .NET rendered, so a host that refuses a change wins without a race, and focus that is still in the list moves with it. When the tabs become pages, the script takes its roles back.</SpecRow>
             <SpecRow Name="Level">Native. The script makes the tabs in static rendering, in the interactive modes and on a plain page. Without a script, the tabs are links to panels that are all in the page. Pages are links and need no script.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-tabs</code>; <code>--contained</code>; parts <code>fl-tabs__list</code>, <code>__actions</code>, <code>__tab</code> (with <code>__count</code>, <code>__dot</code> and its tones <code>--success</code>, <code>--warning</code>, <code>--danger</code>), <code>__panel</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-tabs</code>; <code>--contained</code>; parts <code>fl-tabs__list</code>, <code>__actions</code>, <code>__tab</code> (with <code>__count</code>, <code>__dot</code> and its tones <code>--success</code>, <code>--warning</code>, <code>--danger</code>), <code>__panel</code>, <code>__inset</code> for the content of a contained panel.</SpecRow>
             <SpecRow Name="Tokens">Row height, inset and gap; the text, muted text, border, hover, pressed, accent, accent soft, accent text, neutral soft and text, the solids of success, warning and danger, and the disabled colours; the focus ring inside the tab. Own: <code>--fl-tabs-height</code>, <code>-inset</code>, <code>-gap</code>, <code>-fg</code>, <code>-fg-hover</code>, <code>-wash</code>, <code>-wash-pressed</code>, <code>-indicator</code>, <code>-count-bg</code>, <code>-count-fg</code>, <code>-dot</code>.</SpecRow>
         </SpecTable>
     </Section>
