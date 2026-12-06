@@ -43,7 +43,7 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
     // A part that cuts its text keeps the beginning of a value in the other direction.
     private static readonly (string Page, string Selector)[] Cuts =
     [
-        ("patterns", "#page-header .fl-page-header:not(.fl-page-header--wrap) .fl-page-header__title"),
+        ("patterns", "#page-header .fl-page-header:not(.fl-page-header--wrap, #page-header-state) .fl-page-header__title"),
         ("breadcrumb", "#breadcrumb-narrow .fl-breadcrumb__current"),
         ("tag", "#tag-plain .fl-tag__label"),
     ];
@@ -52,7 +52,7 @@ public sealed class TextDirectionTests(GalleryFixture gallery)
     // breadcrumb is as narrow as its target, where Firefox paints no ellipsis at all.
     private static readonly (string Page, string Selector)[] Painted =
     [
-        ("patterns", "#page-header .fl-page-header:not(.fl-page-header--wrap) .fl-page-header__title"),
+        ("patterns", "#page-header .fl-page-header:not(.fl-page-header--wrap, #page-header-state) .fl-page-header__title"),
         ("breadcrumb", "#breadcrumb-one .fl-breadcrumb__current"),
         ("tag", "#tag-plain .fl-tag__label"),
     ];
