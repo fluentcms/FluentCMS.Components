@@ -74,7 +74,7 @@ public sealed class ComboboxPrerenderTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(26, before.Length);
+        Assert.Equal(28, before.Length);
         // A combobox that takes a new value prerenders its tags and no option to add, since nothing is typed yet.
         Assert.Contains(before, html => html.Contains("id=\\\"combo-labels\\\"", StringComparison.Ordinal) && html.Contains("Launch", StringComparison.Ordinal)
             && !html.Contains("fl-combobox__option--new", StringComparison.Ordinal));
