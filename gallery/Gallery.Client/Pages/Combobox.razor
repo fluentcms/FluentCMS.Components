@@ -47,6 +47,34 @@
         <Example Code="@NewValueCode" />
     </Section>
 
+    <Section Title="Typed text" Id="typed-text">
+        <p>With <code>AllowNew</code>, one choice also takes typed text: the text is the value, and the options are suggestions. The value follows the text as it is typed, so a help line can answer it. A text that is the value or the label of an option is that option's value. No suggestion is active until an arrow key moves to one, so Enter with the list open closes it and keeps the text; Enter on a suggestion takes it. Leaving the input keeps the text, and an empty text is no value.</p>
+        <Demo Column Narrow>
+            <FlField Label="Permission" Help="@ScopeHelp(_scope)">
+                <FlCombobox id="combo-scope" name="sample_scope" Options="Permissions" @bind-Value="_scope" Placeholder="A name or a pattern" AllowNew
+                            EmptyText="No permission has this name." maxlength="80" />
+            </FlField>
+            <p>Bound value: <output id="combo-scope-value">@(_scope ?? "(none)")</output></p>
+            <div class="fl-cluster">
+                <FlButton id="combo-scope-open" command="show-modal" commandfor="combo-scope-dialog">Edit in a dialog</FlButton>
+            </div>
+            <FlDialog id="combo-scope-dialog" Title="Grant a permission" Size="FlSize.Small">
+                <ChildContent>
+                    <FlField Label="Permission" Help="@ScopeHelp(_dialogScope)">
+                        <FlCombobox id="combo-scope-modal" name="dialog_scope" Options="Permissions" @bind-Value="_dialogScope" Placeholder="A name or a pattern" AllowNew
+                                    EmptyText="No permission has this name." autofocus />
+                    </FlField>
+                </ChildContent>
+                <Footer>
+                    <FlButton id="combo-scope-close" command="close" commandfor="combo-scope-dialog">Close</FlButton>
+                </Footer>
+            </FlDialog>
+        </Demo>
+        <p>In a modal dialog the list opens in the top layer above the dialog, under the box or above it where there is no room below, and may reach past the dialog's edge. Escape closes the list, then clears the text, and only then closes the dialog. A press elsewhere in the dialog closes the list; a press on the backdrop closes the list and the dialog.</p>
+        <p>In static rendering this is a text input whose value posts under the name, with the options as the native suggestions of a <code>datalist</code>.</p>
+        <Example Code="@TypedTextCode" />
+    </Section>
+
     <Section Title="Search" Id="search">
         <p>With <code>Search</code>, the list for a typed text comes from the host. <code>Options</code> are what the list offers before anything is typed, and what the static form offers. This sample answers a text of one letter slowly and ignores cancellation, so type <kbd class="fl-kbd">p</kbd> <kbd class="fl-kbd">r</kbd> quickly: the answer for “p” arrives last and is dropped.</p>
         <Demo Column Narrow>
@@ -140,7 +168,7 @@
             <ParameterRow Name="EmptyText" Type="string?" Default="No option matches.">What the list says when it has no option. With <code>AllowNew</code> and no <code>Options</code> the list says it before anything is typed, so a host may say there what to type.</ParameterRow>
             <ParameterRow Name="LoadingText" Type="string?" Default="Searching…">What the list says while a search is running.</ParameterRow>
             <ParameterRow Name="Clearable" Type="bool" Default="false">Adds the clear action of one choice, and keeps the empty choice in the static select.</ParameterRow>
-            <ParameterRow Name="AllowNew" Type="bool" Default="false">With several choices, offers a typed text that is no option as the last option, and adds the trimmed text to the value when it is chosen. Needs an interactive mode. With one choice it throws.</ParameterRow>
+            <ParameterRow Name="AllowNew" Type="bool" Default="false">With several choices, offers a typed text that is no option as the last option, and adds the trimmed text to the value when it is chosen; this needs an interactive mode. With one choice, the trimmed text is the value and the options are suggestions; in static rendering it is a text input with a <code>datalist</code>.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
             <ParameterRow Name="ReadOnly" Type="bool" Default="false">The value is shown and posted, and cannot be changed.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">The value is shown, and is not posted.</ParameterRow>
@@ -148,9 +176,9 @@
         </ParameterTable>
         <SpecTable>
             <SpecRow Name="Element">A box around the tags and an <code>input</code> with <code>role="combobox"</code>, one or two buttons, and a manual popover that holds the <code>listbox</code>, its options and groups, and a status. One hidden input per chosen value carries the name. The label of a tag has <code>dir="auto"</code>, so that a value in the other direction is cut at its own end.</SpecRow>
-            <SpecRow Name="ARIA and keys">The combobox pattern with a list box popup and list autocomplete: <code>aria-expanded</code>, <code>aria-controls</code>, <code>aria-autocomplete="list"</code> and <code>aria-activedescendant</code> on the input; <code>aria-selected</code> on each option; <code>aria-multiselectable</code> on the list of several choices; <code>aria-busy</code> while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag. With <code>AllowNew</code>, the option that adds the typed text is one more <code>role="option"</code>, the last of the list, named Add and the text, which stands in a <code>bdi</code>; the keys reach it as any option.</SpecRow>
-            <SpecRow Name="Level">Interactive. The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name, which holds the chosen values that are no option, so a post keeps them. A new value needs an interactive mode.</SpecRow>
-            <SpecRow Name="Classes">fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, __values, __input, __tag, __tag-label, __remove, __action, __popover, __list, __group, __group-label, __option, __option--new, __option-label, __option-note, __check and __status. The static forms use fl-select and fl-checkbox.</SpecRow>
+            <SpecRow Name="ARIA and keys">The combobox pattern with a list box popup and list autocomplete: <code>aria-expanded</code>, <code>aria-controls</code>, <code>aria-autocomplete="list"</code> and <code>aria-activedescendant</code> on the input; <code>aria-selected</code> on each option; <code>aria-multiselectable</code> on the list of several choices; <code>aria-busy</code> while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag. With <code>AllowNew</code>, the option that adds the typed text is one more <code>role="option"</code>, the last of the list, named Add and the text, which stands in a <code>bdi</code>; the keys reach it as any option. One choice with <code>AllowNew</code> is list autocomplete with manual selection: no option is active after typing, and Enter with no active option closes the list and keeps the text.</SpecRow>
+            <SpecRow Name="Level">Interactive. The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name, which holds the chosen values that are no option, so a post keeps them. A new value in several choices needs an interactive mode; one choice with typed text is a text input with a <code>datalist</code>, whose value posts under the name.</SpecRow>
+            <SpecRow Name="Classes">fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, __values, __input, __tag, __tag-label, __remove, __action, __popover, __list, __group, __group-label, __option, __option--new, __option-label, __option-note, __check and __status. The static forms use fl-select, fl-input and fl-checkbox.</SpecRow>
         </SpecTable>
     </Section>
 </GalleryPage>
@@ -170,6 +198,12 @@
     private static readonly FlComboboxOption[] Labels =
     [
         new("Urgent", "Urgent"), new("Billing", "Billing"), new("Customer", "Customer"), new("Custom work", "Custom work"), new("Internal", "Internal"),
+    ];
+    private static readonly FlComboboxOption[] Permissions =
+    [
+        new("media.read", "media.read") { Note = "See files" }, new("media.write", "media.write") { Note = "Upload and edit files" },
+        new("media.delete", "media.delete") { Note = "Delete files" }, new("media.share", "media.share") { Note = "Share links" },
+        new("pages.read", "pages.read") { Note = "See pages" }, new("pages.publish", "pages.publish") { Note = "Publish pages" },
     ];
     private static readonly FlComboboxOption[] Suggested = [new("ada", "Ada Lindqvist") { Note = "Owner" }, new("jonas", "Jonas Weber") { Note = "Member" }];
     private static readonly FlComboboxOption[] Workspace =
@@ -193,6 +227,8 @@
     private string[] _teams = ["design", "research"];
     private List<string> _labels = ["Urgent", "Launch"];
     private string? _reviewer;
+    private string? _scope = "media.*";
+    private string? _dialogScope;
     private string? _sized = "ada";
     private string[] _sizedTeams = ["design", "research"];
     private string? _sample = "ada";
@@ -235,6 +271,18 @@
         }
         StateHasChanged();
         return [.. Workspace.Where(member => member.Label.Contains(text, StringComparison.OrdinalIgnoreCase))];
+    }
+
+    private static string ScopeHelp(string? scope)
+    {
+        if (string.IsNullOrEmpty(scope))
+        {
+            return "A permission, or a pattern such as media.*";
+        }
+        int matches = scope.EndsWith('*')
+            ? Permissions.Count(permission => permission.Value.StartsWith(scope[..^1], StringComparison.Ordinal))
+            : Permissions.Count(permission => permission.Value == scope);
+        return matches == 1 ? "Matches 1 permission" : $"Matches {matches} permissions";
     }
 
     private void Save() => _saved = true;
@@ -302,6 +350,23 @@
                 new("Urgent", "Urgent"),
                 new("Billing", "Billing"),
                 new("Customer", "Customer"),
+            ];
+        }
+        """;
+
+    private const string TypedTextCode = """
+        <FlField Label="Permission" Help="@Help">
+            <FlCombobox Options="Permissions" @bind-Value="_scope" Placeholder="A name or a pattern" AllowNew />
+        </FlField>
+
+        @code {
+            private string? _scope = "media.*";
+            private string Help => $"Matches {Matching(_scope)} permissions";
+            private static readonly FlComboboxOption[] Permissions =
+            [
+                new("media.read", "media.read") { Note = "See files" },
+                new("media.write", "media.write") { Note = "Upload and edit files" },
+                new("pages.read", "pages.read") { Note = "See pages" },
             ];
         }
         """;

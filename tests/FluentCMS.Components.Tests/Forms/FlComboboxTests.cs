@@ -719,12 +719,8 @@ public sealed class FlComboboxTests : IDisposable
     }
 
     [Fact]
-    public void AllowNewIsForSeveralChoicesAndItsTextComesFromTheHostsProvider()
+    public void TheTextOfANewValueComesFromTheHostsProvider()
     {
-        var error = Assert.Throws<InvalidOperationException>(() =>
-            _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Owner")));
-        Assert.Contains("AllowNew", error.Message, StringComparison.Ordinal);
-
         using var context = new BunitContext();
         context.Services.AddSingleton<IFlTextProvider>(new French());
         context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
@@ -758,6 +754,78 @@ public sealed class FlComboboxTests : IDisposable
 
         Assert.Equal(["ada", "jonas", "tomas", "design", "research", "Billing"], cut.FindAll("input[type=checkbox]").Select(box => box.GetAttribute("value")));
         Assert.Empty(cut.FindAll("input[type=text], [role=combobox], .fl-combobox__option--new"));
+    }
+
+    [Fact]
+    public async Task OneChoiceWithAllowNewTakesTheTypedTextAsTheValueAndTheOptionsAsSuggestions()
+    {
+        _model.One = "jonas";
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.AllowNew, true).AddUnmatched("id", "scope").AddUnmatched("name", "scope"));
+        IElement input = cut.Find("input[role=combobox]");
+        Assert.True(input.HasAttribute("data-fl-text"));
+        Assert.Equal("list", input.GetAttribute("aria-autocomplete"));
+
+        await input.InputAsync("  media.*  ");
+        Assert.Equal("media.*", _model.One);
+        Assert.Empty(cut.FindAll(".fl-combobox__option--new"));
+        Assert.Equal("No option matches.", cut.Find(".fl-combobox__status").TextContent.Trim());
+
+        await cut.Find("input[role=combobox]").InputAsync("Ada");
+        Assert.Equal("Ada", _model.One);
+        Assert.Equal(["Ada Lindqvist"], Labels(cut));
+        await cut.Find("input[role=combobox]").InputAsync("Ada Lindqvist");
+        Assert.Equal("ada", _model.One);
+        await cut.Find("input[role=combobox]").InputAsync("Tomas Berg");
+        Assert.Equal("ada", _model.One);
+
+        await cut.Find("input[role=combobox]").InputAsync("media.*");
+        await cut.Find("input[role=combobox]").BlurAsync(new FocusEventArgs());
+        cut.Render(p => One(p));
+        Assert.Equal("media.*", _model.One);
+        Assert.Equal("media.*", cut.Find("input[role=combobox]").GetAttribute("value"));
+        Assert.Equal("media.*", cut.Find("input[type=hidden][name=scope]").GetAttribute("value"));
+
+        await Option(cut, "Jonas Weber").ClickAsync(new MouseEventArgs());
+        cut.Render(p => One(p));
+        Assert.Equal("jonas", _model.One);
+        Assert.Equal("Jonas Weber", cut.Find("input[role=combobox]").GetAttribute("value"));
+
+        await cut.Find("input[role=combobox]").InputAsync("");
+        await cut.Find("input[role=combobox]").BlurAsync(new FocusEventArgs());
+        Assert.Null(_model.One);
+
+        var single = _context.Render<FlCombobox<string?>>(p => One(p).AddUnmatched("aria-label", "Owner"));
+        Assert.False(single.Find("input[role=combobox]").HasAttribute("data-fl-text"));
+    }
+
+    [Fact]
+    public async Task OneChoiceWithAllowNewTakesNoTextWhileItCannotChange()
+    {
+        _model.One = "jonas";
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.AllowNew, true).Add(c => c.ReadOnly, true).AddUnmatched("aria-label", "Scope"));
+        await cut.Find("input[role=combobox]").InputAsync("media.*");
+        await cut.Find("input[role=combobox]").BlurAsync(new FocusEventArgs());
+        Assert.Equal("jonas", _model.One);
+    }
+
+    [Fact]
+    public void StaticOneChoiceWithAllowNewIsATextInputWithTheOptionsAsSuggestions()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
+        _model.One = "media.*";
+        var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.AllowNew, true).Add(c => c.Size, FlSize.Small).Add(c => c.Placeholder, "A name or a pattern")
+            .AddUnmatched("id", "scope").AddUnmatched("name", "scope").AddUnmatched("class", "host-box").AddUnmatched("maxlength", "80"));
+
+        Assert.Equal("fl-input fl-input--s host-box", cut.Find("span").ClassName);
+        IElement input = cut.Find("span > input.fl-input__control#scope[type=text]");
+        Assert.Equal(("scope", "media.*", "scope__list"), (input.GetAttribute("name"), input.GetAttribute("value"), input.GetAttribute("list")));
+        Assert.Equal(("A name or a pattern", "80"), (input.GetAttribute("placeholder"), input.GetAttribute("maxlength")));
+        Assert.Equal(["ada", "jonas", "design", "research"], cut.FindAll("datalist#scope__list > option").Select(option => option.GetAttribute("value")));
+        Assert.Equal("Ada Lindqvist", cut.Find("datalist > option").GetAttribute("label"));
+        Assert.Empty(cut.FindAll("select, [role=combobox], input[type=hidden]"));
+
+        cut.Render(p => p.Add(c => c.Disabled, true));
+        Assert.True(cut.Find("input").HasAttribute("disabled"));
     }
 
     public void Dispose() => _context.Dispose();

@@ -27,7 +27,7 @@
                     }
                 }
                 <input @ref="_element" @attributes="ControlAttributes" class="@ControlClass("fl-combobox__input")" type="text" role="combobox" id="@_binding.Id"
-                       autocomplete="off" aria-expanded="false" aria-controls="@ListId" aria-autocomplete="list" placeholder="@Placeholder"
+                       autocomplete="off" data-fl-text="@TakesText" aria-expanded="false" aria-controls="@ListId" aria-autocomplete="list" placeholder="@Placeholder"
                        @bind:get="_text" @bind:set="OnTextAsync" @bind:event="oninput" @onblur="OnBlur" readonly="@ReadOnly" disabled="@Disabled"
                        aria-required="@(IsRequired ? "true" : null)" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" />
             </div>
@@ -101,6 +101,21 @@
             }
         }
     </div>
+}
+else if (TakesText)
+{
+    // Typed text with no interactive mode: a text input whose own value posts, with the options as native suggestions.
+    <span class="@InputClass">
+        <input @attributes="ControlAttributes" class="@ControlClass("fl-input__control")" type="text" id="@_binding.Id" name="@NameAttribute"
+               value="@(_values.FirstOrDefault() ?? "")" list="@ListId" placeholder="@Placeholder" readonly="@ReadOnly" disabled="@Disabled"
+               required="@IsRequired" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" />
+        <datalist id="@ListId">
+            @foreach (FlComboboxOption option in Options.Where(option => !option.Disabled))
+            {
+                <option value="@option.Value" label="@option.Label"></option>
+            }
+        </datalist>
+    </span>
 }
 else if (!Multiple)
 {

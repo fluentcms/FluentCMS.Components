@@ -7,7 +7,7 @@ Search a list and choose one option, or several. Without an interactive mode the
 
 ## Level and the static fallback
 
-- **Level.** The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name, which holds the chosen values that are no option, so a post keeps them. A new value needs an interactive mode.
+- **Level.** The script of the package opens the list and moves the active option; the options, the filter and the selection are in .NET. In static rendering one choice is a native select, and several are a group of checkboxes under one name, which holds the chosen values that are no option, so a post keeps them. A new value in several choices needs an interactive mode; one choice with typed text is a text input with a `datalist`, whose value posts under the name.
 
 ## Examples
 
@@ -77,6 +77,31 @@ A new value needs an interactive mode. In static rendering this is the group of 
 }
 ```
 
+### Typed text
+
+With `AllowNew`, one choice also takes typed text: the text is the value, and the options are suggestions. The value follows the text as it is typed, so a help line can answer it. A text that is the value or the label of an option is that option's value. No suggestion is active until an arrow key moves to one, so Enter with the list open closes it and keeps the text; Enter on a suggestion takes it. Leaving the input keeps the text, and an empty text is no value.
+
+In a modal dialog the list opens in the top layer above the dialog, under the box or above it where there is no room below, and may reach past the dialog's edge. Escape closes the list, then clears the text, and only then closes the dialog. A press elsewhere in the dialog closes the list; a press on the backdrop closes the list and the dialog.
+
+In static rendering this is a text input whose value posts under the name, with the options as the native suggestions of a `datalist`.
+
+```razor
+<FlField Label="Permission" Help="@Help">
+    <FlCombobox Options="Permissions" @bind-Value="_scope" Placeholder="A name or a pattern" AllowNew />
+</FlField>
+
+@code {
+    private string? _scope = "media.*";
+    private string Help => $"Matches {Matching(_scope)} permissions";
+    private static readonly FlComboboxOption[] Permissions =
+    [
+        new("media.read", "media.read") { Note = "See files" },
+        new("media.write", "media.write") { Note = "Upload and edit files" },
+        new("pages.read", "pages.read") { Note = "See pages" },
+    ];
+}
+```
+
 ### Search
 
 With `Search`, the list for a typed text comes from the host. `Options` are what the list offers before anything is typed, and what the static form offers. This sample answers a text of one letter slowly and ignores cancellation, so type `p` `r` quickly: the answer for “p” arrives last and is dropped.
@@ -106,7 +131,7 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 | `EmptyText` | `string?` | `No option matches.` | What the list says when it has no option. With `AllowNew` and no `Options` the list says it before anything is typed, so a host may say there what to type. |
 | `LoadingText` | `string?` | `Searching…` | What the list says while a search is running. |
 | `Clearable` | `bool` | `false` | Adds the clear action of one choice, and keeps the empty choice in the static select. |
-| `AllowNew` | `bool` | `false` | With several choices, offers a typed text that is no option as the last option, and adds the trimmed text to the value when it is chosen. Needs an interactive mode. With one choice it throws. |
+| `AllowNew` | `bool` | `false` | With several choices, offers a typed text that is no option as the last option, and adds the trimmed text to the value when it is chosen; this needs an interactive mode. With one choice, the trimmed text is the value and the options are suggestions; in static rendering it is a text input with a `datalist`. |
 | `Size` | `FlSize` | `Medium` | Small, Medium or Large. |
 | `ReadOnly` | `bool` | `false` | The value is shown and posted, and cannot be changed. |
 | `Disabled` | `bool` | `false` | The value is shown, and is not posted. |
@@ -114,12 +139,12 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 
 ## Keyboard and ARIA
 
-- **ARIA and keys.** The combobox pattern with a list box popup and list autocomplete: `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant` on the input; `aria-selected` on each option; `aria-multiselectable` on the list of several choices; `aria-busy` while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag. With `AllowNew`, the option that adds the typed text is one more `role="option"`, the last of the list, named Add and the text, which stands in a `bdi`; the keys reach it as any option.
+- **ARIA and keys.** The combobox pattern with a list box popup and list autocomplete: `aria-expanded`, `aria-controls`, `aria-autocomplete="list"` and `aria-activedescendant` on the input; `aria-selected` on each option; `aria-multiselectable` on the list of several choices; `aria-busy` while a search runs. Arrow down and up open the list and move, skipping options that are off; Enter chooses; Escape closes, then clears the text; Backspace in the empty input removes the last tag. With `AllowNew`, the option that adds the typed text is one more `role="option"`, the last of the list, named Add and the text, which stands in a `bdi`; the keys reach it as any option. One choice with `AllowNew` is list autocomplete with manual selection: no option is active after typing, and Enter with no active option closes the list and keeps the text.
 
 ## Spec
 
 - **Element.** A box around the tags and an `input` with `role="combobox"`, one or two buttons, and a manual popover that holds the `listbox`, its options and groups, and a status. One hidden input per chosen value carries the name. The label of a tag has `dir="auto"`, so that a value in the other direction is cut at its own end.
-- **Classes.** fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, \_\_values, \_\_input, \_\_tag, \_\_tag-label, \_\_remove, \_\_action, \_\_popover, \_\_list, \_\_group, \_\_group-label, \_\_option, \_\_option--new, \_\_option-label, \_\_option-note, \_\_check and \_\_status. The static forms use fl-select and fl-checkbox.
+- **Classes.** fl-combobox, fl-combobox--s, fl-combobox--l; parts fl-combobox__box, \_\_values, \_\_input, \_\_tag, \_\_tag-label, \_\_remove, \_\_action, \_\_popover, \_\_list, \_\_group, \_\_group-label, \_\_option, \_\_option--new, \_\_option-label, \_\_option-note, \_\_check and \_\_status. The static forms use fl-select, fl-input and fl-checkbox.
 
 ## Throws
 
@@ -127,7 +152,6 @@ The component, or its service, throws for each of these, and the message says wh
 
 - FlCombobox binds a string for one choice, or string[] or a list of strings for several.
 - Clearable is for one choice; several choices are removed by their tags.
-- AllowNew is for several choices; one choice is taken from the options.
 - A FlCombobox outside a FlField needs an id, or a nonblank aria-label or aria-labelledby.
 - FlCombobox option values must be unique and not empty.
 - FlCombobox option and group labels must not be blank.

@@ -10,6 +10,7 @@ namespace FluentCMS.Components;
 // In an interactive mode the script of the package opens the list, moves the active option and keeps focus
 // in the input; this component owns the options, the filter, the selection and the results of a search.
 // With no interactive mode it renders a native select, or a named group of checkboxes for several choices.
+// One choice with AllowNew takes typed text: the text is the value, and the options are suggestions.
 public sealed partial class FlCombobox<TValue> : IFlFieldControl
 {
     [Parameter] public IReadOnlyList<FlComboboxOption> Options { get; set; } = [];
@@ -76,6 +77,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     // While prerendering for an interactive mode the combobox is rendered, so the first interactive render changes nothing.
     private bool IsStatic => !RendererInfo.IsInteractive && AssignedRenderMode is null;
     private bool IsCheckboxGroup => Multiple && IsStatic;
+    private bool TakesText => AllowNew && !Multiple;
     private bool CanChange => !Disabled && !ReadOnly;
     private bool ShowClear => Clearable && CanChange && _values.Count > 0;
 
@@ -93,6 +95,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
 
     private string RootClass => FlFieldBinding.WithHostClass(SizeClass("fl-combobox"), AdditionalAttributes);
     private string SelectClass => FlFieldBinding.WithHostClass(SizeClass("fl-select"), AdditionalAttributes);
+    private string InputClass => FlFieldBinding.WithHostClass(SizeClass("fl-input"), AdditionalAttributes);
     private string ControlClass(string part) => FlFieldBinding.WithValidationClass(part, EditContext, FieldIdentifier);
 
     private string SizeClass(string block) => Size switch
@@ -136,7 +139,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private string? NewValue(IReadOnlyList<FlComboboxOption> listed)
     {
         string text = _query.Trim();
-        if (!AllowNew || !CanChange || _loading || _answered != _query || text.Length == 0 || _options.ContainsKey(text)
+        if (!AllowNew || !Multiple || !CanChange || _loading || _answered != _query || text.Length == 0 || _options.ContainsKey(text)
             || Options.Any(option => option.Label == text) || _values.Any(value => value == text || OptionOf(value).Label == text))
         {
             return null;
@@ -164,10 +167,6 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
         if (Clearable && Multiple)
         {
             throw new InvalidOperationException("Clearable is for one choice; several choices are removed by their tags.");
-        }
-        if (AllowNew && !Multiple)
-        {
-            throw new InvalidOperationException("AllowNew is for several choices; one choice is taken from the options.");
         }
         _values = ReadValues();
         // Before the options are replaced: a chosen value that leaves them keeps the option it had.
@@ -249,6 +248,10 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     {
         _text = text ?? "";
         _editing = true;
+        if (TakesText && CanChange)
+        {
+            Commit(_text.Trim());
+        }
         return SetQueryAsync(_text);
     }
 
@@ -316,9 +319,35 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
 
     private void OnBlur()
     {
-        if (_editing)
+        if (!_editing)
         {
-            ResetText();
+            return;
+        }
+        if (TakesText && CanChange)
+        {
+            Commit(_text.Trim());
+        }
+        ResetText();
+    }
+
+    // The text is the value as it is typed, and again when the input is left, once a search has answered for it. Text that
+    // is the value or the label of an option chooses that option.
+    private void Commit(string text)
+    {
+        FlComboboxOption? option = _options.GetValueOrDefault(text) ?? _results.FirstOrDefault(found => found.Value == text)
+            ?? Options.FirstOrDefault(found => found.Label == text) ?? _results.FirstOrDefault(found => found.Label == text);
+        if (option is { Disabled: true })
+        {
+            return;
+        }
+        if (option is not null)
+        {
+            _chosen[option.Value] = option;
+        }
+        string value = option?.Value ?? text;
+        if (_values.FirstOrDefault() != value)
+        {
+            WriteValues(value.Length == 0 ? [] : [value]);
         }
     }
 

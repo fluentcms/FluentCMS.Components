@@ -156,7 +156,7 @@ The list comes from the screens of the selected design, and the design system (s
 | Forms | `FlSwitch` | `<input type="checkbox" role="switch">` | Static | C1 |
 | Forms | `FlSegmented` | radio group | Static | C1 |
 | Forms | `FlDateInput`, `FlTimeInput` | `<input type="date">`, `<input type="datetime-local">`, `<input type="time">` (D14) | Static | C1 |
-| Forms | `FlCombobox` | combobox pattern, `popover`; tags that take a new value with `AllowNew` ([#207](https://github.com/fluentcms/FluentCMS.Components/issues/207), built) | Interactive | C3 |
+| Forms | `FlCombobox` | combobox pattern, `popover`; tags that take a new value with `AllowNew` ([#207](https://github.com/fluentcms/FluentCMS.Components/issues/207), built), and one value that takes typed text ([#284](https://github.com/fluentcms/FluentCMS.Components/issues/284), built) | Interactive | C3 |
 | Forms | `FlFileDropZone` | `<input type="file">` | Interactive | C4 |
 | Data | `FlBadge` | `<span>` | Static | C1 |
 | Data | `FlTag` | `<span>`, `<button>` | Static | C1 |
