@@ -46,6 +46,29 @@ A paragraph that is a direct child of the body has no browser margins, and two h
 </FlCard>
 ```
 
+### Flush body
+
+A flush body has no padding, so a list or a table reaches the border and is clipped to the corners. A card with no title is named by `aria-label`. These rows stand in for the table of a later release.
+
+```razor
+<FlCard Title="Members" Flush>
+    <Actions><FlButton Size="FlSize.Small">Invite</FlButton></Actions>
+    <ChildContent><ul>…</ul></ChildContent>
+    <Footer>Showing 3 of 14 members</Footer>
+</FlCard>
+```
+
+### A card that is one link
+
+Give the card an `Href` and the whole surface is one link and one Tab stop. It has no title, actions, footer or flush body parameter. The card does not inspect what you put in `ChildContent`: you keep it free of links, buttons and other controls, and give it text that names the destination. With no visible text, supply `aria-label` or `aria-labelledby`.
+
+```razor
+<FlCard Href="/projects">
+    <strong>Projects</strong>
+    <span>Plan the work and follow it.</span>
+</FlCard>
+```
+
 ## Parameters
 
 | Parameter | Type | Default | What it does |

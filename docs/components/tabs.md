@@ -49,6 +49,32 @@ When each tab has an address of its own, give every tab an `Href`. The list is t
 </FlTabs>
 ```
 
+### Actions at the end
+
+`Actions` puts buttons at the end of the row of tabs, such as Save view. They stand beside the list, on its line, and not in it: a list of tabs holds tabs alone. Where the tabs are too many, the list scrolls and the actions stay.
+
+```razor
+<FlTabs Label="Views of articles" Value="all">
+    <ChildContent>
+        <FlTab Value="all" Text="All" Count="128" Href="/articles" />
+        <FlTab Value="drafts" Text="Drafts" Count="7" Href="/articles?view=drafts" />
+    </ChildContent>
+    <Actions>
+        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Plus">Save view</FlButton>
+    </Actions>
+</FlTabs>
+```
+
+### An inset for a panel
+
+A contained panel has no padding, which suits a flush table. For a list or a form, put the content in an element with `fl-tabs__inset`.
+
+```razor
+<FlTabs Label="Checks" Contained>
+    <FlTab Value="open" Text="Open"><div class="fl-tabs__inset">…</div></FlTab>
+</FlTabs>
+```
+
 ## Parameters
 
 ### FlTabs

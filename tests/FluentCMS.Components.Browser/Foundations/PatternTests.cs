@@ -339,7 +339,7 @@ public sealed class PatternTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(19, before.Length);
+        Assert.Equal(20, before.Length);
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractivePatterns).replaced"));
         Assert.Equal(before, await page.EvaluateAsync<string[]>("async () => (await window.firstInteractivePatterns).markup"));

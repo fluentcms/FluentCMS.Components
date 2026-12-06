@@ -140,6 +140,7 @@
                 </FlCard>
             </div>
         </Demo>
+        <Example Code="@InsetCode" />
     </Section>
 
     <Section Title="Binding" Id="binding">
@@ -347,6 +348,12 @@
         <FlTab Value="overview" Text="Overview" Icon="FlIcons.LayoutDashboard">…</FlTab>
         <FlTab Value="all" Text="All" Count="128">…</FlTab>
         <FlTab Value="access" Text="Access" Status="FlTabStatus.Danger" StatusText="2 problems">…</FlTab>
+        """;
+
+    private const string InsetCode = """
+        <FlTabs Label="Checks" Contained>
+            <FlTab Value="open" Text="Open"><div class="fl-tabs__inset">…</div></FlTab>
+        </FlTabs>
         """;
 
     private const string ActionsCode = """
