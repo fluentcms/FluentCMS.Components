@@ -97,6 +97,16 @@
       padding-block: var(--fl-inset-s);
       padding-inline: var(--fl-inset-l);
       border-block-start: var(--fl-border-width) solid var(--fl-color-border);
+
+      /* A status at the start; the actions stay at the end. */
+      & > .fl-dialog__status {
+        align-self: center;
+        margin: 0;
+        margin-inline-end: auto;
+        color: var(--fl-color-text-muted);
+        font-size: var(--fl-font-size-s);
+        overflow-wrap: anywhere;
+      }
     }
 
     /* Sizes set tokens only. */

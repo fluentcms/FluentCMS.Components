@@ -55,6 +55,20 @@
       line-height: var(--fl-line-height-tight);
       /* Keeps a figure with a sign or a unit in its order in right-to-left. */
       unicode-bidi: plaintext;
+
+      /* The tone colours the text, which still says the state: the system takes
+         the colour back in forced colours. */
+      &.fl-stat-tile__value--good {
+        color: var(--fl-color-success-text);
+      }
+
+      &.fl-stat-tile__value--warning {
+        color: var(--fl-color-warning-text);
+      }
+
+      &.fl-stat-tile__value--bad {
+        color: var(--fl-color-danger-text);
+      }
     }
 
     /* Room for a small chart, beside the figure; it gives way to a long

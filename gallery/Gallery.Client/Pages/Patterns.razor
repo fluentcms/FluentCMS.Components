@@ -223,6 +223,24 @@
                     <p class="fl-stat-tile__value">12</p>
                     <p class="fl-stat-tile__note"><span class="fl-stat-tile__trend fl-stat-tile__trend--good">Up 4</span> compared with last week</p>
                 </div>
+                <a class="fl-stat-tile" href="@ToolbarHref">
+                    <p class="fl-stat-tile__label">Search index</p>
+                    <FlIcon Icon="FlIcons.Check" />
+                    <p class="fl-stat-tile__value fl-stat-tile__value--good">Healthy</p>
+                    <p class="fl-stat-tile__note">Last run 5 minutes ago</p>
+                </a>
+                <a class="fl-stat-tile" href="@ToolbarHref">
+                    <p class="fl-stat-tile__label">Backups</p>
+                    <FlIcon Icon="FlIcons.Check" />
+                    <p class="fl-stat-tile__value fl-stat-tile__value--warning">Late</p>
+                    <p class="fl-stat-tile__note">Last run 2 days ago</p>
+                </a>
+                <a class="fl-stat-tile" href="@ToolbarHref">
+                    <p class="fl-stat-tile__label">Mail delivery</p>
+                    <FlIcon Icon="FlIcons.Check" />
+                    <p class="fl-stat-tile__value fl-stat-tile__value--bad">Unhealthy</p>
+                    <p class="fl-stat-tile__note">Failing since 09:40</p>
+                </a>
             </div>
         </Demo>
     </Section>
@@ -308,7 +326,7 @@
                         <ul class="fl-tile-grid gallery-narrow" role="list" aria-label="@($"Opens, {state}")" inert>
                             <li class="fl-tile-grid__tile">
                                 <span class="fl-tile-grid__check"><span class="fl-checkbox"><input class="fl-checkbox__control" type="checkbox" aria-label="Select harbour-at-dawn.jpg" checked="@(state == "Chosen")" disabled="@(state == "Cannot be chosen")" /></span></span>
-                                <span class="fl-tile-grid__media"><img src="@SamplePictures.Harbour" alt="" /></span>
+                                <span class="fl-tile-grid__media"><img src="@SamplePictures.Harbour" alt="" /><span class="fl-tile-grid__badge"><span class="fl-badge fl-badge--accent">Private</span></span></span>
                                 <p class="fl-tile-grid__title"><button class="fl-tile-grid__action" type="button" data-force="@TileForce(state)">harbour-at-dawn.jpg</button></p>
                                 <p class="fl-tile-grid__meta"><span>JPEG</span> · <span>412 KB</span></p>
                             </li>
