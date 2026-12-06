@@ -409,6 +409,50 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
         await session.DetachAsync();
     }
 
+    // A zone with a trigger and AreaOnDrag: the drag events are dispatched, with a real file, as above.
+    [Theory]
+    [ModeData(RenderMode.Server)]
+    public async Task TheAreaOfAZoneWithATriggerShowsWhileFilesAreHeldOverThePageAndTakesTheDrop(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
+        IPage page = await ReadyAsync(sample, mode);
+        ILocator overlay = page.Locator(".fl-file-drop-zone:has(#fdz-library-files) > .fl-file-drop-zone__overlay");
+        ILocator root = page.Locator("html");
+        await page.Locator("#fdz-overlay-toggle").ClickAsync();
+        await Expect(page.Locator("#fdz-overlay-toggle")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(overlay).ToBeHiddenAsync();
+        await ListeningAsync(page, "#fdz-library-files");
+
+        // Files held anywhere over the page mark its root, and the area shows over the page.
+        await page.Locator("h1").EvaluateAsync("""
+            el => {
+              const data = new DataTransfer();
+              data.items.add(new File(['x'], 'x.txt', { type: 'text/plain' }));
+              el.dispatchEvent(new DragEvent('dragenter', { dataTransfer: data, bubbles: true, cancelable: true }));
+            }
+            """);
+        await Expect(root).ToHaveAttributeAsync("data-fl-file-drag", "");
+        await Expect(overlay).ToBeVisibleAsync();
+        await Expect(overlay).ToHaveTextAsync("Drop the files to add them");
+
+        Assert.True(await DispatchAsync(overlay, "drop", ("upload-fixture.txt", Fixture, "text/plain")));
+        await Expect(root).Not.ToHaveAttributeAsync("data-fl-file-drag", "");
+        await Expect(overlay).ToBeHiddenAsync();
+        await Expect(page.Locator("#fdz-library-list .fl-file-drop-zone__name")).ToHaveTextAsync(["upload-fixture.txt"]);
+        await Expect(page.Locator("#fdz-log")).ToContainTextAsync($"read upload-fixture.txt {Fixture.Length} bytes");
+
+        // A drag that leaves the window takes the mark away.
+        await page.EvaluateAsync("""
+            () => {
+              const data = new DataTransfer();
+              data.items.add(new File(['x'], 'x.txt'));
+              document.body.dispatchEvent(new DragEvent('dragenter', { dataTransfer: data, bubbles: true }));
+              document.body.dispatchEvent(new DragEvent('dragleave', { dataTransfer: data, bubbles: true, relatedTarget: null }));
+            }
+            """);
+        await Expect(root).Not.ToHaveAttributeAsync("data-fl-file-drag", "");
+    }
+
     // In static rendering the zone is the plain input of a form. A drop on the form puts the files in that input, as a
     // choice does, and the form posts them; with no script the input alone takes files, as before.
     [Theory]

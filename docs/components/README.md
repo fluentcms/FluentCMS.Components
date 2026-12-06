@@ -48,7 +48,7 @@ Every component has one of three levels. What a level means is the same in every
 | [Number input](number-input.md) | `FlNumberInput` | Static | A quantity that is typed or stepped. |
 | [Select](select.md) | `FlSelect` | Static | Pick one value from a short list. |
 | [Combobox](combobox.md) | `FlCombobox` | Interactive | Search a list and choose one option, or several. |
-| [File drop zone](file-drop-zone.md) | `FlFileDropZone` | Interactive | Takes one file or several, by a drop or through the dialog of the browser, and lists them while the host sends them. |
+| [File drop zone](file-drop-zone.md) | `FlFileDropZone`, `FlFileList` | Interactive | Takes one file or several, by a drop or through the dialog of the browser, and lists them while the host sends them. |
 | [Checkbox, radio and switch](checkbox-radio-switch.md) | `FlCheckbox`, `FlRadioGroup`, `FlSwitch` | Static | Check several independent choices, choose one from a short list, or turn a setting on and off. |
 | [Segmented](segmented.md) | `FlSegmented` | Static | Two to five exclusive choices in one bordered box. |
 | [Date and time](date-time.md) | `FlDateInput`, `FlTimeInput` | Static | Pick a day, a time, or a day and time with the browser's own controls. |

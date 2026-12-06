@@ -1,7 +1,8 @@
 /* File drop zone: an area that takes files by a drop or through the dialog of
    the browser, and the list of the files it holds. The <input type="file">
    lies over the whole area, so a click, a key and a drop all reach the real
-   element. As a direct child of the block, the input is the plain control. */
+   element. As a direct child of the block, the input is the plain control.
+   With a trigger in place of the area, the list stands alone. */
 
 @layer fl.components {
   .fl-file-drop-zone {
@@ -191,15 +192,87 @@
       font-size: var(--fl-font-size-xs);
     }
 
-    /* The list of files */
-    & > .fl-file-drop-zone__list {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--fl-space-2);
-      margin: 0;
-      padding: 0;
-      list-style: none;
+    /* Trigger: the host's button in place of the area. The input is there
+       for the dialog and the form only, and no one sees it; a click in the
+       trigger opens its dialog through the script. */
+    &:has(> .fl-file-drop-zone__trigger) {
+      display: inline-grid;
+      vertical-align: middle;
     }
+
+    & > .fl-file-drop-zone__trigger {
+      position: relative;
+      display: inline-flex;
+      min-inline-size: 0;
+
+      & > .fl-file-drop-zone__input {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+
+    /* The area of a zone with a trigger, over the page while files are held
+       over it. The script sets data-fl-file-drag on the root for that. */
+    & > .fl-file-drop-zone__overlay {
+      position: fixed;
+      inset: var(--fl-inset-m);
+      z-index: calc(var(--fl-z-sticky) + 1);
+      display: none;
+      place-content: center;
+      justify-items: center;
+      gap: var(--fl-space-1);
+      border: var(--fl-border-width) solid var(--fl-color-accent);
+      border-radius: var(--fl-radius-l);
+      background-color: var(--fl-color-accent-soft);
+      color: var(--fl-color-accent-text);
+      text-align: center;
+
+      & > .fl-file-drop-zone__title {
+        margin: 0;
+        font-weight: var(--fl-font-weight-medium);
+      }
+    }
+
+    :root[data-fl-file-drag] &:has(> .fl-file-drop-zone__trigger > .fl-file-drop-zone__input:not(:disabled)) > .fl-file-drop-zone__overlay {
+      display: grid;
+    }
+
+    @media (forced-colors: active) {
+      & > .fl-file-drop-zone__area[data-fl-dragover],
+      & > .fl-file-drop-zone__overlay {
+        --fl-file-drop-zone-border: Highlight;
+
+        border-color: Highlight;
+      }
+
+      & > .fl-file-drop-zone__area:has(> .fl-file-drop-zone__input:disabled) {
+        --fl-file-drop-zone-border: GrayText;
+        --fl-file-drop-zone-fg: GrayText;
+        --fl-file-drop-zone-icon: GrayText;
+      }
+    }
+  }
+
+  /* The list of files, under the area of a zone or where the host places it. */
+  .fl-file-drop-zone__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fl-space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    color: var(--fl-color-text);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-m);
+    line-height: var(--fl-line-height-normal);
+    list-style: none;
 
     /* File: the mark of its status, its name, a line under the name, and its
        actions. While it is sent it carries aria-busy and the line is a
@@ -316,16 +389,6 @@
     }
 
     @media (forced-colors: active) {
-      & > .fl-file-drop-zone__area[data-fl-dragover] {
-        --fl-file-drop-zone-border: Highlight;
-      }
-
-      & > .fl-file-drop-zone__area:has(> .fl-file-drop-zone__input:disabled) {
-        --fl-file-drop-zone-border: GrayText;
-        --fl-file-drop-zone-fg: GrayText;
-        --fl-file-drop-zone-icon: GrayText;
-      }
-
       & .fl-file-drop-zone__progress {
         border-color: ButtonText;
         background-color: Canvas;

@@ -311,7 +311,24 @@ On a static page the zone is a plain file input, and the files travel with the f
 }
 ```
 
-The File drop zone page of the gallery (`file-drop-zone`, [source](../../gallery/Gallery.Client/Pages/FileDropZone.razor)) shows progress, a failed file and Try again, and [decision record 0009](../decisions/0009-file-drop-zone.md) has the reasons.
+A page that takes files anywhere may want no area at all: a button in its header opens the dialog, and the files are listed in a card of their own. Give the zone that button as child content, and place a `FlFileList` bound to the same value. `AreaOnDrag` shows the area over the page while files are held over it:
+
+```razor
+<div class="fl-card__header">
+    <h3 class="fl-card__title">Media library</h3>
+    <FlFileDropZone @bind-Value="_files" Multiple AreaOnDrag OnFilesAdded="Send" OnRemove="Cancel">
+        <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Upload">Upload</FlButton>
+    </FlFileDropZone>
+</div>
+<div class="fl-card__body">
+    <FlFileList @bind-Files="_files" OnRemove="Cancel" />
+</div>
+```
+
+- The button is the control: name it, and disable it with the zone. The input stays in the zone, unseen, and a click in the button opens its dialog. On a static page the zone is the plain file input in place of the button, as above.
+- A removal in the list changes the bound value; the `EditContext` hears the zone's own changes only.
+
+The File drop zone page of the gallery (`file-drop-zone`, [source](../../gallery/Gallery.Client/Pages/FileDropZone.razor)) shows progress, a failed file and Try again, and decision records [0009](../decisions/0009-file-drop-zone.md) and [0020](../decisions/0020-a-zone-without-its-area.md) have the reasons.
 
 ## An order that posts
 

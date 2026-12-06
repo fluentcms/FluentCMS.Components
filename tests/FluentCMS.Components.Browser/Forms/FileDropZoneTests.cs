@@ -58,6 +58,50 @@ public sealed class FileDropZoneTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task TheButtonOfTheHostOpensTheDialogAndAListOfItsOwnShowsTheFiles(RenderMode mode)
+    {
+        await using GalleryPage sample = await OpenAsync(mode);
+        IPage page = sample.Page;
+        await FormsPage.ScriptReadyAsync(page);
+        var dialogs = new FileDialogs(page);
+        KeyboardDriver keys = page.Keys();
+        ILocator list = page.Locator("#fdz-library-list");
+        ILocator names = list.Locator(".fl-file-drop-zone__file > .fl-file-drop-zone__name");
+        await Expect(page.Locator("#fdz-library-files")).ToHaveAttributeAsync("tabindex", "-1");
+
+        // The input of the zone is out of the tab order: Tab reaches the button of the host, and Enter opens the dialog.
+        await page.Locator("#fdz-overlay-toggle").FocusAsync();
+        await keys.TabAsync();
+        await keys.AssertFocusAsync("#fdz-library-browse");
+        await keys.AssertFocusNameAsync("Upload");
+        IFileChooser chooser = await dialogs.OpenedByAsync(() => keys.PressAsync("Enter"));
+        Assert.True(chooser.IsMultiple);
+        await chooser.SetFilesAsync([File("upload-fixture.txt", Fixture), File("fail-b.txt", Fixture)]);
+
+        await Expect(names).ToHaveTextAsync(["upload-fixture.txt", "fail-b.txt"]);
+        await Expect(page.Locator("#fdz-library-value")).ToHaveTextAsync("upload-fixture.txt Done, fail-b.txt Failed");
+        await Expect(page.Locator("#fdz-log")).ToContainTextAsync($"read upload-fixture.txt {Fixture.Length} bytes");
+        await Expect(list).ToHaveAttributeAsync("aria-live", "polite");
+        await keys.AssertFocusAsync("#fdz-library-browse");
+
+        // Try again and Remove in the list; with no file after the removed one, focus goes to the last file.
+        await list.GetByRole(AriaRole.Button, new() { Name = "Try fail-b.txt again" }).ClickAsync();
+        await Expect(page.Locator("#fdz-library-value")).ToHaveTextAsync("upload-fixture.txt Done, fail-b.txt Done");
+        await list.GetByRole(AriaRole.Button, new() { Name = "Remove fail-b.txt" }).FocusAsync();
+        await keys.PressAsync("Enter");
+        await Expect(names).ToHaveTextAsync(["upload-fixture.txt"]);
+        await Expect(page.Locator("#fdz-log")).ToContainTextAsync("removed fail-b.txt");
+        await keys.AssertFocusNameAsync("Remove upload-fixture.txt");
+
+        // A second press opens the dialog again, and the choice joins the files held.
+        await page.Locator("#fdz-library-browse").FocusAsync();
+        chooser = await dialogs.OpenedByAsync(() => keys.PressAsync("Space"));
+        await chooser.SetFilesAsync([File("more.txt", "more"u8.ToArray())]);
+        await Expect(names).ToHaveTextAsync(["upload-fixture.txt", "more.txt"]);
+    }
+
+    [Theory]
     [ModeData(RenderMode.Server)]
     public async Task AFileThatIsTooLargeOfAnotherTypeOrOneTooManyIsRefusedAndNeverReachesTheHost(RenderMode mode)
     {
