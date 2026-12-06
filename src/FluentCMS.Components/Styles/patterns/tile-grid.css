@@ -93,11 +93,10 @@
 
     /* Badge: a small mark over the corner of the media that the check does not
        use, so it mirrors with the check in right to left. Holds an fl-badge. */
-    & > .fl-tile-grid__tile > .fl-tile-grid__media > .fl-tile-grid__badge {
+    & .fl-tile-grid__badge {
       position: absolute;
       inset-block-start: var(--fl-space-1-5);
       inset-inline-end: var(--fl-space-1-5);
-      max-inline-size: calc(100% - 2 * var(--fl-space-1-5));
     }
 
     & > .fl-tile-grid__tile > .fl-tile-grid__title {

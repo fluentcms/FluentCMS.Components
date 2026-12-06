@@ -101,11 +101,8 @@
       /* A status at the start; the actions stay at the end. */
       & > .fl-dialog__status {
         align-self: center;
-        margin: 0;
         margin-inline-end: auto;
         color: var(--fl-color-text-muted);
-        font-size: var(--fl-font-size-s);
-        overflow-wrap: anywhere;
       }
     }
 

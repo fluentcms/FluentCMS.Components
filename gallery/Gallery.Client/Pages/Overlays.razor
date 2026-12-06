@@ -105,7 +105,7 @@
                     <FlCheckbox id="overlay-controlled-keep" Label="Keep this dialog open" Disabled="@(!RendererInfo.IsInteractive)" @bind-Value="_keep" />
                 </div>
                 <footer class="fl-dialog__footer">
-                    <p class="fl-dialog__status">Not saved yet</p>
+                    <span class="fl-dialog__status">Not saved yet</span>
                     <FlButton id="overlay-controlled-cancel" command="close" commandfor="overlay-controlled">Cancel</FlButton>
                     <FlButton id="overlay-controlled-save" Variant="FlButtonVariant.Primary" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _controlled = false)">Save from .NET</FlButton>
                 </footer>
