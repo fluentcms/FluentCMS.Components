@@ -7,8 +7,8 @@
 @inject NavigationManager Navigation
 @inject IFlToastService Toasts
 
-@* The settings reference screen in the shared shell. Its page header and its tabs are bands that span the main region, and
-   the header band stays in view from 48rem so that Save is in reach from any place in the form. A save answers with a toast
+@* The settings reference screen in the shared shell. Its page header and its tabs are one band that spans the main region, and
+   the band stays in view from 48rem so that Save is in reach from any place in the form. A save answers with a toast
    where the page is interactive, and with an alert in the page that comes back from a native submission. *@
 <ScreenShell Title="Site settings" Trail="_trail">
     <ChildContent>
@@ -62,17 +62,16 @@
                     <FlButton id="settings-save" Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary" Icon="FlIcons.Save" form="settings-form">Save changes</FlButton>
                 </div>
             </header>
+            @* The other pages of the settings are not part of this sample, so their tabs are disabled. *@
+            <FlTabs id="settings-tabs" Label="Site settings" Value="general">
+                <FlTab Value="general" Text="General" Href="@_tabHref" Status="@(HasUnsavedChanges ? FlTabStatus.Warning : null)"
+                       StatusText="@(HasUnsavedChanges ? "has changes that are not saved" : null)" />
+                @foreach (string tab in OtherTabs)
+                {
+                    <FlTab @key="tab" Value="@tab" Text="@tab" Href="@_tabHref" Disabled />
+                }
+            </FlTabs>
         </div>
-
-        @* The other pages of the settings are not part of this sample, so their tabs are disabled. *@
-        <FlTabs id="settings-tabs" Label="Site settings" Value="general" class="fl-app-shell__band">
-            <FlTab Value="general" Text="General" Href="@_tabHref" Status="@(HasUnsavedChanges ? FlTabStatus.Warning : null)"
-                   StatusText="@(HasUnsavedChanges ? "has changes that are not saved" : null)" />
-            @foreach (string tab in OtherTabs)
-            {
-                <FlTab @key="tab" Value="@tab" Text="@tab" Href="@_tabHref" Disabled />
-            }
-        </FlTabs>
 
         <div class="fl-stack fl-app-shell__page fl-app-shell__page--form gallery-settings">
             @* The live regions are in the page before any message, and the alerts inside them have no role of their own, so each message is reported once. *@
