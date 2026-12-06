@@ -803,6 +803,8 @@ public sealed class ContentListTests(GalleryFixture gallery)
     {
         IResponse response = await page.RunAndWaitForResponseAsync(act, r => r.Request.IsNavigationRequest && r.Request.Method == "GET");
         Assert.True(response.Ok, $"Expected a new document, got HTTP {response.Status}.");
+        // The response comes before the new document is committed, and WebKit can still report the old address then.
+        await page.WaitForURLAsync(response.Url);
     }
 
     private static async Task<NameValueCollection> PostAsync(IPage page, string submitter)
