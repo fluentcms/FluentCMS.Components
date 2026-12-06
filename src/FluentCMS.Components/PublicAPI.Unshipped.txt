@@ -168,6 +168,8 @@ FluentCMS.Components.FlCard.HeadingLevel.get -> int
 FluentCMS.Components.FlCard.HeadingLevel.set -> void
 FluentCMS.Components.FlCard.Href.get -> string?
 FluentCMS.Components.FlCard.Href.set -> void
+FluentCMS.Components.FlCard.Status.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlCard.Status.set -> void
 FluentCMS.Components.FlCard.Title.get -> string?
 FluentCMS.Components.FlCard.Title.set -> void
 FluentCMS.Components.FlCheckbox

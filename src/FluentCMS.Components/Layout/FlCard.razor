@@ -11,6 +11,10 @@ else
         {
             <header class="fl-card__header">
                 @Heading
+                @if (Status is not null)
+                {
+                    <span class="fl-card__status">@Status</span>
+                }
                 @if (Actions is not null)
                 {
                     <div class="fl-card__actions">@Actions</div>

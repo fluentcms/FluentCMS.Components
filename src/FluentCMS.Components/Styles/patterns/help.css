@@ -1,0 +1,11 @@
+/* Help: a muted line of explanation that stands outside a field, such as a lead sentence between tabs and a list. */
+
+@layer fl.components {
+  .fl-help {
+    margin: 0;
+    color: var(--fl-color-text-subtle);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-s);
+    line-height: var(--fl-line-height-normal);
+  }
+}

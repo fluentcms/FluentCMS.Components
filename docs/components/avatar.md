@@ -23,7 +23,7 @@ Initials on a category colour, an image over its initials, an icon, and the neut
 
 ### Beside a name
 
-Beside the name it stands for, the avatar is `Decorative`: hidden from assistive technology, so the name is not read twice. A name over a quieter line is a `span` with `fl-avatar__text` after the avatar: the name first, then a `small`. It takes the room the row leaves, and each line is cut where the row ends.
+Beside the name it stands for, the avatar is `Decorative`: hidden from assistive technology, so the name is not read twice. A name over a quieter line is a `span` with `fl-avatar__text` after the avatar, or on its own in a row of a list, a table cell or a menu: the name first, then a `small`. It needs no avatar. It takes the room the row leaves, and each line is cut where the row ends.
 
 When the avatar is the only thing in a link, name the link with hidden text and keep the avatar decorative. An `aria-label` would not contain the initials a person sees, which voice control needs. The link has the name and the focus ring.
 

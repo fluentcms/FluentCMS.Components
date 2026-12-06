@@ -103,6 +103,24 @@ public sealed class FlCardTests : IDisposable
     }
 
     [Fact]
+    public void StatusSitsAfterTheTitleAndBeforeTheActions()
+    {
+        var cut = _context.Render<FlCard>(p => p.Add(c => c.Title, "Sign-in").Add(c => c.Status, "<b>On</b>")
+            .Add(c => c.Actions, "<button type=\"button\">Manage</button>").AddChildContent("x"));
+
+        Assert.Equal(["fl-card__title", "fl-card__status", "fl-card__actions"],
+            cut.Find("header").Children.Select(e => e.ClassName).ToArray());
+        Assert.Equal("On", cut.Find(".fl-card__status").TextContent);
+    }
+
+    [Fact]
+    public void StatusNeedsATitleToSitBeside()
+    {
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlCard>(p => p
+            .AddUnmatched("aria-label", "x").Add(c => c.Status, "<b>On</b>").AddChildContent("x")));
+    }
+
+    [Fact]
     public void ActionsNeedATitleToSitBeside()
     {
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlCard>(p => p
@@ -125,6 +143,7 @@ public sealed class FlCardTests : IDisposable
     [InlineData("Title")]
     [InlineData("Flush")]
     [InlineData("Actions")]
+    [InlineData("Status")]
     [InlineData("Footer")]
     public void LinkedCardRejectsPartsThatCouldNestAnotherControl(string parameter)
     {
@@ -136,6 +155,7 @@ public sealed class FlCardTests : IDisposable
                 case "Title": p.Add(c => c.Title, "Projects"); break;
                 case "Flush": p.Add(c => c.Flush, true); break;
                 case "Actions": p.Add(c => c.Actions, "<button>x</button>"); break;
+                case "Status": p.Add(c => c.Status, "<b>x</b>"); break;
                 default: p.Add(c => c.Footer, "x"); break;
             }
         }));

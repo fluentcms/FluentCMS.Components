@@ -46,6 +46,42 @@
         </Demo>
     </Section>
 
+    <Section Title="A status beside the title" Id="status">
+        <p><code>Status</code> is a slot after the title, for the state of the feature the card names, such as a badge. <code>Actions</code> stay at the far end of the header.</p>
+        <Demo Canvas>
+            <div class="gallery-card-medium">
+                <FlCard id="card-status" Title="Two-factor sign-in" HeadingLevel="3">
+                    <Status><FlBadge Tone="FlBadgeTone.Success">On</FlBadge></Status>
+                    <Actions><FlButton Size="FlSize.Small">Manage</FlButton></Actions>
+                    <ChildContent>Codes are asked for on a new device.</ChildContent>
+                </FlCard>
+            </div>
+        </Demo>
+        <Example Code="@StatusCode" />
+    </Section>
+
+    <Section Title="Running text" Id="running-text">
+        <p>A paragraph that is a direct child of the body has no browser margins, and two have a gap. In a flush card, <code>fl-card__intro</code> is a padded, muted part above the flush content: one sentence before a table or a list. It is a class, put on a <code>p</code> inside the body.</p>
+        <Demo Canvas>
+            <div class="gallery-card-medium">
+                <FlCard id="card-paragraphs" Title="Retention" HeadingLevel="3">
+                    <p>Deleted entries stay in the trash for 30 days.</p>
+                    <p>After that they are removed with their versions.</p>
+                </FlCard>
+            </div>
+            <div class="gallery-card-medium">
+                <FlCard id="card-intro" Title="Sessions" HeadingLevel="3" Flush>
+                    <p class="fl-card__intro">Devices that signed in to your account.</p>
+                    <ul class="gallery-rows">
+                        <li><span>Firefox on Windows</span><span>Now</span></li>
+                        <li><span>Safari on iPhone</span><span>2 days ago</span></li>
+                    </ul>
+                </FlCard>
+            </div>
+        </Demo>
+        <Example Code="@IntroCode" />
+    </Section>
+
     <Section Title="Flush body" Id="flush">
         <p>A flush body has no padding, so a list or a table reaches the border and is clipped to the corners. A card with no title is named by <code>aria-label</code>. These rows stand in for the table of a later release.</p>
         <Demo Canvas Column>
@@ -129,10 +165,11 @@
         <ParameterTable>
             <ParameterRow Name="Title" Type="string?" Default="null">The heading of a section. Without it the card has no header.</ParameterRow>
             <ParameterRow Name="HeadingLevel" Type="int" Default="2">The level of the heading, 1 to 6. The host knows where the card sits in the page.</ParameterRow>
+            <ParameterRow Name="Status" Type="RenderFragment?" Default="null">A status beside the title, such as a badge. Needs a <code>Title</code>.</ParameterRow>
             <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Controls or a short text at the end of the header. Needs a <code>Title</code>.</ParameterRow>
             <ParameterRow Name="Flush" Type="bool" Default="false">Remove the padding of the body for a list or a table.</ParameterRow>
             <ParameterRow Name="Footer" Type="RenderFragment?" Default="null">Text or the actions of a form, below the body.</ParameterRow>
-            <ParameterRow Name="Href" Type="string?" Default="null">Make the whole card one link. Cannot be combined with <code>Title</code>, <code>Actions</code>, <code>Footer</code> or <code>Flush</code>. Needs <code>ChildContent</code> or a nonblank <code>aria-label</code> or <code>aria-labelledby</code>.</ParameterRow>
+            <ParameterRow Name="Href" Type="string?" Default="null">Make the whole card one link. Cannot be combined with <code>Title</code>, <code>Status</code>, <code>Actions</code>, <code>Footer</code> or <code>Flush</code>. Needs <code>ChildContent</code> or a nonblank <code>aria-label</code> or <code>aria-labelledby</code>.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The body. On a linked card it becomes the link's name, so it needs meaningful text and must hold no interactive element; the card cannot check this.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the section or the link. Your classes are added to its own. A titled section keeps its own name; an untitled one needs <code>aria-label</code> or <code>aria-labelledby</code>.</ParameterRow>
         </ParameterTable>
@@ -145,7 +182,7 @@
             <SpecRow Name="Your content">Content you pass is yours. The card renders it as is and does not check it for meaningful text, nested links or buttons, or an <code>aria-labelledby</code> id that exists. Keep a linked card's content non-interactive.</SpecRow>
             <SpecRow Name="Keyboard">A linked card is one Tab stop; Enter follows it. A section adds none of its own.</SpecRow>
             <SpecRow Name="Level">Static. It renders the same markup in every render mode.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-card</code> with <code>--link</code>. Parts: <code>fl-card__header</code>, <code>__title</code>, <code>__actions</code>, <code>__body</code> with <code>--flush</code>, and <code>__footer</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-card</code> with <code>--link</code>. Parts: <code>fl-card__header</code>, <code>__title</code>, <code>__status</code>, <code>__actions</code>, <code>__body</code> with <code>--flush</code> and, in it, <code>__intro</code>, and <code>__footer</code>.</SpecRow>
             <SpecRow Name="Tokens">Radius, border, surface, text and spacing tokens. The card exposes <code>--fl-card-padding</code> and <code>--fl-card-border</code>.</SpecRow>
         </SpecTable>
     </Section>
@@ -167,6 +204,20 @@
             <Footer>
                 <FlButton Variant="FlButtonVariant.Primary">Save</FlButton>
             </Footer>
+        </FlCard>
+        """;
+
+    private const string StatusCode = """
+        <FlCard Title="Two-factor sign-in">
+            <Status><FlBadge Tone="FlBadgeTone.Success">On</FlBadge></Status>
+            <ChildContent>…</ChildContent>
+        </FlCard>
+        """;
+
+    private const string IntroCode = """
+        <FlCard Title="Sessions" Flush>
+            <p class="fl-card__intro">Devices that signed in to your account.</p>
+            <ul>…</ul>
         </FlCard>
         """;
 

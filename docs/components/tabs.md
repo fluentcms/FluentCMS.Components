@@ -49,6 +49,32 @@ When each tab has an address of its own, give every tab an `Href`. The list is t
 </FlTabs>
 ```
 
+### Actions at the end
+
+`Actions` puts buttons at the end of the row of tabs, such as Save view. They stand beside the list, on its line, and not in it: a list of tabs holds tabs alone. Where the tabs are too many, the list scrolls and the actions stay.
+
+```razor
+<FlTabs Label="Views of articles" Value="all">
+    <ChildContent>
+        <FlTab Value="all" Text="All" Count="128" Href="/articles" />
+        <FlTab Value="drafts" Text="Drafts" Count="7" Href="/articles?view=drafts" />
+    </ChildContent>
+    <Actions>
+        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" Icon="FlIcons.Plus">Save view</FlButton>
+    </Actions>
+</FlTabs>
+```
+
+### An inset for a panel
+
+A contained panel has no padding, which suits a flush table. For a list or a form, put the content in an element with `fl-tabs__inset`.
+
+```razor
+<FlTabs Label="Checks" Contained>
+    <FlTab Value="open" Text="Open"><div class="fl-tabs__inset">…</div></FlTab>
+</FlTabs>
+```
+
 ## Parameters
 
 ### FlTabs
@@ -93,7 +119,7 @@ When each tab has an address of its own, give every tab an `Href`. The list is t
 - **Element.** A `div class="fl-tabs"` around a `nav class="fl-tabs__list"` of `a class="fl-tabs__tab"`, and one `div class="fl-tabs__panel"` for each tab. The script gives the list `role="tablist"`, each link `role="tab"`, and each panel `role="tabpanel"` with its tab as its name. As pages: the same list of links, with no panels and no roles.
 - **Order.** The host's children are rendered twice, once in the list, where each `FlTab` draws its tab, and once after it, where each draws its panel, so tabs and panels keep the host's order and keys. Put only `FlTab` components in a `FlTabs`.
 - **Ownership.** The component renders the ids, the links, `aria-controls`, `aria-disabled`, the selected panel's `data-fl-selected` and `data-fl-tabs`, which counts the presses .NET has answered. The script owns `role`, `aria-selected`, `tabindex`, `hidden` and the panel's `aria-labelledby`. It shows a press at once; in an interactive mode, once the host has decided every press, it shows the tab .NET rendered, so a host that refuses a change wins without a race, and focus that is still in the list moves with it. When the tabs become pages, the script takes its roles back.
-- **Classes.** `fl-tabs`; `--contained`; parts `fl-tabs__list`, `__actions`, `__tab` (with `__count`, `__dot` and its tones `--success`, `--warning`, `--danger`), `__panel`.
+- **Classes.** `fl-tabs`; `--contained`; parts `fl-tabs__list`, `__actions`, `__tab` (with `__count`, `__dot` and its tones `--success`, `--warning`, `--danger`), `__panel`, `__inset` for the content of a contained panel.
 - **Tokens.** Row height, inset and gap; the text, muted text, border, hover, pressed, accent, accent soft, accent text, neutral soft and text, the solids of success, warning and danger, and the disabled colours; the focus ring inside the tab. Own: `--fl-tabs-height`, `-inset`, `-gap`, `-fg`, `-fg-hover`, `-wash`, `-wash-pressed`, `-indicator`, `-count-bg`, `-count-fg`, `-dot`.
 
 ## Throws
