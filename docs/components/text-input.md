@@ -7,7 +7,7 @@ One line of text in a bordered box, with an optional icon, fixed text before or 
 
 ## Level and the static fallback
 
-- **Level.** The value posts with its form. The clear and show actions use the library's script and are hidden where scripting is off; the input still works without them. The host's actions are its own and stay.
+- **Level.** The value posts with its form. The clear and show actions use the library's script and are hidden where scripting is off; the input still works without them. The host's actions are its own and stay. Copy and Show value are left out where scripting is off, and a secret then shows its value.
 
 ## Examples
 
@@ -49,6 +49,22 @@ Here the slug follows the title while it is locked. The lock is a toggle with `a
 }
 ```
 
+### A value to copy, and a secret
+
+`Copyable` adds Copy, which writes the value to the clipboard and shows a check for two seconds. In an interactive mode the toast region of the page announces "Copied"; in a static page the button takes that name instead. Where the clipboard is refused, the value is selected to copy by hand. `Secret` hides a read-only value behind a mask until Show value is pressed. Where scripting is off, both buttons are left out and the secret shows.
+
+```razor
+<FlField Label="Client id">
+    <FlTextInput Value="@clientId" ValueExpression="() => clientId" ReadOnly Mono Copyable />
+</FlField>
+<FlField Label="Client secret" Help="Shown once. Store it before you leave this page.">
+    <FlTextInput Value="@clientSecret" ValueExpression="() => clientSecret" ReadOnly Mono Secret Copyable />
+</FlField>
+
+@* Once on the page or in its layout: it announces the result of Copy in an interactive mode. *@
+<FlToastRegion />
+```
+
 ### Search field
 
 Search is a pattern, not a component of its own: a `search` input in a form with the search role. The list and how it filters belong to the page. Enter submits the form; the clear action shows when there is something to clear.
@@ -76,6 +92,8 @@ Search is a pattern, not a component of its own: a `search` input in a form with
 | `Prefix` | `string?` | `null` | Fixed text before the value. |
 | `Suffix` | `string?` | `null` | Fixed text after the value. |
 | `Clearable` | `bool` | `false` | Adds a Clear action. It is left out while read-only. |
+| `Copyable` | `bool` | `false` | Adds Copy, which writes the value to the clipboard and announces the result. Left out where scripting is off. |
+| `Secret` | `bool` | `false` | Hides the value behind a mask until Show value is pressed. Needs `ReadOnly`; not with the Password type. The value shows where scripting is off. |
 | `Mono` | `bool` | `false` | For a value that is code: a path, a key, an identifier. |
 | `ReadOnly` | `bool` | `false` | Focusable and posted, but not editable. |
 | `Disabled` | `bool` | `false` | Not focusable and not posted. |
@@ -87,12 +105,12 @@ Search is a pattern, not a component of its own: a `search` input in a form with
 
 ## Keyboard and ARIA
 
-- **ARIA and keys.** A native text box, named by its field's label or by `aria-label`. Invalid: `aria-invalid="true"`. An action is a `button` with its own name; Show password and a toggle of the host carry `aria-pressed`. After Clear, focus returns to the input.
+- **ARIA and keys.** A native text box, named by its field's label or by `aria-label`. Invalid: `aria-invalid="true"`. An action is a `button` with its own name; Show password, Show value and a toggle of the host carry `aria-pressed`. After Clear, focus returns to the input. Copy keeps focus; after a refused copy, focus goes to the selected value. While a secret is hidden, its input is out of the page and the mask holds a hidden text, "The value is hidden."
 
 ## Spec
 
 - **Element.** A `span` box around a native `input`, with `type` text, email, url, tel, password or search.
-- **Classes.** `fl-input` with `--s`, `--l`, `--mono`, `--short` (a box of 12 rem for a short value); parts `fl-input__control`, `__icon`, `__affix`, `__action` (also on a button of the host). Search adds `fl-search-field` and its parts.
+- **Classes.** `fl-input` with `--s`, `--l`, `--mono`, `--short` (a box of 12 rem for a short value); parts `fl-input__control`, `__icon`, `__affix`, `__action` (also on a button of the host), `__mask` (the dots of a secret). Copy holds `fl-copy__icon` and `fl-copy__done`, and carries `data-fl-copied` while it shows the check. Search adds `fl-search-field` and its parts.
 - **Tokens.** Control height, padding and radius; the surface, border, text, accent, danger and disabled colours; the focus ring on the border of the box. The input exposes `--fl-input-height`, `-padding`, `-font-size` and `-inner-radius`.
 
 ## Throws
@@ -100,6 +118,7 @@ Search is a pattern, not a component of its own: a `search` input in a form with
 The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
 
 - FlTextInput takes an Icon or a Prefix at its start, not both.
+- FlTextInput hides a Secret that is ReadOnly and not of the Password type.
 - FlTextInput needs an AdvisoryMaxLength of 0 or more, and no larger than MaxLength.
 
 ## See also

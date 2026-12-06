@@ -21,6 +21,16 @@ The number of rows comes from `Rows`. With `MaxLength` in a field, the counter i
 </FlField>
 ```
 
+### A value to copy, and a secret
+
+`Copyable` and `Secret` work as on the [text input](text-input.md). The buttons lie inside the text area at the end of its first line, and a hidden secret keeps the height of its rows under the mask.
+
+```razor
+<FlField Label="Recovery codes" Help="Each code works once.">
+    <FlTextArea Value="@codes" ValueExpression="() => codes" Rows="4" ReadOnly Mono Secret Copyable />
+</FlField>
+```
+
 ### In a form
 
 This `EditForm` posts as an ordinary form in static mode. The lines you type arrive as they are; the browser sends each line break as CR LF.
@@ -44,6 +54,8 @@ This `EditForm` posts as an ordinary form in static mode. The lines you type arr
 | `Size` | `FlSize` | `Medium` | Small, Medium or Large. |
 | `AutoGrow` | `bool` | `false` | Grows with its content and has no handle. |
 | `Mono` | `bool` | `false` | For a value that is code. |
+| `Copyable` | `bool` | `false` | Adds Copy, which writes the value to the clipboard and announces the result. Left out where scripting is off. |
+| `Secret` | `bool` | `false` | Hides the value behind a mask until Show value is pressed. Needs `ReadOnly`. The value shows where scripting is off. |
 | `ReadOnly` | `bool` | `false` | Focusable and posted, but not editable. |
 | `Disabled` | `bool` | `false` | Not focusable and not posted. |
 | `MaxLength` | `int?` | `null` | The native limit. In a field it also shows the counter. |
@@ -57,8 +69,8 @@ This `EditForm` posts as an ordinary form in static mode. The lines you type arr
 
 ## Spec
 
-- **Element.** A native `textarea` with the class itself: it needs no box, since it holds no icon, affix or action.
-- **Classes.** `fl-textarea` with `--s`, `--l`, `--mono`, `--auto`.
+- **Element.** A native `textarea` with the class itself: it needs no box, since it holds no icon or affix. With Copy or Secret it lies in a `div.fl-textarea-box` with its mask and its buttons.
+- **Classes.** `fl-textarea` with `--s`, `--l`, `--mono`, `--auto`; `fl-textarea-box` with `__mask`, `__actions` and `__action`.
 - **Tokens.** Control height, padding and radius; the surface, border, text, danger and disabled colours; the focus ring on the border. Own: `--fl-textarea-height`, `-padding`, `-padding-block`, `-font-size`.
 
 ## Throws
@@ -66,6 +78,7 @@ This `EditForm` posts as an ordinary form in static mode. The lines you type arr
 The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
 
 - FlTextArea needs Rows of 1 or more.
+- FlTextArea hides a Secret that is ReadOnly.
 - FlTextArea needs an AdvisoryMaxLength of 0 or more, and no larger than MaxLength.
 
 ## See also

@@ -1334,3 +1334,17 @@ static FluentCMS.Components.FlIcons.X.get -> FluentCMS.Components.FlIconDefiniti
 static FluentCMS.Components.FlIcons.Zap.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlSortableMove.TryParse(string? posted, out FluentCMS.Components.FlSortableMove? move) -> bool
 static Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions.AddFluentCmsComponents(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+FluentCMS.Components.CopyEvents.EventHandlers
+FluentCMS.Components.FlText.Copy = 76 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Copied = 77 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CopyRefused = 78 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ShowValue = 79 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ValueHidden = 80 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlTextArea.Copyable.get -> bool
+FluentCMS.Components.FlTextArea.Copyable.set -> void
+FluentCMS.Components.FlTextArea.Secret.get -> bool
+FluentCMS.Components.FlTextArea.Secret.set -> void
+FluentCMS.Components.FlTextInput.Copyable.get -> bool
+FluentCMS.Components.FlTextInput.Copyable.set -> void
+FluentCMS.Components.FlTextInput.Secret.get -> bool
+FluentCMS.Components.FlTextInput.Secret.set -> void

@@ -100,4 +100,114 @@
       }
     }
   }
+
+  /* A text area with Copy or Secret: the actions lie at the start of its last column, inside its border, and the
+     text keeps clear of them. The mask stands over a hidden value in its place, with the look of a read-only text
+     area. */
+  .fl-textarea-box {
+    --fl-textarea-box-action: var(--fl-control-height-m);
+
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+
+    &:has(> .fl-textarea--s) {
+      --fl-textarea-box-action: var(--fl-control-height-s);
+    }
+
+    &:has(> .fl-textarea--l) {
+      --fl-textarea-box-action: var(--fl-control-height-l);
+    }
+
+    & > .fl-textarea {
+      padding-inline-end: calc(var(--fl-textarea-box-action) + var(--fl-space-1));
+    }
+
+    &:has(> .fl-textarea-box__actions > :nth-child(2)) > .fl-textarea {
+      padding-inline-end: calc(2 * var(--fl-textarea-box-action) + var(--fl-space-1));
+    }
+
+    & > .fl-textarea-box__mask {
+      display: none;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-color: var(--fl-color-border-strong);
+      background-color: var(--fl-color-surface-subtle);
+      color: var(--fl-color-text-subtle);
+      letter-spacing: var(--fl-letter-spacing-caps);
+      white-space: nowrap;
+      resize: none;
+      pointer-events: none;
+    }
+
+    & > .fl-textarea-box__actions {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      display: flex;
+    }
+
+    & .fl-textarea-box__action {
+      display: grid;
+      place-items: center;
+      inline-size: var(--fl-textarea-box-action);
+      block-size: var(--fl-textarea-box-action);
+      margin: 0;
+      padding: 0;
+      border: var(--fl-border-width) solid transparent;
+      border-radius: var(--fl-control-radius);
+      background: transparent padding-box;
+      color: var(--fl-color-text-subtle);
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--fl-color-hover);
+        color: var(--fl-color-text);
+      }
+
+      &:active {
+        background-color: var(--fl-color-pressed);
+      }
+
+      &:focus-visible {
+        outline: var(--fl-focus-ring);
+        outline-offset: calc(-1 * var(--fl-focus-ring-width));
+      }
+
+      &[aria-pressed="true"] {
+        color: var(--fl-color-accent-text);
+      }
+
+      &:disabled {
+        background-color: transparent;
+        color: var(--fl-color-disabled-text);
+        cursor: not-allowed;
+      }
+    }
+
+    @media not (scripting: none) {
+      &:has(> .fl-textarea-box__actions > [data-fl-secret][aria-pressed="false"]) {
+        & > textarea.fl-textarea {
+          visibility: hidden;
+        }
+
+        & > .fl-textarea-box__mask {
+          display: block;
+        }
+      }
+    }
+
+    /* Copy and show value run in the library's script; with scripting off they are left out, and a secret shows. */
+    @media (scripting: none) {
+      & > .fl-textarea-box__actions {
+        display: none;
+      }
+
+      & > .fl-textarea {
+        padding-inline-end: var(--fl-textarea-padding);
+      }
+    }
+  }
 }

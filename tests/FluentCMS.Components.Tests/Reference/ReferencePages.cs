@@ -37,7 +37,7 @@ internal static class ReferencePages
         new("tree", "tree", ["FlTree"]),
         new("sortable-list", "sortable-list", ["FlSortableList"], Examples: 4),
         new("field", "field", ["FlField"], Guides: Forms, Examples: 5),
-        new("text-input", "text-input", ["FlTextInput"], Guides: Forms),
+        new("text-input", "text-input", ["FlTextInput"], Guides: Forms, Examples: 4),
         new("text-area", "text-area", ["FlTextArea"], Guides: Forms),
         new("number-input", "number-input", ["FlNumberInput"], Guides: Forms),
         new("select", "select", ["FlSelect"], Guides: Forms),

@@ -28,3 +28,12 @@ The admin of FluentCMS needs places of its own in three parts (issue 235). A tex
 - The script of the table resets each row's checkbox to the state .NET rendered before it looks for the page checkbox, so a refused choice is undone with or without one.
 - A host's button in the box of an input takes its room from the value, as Clear and Show password do.
 - Each part has a demo in the gallery that works in a static page, bUnit tests of its markup, and browser tests in the three render modes, including focus after a removal and a refused third choice.
+
+## Update: Copy and Secret (issue 279)
+
+The Copy beside a read-only id that this record foresaw in the host's slot is now the library's own, with a secret that stays hidden until shown.
+
+- **Two parameters on the inputs, not a component.** `Copyable` and `Secret` on `FlTextInput` and `FlTextArea`. A component of its own, `FlCopyValue` with a value, a label and a multi-line switch, would repeat the label, the help and the form name that `FlField` and the inputs already own. The buttons are actions of the box, `fl-input__action`, before the host's `Actions`; a text area with either one lies in a `div.fl-textarea-box`, with its buttons at the end of its first line.
+- **The script copies and shows.** The press is no call from .NET (record 0003). The script writes the value to the clipboard and tells .NET the result by the event `flcopy`; an interactive component announces "Copied", or the words for a refused clipboard, through `IFlToastService.Announce` (record 0012). A static page has no region to read it, so the script names the button Copied for two seconds instead; the check icon shows in both. Where the clipboard is refused, the script shows a hidden secret, selects the value and gives it focus, to copy by hand.
+- **A secret needs `ReadOnly`, and an input that is not a password.** While hidden, the control is out of the page and a mask stands in its place: as many dots for every value, and a hidden text, "The value is hidden." Show value is a toggle with `aria-pressed`, and the stylesheet reads that state. With scripting off (`@media (scripting: none)`) both buttons are left out and the value shows, so a secret is never out of reach.
+- **New words of the library**: `FlText.Copy`, `Copied`, `CopyRefused`, `ShowValue` and `ValueHidden`.

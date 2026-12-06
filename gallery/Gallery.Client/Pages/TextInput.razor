@@ -93,6 +93,22 @@
         <Example Code="@ActionCode" />
     </Section>
 
+    <Section Title="A value to copy, and a secret" Id="input-copy">
+        <p><code>Copyable</code> adds Copy, which writes the value to the clipboard and shows a check for two seconds. In an interactive mode the toast region of the page announces "Copied"; in a static page the button takes that name instead. Where the clipboard is refused, the value is selected to copy by hand. <code>Secret</code> hides a read-only value behind a mask until Show value is pressed. Where scripting is off, both buttons are left out and the secret shows.</p>
+        <Demo Column Narrow>
+            <FlField Label="Client id">
+                <FlTextInput id="input-copy-id" Value="@ClientId" ValueExpression="() => _sample" name="client-id" ReadOnly Mono Copyable />
+            </FlField>
+            <FlField Label="Client secret" Help="Shown once. Store it before you leave this page.">
+                <FlTextInput id="input-copy-secret" Value="@ClientSecret" ValueExpression="() => _sample" name="client-secret" ReadOnly Mono Secret Copyable />
+            </FlField>
+            <FlField Label="Disabled">
+                <FlTextInput Value="@ClientId" ValueExpression="() => _sample" name="client-off" ReadOnly Mono Secret Copyable Disabled />
+            </FlField>
+        </Demo>
+        <Example Code="@CopyCode" />
+    </Section>
+
     <Section Title="Search field" Id="search">
         <p>Search is a pattern, not a component of its own: a <code>search</code> input in a form with the search role. The list and how it filters belong to the page. Enter submits the form; the clear action shows when there is something to clear.</p>
         <Demo Column>
@@ -133,6 +149,8 @@
             <ParameterRow Name="Prefix" Type="string?" Default="null">Fixed text before the value.</ParameterRow>
             <ParameterRow Name="Suffix" Type="string?" Default="null">Fixed text after the value.</ParameterRow>
             <ParameterRow Name="Clearable" Type="bool" Default="false">Adds a Clear action. It is left out while read-only.</ParameterRow>
+            <ParameterRow Name="Copyable" Type="bool" Default="false">Adds Copy, which writes the value to the clipboard and announces the result. Left out where scripting is off.</ParameterRow>
+            <ParameterRow Name="Secret" Type="bool" Default="false">Hides the value behind a mask until Show value is pressed. Needs <code>ReadOnly</code>; not with the Password type. The value shows where scripting is off.</ParameterRow>
             <ParameterRow Name="Mono" Type="bool" Default="false">For a value that is code: a path, a key, an identifier.</ParameterRow>
             <ParameterRow Name="ReadOnly" Type="bool" Default="false">Focusable and posted, but not editable.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">Not focusable and not posted.</ParameterRow>
@@ -147,13 +165,15 @@
     <Section Title="Spec">
         <SpecTable>
             <SpecRow Name="Element">A <code>span</code> box around a native <code>input</code>, with <code>type</code> text, email, url, tel, password or search.</SpecRow>
-            <SpecRow Name="ARIA and keys">A native text box, named by its field's label or by <code>aria-label</code>. Invalid: <code>aria-invalid="true"</code>. An action is a <code>button</code> with its own name; Show password and a toggle of the host carry <code>aria-pressed</code>. After Clear, focus returns to the input.</SpecRow>
-            <SpecRow Name="Level">Static. The value posts with its form. The clear and show actions use the library's script and are hidden where scripting is off; the input still works without them. The host's actions are its own and stay.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-input</code> with <code>--s</code>, <code>--l</code>, <code>--mono</code>, <code>--short</code> (a box of 12 rem for a short value); parts <code>fl-input__control</code>, <code>__icon</code>, <code>__affix</code>, <code>__action</code> (also on a button of the host). Search adds <code>fl-search-field</code> and its parts.</SpecRow>
+            <SpecRow Name="ARIA and keys">A native text box, named by its field's label or by <code>aria-label</code>. Invalid: <code>aria-invalid="true"</code>. An action is a <code>button</code> with its own name; Show password, Show value and a toggle of the host carry <code>aria-pressed</code>. After Clear, focus returns to the input. Copy keeps focus; after a refused copy, focus goes to the selected value. While a secret is hidden, its input is out of the page and the mask holds a hidden text, "The value is hidden."</SpecRow>
+            <SpecRow Name="Level">Static. The value posts with its form. The clear and show actions use the library's script and are hidden where scripting is off; the input still works without them. The host's actions are its own and stay. Copy and Show value are left out where scripting is off, and a secret then shows its value.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-input</code> with <code>--s</code>, <code>--l</code>, <code>--mono</code>, <code>--short</code> (a box of 12 rem for a short value); parts <code>fl-input__control</code>, <code>__icon</code>, <code>__affix</code>, <code>__action</code> (also on a button of the host), <code>__mask</code> (the dots of a secret). Copy holds <code>fl-copy__icon</code> and <code>fl-copy__done</code>, and carries <code>data-fl-copied</code> while it shows the check. Search adds <code>fl-search-field</code> and its parts.</SpecRow>
             <SpecRow Name="Tokens">Control height, padding and radius; the surface, border, text, accent, danger and disabled colours; the focus ring on the border of the box. The input exposes <code>--fl-input-height</code>, <code>-padding</code>, <code>-font-size</code> and <code>-inner-radius</code>.</SpecRow>
         </SpecTable>
     </Section>
 </GalleryPage>
+
+<FlToastRegion />
 
 @code {
     [CascadingParameter] public GalleryContext Context { get; set; } = default!;
@@ -173,6 +193,8 @@
     private string? _clearable = "Quarterly report";
     private string? _password = "correct horse battery";
     private string? _path = "quarterly-report-2026";
+    private const string ClientId = "app_7f3c2a91";
+    private const string ClientSecret = "cs-2b7e-91d4-c0ffee-5a83";
     private const string SlugTitle = "What's new in the spring release";
     private const string TitleSlug = "whats-new-in-the-spring-release";
     private bool _locked;
@@ -230,6 +252,18 @@
                 if (locked) slug = Slugs.From(title);
             }
         }
+        """;
+
+    private const string CopyCode = """
+        <FlField Label="Client id">
+            <FlTextInput Value="@clientId" ValueExpression="() => clientId" ReadOnly Mono Copyable />
+        </FlField>
+        <FlField Label="Client secret" Help="Shown once. Store it before you leave this page.">
+            <FlTextInput Value="@clientSecret" ValueExpression="() => clientSecret" ReadOnly Mono Secret Copyable />
+        </FlField>
+
+        @* Once on the page or in its layout: it announces the result of Copy in an interactive mode. *@
+        <FlToastRegion />
         """;
 
     private const string SearchCode = """
