@@ -44,6 +44,7 @@ public static class GalleryPages
         new("combobox", "Combobox"),
         new("file-drop-zone", "File drop zone"),
         new("choices", "Checkbox, radio and switch"),
+        new("checkbox-grid", "Checkbox grid"),
         new("segmented", "Segmented"),
         new("date-time", "Date and time"),
         new("form-post", "Form submission"),

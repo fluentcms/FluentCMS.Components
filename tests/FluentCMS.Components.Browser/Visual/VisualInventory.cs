@@ -87,6 +87,7 @@ public static class VisualInventory
         new(VisualGroup.Forms, "combobox", "Combobox", Framing.Demos, StaticAndServer),
         new(VisualGroup.Forms, "file-drop-zone", "File drop zone", Framing.Demos, StaticAndServer),
         new(VisualGroup.Forms, "choices", "Checkbox, radio and switch", Framing.Demos, Static),
+        new(VisualGroup.Forms, "checkbox-grid", "Checkbox grid", Framing.Demos, Static),
         new(VisualGroup.Forms, "segmented", "Segmented", Framing.Demos, Static),
         new(VisualGroup.Forms, "date-time", "Date and time", Framing.Demos, Static),
         new(VisualGroup.Forms, "form-post", "Form submission", Framing.Demos, Static),

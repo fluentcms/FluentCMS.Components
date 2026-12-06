@@ -44,6 +44,7 @@ internal static class ReferencePages
         new("combobox", "combobox", ["FlCombobox"], Guides: Forms, Examples: 5),
         new("file-drop-zone", "file-drop-zone", ["FlFileDropZone"], Guides: Forms),
         new("choices", "checkbox-radio-switch", ["FlCheckbox", "FlRadioGroup", "FlSwitch"], Guides: Forms),
+        new("checkbox-grid", "checkbox-grid", ["FlCheckboxGrid"], Guides: Forms),
         new("segmented", "segmented", ["FlSegmented"], Guides: Forms, Examples: 4),
         new("date-time", "date-time", ["FlDateInput", "FlTimeInput"], Guides: Forms),
         new("problem-summary", "problem-summary", ["FlProblemSummary"], Guides: Forms),

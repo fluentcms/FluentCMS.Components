@@ -154,6 +154,7 @@ The list comes from the screens of the selected design, and the design system (s
 | Forms | `FlCheckbox` | `<input type="checkbox">` | Static | C1 |
 | Forms | `FlRadioGroup` | `<input type="radio">` | Static | C1 |
 | Forms | `FlSwitch` | `<input type="checkbox" role="switch">` | Static | C1 |
+| Forms | `FlCheckboxGrid` | `<table>` of `<input type="checkbox">`, with a row and a column that tick all ([#283](https://github.com/fluentcms/FluentCMS.Components/issues/283), [record 0020](../decisions/0020-checkbox-grid.md)) | Native | C5 |
 | Forms | `FlSegmented` | radio group | Static | C1 |
 | Forms | `FlDateInput`, `FlTimeInput` | `<input type="date">`, `<input type="datetime-local">`, `<input type="time">` (D14) | Static | C1 |
 | Forms | `FlCombobox` | combobox pattern, `popover`; tags that take a new value with `AllowNew` ([#207](https://github.com/fluentcms/FluentCMS.Components/issues/207), built), and one value that takes typed text ([#284](https://github.com/fluentcms/FluentCMS.Components/issues/284), built) | Interactive | C3 |
@@ -181,7 +182,7 @@ The list comes from the screens of the selected design, and the design system (s
 | Overlays and feedback | `FlToastRegion`, `IFlToastService` | live regions | Interactive | C3 |
 | Overlays and feedback | `FlCommandPalette` | `<dialog>`, listbox pattern (D15) | Interactive | C4 |
 
-That is 39 components. CSS-only patterns, documented in the design system and in the gallery: stack, cluster and columns, page header, toolbar, divider, keyboard key, skeleton, link, search field, description list, stat tile, timeline, tile grid, standalone page.
+That is 40 components. CSS-only patterns, documented in the design system and in the gallery: stack, cluster and columns, page header, toolbar, divider, keyboard key, skeleton, link, search field, description list, stat tile, timeline, tile grid, standalone page.
 
 What the design system fixed about this list:
 

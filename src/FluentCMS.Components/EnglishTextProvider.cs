@@ -82,6 +82,7 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.FieldCountOver => "({0:N0} over the limit)",
         FlText.ComboboxAdd => "Add “{0}”",
         FlText.TabStatus => ", {0}",
+        FlText.CheckboxGridAll => "All in {0}",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

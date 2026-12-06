@@ -43,3 +43,7 @@ The component can express the same user intent on a server-rendered page and in 
 - **Seen** in the Playwright builds of Chromium, Firefox and WebKit, at 320 pixels in both directions and densities. The Windows build of WebKit puts the ellipsis at the page's end for an English value in a right-to-left page, as it does for the cut level of the breadcrumb and the label of a tag; `dir="auto"` on the element corrects it there. Not seen: Safari, and what a screen reader says for the `title`.
 
 [Record 0018](0018-the-direction-of-a-cut-value.md) amends the cut of a long value: the element with `fl-table__truncate` also has `dir="auto"`. Without it Firefox paints the ellipsis of a value in the other direction over its beginning, and WebKit paints none.
+
+## Update: a grid of checkboxes
+
+[Record 0020](0020-checkbox-grid.md) answers the matrix of choices of [issue 283](https://github.com/fluentcms/FluentCMS.Components/issues/283) with a component of its own, `FlCheckboxGrid`, not with table API. It takes the look of `fl-table` and the way the table's selection is owned: the host keeps the ticked values, and a box, a row or a column proposes the whole new list.

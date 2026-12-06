@@ -1,0 +1,90 @@
+# Checkbox grid
+
+A matrix of choices, such as permissions by type and action or notifications by event and channel: a table of checkboxes, with a checkbox on each row and each column that ticks all of it.
+
+- **Components:** `FlCheckboxGrid`
+- **Level:** Native. Its behaviour comes from native elements and the script of the library. It works fully in static server-side rendering.
+
+## Level and the static fallback
+
+- **Level.** Each box posts in a plain form with no script. The script ticks a row or a column and shows its mixed state; without script the boxes of rows and columns stay hidden, and each box is ticked alone. A host must still refuse a locked box on the server, since a page with no script cannot stop it from changing.
+
+## Examples
+
+### Permissions
+
+Tick a box, or the box of a row or a column to tick all of it; it is mixed while some are ticked. The column of types stays in view when the table scrolls sideways. A dot says that a wider rule gives the right: “Given by the Readers role”. A lock says that you may see it but not grant it; the box still takes focus, so a screen reader reads the reason, and it does not change. A ticked box has a small action beside it that opens its limits.
+
+```razor
+<form method="post" @formname="roles" @onsubmit="Save">
+    <AntiforgeryToken />
+    <FlCheckboxGrid Label="Permissions of the Editors role" RowTitle="Type" Rows="types" Columns="actions"
+                    Name="grants" @bind-Checked="granted" Cells="marks">
+        <CellAction>
+            <FlButton IconOnly Icon="FlIcons.SlidersHorizontal" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
+                      Label="@($"Limits of {context.Row} {context.Column}")" popovertarget="limits" />
+        </CellAction>
+    </FlCheckboxGrid>
+    <FlButton Type="FlButtonType.Submit">Save permissions</FlButton>
+</form>
+
+@code {
+    private IReadOnlyList<string> granted = ["articles:read", "articles:edit"];
+    private readonly FlCheckboxGridItem[] types = [new("articles", "Articles"), new("pages", "Pages")];
+    private readonly FlCheckboxGridItem[] actions = [new("read", "Read"), new("edit", "Edit"), new("delete", "Delete")];
+    private readonly FlCheckboxGridCell[] marks =
+    [
+        new("articles", "read") { Note = "Given by the Readers role" },
+        new("pages", "delete") { Locked = "Only an owner can grant this" },
+    ];
+}
+```
+
+### Notifications
+
+With no binding, the boxes are plain form fields: the browser keeps what is ticked, the script ticks a row or a column, and the form posts each ticked box as `event:channel`.
+
+```razor
+<form method="post" action="/settings/notifications">
+    <FlCheckboxGrid Label="Notifications" RowTitle="Event" Rows="events" Columns="channels"
+                    Name="notify" Checked="saved" />
+</form>
+```
+
+## Parameters
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `Label` | `string` | `required` | Names the table and its scroll region. |
+| `RowTitle` | `string` | `required` | The header of the first column, over the names of the rows. |
+| `Rows, Columns` | `IReadOnlyList<FlCheckboxGridItem>` | `required` | A key and a label each. Keys are unique, nonblank and have no colon. |
+| `Name` | `string?` | `null` | The form name of every box. A box posts `row:column`, the keys of its row and column. |
+| `Checked, CheckedChanged` | `IReadOnlyList<string>, callback` | `[]` | The ticked boxes, as `row:column`. With a callback, each change, of a box or of a row or column, proposes the whole new list and the host passes back what it keeps. |
+| `Cells` | `IReadOnlyList<FlCheckboxGridCell>` | `[]` | Marks for some cells: `Note`, hidden text for a dot after the box, and `Locked`, the reason for a lock after a box that does not change. |
+| `CellAction` | `RenderFragment<FlCheckboxGridCell>?` | `null` | A small action beside each ticked box that is not locked, such as an icon button that opens its limits. It keeps its room while the box is not ticked. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the table. An `id` is the stem of the ids of its parts. |
+
+## Keyboard and ARIA
+
+- **Keys.** Tab moves through the boxes of a row, then the next row; Space ticks the box in focus, also the box of a row or a column. A locked box takes focus and Space does nothing. No arrow keys: each box is a checkbox of its own, not a cell of a grid widget.
+
+## Spec
+
+- **Markup.** A table in a named scroll region with a hidden caption, the look of `fl-table`. Row and column headers are `th` with a scope. Each box is a native checkbox named by its row and its column with `aria-labelledby`, “Articles Edit”; a note and a lock reason are its description.
+- **Not included.** Arrow keys between cells, a box that ticks the whole grid, a cell with no box, and cells of other content.
+- **Classes.** `fl-checkbox-grid` with `fl-table`; parts `fl-checkbox-grid__head`, `__cell`, `__note`, `__lock` and `__action`.
+- **Tokens.** Those of the table and the checkbox, and `--fl-checkbox-grid-mark`, the size of the dot.
+
+## Throws
+
+The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
+
+- A checkbox grid needs a Label, a RowTitle, and at least one row and one column.
+- The cell '…' names a row or a column the grid does not have.
+- Each row and column of a checkbox grid needs a Label and a unique, nonblank Key with no colon.
+
+## See also
+
+- [All components](README.md)
+- [Render modes](../guides/render-modes.md), for what runs where no code does
+- [Forms](../guides/forms.md)
