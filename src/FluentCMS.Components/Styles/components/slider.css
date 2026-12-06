@@ -1,0 +1,175 @@
+/* Slider: a native <input type="range"> with its value beside it. The engines
+   name the track and the thumb differently, and a rule that holds both names
+   is dropped by each, so the parts read the same tokens in two rules. */
+
+@layer fl.components {
+  .fl-slider {
+    --fl-slider-track-size: var(--fl-space-1);
+    --fl-slider-thumb-size: var(--fl-space-4);
+    --fl-slider-gap: var(--fl-space-3);
+    --fl-slider-value-size: var(--fl-space-10);
+    --fl-slider-track: var(--fl-color-border-control);
+    --fl-slider-thumb: var(--fl-color-accent);
+    --fl-slider-thumb-border: var(--fl-color-surface);
+    --fl-slider-ring: 0 solid transparent;
+    --fl-slider-halo: none;
+
+    display: flex;
+    align-items: center;
+    gap: var(--fl-slider-gap);
+    inline-size: 100%;
+    min-inline-size: 0;
+    color: var(--fl-color-text);
+    font-family: var(--fl-font-family);
+    font-size: var(--fl-font-size-m);
+    line-height: var(--fl-line-height-normal);
+
+    /* The input is the target: as wide as the row and 24 px tall. */
+    & > .fl-slider__control {
+      appearance: none;
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      block-size: var(--fl-target-min);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      cursor: pointer;
+
+      &::-webkit-slider-runnable-track {
+        block-size: var(--fl-slider-track-size);
+        border-radius: var(--fl-radius-full);
+        background: var(--fl-slider-track);
+      }
+
+      &::-moz-range-track {
+        block-size: var(--fl-slider-track-size);
+        border-radius: var(--fl-radius-full);
+        background: var(--fl-slider-track);
+      }
+
+      &::-webkit-slider-thumb {
+        appearance: none;
+        box-sizing: border-box;
+        inline-size: var(--fl-slider-thumb-size);
+        block-size: var(--fl-slider-thumb-size);
+        margin-block-start: calc((var(--fl-slider-track-size) - var(--fl-slider-thumb-size)) / 2);
+        border: var(--fl-border-width-strong) solid var(--fl-slider-thumb-border);
+        border-radius: var(--fl-radius-full);
+        outline: var(--fl-slider-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+        background: var(--fl-slider-thumb);
+        box-shadow: var(--fl-slider-halo);
+        transition: background-color var(--fl-duration-fast) var(--fl-ease-standard);
+      }
+
+      &::-moz-range-thumb {
+        box-sizing: border-box;
+        inline-size: var(--fl-slider-thumb-size);
+        block-size: var(--fl-slider-thumb-size);
+        border: var(--fl-border-width-strong) solid var(--fl-slider-thumb-border);
+        border-radius: var(--fl-radius-full);
+        outline: var(--fl-slider-ring);
+        outline-offset: var(--fl-focus-ring-offset);
+        background: var(--fl-slider-thumb);
+        box-shadow: var(--fl-slider-halo);
+        transition: background-color var(--fl-duration-fast) var(--fl-ease-standard);
+      }
+
+      /* States, once and in this order: a later one wins over an earlier one. */
+
+      &:hover {
+        --fl-slider-thumb: var(--fl-color-accent-hover);
+      }
+
+      &:active {
+        --fl-slider-thumb: var(--fl-color-accent-pressed);
+      }
+
+      &:focus-visible {
+        --fl-slider-ring: var(--fl-focus-ring);
+        --fl-slider-halo: var(--fl-focus-halo);
+      }
+
+      &[aria-invalid="true"] {
+        --fl-slider-thumb: var(--fl-color-danger-solid);
+      }
+
+      &:disabled {
+        --fl-slider-track: var(--fl-color-disabled-border);
+        --fl-slider-thumb: var(--fl-color-disabled-text);
+
+        cursor: not-allowed;
+      }
+    }
+
+    /* The digits keep their width, so the track does not move while the value changes. */
+    & > .fl-slider__value {
+      flex: none;
+      min-inline-size: var(--fl-slider-value-size);
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+
+    /* Quieter, and still a number that can be read. */
+    &:has(> .fl-slider__control:disabled) > .fl-slider__value {
+      color: var(--fl-color-text-subtle);
+    }
+
+    /* Read-only is a disabled range that keeps the look of a value: the thumb is neutral, the value is text. */
+    &.fl-slider--read-only {
+      & > .fl-slider__control:disabled {
+        --fl-slider-track: var(--fl-color-border-control);
+        --fl-slider-thumb: var(--fl-color-neutral-solid);
+
+        cursor: default;
+      }
+
+      & > .fl-slider__value {
+        color: var(--fl-color-text);
+      }
+    }
+
+    @media (forced-colors: active) {
+      & > .fl-slider__control {
+        --fl-slider-track: CanvasText;
+        --fl-slider-thumb-border: Canvas;
+
+        forced-color-adjust: none;
+
+        &,
+        &:hover,
+        &:active,
+        &[aria-invalid="true"] {
+          --fl-slider-thumb: Highlight;
+        }
+
+        &:focus-visible {
+          --fl-slider-ring: var(--fl-focus-ring-width) solid CanvasText;
+          --fl-slider-halo: none;
+        }
+
+        &:disabled {
+          --fl-slider-track: GrayText;
+          --fl-slider-thumb: GrayText;
+        }
+      }
+
+      &:has(> .fl-slider__control:disabled) > .fl-slider__value {
+        color: GrayText;
+      }
+
+      &.fl-slider--read-only {
+        & > .fl-slider__control:disabled {
+          --fl-slider-track: CanvasText;
+          --fl-slider-thumb: CanvasText;
+        }
+
+        & > .fl-slider__value {
+          color: CanvasText;
+        }
+      }
+    }
+  }
+}

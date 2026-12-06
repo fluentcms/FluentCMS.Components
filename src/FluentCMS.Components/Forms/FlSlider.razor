@@ -1,0 +1,17 @@
+@namespace FluentCMS.Components
+@typeparam TValue
+@using Microsoft.AspNetCore.Components.Web
+@inherits Microsoft.AspNetCore.Components.Forms.InputNumber<TValue>
+
+<span class="@FlFieldBinding.WithHostClass(ReadOnly ? "fl-slider fl-slider--read-only" : "fl-slider", AdditionalAttributes)">
+    <input @attributes="ControlAttributes" class="@FlFieldBinding.WithValidationClass("fl-slider__control", EditContext, FieldIdentifier)"
+           type="range" id="@_binding.Id" name="@(Locked ? null : NameAttribute)" min="@Format(Min)" max="@Format(Max)" step="@Format(Step)"
+           @bind="CurrentValueAsString" @bind:event="oninput" disabled="@Locked" aria-valuetext="@ValueTextAttribute"
+           aria-invalid="@_binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes)"
+           aria-describedby="@_binding.DescribedBy(AdditionalAttributes)" data-fl-static="@(RendererInfo.IsInteractive ? null : "")" @ref="Element" />
+    <output class="fl-slider__value" for="@_binding.Id" aria-hidden="true">@CurrentValueAsString</output>
+    @if (ReadOnly && !Disabled && NameAttribute is { } name)
+    {
+        <input type="hidden" name="@name" value="@CurrentValueAsString" />
+    }
+</span>
