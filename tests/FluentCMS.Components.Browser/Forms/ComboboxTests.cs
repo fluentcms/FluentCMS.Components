@@ -12,6 +12,7 @@ public sealed class ComboboxTests(GalleryFixture gallery)
     private const string Teams = "#combo-teams";
     private const string Reviewer = "#combo-reviewer";
     private const string Labels = "#combo-labels";
+    private const string Scope = "#combo-scope";
 
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
@@ -251,6 +252,69 @@ public sealed class ComboboxTests(GalleryFixture gallery)
         Assert.Equal(["Urgent", "Billing", "Customer", "Custom work", "Internal", "Launch"], await boxes.EvaluateAllAsync<string[]>("els => els.map(el => el.value)"));
         Assert.Equal(["Urgent", "Launch"], await page.Locator("#combo-labels input:checked").EvaluateAllAsync<string[]>("els => els.map(el => el.value)"));
         await Expect(page.Locator("#combo-labels input[type=text], #combo-labels [role=combobox]")).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task OneChoiceTakesTheTypedTextAndEnterKeepsItUntilAnArrowKeyMovesToASuggestion(RenderMode mode)
+    {
+        await using GalleryPage sample = await OpenAsync(mode);
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator input = page.Locator(Scope);
+        ILocator output = page.Locator("#combo-scope-value");
+        ILocator help = page.GetByText("Matches 4 permissions", new() { Exact = true });
+        await Expect(input).ToHaveValueAsync("media.*");
+        await Expect(help).ToHaveCountAsync(1);
+
+        await input.FocusAsync();
+        await input.FillAsync("");
+        await keys.TypeAsync("media.read");
+        await Expect(output).ToHaveTextAsync("media.read");
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(Options(input)).ToHaveTextAsync(["media.read"]);
+        await Expect(Root(input).Locator("[data-fl-active]")).ToHaveCountAsync(0);
+        Assert.Null(await input.GetAttributeAsync("aria-activedescendant"));
+
+        await keys.PressAsync("Backspace");
+        await keys.PressAsync("Backspace");
+        await keys.PressAsync("Backspace");
+        await keys.PressAsync("Backspace");
+        await keys.TypeAsync("*");
+        await Expect(output).ToHaveTextAsync("media.*");
+        await Expect(help).ToHaveCountAsync(1);
+        await Expect(Root(input).Locator(".fl-combobox__status")).ToHaveTextAsync("No permission has this name.");
+        await keys.PressAsync("Enter");
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(input).ToHaveValueAsync("media.*");
+        await Expect(Hidden(page, "sample_scope")).ToHaveValueAsync("media.*");
+
+        await input.FillAsync("");
+        await keys.TypeAsync("pages");
+        await keys.PressAsync("ArrowDown");
+        await AssertActiveAsync(input, "pages.read");
+        await keys.PressAsync("Enter");
+        await Expect(output).ToHaveTextAsync("pages.read");
+        await Expect(input).ToHaveValueAsync("pages.read");
+        await keys.AssertFocusAsync(Scope);
+
+        await keys.TypeAsync(".*");
+        await keys.TabAsync();
+        await Expect(output).ToHaveTextAsync("pages.read.*");
+        await Expect(input).ToHaveValueAsync("pages.read.*");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task WithoutAnInteractiveModeOneChoiceWithTypedTextIsATextInputWithSuggestions(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await OpenStaticAsync(context, mode);
+        ILocator input = page.Locator("input[type=text]#combo-scope[name=sample_scope]");
+        await Expect(input).ToHaveValueAsync("media.*", new() { Timeout = 3000 });
+        await Expect(input).ToHaveAttributeAsync("list", "combo-scope__list");
+        await Expect(page.Locator("datalist#combo-scope__list > option")).ToHaveCountAsync(6);
+        await Expect(page.Locator("#combo-scope[role=combobox]")).ToHaveCountAsync(0);
     }
 
     [Theory]

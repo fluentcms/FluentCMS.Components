@@ -41,7 +41,7 @@ internal static class ReferencePages
         new("text-area", "text-area", ["FlTextArea"], Guides: Forms),
         new("number-input", "number-input", ["FlNumberInput"], Guides: Forms),
         new("select", "select", ["FlSelect"], Guides: Forms),
-        new("combobox", "combobox", ["FlCombobox"], Guides: Forms, Examples: 4),
+        new("combobox", "combobox", ["FlCombobox"], Guides: Forms, Examples: 5),
         new("file-drop-zone", "file-drop-zone", ["FlFileDropZone"], Guides: Forms),
         new("choices", "checkbox-radio-switch", ["FlCheckbox", "FlRadioGroup", "FlSwitch"], Guides: Forms),
         new("segmented", "segmented", ["FlSegmented"], Guides: Forms, Examples: 4),

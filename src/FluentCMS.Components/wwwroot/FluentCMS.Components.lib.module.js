@@ -734,7 +734,8 @@ function syncCombo(root) {
   }
   if (comboTyped.has(input) && list.getAttribute(comboQuery) === input.value && list.getAttribute('aria-busy') !== 'true') {
     comboTyped.delete(input);
-    comboActivate(parts, popover.matches(':popover-open') ? comboChoices(list)[0] ?? null : null);
+    // An input that takes typed text keeps it: no option becomes active until an arrow key moves to one.
+    comboActivate(parts, popover.matches(':popover-open') && !input.hasAttribute('data-fl-text') ? comboChoices(list)[0] ?? null : null);
     return;
   }
   const id = input.getAttribute('aria-activedescendant');
@@ -814,7 +815,11 @@ function onComboKey(event) {
       // With the list closed, Enter is the form's.
       if (!open) return;
       event.preventDefault();
-      if (active?.getAttribute('aria-disabled') !== 'true') active?.click();
+      if (active) {
+        if (active.getAttribute('aria-disabled') !== 'true') active.click();
+      } else if (input.hasAttribute('data-fl-text')) {
+        comboOpen(parts, false);
+      }
       break;
     case 'Escape':
       if (open) {
