@@ -227,6 +227,18 @@
           border-block-end-width: 0;
         }
 
+        /* A row of tabs at the end of a band, such as under a sticky page header, stays with it and carries the line of the band. */
+        &:has(> .fl-tabs:last-child) {
+          padding-block-end: 0;
+          border-block-end-width: 0;
+
+          & > .fl-tabs {
+            --fl-tabs-inset: 0;
+
+            margin-block-start: var(--fl-gap-s);
+          }
+        }
+
         & ~ .fl-app-shell__page {
           margin-block-start: var(--fl-gap-m);
         }
@@ -378,6 +390,10 @@
         /* What the region scrolls to, such as a field that takes focus, stays clear of the band. */
         &:has(> .fl-app-shell__band--sticky) {
           scroll-padding-block-start: var(--fl-space-24);
+        }
+
+        &:has(> .fl-app-shell__band--sticky > .fl-tabs) {
+          scroll-padding-block-start: calc(var(--fl-space-24) + var(--fl-control-height-l));
         }
 
         & > .fl-app-shell__bar {

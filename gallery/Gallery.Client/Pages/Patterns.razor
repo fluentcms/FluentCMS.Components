@@ -87,6 +87,20 @@
                 </div>
             </header>
         </Demo>
+        <p>A <code>__state</code> next to the title holds one badge or several. When they do not fit on the line of the title, the state drops under it and its own badges wrap, so the header never grows past the width of the page.</p>
+        <Demo Column>
+            <header class="fl-page-header" id="page-header-state">
+                <div class="fl-page-header__main">
+                    <div class="fl-page-header__heading">
+                        <h3 class="fl-page-header__title" dir="auto">Quarterly report</h3>
+                        <span class="fl-page-header__state">
+                            <FlBadge Tone="FlBadgeTone.Warning" Dot>Unsaved changes</FlBadge>
+                            <FlBadge Tone="FlBadgeTone.Danger" Dot>Scheduled for removal</FlBadge>
+                        </span>
+                    </div>
+                </div>
+            </header>
+        </Demo>
     </Section>
 
     <Section Title="Toolbar and search" Id="toolbar">
