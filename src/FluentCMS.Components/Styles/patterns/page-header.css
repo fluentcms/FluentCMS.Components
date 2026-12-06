@@ -30,6 +30,7 @@
     & .fl-page-header__heading {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: var(--fl-space-2);
       min-inline-size: 0;
       min-block-size: var(--fl-control-height-m);
@@ -70,11 +71,13 @@
       line-height: var(--fl-line-height-tight);
     }
 
-    /* A slot beside the title for the state of the item. */
+    /* A slot beside the title for the state of the item. It drops under the title when they do not fit on a line. */
     & .fl-page-header__state {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      flex: none;
+      gap: var(--fl-space-2);
+      min-inline-size: 0;
     }
 
     & .fl-page-header__subtitle {

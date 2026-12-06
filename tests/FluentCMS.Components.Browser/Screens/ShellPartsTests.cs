@@ -58,14 +58,33 @@ public sealed class ShellPartsTests(GalleryFixture gallery)
         Assert.Equal(content.Width, header.Width, 0.5);
 
         // The tabs as a band: their line spans the region, and their list starts where the page starts.
-        Box tabs = await BoxAsync(page, ".fl-tabs.fl-app-shell__band");
-        Assert.Equal(region.Left, tabs.Left, 0.5);
-        Assert.Equal(region.Right, tabs.Right, 0.5);
+        // On the settings page they sit last in the sticky band, under the header.
+        string tabsBand = path == "settings" ? ".fl-app-shell__band--sticky > .fl-tabs" : ".fl-tabs.fl-app-shell__band";
+        if (path != "settings")
+        {
+            Box tabs = await BoxAsync(page, tabsBand);
+            Assert.Equal(region.Left, tabs.Left, 0.5);
+            Assert.Equal(region.Right, tabs.Right, 0.5);
+        }
         double list = await page.EvaluateAsync<double>("""
-            () => { const list = document.querySelector('.fl-tabs.fl-app-shell__band > .fl-tabs__list');
+            sel => { const list = document.querySelector(sel + ' > .fl-tabs__list');
                     return list.getBoundingClientRect().left + parseFloat(getComputedStyle(list).paddingInlineStart); }
-            """);
+            """, tabsBand);
         Assert.Equal(content.Left, list, 0.5);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static, Check = PageCheck.Look, Page = "settings")]
+    public async Task TabsInTheStickyBandStayUnderTheHeaderWhenTheRegionScrolls(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "settings", new() { Width = 1280, Height = 500 });
+        IPage page = sample.Page;
+        await ScrollToEndAsync(page);
+        Box band = await BoxAsync(page, ".fl-app-shell__band--sticky");
+        Box tabs = await BoxAsync(page, "#settings-tabs");
+        Box region = await RegionAsync(page);
+        Assert.Equal(region.Top, band.Top, 1);
+        Assert.True(tabs.Bottom <= band.Bottom + 0.5 && tabs.Top >= band.Top);
     }
 
     [Theory]

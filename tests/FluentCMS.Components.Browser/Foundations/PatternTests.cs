@@ -112,6 +112,20 @@ public sealed class PatternTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData(Page = Path, Check = PageCheck.Look)]
+    public async Task AStateOfTwoBadgesWrapsUnderTheTitleAt320(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = 320 });
+        string[] problems = await sample.Page.Locator("#page-header-state").EvaluateAsync<string[]>(
+            "el => { const s = el.querySelector('.fl-page-header__state'); const t = el.querySelector('.fl-page-header__title');"
+            + " const out = []; const e = el.getBoundingClientRect(); const r = s.getBoundingClientRect();"
+            + " if (r.top < t.getBoundingClientRect().bottom - 1) out.push('state beside title');"
+            + " if (r.left < e.left - 1 || r.right > e.right + 1) out.push(`state ${r.left}-${r.right} outside ${e.left}-${e.right}`);"
+            + " return out; }");
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
+    [Theory]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task ToolbarKeepsSearchAndEveryEndActionInsideAt320(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })
@@ -325,7 +339,7 @@ public sealed class PatternTests(GalleryFixture gallery)
             resume.TrySetResult();
         }
 
-        Assert.Equal(18, before.Length);
+        Assert.Equal(19, before.Length);
         await Expect(main).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30000 });
         Assert.True(await page.EvaluateAsync<bool>("async () => (await window.firstInteractivePatterns).replaced"));
         Assert.Equal(before, await page.EvaluateAsync<string[]>("async () => (await window.firstInteractivePatterns).markup"));
