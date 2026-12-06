@@ -113,36 +113,33 @@
     }
 
     /* Quieter, and still a number that can be read. */
-    &:has(> .fl-slider__control:disabled) > .fl-slider__value {
+    &:not(.fl-slider--read-only):has(> .fl-slider__control:disabled) > .fl-slider__value {
       color: var(--fl-color-text-subtle);
     }
 
-    /* Read-only is a disabled range that keeps the look of a value: the thumb is neutral, the value is text. */
-    &.fl-slider--read-only {
-      & > .fl-slider__control:disabled {
-        --fl-slider-track: var(--fl-color-border-control);
-        --fl-slider-thumb: var(--fl-color-neutral-solid);
+    /* Read-only is a disabled range that keeps the look of a value: the thumb is neutral, the value is text as usual. */
+    &.fl-slider--read-only > .fl-slider__control:disabled {
+      --fl-slider-track: var(--fl-color-border-control);
+      --fl-slider-thumb: var(--fl-color-neutral-solid);
 
-        cursor: default;
-      }
-
-      & > .fl-slider__value {
-        color: var(--fl-color-text);
-      }
+      cursor: default;
     }
 
+    /* The system paints the thumb by a property of its own, which no state of the page reaches. */
     @media (forced-colors: active) {
       & > .fl-slider__control {
         --fl-slider-track: CanvasText;
         --fl-slider-thumb-border: Canvas;
+        --fl-slider-system-thumb: Highlight;
 
         forced-color-adjust: none;
 
-        &,
-        &:hover,
-        &:active,
-        &[aria-invalid="true"] {
-          --fl-slider-thumb: Highlight;
+        &::-webkit-slider-thumb {
+          background: var(--fl-slider-system-thumb);
+        }
+
+        &::-moz-range-thumb {
+          background: var(--fl-slider-system-thumb);
         }
 
         &:focus-visible {
@@ -152,23 +149,17 @@
 
         &:disabled {
           --fl-slider-track: GrayText;
-          --fl-slider-thumb: GrayText;
+          --fl-slider-system-thumb: GrayText;
         }
       }
 
-      &:has(> .fl-slider__control:disabled) > .fl-slider__value {
+      &.fl-slider--read-only > .fl-slider__control:disabled {
+        --fl-slider-track: CanvasText;
+        --fl-slider-system-thumb: CanvasText;
+      }
+
+      &:not(.fl-slider--read-only):has(> .fl-slider__control:disabled) > .fl-slider__value {
         color: GrayText;
-      }
-
-      &.fl-slider--read-only {
-        & > .fl-slider__control:disabled {
-          --fl-slider-track: CanvasText;
-          --fl-slider-thumb: CanvasText;
-        }
-
-        & > .fl-slider__value {
-          color: CanvasText;
-        }
       }
     }
   }
