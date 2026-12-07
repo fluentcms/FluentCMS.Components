@@ -22,7 +22,7 @@ public sealed class FlTemporalInputTests : IDisposable
         try
         {
             var cut = _context.Render<FlDateInput<DateOnly>>(p => p.Add(c => c.Value, _date).Add(c => c.ValueExpression, () => _date)
-                .Add(c => c.ValueChanged, v => _date = v).Add(c => c.Min, "2026-11-20").Add(c => c.Max, "2026-12-10")
+                .Add(c => c.ValueChanged, v => _date = v).Add(c => c.Min, new DateTime(2026, 11, 20, 18, 0, 0)).Add(c => c.Max, new DateTime(2026, 12, 10))
                 .Add(c => c.Size, FlSize.Small).AddUnmatched("aria-label", "Start date"));
             var input = cut.Find("input");
             Assert.Equal("date", input.GetAttribute("type"));
@@ -45,9 +45,11 @@ public sealed class FlTemporalInputTests : IDisposable
     public async Task LocalDateTimeKeepsWallClockAndSupportsNullableEmpty()
     {
         var cut = _context.Render<FlDateInput<DateTime?>>(p => p.Add(c => c.Value, _local).Add(c => c.ValueExpression, () => _local)
-            .Add(c => c.ValueChanged, v => _local = v).Add(c => c.WithTime, true));
+            .Add(c => c.ValueChanged, v => _local = v).Add(c => c.WithTime, true).Add(c => c.Min, new DateTime(2026, 11, 20, 8, 0, 0)));
         var input = cut.Find("input");
         Assert.Equal("datetime-local", input.GetAttribute("type"));
+        Assert.Equal("2026-11-20T08:00", input.GetAttribute("min"));
+        Assert.False(input.HasAttribute("max"));
         Assert.Equal("2026-11-24T10:00", input.GetAttribute("value"));
         await input.ChangeAsync("2026-12-02T18:35:12.250");
         Assert.Equal(new DateTime(2026, 12, 2, 18, 35, 12, 250), _local);
@@ -60,13 +62,13 @@ public sealed class FlTemporalInputTests : IDisposable
     public async Task TimeOnlyKeepsSecondsAndBindsAnEmptyChoiceToNull()
     {
         var cut = _context.Render<FlTimeInput<TimeOnly?>>(p => p.Add(c => c.Value, _time).Add(c => c.ValueExpression, () => _time)
-            .Add(c => c.ValueChanged, v => _time = v).Add(c => c.Step, 1).Add(c => c.Min, "07:00").Add(c => c.Max, "22:00"));
+            .Add(c => c.ValueChanged, v => _time = v).Add(c => c.Step, 1).Add(c => c.Min, new TimeOnly(7, 0)).Add(c => c.Max, new TimeOnly(22, 0, 30)));
         var input = cut.Find("input");
         Assert.Equal("time", input.GetAttribute("type"));
         Assert.Equal("09:30:15.25", input.GetAttribute("value"));
         Assert.Equal("1", input.GetAttribute("step"));
         Assert.Equal("07:00", input.GetAttribute("min"));
-        Assert.Equal("22:00", input.GetAttribute("max"));
+        Assert.Equal("22:00:30", input.GetAttribute("max"));
         await input.ChangeAsync("20:45:08");
         Assert.Equal(new TimeOnly(20, 45, 8), _time);
         await input.ChangeAsync("");
