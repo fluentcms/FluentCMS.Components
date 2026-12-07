@@ -140,6 +140,7 @@
             <ParameterRow Name="IconOnly" Type="bool" Default="false">Shows only the icons; each label, with its count, becomes the name of its radio. Every option needs an icon.</ParameterRow>
             <ParameterRow Name="Block" Type="bool" Default="false">Fills its container with items of one width.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">Disables every choice.</ParameterRow>
+            <ParameterRow Name="FocusAsync(bool preventScroll = false)" Type="ValueTask&lt;bool&gt;">Method. Moves focus to the checked choice, else the first enabled one. It answers <code>false</code> where nothing took focus: the page is not interactive, or every choice is disabled, or the element is gone. It never runs by itself.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the group. Outside a field it needs <code>aria-label</code> or <code>aria-labelledby</code>. A <code>name</code> of your own, in any case, goes on every radio.</ParameterRow>
         </ParameterTable>
     </Section>

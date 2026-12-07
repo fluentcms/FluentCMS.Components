@@ -32,6 +32,9 @@ public sealed partial class FlSwitch : IFlFieldControl
     private string? DescriptionId => !string.IsNullOrWhiteSpace(Description) ? $"{_binding.Id}__description" : null;
     private bool DrawsLabel => !_binding.InSingleField && !string.IsNullOrWhiteSpace(Label);
 
+    private ElementReference _element;
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
+
     protected override void OnParametersSet()
     {
         AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);

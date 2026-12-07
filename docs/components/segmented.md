@@ -77,6 +77,7 @@ This `EditForm` posts one value as an ordinary form in static mode. The choice i
 | `IconOnly` | `bool` | `false` | Shows only the icons; each label, with its count, becomes the name of its radio. Every option needs an icon. |
 | `Block` | `bool` | `false` | Fills its container with items of one width. |
 | `Disabled` | `bool` | `false` | Disables every choice. |
+| `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the checked choice, else the first enabled one. It answers `false` where nothing took focus: the page is not interactive, or every choice is disabled, or the element is gone. It never runs by itself. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the group. Outside a field it needs `aria-label` or `aria-labelledby`. A `name` of your own, in any case, goes on every radio. |
 
 ## Keyboard and ARIA

@@ -143,6 +143,12 @@ Where the page is prerendered, the alert is inserted again when the page becomes
 | `SelectionLabel` | `Func<TRow, string>?` | | Names each row's checkbox outright, in place of “Select” and the row's label. Either it or `RowLabel` is needed for a selection. |
 | `SelectionTitle` | `string?` | | A hidden title for the header of the selection column, in place of the checkbox of the whole page. |
 | `SelectedIds, SelectedIdsChanged` | `IDs, callback` | | The full caller-owned selection. The header only changes the IDs on this page. |
+| `FlColumn.Key, Title, Cell` | `string, string, RenderFragment<TRow>` | | Set in the constructor. The key is unique in the table and names the column in `Sort`; the title is the header text; the cell draws the value of a row. |
+| `FlColumn.Sortable` | `bool` | `false` | The header offers sorting by this column, with a link from `SortHref`. |
+| `FlColumn.Numeric` | `bool` | `false` | Align the column and its header to the end. |
+| `FlColumn.RowHeader` | `bool` | `false` | The cell is the header of its row for a screen reader. Use it on the column that names the row. |
+| `FlColumn.Actions` | `bool` | `false` | A column of the buttons and links of the row. |
+| `FlSortKey.Key, Descending` | `string, bool` | | Set in the constructor. One entry of `Sort`: the `Key` of a sortable column, and whether it is ordered from high to low (`false`: low to high). |
 | `FlColumn.Choice` | `bool` | | A column whose cells hold the control that chooses the row, a radio or a checkbox of the host: as narrow as the control, with its title hidden, and a row whose control is checked takes the colour of a selected row. Not a row header or a column of actions. |
 | `Busy, Empty, Flush` | `bool, fragment, bool` | | Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. `Busy` wins over `Empty`. |
 | `AdditionalAttributes` | `Dictionary` | | Other attributes such as an ID go on the table. |

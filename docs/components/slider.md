@@ -48,6 +48,7 @@ This `EditForm` posts as an ordinary form in static mode: the browser posts the 
 | `ValueText` | `string?` | `null` | The `aria-valuetext`: the value as words, such as "40 per cent". |
 | `ReadOnly` | `bool` | `false` | The value cannot change and is still posted; the range is disabled, and a hidden input carries the value. |
 | `Disabled` | `bool` | `false` | Not focusable and not posted. |
+| `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the range input. It answers `false` where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | `class` goes on the wrapper; the rest on the input. A `name` of your own, in any case, replaces the one from the expression. |
 
 ## Keyboard and ARIA

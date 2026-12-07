@@ -43,6 +43,8 @@ public sealed partial class FlFileDropZone : IFlFieldControl
     // one takes its place; a retired input stays in the page, unseen, for as long as the zone holds a file it brought.
     private readonly List<Choice> _choices = [];
     private int _generation;
+    // The current generation renders last, so it is the one this keeps.
+    private InputFile? _input;
 
     public FlFileDropZone() => _binding = new FlFieldBinding(this);
 
@@ -63,6 +65,8 @@ public sealed partial class FlFileDropZone : IFlFieldControl
     private string RootClass => FlFieldBinding.WithHostClass("fl-file-drop-zone", AdditionalAttributes);
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
     private string? HelpId => string.IsNullOrWhiteSpace(Help) || _binding.Id is null ? null : $"{_binding.Id}__hint";
+
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled && ChildContent is null, _input?.Element, preventScroll);
 
     private Dictionary<string, object> InputAttributes()
     {

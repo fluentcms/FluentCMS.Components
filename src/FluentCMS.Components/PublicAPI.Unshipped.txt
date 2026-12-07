@@ -1389,3 +1389,8 @@ FluentCMS.Components.FlTextInput.Copyable.get -> bool
 FluentCMS.Components.FlTextInput.Copyable.set -> void
 FluentCMS.Components.FlTextInput.Secret.get -> bool
 FluentCMS.Components.FlTextInput.Secret.set -> void
+
+FluentCMS.Components.FlSwitch.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
+FluentCMS.Components.FlRadioGroup.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
+FluentCMS.Components.FlSegmented.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
+FluentCMS.Components.FlFileDropZone.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>

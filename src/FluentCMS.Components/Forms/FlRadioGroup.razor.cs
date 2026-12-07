@@ -22,6 +22,7 @@ public sealed partial class FlRadioGroup : IFlFieldControl
     private readonly FlFieldBinding _binding;
     private FlRadioOption? _firstEnabled;
     private bool _checkedMarker;
+    private readonly Dictionary<string, ElementReference> _elements = [];
 
     public FlRadioGroup() => _binding = new(this);
 
@@ -43,6 +44,13 @@ public sealed partial class FlRadioGroup : IFlFieldControl
     private string? StandaloneInvalid => Field is null ? _binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes) : null;
 
     private string OptionId(FlRadioOption option) => $"{_binding.Id}__choice-{Convert.ToHexStringLower(Encoding.UTF8.GetBytes(option.Value))}";
+
+    public ValueTask<bool> FocusAsync(bool preventScroll = false)
+    {
+        FlRadioOption? target = Options.FirstOrDefault(option => option.Value == Value && !Disabled && !option.Disabled) ?? _firstEnabled;
+        ElementReference? element = target is not null && _elements.TryGetValue(target.Value, out ElementReference found) ? found : null;
+        return FlFocus.FocusAsync(RendererInfo.IsInteractive, element is not null, element, preventScroll);
+    }
 
     protected override void OnParametersSet()
     {
@@ -83,6 +91,7 @@ public sealed partial class FlRadioGroup : IFlFieldControl
         builder.AddAttribute(9, "checked", Value == option.Value ? MarkChecked() : null);
         builder.AddAttribute(10, "onchange", EventCallback.Factory.CreateBinder<string?>(this, v => CurrentValueAsString = v, CurrentValueAsString));
         builder.SetUpdatesAttributeName("checked");
+        builder.AddElementReferenceCapture(11, element => _elements[option.Value] = element);
         builder.CloseElement();
     };
 

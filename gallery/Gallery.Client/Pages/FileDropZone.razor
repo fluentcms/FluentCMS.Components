@@ -179,6 +179,7 @@
             <ParameterRow Name="OnRemove" Type="EventCallback<FlFile>">A file left the zone: removed, cancelled while it was sent, or replaced. The host stops sending it.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">A trigger in place of the area, such as a button: a click in it opens the dialog of the browser. The zone then draws no list; place a <code>FlFileList</code>. The trigger is the control for the keyboard and for assistive technology, so name it, and disable it with the zone.</ParameterRow>
             <ParameterRow Name="AreaOnDrag" Type="bool" Default="false">With a trigger: the area shows over the page while files are held over it, and a drop on it goes to the zone.</ParameterRow>
+            <ParameterRow Name="FocusAsync(bool preventScroll = false)" Type="ValueTask&lt;bool&gt;">Method. Moves focus to the file input of the zone. With <code>ChildContent</code> the input is out of the tab order and it answers <code>false</code>: focus the button of the host. It answers <code>false</code> where nothing took focus: the page is not interactive, or the zone is disabled, or the element is gone. It never runs by itself.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">An <code>id</code>, a <code>name</code> and label and description references go to the input. A host <code>name</code> wins; your class goes on the block.</ParameterRow>
         </ParameterTable>
         <ParameterTable>
@@ -195,6 +196,7 @@
             <ParameterRow Name="FlFile.Status" Type="FlFileStatus" Default="Added">Added, Sending, Done, Failed or Rejected. The host sets the first four; the zone sets Rejected.</ParameterRow>
             <ParameterRow Name="FlFile.Progress" Type="double?" Default="null">From 0 to 1 while the file is sent, or null when the end is not known.</ParameterRow>
             <ParameterRow Name="FlFile.Error" Type="string?" Default="null">Why the file failed or was refused.</ParameterRow>
+            <ParameterRow Name="FlFile (any property)" Type="class">A file is a class the host changes in place. A change to it, such as <code>Status</code>, <code>Progress</code> or <code>Error</code>, is seen at the next render of the zone, so the host calls <code>StateHasChanged</code> after it sets one.</ParameterRow>
         </ParameterTable>
         <SpecTable>
             <SpecRow Name="Element">A block with the area, which holds an icon, a title, a hint and the <code>input type="file"</code> that lies over all of it, and a list with one item for each file. The progress of a file is a <code>FlProgress</code>, and its actions are icon buttons. In static rendering the block holds the input alone, and the hint under it. With a trigger, the block holds the trigger with the input unseen in it, the hint, and the area for files held over the page; the list is a <code>FlFileList</code> of its own.</SpecRow>

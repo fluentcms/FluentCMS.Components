@@ -5,7 +5,7 @@
 <div class="@FlFieldBinding.WithHostClass(LabelStart ? "fl-switch fl-switch--label-start" : "fl-switch", AdditionalAttributes)">
     <input @attributes="FlFieldBinding.Except(AdditionalAttributes, FlChoiceAttributes.BinaryOwned)"
            class="@FlFieldBinding.WithValidationClass("fl-switch__control", EditContext, FieldIdentifier)"
-           type="checkbox" role="switch" id="@_binding.Id" name="@Name" value="true" @bind="CurrentValue" disabled="@Disabled"
+           @ref="_element" type="checkbox" role="switch" id="@_binding.Id" name="@Name" value="true" @bind="CurrentValue" disabled="@Disabled"
            required="@_binding.IsRequired(AdditionalAttributes, binary: true)" aria-invalid="@_binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes)"
            aria-describedby="@_binding.DescribedBy(AdditionalAttributes, DescriptionId)" aria-required="@(Required ? "true" : null)" />
     @if (!_binding.InSingleField && !string.IsNullOrWhiteSpace(Label))

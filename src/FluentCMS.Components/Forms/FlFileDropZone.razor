@@ -19,7 +19,7 @@
             @ChildContent
             @foreach (int generation in Generations)
             {
-                <InputFile @key="generation" OnChange="OnChosenAsync" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
+                <InputFile @key="generation" @ref="_input" OnChange="OnChosenAsync" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
             }
         </span>
         @if (!string.IsNullOrWhiteSpace(Help))
@@ -63,7 +63,7 @@
             }
             @foreach (int generation in Generations)
             {
-                <InputFile @key="generation" OnChange="OnChosenAsync" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
+                <InputFile @key="generation" @ref="_input" OnChange="OnChosenAsync" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
             }
         </div>
     }
