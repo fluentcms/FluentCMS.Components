@@ -23,6 +23,6 @@ A decision record is a short document that says what was decided, why, and what 
 | [0017](0017-places-for-the-host.md) | Places for the host in a text input, a sortable list and a table | Accepted |
 | [0018](0018-the-direction-of-a-cut-value.md) | The direction of a cut value: `dir="auto"` on a part that cuts it | Accepted |
 | [0019](0019-escape-where-closedby-is-missing.md) | Escape on a dialog that requires an action, where `closedby` is missing | Accepted |
-| [0020](0020-a-zone-without-its-area.md) | A file drop zone without its area, and a list of files on its own | Accepted |
+| [0021](0021-a-zone-without-its-area.md) | A file drop zone without its area, and a list of files on its own | Accepted |
 
 A new record takes the next number. The [implementation plan](../planning/implementation-plan.md) is the larger context.

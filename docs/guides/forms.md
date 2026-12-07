@@ -328,7 +328,7 @@ A page that takes files anywhere may want no area at all: a button in its header
 - The button is the control: name it, and disable it with the zone. The input stays in the zone, unseen, and a click in the button opens its dialog. On a static page the zone is the plain file input in place of the button, as above.
 - A removal in the list changes the bound value; the `EditContext` hears the zone's own changes only.
 
-The File drop zone page of the gallery (`file-drop-zone`, [source](../../gallery/Gallery.Client/Pages/FileDropZone.razor)) shows progress, a failed file and Try again, and decision records [0009](../decisions/0009-file-drop-zone.md) and [0020](../decisions/0020-a-zone-without-its-area.md) have the reasons.
+The File drop zone page of the gallery (`file-drop-zone`, [source](../../gallery/Gallery.Client/Pages/FileDropZone.razor)) shows progress, a failed file and Try again, and decision records [0009](../decisions/0009-file-drop-zone.md) and [0021](../decisions/0021-a-zone-without-its-area.md) have the reasons.
 
 ## An order that posts
 

@@ -1,4 +1,4 @@
-# 0020. A file drop zone without its area, and a list of files on its own
+# 0021. A file drop zone without its area, and a list of files on its own
 
 Status: accepted, 6 December 2026. Adds to [record 0009](0009-file-drop-zone.md), which still holds.
 
@@ -40,4 +40,3 @@ A zone with a trigger is the plain file input of record 0009, in the place of th
 - The `EditContext` hears the changes of the zone. A removal in a list on its own changes the bound value only, so a validation message that depends on it shows at the next validation.
 - The input of a zone with a trigger is out of the accessibility tree: the field's label, its description and `aria-invalid` are on an element no one reaches. A host that needs them on the trigger puts them there.
 - **Not run.** A drag from the desktop over the page by hand, Firefox, WebKit and real Safari. Safari gives a `dragleave` without a `relatedTarget` between elements, so the area may flicker there until the next `dragover` sets the mark again.
-- The stylesheet grew by about 190 gzip bytes. It is within the budget that `main` set for the slider.

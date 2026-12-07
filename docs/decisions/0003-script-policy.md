@@ -257,4 +257,4 @@ The pass was postponed on 30 November 2026 to milestone C6: it is owed before `1
 
 ## Update: a file drop zone with a trigger
 
-[Record 0020](0020-a-zone-without-its-area.md) adds to the line for `FlFileDropZone`: a click in the trigger of a zone opens the dialog of its input, in the click of the user, and `data-fl-file-drag` is on the root of the page while files are held over it, for the area of `AreaOnDrag`. After a removal in a `FlFileList` on its own, focus goes to the file in that place or to the last one. There is still no call from .NET.
+[Record 0021](0021-a-zone-without-its-area.md) adds to the line for `FlFileDropZone`: a click in the trigger of a zone opens the dialog of its input, in the click of the user, and `data-fl-file-drag` is on the root of the page while files are held over it, for the area of `AreaOnDrag`. After a removal in a `FlFileList` on its own, focus goes to the file in that place or to the last one. There is still no call from .NET.

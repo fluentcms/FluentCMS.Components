@@ -1,6 +1,6 @@
 # 0009. The file drop zone: what is bound, who sends, and what the script adds
 
-Status: accepted, 30 November 2026. A zone may have a trigger in place of its area, and its list may stand alone: [record 0020](0020-a-zone-without-its-area.md).
+Status: accepted, 30 November 2026. A zone may have a trigger in place of its area, and its list may stand alone: [record 0021](0021-a-zone-without-its-area.md).
 
 ## Context
 
