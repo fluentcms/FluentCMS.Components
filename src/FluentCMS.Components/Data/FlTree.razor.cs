@@ -380,7 +380,7 @@ public sealed partial class FlTree
         return Task.CompletedTask;
     }
 
-    public void Dispose()
+    void IDisposable.Dispose()
     {
         _disposed = true;
         foreach (BranchLoad load in _loads.Values)

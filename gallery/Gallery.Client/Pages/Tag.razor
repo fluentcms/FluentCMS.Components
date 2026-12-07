@@ -135,7 +135,7 @@
             <ParameterRow Name="Disabled" Type="bool" Default="false">Disable the remove button and show the tag as disabled. Needs <code>Removable</code>.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the tag. Your classes are added to its own.</ParameterRow>
         </ParameterTable>
-        <p><code>FocusRemoveAsync()</code> focuses the remove button of a tag you hold a reference to. Call it after your list has rendered and only in an interactive mode; without one the framework throws. It also throws for a tag that is not removable. Blazor adds its own marker attribute (<code>_bl_…</code>) to a button whose reference is captured; that is the only difference from the prerendered markup.</p>
+        <p><code>FocusRemoveAsync()</code> focuses the remove button of a tag you hold a reference to. Call it after your list has rendered. It returns <code>true</code> when focus moved, and <code>false</code> where no code runs, or the tag is not removable or is disabled, so you can choose another target. Blazor adds its own marker attribute (<code>_bl_…</code>) to a button whose reference is captured; that is the only difference from the prerendered markup.</p>
     </Section>
 
     <Section Title="Spec">

@@ -158,5 +158,5 @@ public sealed partial class FlCheckboxGrid : IDisposable
         _stem = null;
     }
 
-    public void Dispose() => Release();
+    void IDisposable.Dispose() => Release();
 }

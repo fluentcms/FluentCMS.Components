@@ -1,5 +1,4 @@
 #nullable enable
-FluentCMS.Components.DisclosureEvents.EventHandlers
 FluentCMS.Components.FlAlert
 FluentCMS.Components.FlAlert.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Components.FlAlert.Actions.set -> void
@@ -196,7 +195,6 @@ FluentCMS.Components.FlCheckboxGrid.CheckedChanged.get -> Microsoft.AspNetCore.C
 FluentCMS.Components.FlCheckboxGrid.CheckedChanged.set -> void
 FluentCMS.Components.FlCheckboxGrid.Columns.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCheckboxGridItem!>!
 FluentCMS.Components.FlCheckboxGrid.Columns.set -> void
-FluentCMS.Components.FlCheckboxGrid.Dispose() -> void
 FluentCMS.Components.FlCheckboxGrid.FlCheckboxGrid() -> void
 FluentCMS.Components.FlCheckboxGrid.Label.get -> string!
 FluentCMS.Components.FlCheckboxGrid.Label.set -> void
@@ -270,7 +268,6 @@ FluentCMS.Components.FlComboboxOption.Value.get -> string!
 FluentCMS.Components.FlCommandPalette
 FluentCMS.Components.FlCommandPalette.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlCommandPalette.AdditionalAttributes.set -> void
-FluentCMS.Components.FlCommandPalette.Dispose() -> void
 FluentCMS.Components.FlCommandPalette.EmptyHint.get -> string?
 FluentCMS.Components.FlCommandPalette.EmptyHint.set -> void
 FluentCMS.Components.FlCommandPalette.FlCommandPalette() -> void
@@ -737,7 +734,6 @@ FluentCMS.Components.FlProblem.Text.get -> string!
 FluentCMS.Components.FlProblemSummary
 FluentCMS.Components.FlProblemSummary.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlProblemSummary.AdditionalAttributes.set -> void
-FluentCMS.Components.FlProblemSummary.Dispose() -> void
 FluentCMS.Components.FlProblemSummary.FlProblemSummary() -> void
 FluentCMS.Components.FlProblemSummary.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlProblemSummary.Problems.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlProblem!>!
@@ -889,7 +885,6 @@ FluentCMS.Components.FlSplitButton.ChildContent.get -> Microsoft.AspNetCore.Comp
 FluentCMS.Components.FlSplitButton.ChildContent.set -> void
 FluentCMS.Components.FlSplitButton.Disabled.get -> bool
 FluentCMS.Components.FlSplitButton.Disabled.set -> void
-FluentCMS.Components.FlSplitButton.Dispose() -> void
 FluentCMS.Components.FlSplitButton.FlSplitButton() -> void
 FluentCMS.Components.FlSplitButton.Href.get -> string?
 FluentCMS.Components.FlSplitButton.Href.set -> void
@@ -932,7 +927,6 @@ FluentCMS.Components.FlTab.Count.get -> int?
 FluentCMS.Components.FlTab.Count.set -> void
 FluentCMS.Components.FlTab.Disabled.get -> bool
 FluentCMS.Components.FlTab.Disabled.set -> void
-FluentCMS.Components.FlTab.Dispose() -> void
 FluentCMS.Components.FlTab.FlTab() -> void
 FluentCMS.Components.FlTab.Href.get -> string?
 FluentCMS.Components.FlTab.Href.set -> void
@@ -996,7 +990,6 @@ FluentCMS.Components.FlTabs.ChildContent.get -> Microsoft.AspNetCore.Components.
 FluentCMS.Components.FlTabs.ChildContent.set -> void
 FluentCMS.Components.FlTabs.Contained.get -> bool
 FluentCMS.Components.FlTabs.Contained.set -> void
-FluentCMS.Components.FlTabs.Dispose() -> void
 FluentCMS.Components.FlTabs.FlTabs() -> void
 FluentCMS.Components.FlTabs.Label.get -> string?
 FluentCMS.Components.FlTabs.Label.set -> void
@@ -1010,7 +1003,7 @@ FluentCMS.Components.FlTag.AdditionalAttributes.set -> void
 FluentCMS.Components.FlTag.Disabled.get -> bool
 FluentCMS.Components.FlTag.Disabled.set -> void
 FluentCMS.Components.FlTag.FlTag() -> void
-FluentCMS.Components.FlTag.FocusRemoveAsync() -> System.Threading.Tasks.ValueTask
+FluentCMS.Components.FlTag.FocusRemoveAsync() -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlTag.Icon.get -> FluentCMS.Components.FlIconDefinition?
 FluentCMS.Components.FlTag.Icon.set -> void
 FluentCMS.Components.FlTag.InList.get -> bool
@@ -1216,7 +1209,6 @@ FluentCMS.Components.FlToastPosition.TopStart = 3 -> FluentCMS.Components.FlToas
 FluentCMS.Components.FlToastRegion
 FluentCMS.Components.FlToastRegion.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlToastRegion.AdditionalAttributes.set -> void
-FluentCMS.Components.FlToastRegion.Dispose() -> void
 FluentCMS.Components.FlToastRegion.FlToastRegion() -> void
 FluentCMS.Components.FlToastRegion.Label.get -> string?
 FluentCMS.Components.FlToastRegion.Label.set -> void
@@ -1227,7 +1219,6 @@ FluentCMS.Components.FlTooltip.AdditionalAttributes.get -> System.Collections.Ge
 FluentCMS.Components.FlTooltip.AdditionalAttributes.set -> void
 FluentCMS.Components.FlTooltip.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment<FluentCMS.Components.FlTooltipTrigger!>?
 FluentCMS.Components.FlTooltip.ChildContent.set -> void
-FluentCMS.Components.FlTooltip.Dispose() -> void
 FluentCMS.Components.FlTooltip.FlTooltip() -> void
 FluentCMS.Components.FlTooltip.Placement.get -> FluentCMS.Components.FlTooltipPlacement
 FluentCMS.Components.FlTooltip.Placement.set -> void
@@ -1250,7 +1241,6 @@ FluentCMS.Components.FlTree.AdditionalAttributes.get -> System.Collections.Gener
 FluentCMS.Components.FlTree.AdditionalAttributes.set -> void
 FluentCMS.Components.FlTree.Current.get -> string?
 FluentCMS.Components.FlTree.Current.set -> void
-FluentCMS.Components.FlTree.Dispose() -> void
 FluentCMS.Components.FlTree.Expanded.get -> System.Collections.Generic.IReadOnlyList<string!>!
 FluentCMS.Components.FlTree.Expanded.set -> void
 FluentCMS.Components.FlTree.ExpandedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<string!>!>
@@ -1291,8 +1281,7 @@ FluentCMS.Components.IFlToastService.Announce(string! message, bool assertive = 
 FluentCMS.Components.IFlToastService.Dismiss(long id) -> bool
 FluentCMS.Components.IFlToastService.Show(FluentCMS.Components.FlToastMessage! message) -> long
 FluentCMS.Components.OverlayEvents.EventHandlers
-FluentCMS.Components.SortableEvents.EventHandlers
-FluentCMS.Components.TreeEvents.EventHandlers
+FluentCMS.Components.Internal.EventHandlers
 Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions
 static FluentCMS.Components.FlIcons.Activity.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.ArrowDown.get -> FluentCMS.Components.FlIconDefinition
@@ -1404,7 +1393,6 @@ static FluentCMS.Components.FlIcons.X.get -> FluentCMS.Components.FlIconDefiniti
 static FluentCMS.Components.FlIcons.Zap.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlSortableMove.TryParse(string? posted, out FluentCMS.Components.FlSortableMove? move) -> bool
 static Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions.AddFluentCmsComponents(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-FluentCMS.Components.CopyEvents.EventHandlers
 FluentCMS.Components.FlText.Copy = 77 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Copied = 78 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CopyRefused = 79 -> FluentCMS.Components.FlText

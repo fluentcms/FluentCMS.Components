@@ -126,7 +126,7 @@ public sealed partial class FlTab
         ? null
         : Text + (Count is { } count ? " " + count.ToString(CultureInfo.CurrentCulture) : "") + Services.GetText(FlText.TabStatus, StatusText);
 
-    public void Dispose()
+    void IDisposable.Dispose()
     {
         if (_registered is not null)
         {
