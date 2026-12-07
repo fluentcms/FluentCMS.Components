@@ -114,4 +114,40 @@ public sealed class CheckboxGridTests(GalleryFixture gallery)
         await Expect(page.Locator("#checkbox-grid-received")).ToHaveTextAsync("articles:create, articles:edit, pages:read, pages:publish, comments:edit");
         await Expect(grid.GetByRole(AriaRole.Checkbox, new() { Name = "Comments Edit", Exact = true })).ToBeCheckedAsync();
     }
+
+    [Theory]
+    [ModeData]
+    public async Task ABoxWithAValueOfItsOwnTicksNothingElseAndTheMarksAreAnnounced(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "checkbox-grid");
+        IPage page = sample.Page;
+        ILocator grid = page.GetByRole(AriaRole.Table, new() { Name = "Permissions of the Authors role", Exact = true });
+        ILocator Box(string name) => grid.GetByRole(AriaRole.Checkbox, new() { Name = name, Exact = true });
+        KeyboardDriver keys = page.Keys();
+
+        await Expect(Box("All in Pages")).ToBeVisibleAsync();
+        await Expect(Box("All in Articles")).ToBeCheckedAsync();
+        await Box("All in Articles").FocusAsync();
+        await keys.PressAsync("Space");
+        await Expect(Box("All in Articles")).Not.ToBeCheckedAsync();
+        await Expect(Box("Articles Delete")).ToBeCheckedAsync();
+        await Expect(Box("All in Permissions of the Authors role")).Not.ToBeCheckedAsync();
+
+        // A tickable lock is a box like the others; the text cell has no box and counts for no tick-all.
+        ILocator lacked = Box("Articles Delete");
+        await Expect(lacked).ToHaveAccessibleDescriptionAsync("You do not hold this permission");
+        await lacked.FocusAsync();
+        await keys.PressAsync("Space");
+        await Expect(lacked).Not.ToBeCheckedAsync();
+        await Expect(grid.GetByText("2 grants", new() { Exact = true })).ToBeVisibleAsync();
+        await Box("All in Pages").FocusAsync();
+        await keys.PressAsync("Space");
+        await Expect(Box("Pages Delete")).ToBeCheckedAsync();
+        await Expect(Box("All in Pages")).ToBeCheckedAsync();
+        await Expect(Box("All in Read")).Not.ToBeCheckedAsync();
+
+        ILocator refused = Box("Pages Read");
+        await Expect(refused).ToHaveAttributeAsync("aria-invalid", "true");
+        await Expect(refused).ToHaveAccessibleDescriptionAsync("The server refused this grant");
+    }
 }

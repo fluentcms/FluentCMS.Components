@@ -1,4 +1,14 @@
 #nullable enable
+FluentCMS.Components.FlCheckboxGrid.CornerValue.get -> string?
+FluentCMS.Components.FlCheckboxGrid.CornerValue.set -> void
+FluentCMS.Components.FlCheckboxGridCell.Invalid.get -> string?
+FluentCMS.Components.FlCheckboxGridCell.Invalid.init -> void
+FluentCMS.Components.FlCheckboxGridCell.Text.get -> string?
+FluentCMS.Components.FlCheckboxGridCell.Text.init -> void
+FluentCMS.Components.FlCheckboxGridCell.Tickable.get -> bool
+FluentCMS.Components.FlCheckboxGridCell.Tickable.init -> void
+FluentCMS.Components.FlCheckboxGridItem.Value.get -> string?
+FluentCMS.Components.FlCheckboxGridItem.Value.init -> void
 FluentCMS.Components.FlField.Group.get -> bool
 FluentCMS.Components.FlField.Group.set -> void
 FluentCMS.Components.FlPagination.ShowPageCount.get -> bool
