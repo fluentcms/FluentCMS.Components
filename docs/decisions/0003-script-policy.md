@@ -149,6 +149,7 @@ Two items of section 4.3 of the plan leave the script for this reason: "placemen
 | `FlCommandPalette` | The shortcut that opens it, the active option under the arrow keys, and Enter. |
 | `FlToastRegion` | Showing the region as a manual popover, showing it again when a dialog opens after it so that it stays on top, and the time of a toast, which stops while it is pointed at or holds focus. |
 | `FlNumberInput` | The two step buttons, which call `stepUp()` and `stepDown()` and are disabled at the limits. |
+| `FlSlider` | In static rendering, the value beside the range follows the thumb, and a value text rendered for the old value is dropped. |
 | `FlFileDropZone` | `data-fl-dragover` while files are held over the area. |
 | `FlSortableList` | The move buttons, the handle that lifts an item for the arrow keys and Esc, and the words for the live region. |
 | `FlAppShell`, `FlNavigation` | The sidebar as a rail, a group that opens the sidebar when it is opened in the rail, and closing the drawer when the window grows wide. |

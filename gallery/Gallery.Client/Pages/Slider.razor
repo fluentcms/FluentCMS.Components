@@ -1,0 +1,148 @@
+@page "/slider"
+@using System.ComponentModel.DataAnnotations
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Slider" Level="ComponentLevel.Static">
+    <Lede>A number chosen along a range, where the place in the range matters more than the exact digits, such as a focal point or a volume. It is a native range input with its value beside it. A number that is typed, or a range too long to point at, is a number input.</Lede>
+
+    <Section Title="Parts">
+        <p>The value beside the track is the number the slider holds. <code>ValueText</code> is what a screen reader says for it, such as "40 per cent"; without it, the number is read.</p>
+        <Demo Column Narrow>
+            <FlSlider @bind-Value="_volume" name="volume" aria-label="Volume" />
+            <FlSlider @bind-Value="_opacity" Min="0" Max="1" Step="0.05m" name="opacity" aria-label="Opacity" ValueText="@Percent(_opacity * 100)" />
+        </Demo>
+        <Example Code="@PartsCode" />
+    </Section>
+
+    <Section Title="In a field" Id="in-a-field">
+        <p>The focal point of an image: where it stays in view when the image is cropped, from 0 to 100 per cent on each axis. The field names each slider, and the help describes both.</p>
+        <Demo Column Narrow>
+            <FlField Label="Focal point, across" Help="0 is the left edge of the image.">
+                <FlSlider id="slider-focal-x" @bind-Value="_focalX" name="focalX" ValueText="@Percent(_focalX)" />
+            </FlField>
+            <FlField Label="Focal point, down" Help="0 is the top edge of the image.">
+                <FlSlider id="slider-focal-y" @bind-Value="_focalY" name="focalY" ValueText="@Percent(_focalY)" />
+            </FlField>
+            <p>Focal point in .NET: <output id="slider-focal-value">@_focalX, @_focalY</output></p>
+        </Demo>
+    </Section>
+
+    <Section Title="States" Id="slider-matrix">
+        <p>Read across a row to compare states. Read-only is a disabled range with its value posted; see the spec below.</p>
+        <StateMatrix States="States">
+            @foreach (string row in Rows)
+            {
+                <StateRow Label="@row">
+                    @foreach (string state in States)
+                    {
+                        <td>
+                            <FlSlider Value="@(row == "Start" ? 0 : 60)" ValueExpression="() => _sample" ReadOnly="@(state == "Read-only")"
+                                      Disabled="@(state == "Disabled")" class="gallery-narrow" name="sample" aria-label="Sample"
+                                      aria-invalid="@(state == "Invalid" ? "true" : null)" data-force="@Force(state)" />
+                        </td>
+                    }
+                </StateRow>
+            }
+        </StateMatrix>
+    </Section>
+
+    <Section Title="In a form" Id="form">
+        <p>This <code>EditForm</code> posts as an ordinary form in static mode: the browser posts the number with a dot, so .NET reads it the same in every culture. A read-only slider posts its value through a hidden input. The server refuses a quality under 30.</p>
+        @if (_saved is not null)
+        {
+            <p class="gallery-note" role="status" id="slider-saved"><strong>Saved.</strong> @_saved</p>
+        }
+        <Demo Column Narrow>
+            <EditForm EditContext="_editContext" FormName="slider-image" OnValidSubmit="Save" class="fl-stack">
+                <DataAnnotationsValidator />
+                <FlField Label="Quality" Help="Higher is sharper and larger.">
+                    <FlSlider id="slider-quality" @bind-Value="Image!.Quality" ValueText="@Percent(Image!.Quality)" />
+                </FlField>
+                <FlField Label="Width" Help="Set by the theme.">
+                    <FlSlider id="slider-width" @bind-Value="Image!.Width" Min="320" Max="1920" Step="80" ReadOnly />
+                </FlField>
+                <div class="fl-cluster">
+                    <FlButton id="slider-submit" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <Example Code="@FormCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Value" Type="TValue" Default="default">Bind with <code>@@bind-Value</code>; it changes while the thumb moves. <code>TValue</code> is <code>int</code>, <code>long</code>, <code>short</code>, <code>float</code>, <code>double</code> or <code>decimal</code>; a range always holds a value, so a nullable type throws.</ParameterRow>
+            <ParameterRow Name="Min" Type="decimal" Default="0">The native <code>min</code>.</ParameterRow>
+            <ParameterRow Name="Max" Type="decimal" Default="100">The native <code>max</code>; greater than <code>Min</code>.</ParameterRow>
+            <ParameterRow Name="Step" Type="decimal" Default="1">The native <code>step</code>; greater than zero.</ParameterRow>
+            <ParameterRow Name="ValueText" Type="string?" Default="null">The <code>aria-valuetext</code>: the value as words, such as "40 per cent".</ParameterRow>
+            <ParameterRow Name="ReadOnly" Type="bool" Default="false">The value cannot change and is still posted; the range is disabled, and a hidden input carries the value.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Not focusable and not posted.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null"><code>class</code> goes on the wrapper; the rest on the input. A <code>name</code> of your own, in any case, replaces the one from the expression.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Element">A <code>span</code> around a native <code>input type="range"</code> and an <code>output</code> with the value; when read-only, a hidden <code>input</code> with the same name.</SpecRow>
+            <SpecRow Name="ARIA and keys">The slider pattern on the native range: arrow keys step, Page Up and Page Down take larger steps, Home and End go to the limits, and in right to left the arrows follow the direction. <code>ValueText</code> is the <code>aria-valuetext</code>. The value beside the track is <code>aria-hidden</code>, since the slider already says it. Read-only is <code>disabled</code>: the native range has no <code>readonly</code>, and a range that took focus but did not move would be a trap; a screen reader still reads its value.</SpecRow>
+            <SpecRow Name="Level">Static. The range moves with the pointer and the keys and posts its value. In static mode the library's script keeps the value beside the track in step with the thumb and drops a <code>ValueText</code> rendered for the old value; where scripting is off, that value shows what was rendered until the form is posted.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-slider</code>, <code>--read-only</code>; parts <code>fl-slider__control</code>, <code>__value</code>.</SpecRow>
+            <SpecRow Name="Tokens"><code>--fl-target-min</code> for the height of the input, <code>border-control</code> for the track, <code>accent</code> with its hover and pressed steps for the thumb, <code>danger-solid</code> when invalid, the disabled colours with <code>text-subtle</code> for a disabled value, <code>neutral-solid</code> when read-only, the focus ring around the thumb, and <code>--fl-slider-track-size</code>, <code>-thumb-size</code>, <code>-gap</code>, <code>-value-size</code> of its own. In forced colours the track is <code>CanvasText</code>, the thumb <code>Highlight</code>, and disabled <code>GrayText</code>.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    [SupplyParameterFromForm(FormName = "slider-image")] private ImageSettings? Image { get; set; }
+
+    private static readonly string[] States = ["Rest", "Hover", "Focus", "Invalid", "Read-only", "Disabled"];
+    private static readonly string[] Rows = ["Value", "Start"];
+
+    private int _volume = 40;
+    private decimal _opacity = 0.8m;
+    private int _focalX = 50;
+    private int _focalY = 30;
+    private readonly int _sample = 0;
+    private string? _saved;
+    private EditContext _editContext = default!;
+
+    protected override void OnInitialized()
+    {
+        Image ??= new();
+        _editContext = new EditContext(Image) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private static string Percent(decimal value) => $"{value:0.##} per cent";
+
+    private void Save() => _saved = $"Quality {Image!.Quality}, width {Image.Width} px.";
+
+    private static string? Force(string state) => state switch { "Hover" => "hover", "Focus" => "focus-visible", _ => null };
+
+    public sealed class ImageSettings
+    {
+        [Range(30, 100, ErrorMessage = "Choose a quality of at least 30.")]
+        public int Quality { get; set; } = 80;
+
+        public int Width { get; set; } = 1280;
+    }
+
+    private const string PartsCode = """
+        <FlSlider @bind-Value="volume" aria-label="Volume" />
+        <FlSlider @bind-Value="opacity" Min="0" Max="1" Step="0.05m" aria-label="Opacity" ValueText="@($"{opacity * 100:0} per cent")" />
+        """;
+
+    private const string FormCode = """
+        <EditForm EditContext="editContext" FormName="image" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <FlField Label="Quality" Help="Higher is sharper and larger.">
+                <FlSlider @bind-Value="Image!.Quality" ValueText="@($"{Image!.Quality} per cent")" />
+            </FlField>
+            <FlField Label="Width" Help="Set by the theme.">
+                <FlSlider @bind-Value="Image!.Width" Min="320" Max="1920" Step="80" ReadOnly />
+            </FlField>
+            <FlButton Type="FlButtonType.Submit">Save</FlButton>
+        </EditForm>
+        """;
+}
