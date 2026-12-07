@@ -1,6 +1,6 @@
 # FluentCMS Components: implementation plan
 
-Status: draft for review, 27 November 2026. The decision records, the design system of section 6, the stylesheet and the gallery are built; no component is.
+Status: draft for review, 7 December 2026. Milestones C0 to C4 are done: every component of section 5 is built, and `0.1.0-preview.5` is the current preview. C5 happens in the FluentCMS repository, and this repository does not record its state; C6 is open, with the screen reader pass, the Safari pass and the API review not yet done.
 
 FluentCMS Components is an opinionated, minimal Blazor component library. It is the user interface layer of the [FluentCMS](https://github.com/fluentcms/FluentCMS) admin, and it can be used without the CMS. This document says what the library is, how it is built and tested, in which order, and how the FluentCMS admin is rebuilt on it.
 
@@ -159,7 +159,7 @@ The list comes from the screens of the selected design, and the design system (s
 | Forms | `FlSegmented` | radio group | Static | C1 |
 | Forms | `FlDateInput`, `FlTimeInput` | `<input type="date">`, `<input type="datetime-local">`, `<input type="time">` (D14) | Static | C1 |
 | Forms | `FlCombobox` | combobox pattern, `popover`; tags that take a new value with `AllowNew` ([#207](https://github.com/fluentcms/FluentCMS.Components/issues/207), built), and one value that takes typed text ([#284](https://github.com/fluentcms/FluentCMS.Components/issues/284), built) | Interactive | C3 |
-| Forms | `FlFileDropZone` | `<input type="file">` | Interactive | C4 |
+| Forms | `FlFileDropZone`, `FlFileList` | `<input type="file">`, `<ul>` | Interactive | C4 |
 | Data | `FlBadge` | `<span>` | Static | C1 |
 | Data | `FlTag` | `<span>`, `<button>` | Static | C1 |
 | Data | `FlAvatar` | `<span>` | Static | C1 |
@@ -200,7 +200,7 @@ These were asked for while the design system was drawn (issue 27) and are not bu
 
 - Segmented: a form made of links.
 - Combobox: tags that can be reordered, and a leading avatar in the single form.
-- Card: a danger tone, and a place beside the title. The settings screen is the one screen that asks for the tone.
+- Card: a danger tone. The settings screen is the one screen that asks for it. The place beside the title is built, as `Status` ([#286](https://github.com/fluentcms/FluentCMS.Components/pull/286)).
 - A meter, and text utilities (quiet, small, monospace). The list item pattern (media, title, meta, action) that was declined here is built, in its grid form, as the tile grid ([#208](https://github.com/fluentcms/FluentCMS.Components/issues/208)).
 - A dot on an icon button, for a count such as notifications.
 - An inline modifier of the description list and tones for the chart of a stat tile: both stay host CSS, as [the CSS patterns guide](../guides/css-patterns.md#open-design-points) says.
