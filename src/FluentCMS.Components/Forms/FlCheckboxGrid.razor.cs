@@ -1,0 +1,162 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Components;
+
+namespace FluentCMS.Components;
+
+public sealed partial class FlCheckboxGrid : IDisposable
+{
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string RowTitle { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<FlCheckboxGridItem> Rows { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<FlCheckboxGridItem> Columns { get; set; } = [];
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public IReadOnlyList<string> Checked { get; set; } = [];
+    [Parameter] public EventCallback<IReadOnlyList<string>> CheckedChanged { get; set; }
+    [Parameter] public IReadOnlyList<FlCheckboxGridCell> Cells { get; set; } = [];
+    [Parameter] public RenderFragment<FlCheckboxGridCell>? CellAction { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    [Inject] private IServiceProvider Services { get; set; } = default!;
+
+    private static readonly HashSet<string> Owned = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "class", "id", "data-fl-checkbox-grid",
+    };
+
+    private readonly HashSet<string> _checked = new(StringComparer.Ordinal);
+    private FlCheckboxGridCell[,] _cells = new FlCheckboxGridCell[0, 0];
+    private string _id = "";
+    private string? _stem;
+    private string? _reserved;
+    private Task _proposals = Task.CompletedTask;
+    private int _version;
+
+    private bool Bound => CheckedChanged.HasDelegate;
+    private string Version => Bound ? _version.ToString(CultureInfo.InvariantCulture) : "";
+    private IEnumerable<KeyValuePair<string, object>>? HostAttributes => AdditionalAttributes?.Where(attribute => !Owned.Contains(attribute.Key));
+
+    private string CssClass => AdditionalAttributes?.FirstOrDefault(attribute => attribute.Key.Equals("class", StringComparison.OrdinalIgnoreCase)).Value?.ToString() is { Length: > 0 } extra
+        ? "fl-table fl-checkbox-grid " + extra : "fl-table fl-checkbox-grid";
+
+    private static string? Join(string? first, string? second) => first is null ? second : second is null ? first : first + " " + second;
+
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrWhiteSpace(Label) || string.IsNullOrWhiteSpace(RowTitle) || Rows.Count == 0 || Columns.Count == 0)
+        {
+            throw new InvalidOperationException("A checkbox grid needs a Label, a RowTitle, and at least one row and one column.");
+        }
+        Validate(Rows);
+        Validate(Columns);
+
+        var rows = Rows.Select((item, index) => (item.Key, index)).ToDictionary(pair => pair.Key, pair => pair.index, StringComparer.Ordinal);
+        var columns = Columns.Select((item, index) => (item.Key, index)).ToDictionary(pair => pair.Key, pair => pair.index, StringComparer.Ordinal);
+        _cells = new FlCheckboxGridCell[Rows.Count, Columns.Count];
+        foreach (FlCheckboxGridCell cell in Cells)
+        {
+            if (!rows.TryGetValue(cell.Row, out int row) || !columns.TryGetValue(cell.Column, out int column))
+            {
+                throw new InvalidOperationException($"The cell '{cell.Value}' names a row or a column the grid does not have.");
+            }
+            _cells[row, column] = new(cell.Row, cell.Column)
+            {
+                Note = string.IsNullOrWhiteSpace(cell.Note) ? null : cell.Note,
+                Locked = string.IsNullOrWhiteSpace(cell.Locked) ? null : cell.Locked,
+            };
+        }
+        for (int row = 0; row < Rows.Count; row++)
+        {
+            for (int column = 0; column < Columns.Count; column++)
+            {
+                _cells[row, column] ??= new(Rows[row].Key, Columns[column].Key);
+            }
+        }
+
+        _checked.Clear();
+        _checked.UnionWith(Checked);
+        _version++;
+        SetId();
+    }
+
+    private static void Validate(IReadOnlyList<FlCheckboxGridItem> items)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (FlCheckboxGridItem item in items)
+        {
+            if (string.IsNullOrWhiteSpace(item.Key) || item.Key.Contains(':', StringComparison.Ordinal) || !keys.Add(item.Key) || string.IsNullOrWhiteSpace(item.Label))
+            {
+                throw new InvalidOperationException("Each row and column of a checkbox grid needs a Label and a unique, nonblank Key with no colon.");
+            }
+        }
+    }
+
+    private void SetId()
+    {
+        if (AdditionalAttributes?.FirstOrDefault(attribute => attribute.Key.Equals("id", StringComparison.OrdinalIgnoreCase)).Value?.ToString() is { } hostId
+            && !string.IsNullOrWhiteSpace(hostId))
+        {
+            Release();
+            _id = hostId;
+            return;
+        }
+        // As for tabs: two grids with one label in different render roots need an id from the host.
+        string stem = FlIds.Stem("checkbox-grid", Label);
+        if (_stem != stem)
+        {
+            Release();
+            _stem = stem;
+            _reserved = FlIds.Reserve(Services, stem);
+        }
+        _id = _reserved!;
+    }
+
+    private List<FlCheckboxGridCell> RowCells(int row) => [.. Enumerable.Range(0, Columns.Count).Select(column => _cells[row, column])];
+
+    private List<FlCheckboxGridCell> ColumnCells(int column) => [.. Enumerable.Range(0, Rows.Count).Select(row => _cells[row, column])];
+
+    private EventCallback<ChangeEventArgs> BoxHandler(FlCheckboxGridCell cell) => Bound && cell.Locked is null
+        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([cell.Value], args.Value is true))
+        : default;
+
+    private EventCallback<ChangeEventArgs> AllHandler(List<FlCheckboxGridCell> cells) => Bound
+        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([.. cells.Where(cell => cell.Locked is null).Select(cell => cell.Value)], args.Value is true))
+        : default;
+
+    private Task ProposeAsync(string[] values, bool ticked) => _proposals = ProposeInOrderAsync(_proposals, values, ticked);
+
+    // As in the table: a proposal is built from the caller's answer to the one before it.
+    private async Task ProposeInOrderAsync(Task previous, string[] values, bool ticked)
+    {
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        var proposal = new HashSet<string>(_checked, StringComparer.Ordinal);
+        if (ticked)
+        {
+            proposal.UnionWith(values);
+        }
+        else
+        {
+            proposal.ExceptWith(values);
+        }
+        try
+        {
+            await CheckedChanged.InvokeAsync([.. proposal]);
+        }
+        finally
+        {
+            // A refusal must also tell the script to put the boxes back as the caller has them.
+            _version++;
+        }
+    }
+
+    private void Release()
+    {
+        if (_reserved is not null)
+        {
+            FlIds.Release(Services, _reserved);
+            _reserved = null;
+        }
+        _stem = null;
+    }
+
+    public void Dispose() => Release();
+}

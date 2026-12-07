@@ -1,0 +1,138 @@
+@page "/checkbox-grid"
+@using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+<GalleryPage Title="Checkbox grid" Level="ComponentLevel.Native">
+    <Lede>A matrix of choices, such as permissions by type and action or notifications by event and channel: a table of checkboxes, with a checkbox on each row and each column that ticks all of it.</Lede>
+
+    <Section Title="Permissions" Id="checkbox-grid-permissions">
+        <p>Tick a box, or the box of a row or a column to tick all of it; it is mixed while some are ticked. The column of types stays in view when the table scrolls sideways. A dot says that a wider rule gives the right: “Given by the Readers role”. A lock says that you may see it but not grant it; the box still takes focus, so a screen reader reads the reason, and it does not change. A ticked box has a small action beside it that opens its limits.</p>
+        <form method="post" @formname="checkbox-grid" @onsubmit="Receive" class="fl-stack">
+            <AntiforgeryToken />
+            <Demo Canvas Column>
+                <FlCheckboxGrid id="checkbox-grid-roles" Label="Permissions of the Editors role" RowTitle="Type" Rows="Types" Columns="Actions"
+                                Name="grants" Checked="_checked" CheckedChanged="SetChecked" Cells="Marks">
+                    <CellAction>
+                        <FlButton IconOnly Icon="FlIcons.SlidersHorizontal" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
+                                  Label="@($"Limits of {Name(context)}")" popovertarget="checkbox-grid-limits" aria-haspopup="dialog" />
+                    </CellAction>
+                </FlCheckboxGrid>
+            </Demo>
+            <div class="fl-cluster"><FlButton id="checkbox-grid-send" Type="FlButtonType.Submit">Save permissions</FlButton></div>
+        </form>
+        <FlPopover id="checkbox-grid-limits" Title="Limits">
+            <p>Limits of a permission, such as the folders it reaches, would be set here.</p>
+        </FlPopover>
+        <p>Ticked: <output id="checkbox-grid-checked">@string.Join(", ", _checked)</output></p>
+        @if (_received is not null)
+        {
+            <p>Received: <output id="checkbox-grid-received">@(_received.Length == 0 ? "nothing" : string.Join(", ", _received))</output></p>
+        }
+        <Example Code="@PermissionsCode" />
+    </Section>
+
+    <Section Title="Notifications" Id="checkbox-grid-notifications">
+        <p>With no binding, the boxes are plain form fields: the browser keeps what is ticked, the script ticks a row or a column, and the form posts each ticked box as <code>event:channel</code>.</p>
+        <Demo Canvas Column>
+            <FlCheckboxGrid id="checkbox-grid-channels" Label="Notifications" RowTitle="Event" Rows="Events" Columns="Channels"
+                            Name="notify" Checked="Notified" />
+        </Demo>
+        <Example Code="@NotificationsCode" />
+    </Section>
+
+    <Section Title="Parameters">
+        <ParameterTable>
+            <ParameterRow Name="Label" Type="string" Default="required">Names the table and its scroll region.</ParameterRow>
+            <ParameterRow Name="RowTitle" Type="string" Default="required">The header of the first column, over the names of the rows.</ParameterRow>
+            <ParameterRow Name="Rows, Columns" Type="IReadOnlyList<FlCheckboxGridItem>" Default="required">A key and a label each. Keys are unique, nonblank and have no colon.</ParameterRow>
+            <ParameterRow Name="Name" Type="string?" Default="null">The form name of every box. A box posts <code>row:column</code>, the keys of its row and column.</ParameterRow>
+            <ParameterRow Name="Checked, CheckedChanged" Type="IReadOnlyList<string>, callback" Default="[]">The ticked boxes, as <code>row:column</code>. With a callback, each change, of a box or of a row or column, proposes the whole new list and the host passes back what it keeps.</ParameterRow>
+            <ParameterRow Name="Cells" Type="IReadOnlyList<FlCheckboxGridCell>" Default="[]">Marks for some cells: <code>Note</code>, hidden text for a dot after the box, and <code>Locked</code>, the reason for a lock after a box that does not change.</ParameterRow>
+            <ParameterRow Name="CellAction" Type="RenderFragment<FlCheckboxGridCell>?" Default="null">A small action beside each ticked box that is not locked, such as an icon button that opens its limits. It keeps its room while the box is not ticked.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the table. An <code>id</code> is the stem of the ids of its parts.</ParameterRow>
+        </ParameterTable>
+    </Section>
+
+    <Section Title="Spec">
+        <SpecTable>
+            <SpecRow Name="Markup">A table in a named scroll region with a hidden caption, the look of <code>fl-table</code>. Row and column headers are <code>th</code> with a scope. Each box is a native checkbox named by its row and its column with <code>aria-labelledby</code>, “Articles Edit”; a note and a lock reason are its description.</SpecRow>
+            <SpecRow Name="Keys">Tab moves through the boxes of a row, then the next row; Space ticks the box in focus, also the box of a row or a column. A locked box takes focus and Space does nothing. No arrow keys: each box is a checkbox of its own, not a cell of a grid widget.</SpecRow>
+            <SpecRow Name="Level">Native. Each box posts in a plain form with no script. The script ticks a row or a column and shows its mixed state; without script the boxes of rows and columns stay hidden, and each box is ticked alone. A host must still refuse a locked box on the server, since a page with no script cannot stop it from changing.</SpecRow>
+            <SpecRow Name="Not included">Arrow keys between cells, a box that ticks the whole grid, a cell with no box, and cells of other content.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-checkbox-grid</code> with <code>fl-table</code>; parts <code>fl-checkbox-grid__head</code>, <code>__cell</code>, <code>__note</code>, <code>__lock</code> and <code>__action</code>.</SpecRow>
+            <SpecRow Name="Tokens">Those of the table and the checkbox, and <code>--fl-checkbox-grid-mark</code>, the size of the dot.</SpecRow>
+        </SpecTable>
+    </Section>
+</GalleryPage>
+
+@code {
+    private static readonly FlCheckboxGridItem[] Types =
+    [
+        new("articles", "Articles"), new("pages", "Pages"), new("media", "Media"), new("comments", "Comments"),
+    ];
+    private static readonly FlCheckboxGridItem[] Actions =
+    [
+        new("read", "Read"), new("create", "Create"), new("edit", "Edit"), new("publish", "Publish"), new("delete", "Delete"),
+    ];
+    private static readonly FlCheckboxGridCell[] Marks =
+    [
+        new("articles", "read") { Note = "Given by the Readers role" },
+        new("pages", "read") { Note = "Given by the Readers role" },
+        new("pages", "publish") { Locked = "Only an owner can change this" },
+        new("media", "delete") { Locked = "Only an owner can grant this" },
+    ];
+    private static readonly FlCheckboxGridItem[] Events =
+    [
+        new("comment", "New comment"), new("mention", "Mention"), new("review", "Review requested"),
+    ];
+    private static readonly FlCheckboxGridItem[] Channels = [new("email", "Email"), new("app", "In the app"), new("digest", "Weekly digest")];
+    private static readonly string[] Notified = ["mention:email", "mention:app"];
+
+    [SupplyParameterFromForm(FormName = "checkbox-grid", Name = "grants")] private string[]? Posted { get; set; }
+
+    private IReadOnlyList<string> _checked = ["articles:read", "articles:create", "articles:edit", "pages:read", "pages:publish"];
+    private string[]? _received;
+
+    private static string Name(FlCheckboxGridCell cell) =>
+        $"{Types.First(item => item.Key == cell.Row).Label} {Actions.First(item => item.Key == cell.Column).Label}";
+
+    private void SetChecked(IReadOnlyList<string> value) => _checked = [.. value.Order(StringComparer.Ordinal)];
+
+    private void Receive()
+    {
+        _received = RendererInfo.IsInteractive ? [.. _checked] : Posted ?? [];
+        _checked = _received;
+    }
+
+    private const string PermissionsCode = """
+        <form method="post" @formname="roles" @onsubmit="Save">
+            <AntiforgeryToken />
+            <FlCheckboxGrid Label="Permissions of the Editors role" RowTitle="Type" Rows="types" Columns="actions"
+                            Name="grants" @bind-Checked="granted" Cells="marks">
+                <CellAction>
+                    <FlButton IconOnly Icon="FlIcons.SlidersHorizontal" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
+                              Label="@($"Limits of {context.Row} {context.Column}")" popovertarget="limits" />
+                </CellAction>
+            </FlCheckboxGrid>
+            <FlButton Type="FlButtonType.Submit">Save permissions</FlButton>
+        </form>
+
+        @code {
+            private IReadOnlyList<string> granted = ["articles:read", "articles:edit"];
+            private readonly FlCheckboxGridItem[] types = [new("articles", "Articles"), new("pages", "Pages")];
+            private readonly FlCheckboxGridItem[] actions = [new("read", "Read"), new("edit", "Edit"), new("delete", "Delete")];
+            private readonly FlCheckboxGridCell[] marks =
+            [
+                new("articles", "read") { Note = "Given by the Readers role" },
+                new("pages", "delete") { Locked = "Only an owner can grant this" },
+            ];
+        }
+        """;
+
+    private const string NotificationsCode = """
+        <form method="post" action="/settings/notifications">
+            <FlCheckboxGrid Label="Notifications" RowTitle="Event" Rows="events" Columns="channels"
+                            Name="notify" Checked="saved" />
+        </form>
+        """;
+}

@@ -254,3 +254,7 @@ The pass was postponed on 30 November 2026 to milestone C6: it is owed before `1
 ## Update: the file drop zone
 
 [Record 0009](0009-file-drop-zone.md) adds to the line for `FlFileDropZone` in the table "What the script covers because no browser has it". The script sets `data-fl-dragover` only for a drag that carries files, over a zone that is not disabled. It also keeps focus in the zone when the component takes away the element that had it: the input that took a choice, or the button of a file that was removed. It reads, sends and refuses no file.
+
+## Update: the checkbox grid
+
+[Record 0020](0020-checkbox-grid.md) adds a line to the table "What the script covers because no browser has it". For `FlCheckboxGrid`, the script ticks the boxes of a row or a column, shows the boxes that tick all and keeps their mixed state, puts the boxes back as .NET has them after each proposal, and cancels the click of a locked box, which keeps its focus with `aria-disabled`.

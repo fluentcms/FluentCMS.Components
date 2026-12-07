@@ -82,6 +82,7 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.FieldCountOver => "({0:N0} over the limit)",
         FlText.ComboboxAdd => "Add “{0}”",
         FlText.TabStatus => ", {0}",
+        FlText.CheckboxGridAll => "All in {0}",
         FlText.Copy => "Copy",
         FlText.Copied => "Copied",
         FlText.CopyRefused => "Could not copy. Select the value and copy it by hand.",

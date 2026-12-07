@@ -183,6 +183,42 @@ FluentCMS.Components.FlCheckbox.Indeterminate.get -> bool
 FluentCMS.Components.FlCheckbox.Indeterminate.set -> void
 FluentCMS.Components.FlCheckbox.Label.get -> string?
 FluentCMS.Components.FlCheckbox.Label.set -> void
+FluentCMS.Components.FlCheckboxGrid
+FluentCMS.Components.FlCheckboxGrid.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlCheckboxGrid.AdditionalAttributes.set -> void
+FluentCMS.Components.FlCheckboxGrid.CellAction.get -> Microsoft.AspNetCore.Components.RenderFragment<FluentCMS.Components.FlCheckboxGridCell!>?
+FluentCMS.Components.FlCheckboxGrid.CellAction.set -> void
+FluentCMS.Components.FlCheckboxGrid.Cells.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCheckboxGridCell!>!
+FluentCMS.Components.FlCheckboxGrid.Cells.set -> void
+FluentCMS.Components.FlCheckboxGrid.Checked.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentCMS.Components.FlCheckboxGrid.Checked.set -> void
+FluentCMS.Components.FlCheckboxGrid.CheckedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<string!>!>
+FluentCMS.Components.FlCheckboxGrid.CheckedChanged.set -> void
+FluentCMS.Components.FlCheckboxGrid.Columns.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCheckboxGridItem!>!
+FluentCMS.Components.FlCheckboxGrid.Columns.set -> void
+FluentCMS.Components.FlCheckboxGrid.Dispose() -> void
+FluentCMS.Components.FlCheckboxGrid.FlCheckboxGrid() -> void
+FluentCMS.Components.FlCheckboxGrid.Label.get -> string!
+FluentCMS.Components.FlCheckboxGrid.Label.set -> void
+FluentCMS.Components.FlCheckboxGrid.Name.get -> string?
+FluentCMS.Components.FlCheckboxGrid.Name.set -> void
+FluentCMS.Components.FlCheckboxGrid.Rows.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCheckboxGridItem!>!
+FluentCMS.Components.FlCheckboxGrid.Rows.set -> void
+FluentCMS.Components.FlCheckboxGrid.RowTitle.get -> string!
+FluentCMS.Components.FlCheckboxGrid.RowTitle.set -> void
+FluentCMS.Components.FlCheckboxGridCell
+FluentCMS.Components.FlCheckboxGridCell.Column.get -> string!
+FluentCMS.Components.FlCheckboxGridCell.FlCheckboxGridCell(string! row, string! column) -> void
+FluentCMS.Components.FlCheckboxGridCell.Locked.get -> string?
+FluentCMS.Components.FlCheckboxGridCell.Locked.init -> void
+FluentCMS.Components.FlCheckboxGridCell.Note.get -> string?
+FluentCMS.Components.FlCheckboxGridCell.Note.init -> void
+FluentCMS.Components.FlCheckboxGridCell.Row.get -> string!
+FluentCMS.Components.FlCheckboxGridCell.Value.get -> string!
+FluentCMS.Components.FlCheckboxGridItem
+FluentCMS.Components.FlCheckboxGridItem.FlCheckboxGridItem(string! key, string! label) -> void
+FluentCMS.Components.FlCheckboxGridItem.Key.get -> string!
+FluentCMS.Components.FlCheckboxGridItem.Label.get -> string!
 FluentCMS.Components.FlColumn<TRow>
 FluentCMS.Components.FlColumn<TRow>.Actions.get -> bool
 FluentCMS.Components.FlColumn<TRow>.Actions.init -> void
@@ -975,6 +1011,7 @@ FluentCMS.Components.FlTag.Text.get -> string!
 FluentCMS.Components.FlTag.Text.set -> void
 FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Breadcrumb = 15 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CheckboxGridAll = 76 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Clear = 2 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CloseNavigation = 28 -> FluentCMS.Components.FlText
@@ -1350,11 +1387,11 @@ static FluentCMS.Components.FlIcons.Zap.get -> FluentCMS.Components.FlIconDefini
 static FluentCMS.Components.FlSortableMove.TryParse(string? posted, out FluentCMS.Components.FlSortableMove? move) -> bool
 static Microsoft.Extensions.DependencyInjection.FluentCmsComponentsServiceCollectionExtensions.AddFluentCmsComponents(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 FluentCMS.Components.CopyEvents.EventHandlers
-FluentCMS.Components.FlText.Copy = 76 -> FluentCMS.Components.FlText
-FluentCMS.Components.FlText.Copied = 77 -> FluentCMS.Components.FlText
-FluentCMS.Components.FlText.CopyRefused = 78 -> FluentCMS.Components.FlText
-FluentCMS.Components.FlText.ShowValue = 79 -> FluentCMS.Components.FlText
-FluentCMS.Components.FlText.ValueHidden = 80 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Copy = 77 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.Copied = 78 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CopyRefused = 79 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ShowValue = 80 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ValueHidden = 81 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlTextArea.Copyable.get -> bool
 FluentCMS.Components.FlTextArea.Copyable.set -> void
 FluentCMS.Components.FlTextArea.Secret.get -> bool

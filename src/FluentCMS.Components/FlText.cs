@@ -78,6 +78,7 @@ public enum FlText
     FieldCountOver,
     ComboboxAdd,
     TabStatus,
+    CheckboxGridAll,
     Copy,
     Copied,
     CopyRefused,

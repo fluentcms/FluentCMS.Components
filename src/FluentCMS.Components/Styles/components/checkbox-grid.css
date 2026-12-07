@@ -1,0 +1,66 @@
+/* Checkbox grid: a table of checkboxes, with a row and a column that tick all. It
+   takes the look of fl-table; the column of row headers stays in view when the
+   region scrolls sideways. */
+
+@layer fl.components {
+  .fl-table.fl-checkbox-grid {
+    --fl-checkbox-grid-mark: var(--fl-space-1-5);
+    /* The cells are opaque, so that the first column hides what scrolls under it. */
+    --fl-table-row-bg: var(--fl-color-surface);
+
+    & > :is(thead, tbody) > tr > th:first-child {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      border-inline-end: var(--fl-border-width) solid var(--fl-color-border);
+    }
+
+    & > tbody > tr > th:first-child {
+      font-weight: var(--fl-font-weight-medium);
+    }
+
+    /* A header holds the checkbox that ticks its row or its column, and its text. The checkbox of a column is over
+       the boxes of the column, which start at the same edge. */
+    & .fl-checkbox-grid__head,
+    & .fl-checkbox-grid__cell {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--fl-space-1);
+      vertical-align: middle;
+    }
+
+    /* Given by a wider rule: a dot after the box. Its text is hidden, for a screen reader. */
+    & .fl-checkbox-grid__note {
+      flex: none;
+      inline-size: var(--fl-checkbox-grid-mark);
+      block-size: var(--fl-checkbox-grid-mark);
+      border-radius: var(--fl-radius-full);
+      background-color: var(--fl-color-text-subtle);
+    }
+
+    /* May be seen but not granted: a lock after the box, which keeps its focus so that the reason is read. */
+    & .fl-checkbox-grid__lock {
+      flex: none;
+      color: var(--fl-color-text-subtle);
+    }
+
+    /* The action of a ticked box. It keeps its room when the box is not ticked, so that the column does not move. */
+    & .fl-checkbox-grid__action {
+      display: inline-flex;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    & .fl-checkbox-grid__cell:has(> .fl-checkbox > .fl-checkbox__control:not(:checked)) > .fl-checkbox-grid__action {
+      visibility: hidden;
+    }
+
+    @media (forced-colors: active) {
+      & .fl-checkbox-grid__note {
+        background-color: CanvasText;
+      }
+    }
+  }
+}
