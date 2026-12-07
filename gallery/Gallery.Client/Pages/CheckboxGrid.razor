@@ -11,7 +11,7 @@
             <AntiforgeryToken />
             <Demo Canvas Column>
                 <FlCheckboxGrid id="checkbox-grid-roles" Label="Permissions of the Editors role" RowTitle="Type" Rows="Types" Columns="Actions"
-                                Name="grants" Checked="_checked" CheckedChanged="SetChecked" Cells="Marks">
+                                name="grants" Value="_checked" ValueChanged="SetChecked" ValueExpression="() => _checked" Cells="Marks">
                     <CellAction>
                         <FlButton IconOnly Icon="FlIcons.SlidersHorizontal" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
                                   Label="@($"Limits of {Name(context)}")" popovertarget="checkbox-grid-limits" aria-haspopup="dialog" />
@@ -32,10 +32,10 @@
     </Section>
 
     <Section Title="Notifications" Id="checkbox-grid-notifications">
-        <p>With no binding, the boxes are plain form fields: the browser keeps what is ticked, the script ticks a row or a column, and the form posts each ticked box as <code>event:channel</code>.</p>
+        <p>With no <code>ValueChanged</code>, the boxes are plain form fields: the browser keeps what is ticked, the script ticks a row or a column, and the form posts each ticked box as <code>event:channel</code>.</p>
         <Demo Canvas Column>
             <FlCheckboxGrid id="checkbox-grid-channels" Label="Notifications" RowTitle="Event" Rows="Events" Columns="Channels"
-                            Name="notify" Checked="Notified" />
+                            name="notify" Value="Notified" ValueExpression="() => Notified" />
         </Demo>
         <Example Code="@NotificationsCode" />
     </Section>
@@ -45,11 +45,11 @@
             <ParameterRow Name="Label" Type="string" Default="required">Names the table and its scroll region.</ParameterRow>
             <ParameterRow Name="RowTitle" Type="string" Default="required">The header of the first column, over the names of the rows.</ParameterRow>
             <ParameterRow Name="Rows, Columns" Type="IReadOnlyList<FlCheckboxGridItem>" Default="required">A key and a label each. Keys are unique, nonblank and have no colon.</ParameterRow>
-            <ParameterRow Name="Name" Type="string?" Default="null">The form name of every box. A box posts <code>row:column</code>, the keys of its row and column.</ParameterRow>
-            <ParameterRow Name="Checked, CheckedChanged" Type="IReadOnlyList<string>, callback" Default="[]">The ticked boxes, as <code>row:column</code>. With a callback, each change, of a box or of a row or column, proposes the whole new list and the host passes back what it keeps.</ParameterRow>
+            <ParameterRow Name="Value / ValueChanged / ValueExpression" Type="IReadOnlyList<string>?, callback, expression" Default="null">The ticked boxes, as <code>row:column</code>, bound as other inputs bind, with <code>@@bind-Value</code>. Each change, of a box or of a row or column, proposes the whole new list and the host passes back what it keeps; in an <code>EditForm</code> it is then validated as a field. Without <code>ValueChanged</code>, the boxes are plain form fields.</ParameterRow>
+            <ParameterRow Name="Disabled" Type="bool" Default="false">Disables every box, also those of the rows and the columns. A disabled box posts nothing, as in HTML.</ParameterRow>
             <ParameterRow Name="Cells" Type="IReadOnlyList<FlCheckboxGridCell>" Default="[]">Marks for some cells: <code>Note</code>, hidden text for a dot after the box, and <code>Locked</code>, the reason for a lock after a box that does not change.</ParameterRow>
             <ParameterRow Name="CellAction" Type="RenderFragment<FlCheckboxGridCell>?" Default="null">A small action beside each ticked box that is not locked, such as an icon button that opens its limits. It keeps its room while the box is not ticked.</ParameterRow>
-            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the table. An <code>id</code> is the stem of the ids of its parts.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the table. An <code>id</code> is the stem of the ids of its parts. A <code>name</code> is the form name of every box, and a box posts <code>row:column</code>, the keys of its row and column; in an <code>EditForm</code> it comes from <code>ValueExpression</code>.</ParameterRow>
         </ParameterTable>
     </Section>
 
@@ -86,7 +86,7 @@
         new("comment", "New comment"), new("mention", "Mention"), new("review", "Review requested"),
     ];
     private static readonly FlCheckboxGridItem[] Channels = [new("email", "Email"), new("app", "In the app"), new("digest", "Weekly digest")];
-    private static readonly string[] Notified = ["mention:email", "mention:app"];
+    private readonly IReadOnlyList<string> Notified = ["mention:email", "mention:app"];
 
     [SupplyParameterFromForm(FormName = "checkbox-grid", Name = "grants")] private string[]? Posted { get; set; }
 
@@ -108,7 +108,7 @@
         <form method="post" @formname="roles" @onsubmit="Save">
             <AntiforgeryToken />
             <FlCheckboxGrid Label="Permissions of the Editors role" RowTitle="Type" Rows="types" Columns="actions"
-                            Name="grants" @bind-Checked="granted" Cells="marks">
+                            name="grants" @bind-Value="granted" Cells="marks">
                 <CellAction>
                     <FlButton IconOnly Icon="FlIcons.SlidersHorizontal" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
                               Label="@($"Limits of {context.Row} {context.Column}")" popovertarget="limits" />
@@ -132,7 +132,7 @@
     private const string NotificationsCode = """
         <form method="post" action="/settings/notifications">
             <FlCheckboxGrid Label="Notifications" RowTitle="Event" Rows="events" Columns="channels"
-                            Name="notify" Checked="saved" />
+                            name="notify" Value="saved" ValueExpression="() => saved" />
         </form>
         """;
 }
