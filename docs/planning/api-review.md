@@ -1,6 +1,6 @@
 # API review before 1.0.0
 
-The review of the public API that C-58 ([#297](https://github.com/fluentcms/FluentCMS.Components/issues/297)) asks for, measured against section 3 of the [implementation plan](implementation-plan.md#3-what-opinionated-and-minimal-mean) and for consistency across components. The owner decided on every finding on 7 December 2026; the decisions follow the summary. They are applied (issues [#302](https://github.com/fluentcms/FluentCMS.Components/issues/302) to [#309](https://github.com/fluentcms/FluentCMS.Components/issues/309)) and published in `0.1.0-preview.6`. The API is now in `PublicAPI.Shipped.txt`, and package validation compares each pack with `0.1.0-preview.6`.
+The review of the public API that C-58 ([#297](https://github.com/fluentcms/FluentCMS.Components/issues/297)) asks for, measured against section 3 of the [implementation plan](implementation-plan.md#3-what-opinionated-and-minimal-mean) and for consistency across components. The owner decided on every finding on 7 December 2026; the decisions follow the summary. They are applied (issues [#302](https://github.com/fluentcms/FluentCMS.Components/issues/302) to [#309](https://github.com/fluentcms/FluentCMS.Components/issues/309)) and published in `0.1.0-preview.6`. The API is now in `PublicAPI.Shipped.txt`, and package validation compares each pack with the release before, now `0.1.0-preview.7`.
 
 Base: `main` at `aee2bab`. The source is `src/FluentCMS.Components/PublicAPI.Unshipped.txt`; `PublicAPI.Shipped.txt` holds only `#nullable enable`.
 

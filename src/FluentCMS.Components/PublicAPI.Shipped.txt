@@ -184,6 +184,8 @@ FluentCMS.Components.FlCheckboxGrid.Cells.get -> System.Collections.Generic.IRea
 FluentCMS.Components.FlCheckboxGrid.Cells.set -> void
 FluentCMS.Components.FlCheckboxGrid.Columns.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCheckboxGridItem!>!
 FluentCMS.Components.FlCheckboxGrid.Columns.set -> void
+FluentCMS.Components.FlCheckboxGrid.CornerValue.get -> string?
+FluentCMS.Components.FlCheckboxGrid.CornerValue.set -> void
 FluentCMS.Components.FlCheckboxGrid.Disabled.get -> bool
 FluentCMS.Components.FlCheckboxGrid.Disabled.set -> void
 FluentCMS.Components.FlCheckboxGrid.FlCheckboxGrid() -> void
@@ -196,16 +198,24 @@ FluentCMS.Components.FlCheckboxGrid.RowTitle.set -> void
 FluentCMS.Components.FlCheckboxGridCell
 FluentCMS.Components.FlCheckboxGridCell.Column.get -> string!
 FluentCMS.Components.FlCheckboxGridCell.FlCheckboxGridCell(string! row, string! column) -> void
+FluentCMS.Components.FlCheckboxGridCell.Invalid.get -> string?
+FluentCMS.Components.FlCheckboxGridCell.Invalid.init -> void
 FluentCMS.Components.FlCheckboxGridCell.Locked.get -> string?
 FluentCMS.Components.FlCheckboxGridCell.Locked.init -> void
 FluentCMS.Components.FlCheckboxGridCell.Note.get -> string?
 FluentCMS.Components.FlCheckboxGridCell.Note.init -> void
 FluentCMS.Components.FlCheckboxGridCell.Row.get -> string!
+FluentCMS.Components.FlCheckboxGridCell.Text.get -> string?
+FluentCMS.Components.FlCheckboxGridCell.Text.init -> void
+FluentCMS.Components.FlCheckboxGridCell.Tickable.get -> bool
+FluentCMS.Components.FlCheckboxGridCell.Tickable.init -> void
 FluentCMS.Components.FlCheckboxGridCell.Value.get -> string!
 FluentCMS.Components.FlCheckboxGridItem
 FluentCMS.Components.FlCheckboxGridItem.FlCheckboxGridItem(string! key, string! label) -> void
 FluentCMS.Components.FlCheckboxGridItem.Key.get -> string!
 FluentCMS.Components.FlCheckboxGridItem.Label.get -> string!
+FluentCMS.Components.FlCheckboxGridItem.Value.get -> string?
+FluentCMS.Components.FlCheckboxGridItem.Value.init -> void
 FluentCMS.Components.FlColumn<TRow>
 FluentCMS.Components.FlColumn<TRow>.ActionsColumn.get -> bool
 FluentCMS.Components.FlColumn<TRow>.ActionsColumn.init -> void
@@ -428,6 +438,8 @@ FluentCMS.Components.FlField.Error.set -> void
 FluentCMS.Components.FlField.FlField() -> void
 FluentCMS.Components.FlField.For.get -> string?
 FluentCMS.Components.FlField.For.set -> void
+FluentCMS.Components.FlField.Group.get -> bool
+FluentCMS.Components.FlField.Group.set -> void
 FluentCMS.Components.FlField.Help.get -> string?
 FluentCMS.Components.FlField.Help.set -> void
 FluentCMS.Components.FlField.Hint.get -> string?
@@ -684,6 +696,8 @@ FluentCMS.Components.FlPagination.PageSizeName.get -> string!
 FluentCMS.Components.FlPagination.PageSizeName.set -> void
 FluentCMS.Components.FlPagination.PageSizes.get -> System.Collections.Generic.IReadOnlyList<int>!
 FluentCMS.Components.FlPagination.PageSizes.set -> void
+FluentCMS.Components.FlPagination.ShowPageCount.get -> bool
+FluentCMS.Components.FlPagination.ShowPageCount.set -> void
 FluentCMS.Components.FlPagination.ShowPages.get -> bool
 FluentCMS.Components.FlPagination.ShowPages.set -> void
 FluentCMS.Components.FlPagination.ShowRange.get -> bool
@@ -1062,6 +1076,7 @@ FluentCMS.Components.FlText.PaginationEmpty = 18 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationNavigation = 19 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationNext = 20 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationPage = 21 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.PaginationPageOf = 82 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationPageSize = 22 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationPrevious = 23 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.PaginationRange = 24 -> FluentCMS.Components.FlText
