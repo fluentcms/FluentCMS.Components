@@ -416,7 +416,7 @@ public sealed class FlToastRegionTests : IDisposable
         public string? GetText(FlText text) => text switch
         {
             FlText.Close => "Fermer",
-            FlText.Notifications => "Notifications (fr)",
+            FlText.ToastRegionNotifications => "Notifications (fr)",
             _ => null,
         };
     }

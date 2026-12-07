@@ -30,7 +30,7 @@ public sealed partial class FlToastRegion
     // The prerender of an interactive page draws the region, so the first interactive render changes nothing.
     private bool Drawn => RendererInfo.IsInteractive || AssignedRenderMode is not null;
 
-    private string Name => string.IsNullOrWhiteSpace(Label) ? Services.GetText(FlText.Notifications) : Label;
+    private string Name => string.IsNullOrWhiteSpace(Label) ? Services.GetText(FlText.ToastRegionNotifications) : Label;
 
     private string CloseName => Services.GetText(FlText.Close);
 

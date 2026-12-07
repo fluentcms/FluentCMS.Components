@@ -138,6 +138,6 @@ public sealed class FlTemporalInputTests : IDisposable
 
     private sealed class DateTexts : IFlTextProvider
     {
-        public string? GetText(FlText text) => text == FlText.InvalidDateTime ? "Hora local: {0}" : null;
+        public string? GetText(FlText text) => text == FlText.DateInputInvalidDateTime ? "Hora local: {0}" : null;
     }
 }

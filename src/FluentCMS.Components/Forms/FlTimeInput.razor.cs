@@ -63,7 +63,7 @@ public sealed partial class FlTimeInput<TValue> : IFlFieldControl
             validationErrorMessage = null;
             return true;
         }
-        validationErrorMessage = Services.GetText(FlText.InvalidTime, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName);
+        validationErrorMessage = Services.GetText(FlText.TimeInputInvalid, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName);
         return false;
     }
 
