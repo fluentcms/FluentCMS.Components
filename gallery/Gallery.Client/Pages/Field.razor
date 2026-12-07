@@ -236,13 +236,13 @@
                         <FlField Label="@($"Header {number}")" Group For="@($"header-{header.Id}")">
                             <div class="fl-stack">
                                 <FlField Label="Name">
-                                    <FlTextInput @ref="header.Input" id="@($"header-{header.Id}-name")" @bind-Value="header.Name" />
+                                    <FlTextInput @ref="header.Input" id="@($"header-{header.Id}-name")" name="@($"header-{header.Id}-name")" @bind-Value="header.Name" />
                                 </FlField>
                                 <FlField Label="Value">
-                                    <FlTextInput id="@($"header-{header.Id}-value")" @bind-Value="header.Value" />
+                                    <FlTextInput id="@($"header-{header.Id}-value")" name="@($"header-{header.Id}-value")" @bind-Value="header.Value" />
                                 </FlField>
                                 <div class="fl-cluster">
-                                    <FlButton Size="FlSize.Small" Icon="FlIcons.Trash2" Disabled="@(!RendererInfo.IsInteractive)" OnClick="() => RemoveHeaderAsync(header)">Remove header @number</FlButton>
+                                    <FlButton Size="FlSize.Small" Icon="FlIcons.Trash2" OnClick="() => RemoveHeaderAsync(header)">Remove header @number</FlButton>
                                 </div>
                             </div>
                         </FlField>
