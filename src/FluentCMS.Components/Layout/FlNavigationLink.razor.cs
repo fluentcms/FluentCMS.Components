@@ -8,7 +8,7 @@ public sealed partial class FlNavigationLink : IDisposable
     [Parameter] public string? Text { get; set; }
     [Parameter] public string? Href { get; set; }
     [Parameter] public FlIconDefinition? Icon { get; set; }
-    [Parameter] public string? Count { get; set; }
+    [Parameter] public int? Count { get; set; }
     [Parameter] public string? Badge { get; set; }
     [Parameter] public string? BadgeHiddenText { get; set; }
     [Parameter] public FlNavigationMatch Match { get; set; }

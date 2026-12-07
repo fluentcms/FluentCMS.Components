@@ -231,7 +231,7 @@ On an interactive page the zone hands over each accepted file, and the host read
 ```razor
 <FlField Label="Attachments" Help="Up to three files.">
     <FlFileDropZone @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
-                    Accept=".png,.jpg,.pdf" Hint="PNG, JPG or PDF, up to 1 MB each"
+                    Accept=".png,.jpg,.pdf" Help="PNG, JPG or PDF, up to 1 MB each"
                     OnFilesAdded="Send" />
 </FlField>
 
@@ -286,7 +286,7 @@ On a static page the zone is a plain file input, and the files travel with the f
 <form method="post" enctype="multipart/form-data" @formname="logo" @onsubmit="Save" class="fl-stack">
     <AntiforgeryToken />
     <FlField Label="Logo">
-        <FlFileDropZone @bind-Value="_files" name="logo" Accept=".svg,.png" Hint="SVG or PNG, up to 1 MB" />
+        <FlFileDropZone @bind-Value="_files" name="logo" Accept=".svg,.png" Help="SVG or PNG, up to 1 MB" />
     </FlField>
     <div class="fl-cluster">
         <FlButton Type="FlButtonType.Submit">Upload</FlButton>

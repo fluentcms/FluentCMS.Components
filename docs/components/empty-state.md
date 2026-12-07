@@ -53,9 +53,9 @@ Inside a table it fills the one cell that spans the columns, so the table keeps 
 
 ```razor
 <FlTable Label="Members" Rows="members" RowId="@(row => row.Id)" Columns="columns">
-    <EmptyContent>
+    <Empty>
         <FlEmptyState Size="FlSize.Small" Title="No members" Text="Invite people to work on this project." />
-    </EmptyContent>
+    </Empty>
 </FlTable>
 ```
 

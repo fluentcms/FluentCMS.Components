@@ -18,7 +18,7 @@ Without `Multiple` the zone holds one file, and a new choice takes the place of 
 ```razor
 <FlField Label="Logo" Help="Shown in the header of the site.">
     <FlFileDropZone @bind-Value="_logo" name="logo" MaxSize="1048576"
-                    Accept="image/png,image/svg+xml" Hint="PNG or SVG, up to 1 MB" />
+                    Accept="image/png,image/svg+xml" Help="PNG or SVG, up to 1 MB" />
 </FlField>
 ```
 
@@ -30,7 +30,7 @@ In static rendering the zone is a plain file input with its `name`, `accept`, `m
 <form method="post" action="upload" enctype="multipart/form-data">
     <AntiforgeryToken />
     <FlField Label="Documents">
-        <FlFileDropZone @bind-Value="_files" name="documents" Multiple Accept=".txt,.pdf" Hint="TXT or PDF" />
+        <FlFileDropZone @bind-Value="_files" name="documents" Multiple Accept=".txt,.pdf" Help="TXT or PDF" />
     </FlField>
     <FlButton Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary">Upload</FlButton>
 </form>
@@ -85,7 +85,7 @@ A zone with child content draws it in place of its area: the button of the host 
 | `MaxSize` | `long?` | `null` | The largest file, in bytes. A larger one is listed as refused. |
 | `MaxFiles` | `int?` | `null` | How many files the zone holds, with `Multiple`. Further ones are listed as refused; refused files do not count. |
 | `Title` | `string?` | `Drop files here, or browse` | The words in the area. |
-| `Hint` | `string?` | `null` | What the zone takes, under the title, and part of the description of the input. |
+| `Help` | `string?` | `null` | What the zone takes, under the title, and part of the description of the input. |
 | `Disabled` | `bool` | `false` | The input and the actions of the files are off, and the input is not posted. |
 | `OnFilesAdded` | `EventCallback<IReadOnlyList<FlFile>>` | | The files of one choice that were not refused. The host starts to send them here, or leaves them for later. |
 | `OnRetry` | `EventCallback<FlFile>` | | The user asked for a failed file again. A failed file has the action only when this is set. |
@@ -96,7 +96,7 @@ A zone with child content draws it in place of its area: the button of the host 
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `FlFileList.Files / FilesChanged` | `IReadOnlyList<FlFile>?` | `null` | Use `@bind-Files`, on the value the zone is bound to. The list takes a file out when it is removed. |
+| `FlFileList.Files / FilesChanged` | `IReadOnlyList<FlFile>` | `empty` | Use `@bind-Files`, on the value the zone is bound to. The list takes a file out when it is removed. |
 | `FlFileList.Disabled` | `bool` | `false` | The actions of the files are off. |
 | `FlFileList.OnRetry` | `EventCallback<FlFile>` | | As on the zone: a failed file has Try again only when this is set. |
 | `FlFileList.OnRemove` | `EventCallback<FlFile>` | | As on the zone: a file left the list. A refused file leaves without it. |

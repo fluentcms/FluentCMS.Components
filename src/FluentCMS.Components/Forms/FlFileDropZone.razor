@@ -7,9 +7,9 @@
     @if (IsStatic)
     {
         <input type="file" @attributes="InputAttributes()" />
-        @if (!string.IsNullOrWhiteSpace(Hint))
+        @if (!string.IsNullOrWhiteSpace(Help))
         {
-            <p class="fl-file-drop-zone__hint" id="@HintId">@Hint</p>
+            <p class="fl-file-drop-zone__hint" id="@HelpId">@Help</p>
         }
     }
     else if (ChildContent is not null)
@@ -22,9 +22,9 @@
                 <InputFile @key="generation" OnChange="OnChosenAsync" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
             }
         </span>
-        @if (!string.IsNullOrWhiteSpace(Hint))
+        @if (!string.IsNullOrWhiteSpace(Help))
         {
-            <p class="fl-file-drop-zone__hint" id="@HintId">@Hint</p>
+            <p class="fl-file-drop-zone__hint" id="@HelpId">@Help</p>
         }
         @if (AreaOnDrag)
         {
@@ -57,9 +57,9 @@
                 }
             }
             <p class="fl-file-drop-zone__title fl-file-drop-zone__title--over">@Services.GetText(Multiple ? FlText.FileDropOver : FlText.FileDropOverOne)</p>
-            @if (!string.IsNullOrWhiteSpace(Hint))
+            @if (!string.IsNullOrWhiteSpace(Help))
             {
-                <p class="fl-file-drop-zone__hint" id="@HintId">@Hint</p>
+                <p class="fl-file-drop-zone__hint" id="@HelpId">@Help</p>
             }
             @foreach (int generation in Generations)
             {

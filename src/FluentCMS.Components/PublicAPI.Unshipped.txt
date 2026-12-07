@@ -58,8 +58,8 @@ FluentCMS.Components.FlAvatar.Icon.get -> FluentCMS.Components.FlIconDefinition?
 FluentCMS.Components.FlAvatar.Icon.set -> void
 FluentCMS.Components.FlAvatar.Initials.get -> string?
 FluentCMS.Components.FlAvatar.Initials.set -> void
-FluentCMS.Components.FlAvatar.Name.get -> string?
-FluentCMS.Components.FlAvatar.Name.set -> void
+FluentCMS.Components.FlAvatar.Person.get -> string?
+FluentCMS.Components.FlAvatar.Person.set -> void
 FluentCMS.Components.FlAvatar.Size.get -> FluentCMS.Components.FlAvatarSize
 FluentCMS.Components.FlAvatar.Size.set -> void
 FluentCMS.Components.FlAvatar.Src.get -> string?
@@ -220,8 +220,8 @@ FluentCMS.Components.FlCheckboxGridItem.FlCheckboxGridItem(string! key, string! 
 FluentCMS.Components.FlCheckboxGridItem.Key.get -> string!
 FluentCMS.Components.FlCheckboxGridItem.Label.get -> string!
 FluentCMS.Components.FlColumn<TRow>
-FluentCMS.Components.FlColumn<TRow>.Actions.get -> bool
-FluentCMS.Components.FlColumn<TRow>.Actions.init -> void
+FluentCMS.Components.FlColumn<TRow>.ActionsColumn.get -> bool
+FluentCMS.Components.FlColumn<TRow>.ActionsColumn.init -> void
 FluentCMS.Components.FlColumn<TRow>.Cell.get -> Microsoft.AspNetCore.Components.RenderFragment<TRow>!
 FluentCMS.Components.FlColumn<TRow>.Choice.get -> bool
 FluentCMS.Components.FlColumn<TRow>.Choice.init -> void
@@ -314,8 +314,8 @@ FluentCMS.Components.FlCommandPaletteItem.Id.get -> string!
 FluentCMS.Components.FlCommandPaletteItem.Keys.get -> System.Collections.Generic.IReadOnlyList<string!>!
 FluentCMS.Components.FlCommandPaletteItem.Keys.init -> void
 FluentCMS.Components.FlCommandPaletteItem.Label.get -> string!
-FluentCMS.Components.FlCommandPaletteItem.Meta.get -> string?
-FluentCMS.Components.FlCommandPaletteItem.Meta.init -> void
+FluentCMS.Components.FlCommandPaletteItem.Note.get -> string?
+FluentCMS.Components.FlCommandPaletteItem.Note.init -> void
 FluentCMS.Components.FlDateInput<TValue>
 FluentCMS.Components.FlDateInput<TValue>.Disabled.get -> bool
 FluentCMS.Components.FlDateInput<TValue>.Disabled.set -> void
@@ -477,8 +477,8 @@ FluentCMS.Components.FlFileDropZone.Accept.set -> void
 FluentCMS.Components.FlFileDropZone.Disabled.get -> bool
 FluentCMS.Components.FlFileDropZone.Disabled.set -> void
 FluentCMS.Components.FlFileDropZone.FlFileDropZone() -> void
-FluentCMS.Components.FlFileDropZone.Hint.get -> string?
-FluentCMS.Components.FlFileDropZone.Hint.set -> void
+FluentCMS.Components.FlFileDropZone.Help.get -> string?
+FluentCMS.Components.FlFileDropZone.Help.set -> void
 FluentCMS.Components.FlFileDropZone.MaxFiles.get -> int?
 FluentCMS.Components.FlFileDropZone.MaxFiles.set -> void
 FluentCMS.Components.FlFileDropZone.MaxSize.get -> long?
@@ -502,7 +502,7 @@ FluentCMS.Components.FlFileList.AdditionalAttributes.get -> System.Collections.G
 FluentCMS.Components.FlFileList.AdditionalAttributes.set -> void
 FluentCMS.Components.FlFileList.Disabled.get -> bool
 FluentCMS.Components.FlFileList.Disabled.set -> void
-FluentCMS.Components.FlFileList.Files.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlFile!>?
+FluentCMS.Components.FlFileList.Files.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlFile!>!
 FluentCMS.Components.FlFileList.Files.set -> void
 FluentCMS.Components.FlFileList.FilesChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlFile!>!>
 FluentCMS.Components.FlFileList.FilesChanged.set -> void
@@ -626,7 +626,7 @@ FluentCMS.Components.FlNavigationLink.BadgeHiddenText.get -> string?
 FluentCMS.Components.FlNavigationLink.BadgeHiddenText.set -> void
 FluentCMS.Components.FlNavigationLink.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Components.FlNavigationLink.ChildContent.set -> void
-FluentCMS.Components.FlNavigationLink.Count.get -> string?
+FluentCMS.Components.FlNavigationLink.Count.get -> int?
 FluentCMS.Components.FlNavigationLink.Count.set -> void
 FluentCMS.Components.FlNavigationLink.Disabled.get -> bool
 FluentCMS.Components.FlNavigationLink.Disabled.set -> void
@@ -682,8 +682,8 @@ FluentCMS.Components.FlPagination
 FluentCMS.Components.FlPagination.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlPagination.AdditionalAttributes.set -> void
 FluentCMS.Components.FlPagination.FlPagination() -> void
-FluentCMS.Components.FlPagination.Href.get -> System.Func<long, string!>?
-FluentCMS.Components.FlPagination.Href.set -> void
+FluentCMS.Components.FlPagination.PageHref.get -> System.Func<long, string!>?
+FluentCMS.Components.FlPagination.PageHref.set -> void
 FluentCMS.Components.FlPagination.Label.get -> string?
 FluentCMS.Components.FlPagination.Label.set -> void
 FluentCMS.Components.FlPagination.Page.get -> long
@@ -956,15 +956,15 @@ FluentCMS.Components.FlTable<TRow>.AdditionalAttributes.get -> System.Collection
 FluentCMS.Components.FlTable<TRow>.AdditionalAttributes.set -> void
 FluentCMS.Components.FlTable<TRow>.Columns.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlColumn<TRow>!>!
 FluentCMS.Components.FlTable<TRow>.Columns.set -> void
-FluentCMS.Components.FlTable<TRow>.EmptyContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
-FluentCMS.Components.FlTable<TRow>.EmptyContent.set -> void
+FluentCMS.Components.FlTable<TRow>.Empty.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlTable<TRow>.Empty.set -> void
 FluentCMS.Components.FlTable<TRow>.FlTable() -> void
 FluentCMS.Components.FlTable<TRow>.Flush.get -> bool
 FluentCMS.Components.FlTable<TRow>.Flush.set -> void
 FluentCMS.Components.FlTable<TRow>.Label.get -> string!
 FluentCMS.Components.FlTable<TRow>.Label.set -> void
-FluentCMS.Components.FlTable<TRow>.Loading.get -> bool
-FluentCMS.Components.FlTable<TRow>.Loading.set -> void
+FluentCMS.Components.FlTable<TRow>.Busy.get -> bool
+FluentCMS.Components.FlTable<TRow>.Busy.set -> void
 FluentCMS.Components.FlTable<TRow>.RowId.get -> System.Func<TRow, string!>?
 FluentCMS.Components.FlTable<TRow>.RowId.set -> void
 FluentCMS.Components.FlTable<TRow>.RowLabel.get -> System.Func<TRow, string!>?

@@ -60,9 +60,9 @@
         <Demo Column Canvas>
             <FlCard id="empty-table-card" Title="Members" HeadingLevel="3" Flush>
                 <FlTable id="empty-table" Label="Project members" Rows="NoMembers" RowId="@(row => row)" Columns="_columns" Flush>
-                    <EmptyContent>
+                    <Empty>
                         <FlEmptyState Size="FlSize.Small" Icon="FlIcons.Users" Title="No members" Text="Invite people to work on this project with you." />
-                    </EmptyContent>
+                    </Empty>
                 </FlTable>
             </FlCard>
         </Demo>
@@ -208,9 +208,9 @@
 
     private const string TableCode = """
         <FlTable Label="Members" Rows="members" RowId="@(row => row.Id)" Columns="columns">
-            <EmptyContent>
+            <Empty>
                 <FlEmptyState Size="FlSize.Small" Title="No members" Text="Invite people to work on this project." />
-            </EmptyContent>
+            </Empty>
         </FlTable>
         """;
 

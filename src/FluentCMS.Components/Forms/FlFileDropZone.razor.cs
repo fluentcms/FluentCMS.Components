@@ -18,7 +18,7 @@ public sealed partial class FlFileDropZone : IFlFieldControl
     [Parameter] public long? MaxSize { get; set; }
     [Parameter] public int? MaxFiles { get; set; }
     [Parameter] public string? Title { get; set; }
-    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Help { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<FlFile>> OnFilesAdded { get; set; }
     [Parameter] public EventCallback<FlFile> OnRetry { get; set; }
@@ -62,7 +62,7 @@ public sealed partial class FlFileDropZone : IFlFieldControl
 
     private string RootClass => FlFieldBinding.WithHostClass("fl-file-drop-zone", AdditionalAttributes);
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
-    private string? HintId => string.IsNullOrWhiteSpace(Hint) || _binding.Id is null ? null : $"{_binding.Id}__hint";
+    private string? HelpId => string.IsNullOrWhiteSpace(Help) || _binding.Id is null ? null : $"{_binding.Id}__hint";
 
     private Dictionary<string, object> InputAttributes()
     {
@@ -80,7 +80,7 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         // The input of an interactive zone is empty again after each choice, so it is required only while the zone holds nothing.
         Set("required", _binding.IsRequired(AdditionalAttributes) && (IsStatic || Held == 0) ? true : null);
         Set("aria-invalid", _binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes));
-        Set("aria-describedby", _binding.DescribedBy(AdditionalAttributes, HintId));
+        Set("aria-describedby", _binding.DescribedBy(AdditionalAttributes, HelpId));
         if (ChildContent is not null && !IsStatic)
         {
             // The host's button is the control for the keyboard and for assistive technology.

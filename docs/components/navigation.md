@@ -92,7 +92,7 @@ The navigation draws a rail when `Collapsed` is true: icons only, each text kept
 | `Href` | `string?` | `null` | The destination, relative to the base of the page. Required unless the link is disabled or a group. |
 | `Match` | `FlNavigationMatch` | `All` | How the address makes the link current: `All` for the same path, `Prefix` for the path and what is below it, `None` for a link that is never current. |
 | `Icon` | `FlIconDefinition?` | `null` | A drawing before the name. Keep it for the top level; the rail shows nothing else. |
-| `Count` | `string?` | `null` | A number or short text at the end. Format it yourself, for the culture of the page. |
+| `Count` | `int?` | `null` | A number at the end, formatted for the culture of the page. |
 | `Badge` | `string?` | `null` | A short word after the name, such as New. |
 | `BadgeHiddenText` | `string?` | `null` | A part of the badge that is read and not shown, joined to it with a space, such as "since your last visit" after New. Needs a `Badge`. |
 | `Disabled` | `bool` | `false` | No destination: the link has no `href`, is not a Tab stop and is never current. A group cannot be disabled. |

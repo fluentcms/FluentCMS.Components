@@ -257,7 +257,7 @@
         new("entry", "Entry", EntryCell) { RowHeader = true },
         new("status", "Status", StatusCell),
         new("updated", "Updated", UpdatedCell),
-        new("open", "Open", OpenCell) { Actions = true },
+        new("open", "Open", OpenCell) { ActionsColumn = true },
     ];
 
     private string Screen(string page, params (string Key, string? Value)[] changes) => ScreenUrl.Frame(Location.Uri, page, changes);

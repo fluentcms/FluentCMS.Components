@@ -58,7 +58,7 @@
     </text>;
 
     private RenderFragment Control(long? destination, string css, string name, string? relation, string? current, RenderFragment content) => @<text>
-        @if (Href is not null)
+        @if (PageHref is not null)
         {
             if (destination is long page)
             {

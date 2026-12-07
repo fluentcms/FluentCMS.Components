@@ -27,7 +27,7 @@ The keys at the end of a row are shown for a host that has such shortcuts. The p
     [
         new("articles", "Articles") { Group = "Go to", Icon = FlIcons.FileText, Href = "content-list" },
         new("note", "Add a note") { Group = "Commands", Icon = FlIcons.Plus },
-        new("export", "Export the members") { Group = "Commands", Meta = "Needs the owner role", Disabled = true },
+        new("export", "Export the members") { Group = "Commands", Note = "Needs the owner role", Disabled = true },
     ];
 
     // Called for a link too, before the browser follows it.
@@ -93,7 +93,7 @@ Filtering the results is .NET's, so where no code runs there is nothing to filte
 | `SearchFields` | `RenderFragment?` | `null` | More fields of that form, such as hidden inputs for what the address of the page keeps. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the `dialog`; your class is added to the block. |
 
-An item is a `FlCommandPaletteItem` with a unique `Id` and a `Label`, and optionally an `Icon`, a `Meta` after the label, a `Group`, the `Keys` of a shortcut the host has, an `Href` and `Disabled`. Consecutive items of one group are listed under its name.
+An item is a `FlCommandPaletteItem` with a unique `Id` and a `Label`, and optionally an `Icon`, a `Note` after the label, a `Group`, the `Keys` of a shortcut the host has, an `Href` and `Disabled`. Consecutive items of one group are listed under its name.
 
 ## Keyboard and ARIA
 

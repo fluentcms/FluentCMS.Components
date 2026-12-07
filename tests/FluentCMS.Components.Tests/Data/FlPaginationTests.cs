@@ -17,7 +17,7 @@ public sealed class FlPaginationTests : IDisposable
     public void StalePagesClampAndWindowRemainsSevenPlaces(int page, string window, string current, bool prev, bool next)
     {
         var cut = _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, 128).Add(c => c.Page, page)
-            .Add(c => c.Href, Destination).AddUnmatched("id", "reviews"));
+            .Add(c => c.PageHref, Destination).AddUnmatched("id", "reviews"));
 
         Assert.Equal("Pagination", cut.Find("nav#reviews").GetAttribute("aria-label"));
         Assert.Equal(window, string.Join(',', cut.FindAll(".fl-pagination__page, .fl-pagination__gap").Select(el => el.TextContent.Trim())));
@@ -38,7 +38,7 @@ public sealed class FlPaginationTests : IDisposable
     {
         int called = 0;
         var cut = _context.Render<FlPagination>(p => p.Add(c => c.Page, int.MaxValue)
-            .Add(c => c.Href, page => { called++; return Destination(page); }));
+            .Add(c => c.PageHref, page => { called++; return Destination(page); }));
         Assert.Empty(cut.FindAll("[aria-current], a[href]"));
         Assert.Equal(0, called);
         Assert.Equal("No items", cut.Find(".fl-pagination__range").TextContent);
@@ -57,7 +57,7 @@ public sealed class FlPaginationTests : IDisposable
     {
         _context.Services.AddSingleton<IFlTextProvider, FrenchText>();
         var cut = _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, int.MaxValue).Add(c => c.Page, int.MaxValue)
-            .Add(c => c.PageSize, 1_073_741_824).Add(c => c.Href, Destination));
+            .Add(c => c.PageSize, 1_073_741_824).Add(c => c.PageHref, Destination));
 
         Assert.Equal("1073741825–2147483647 sur 2147483647", cut.Find(".fl-pagination__range").TextContent);
         Assert.Equal(Destination(2), cut.Find("a[aria-current]").GetAttribute("href"));
@@ -93,7 +93,7 @@ public sealed class FlPaginationTests : IDisposable
     public void LocalizesRangeSizeAndNamesWithoutChangingNativeValues()
     {
         _context.Services.AddSingleton<IFlTextProvider, FrenchText>();
-        var cut = _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, 128).Add(c => c.Href, Destination)
+        var cut = _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, 128).Add(c => c.PageHref, Destination)
             .Add(c => c.Page, 2).Add(c => c.PageSize, 25).Add(c => c.PageSizes, [10, 25, 50])
             .Add(c => c.PageSizeForm, "settings").Add(c => c.PageSizeName, "per-page")
             .AddUnmatched("aria-label", "wrong").AddUnmatched("class", "host"));
@@ -116,7 +116,7 @@ public sealed class FlPaginationTests : IDisposable
     {
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlPagination>(p =>
         {
-            p.Add(c => c.TotalItems, total).Add(c => c.PageSize, size).Add(c => c.Href, Destination);
+            p.Add(c => c.TotalItems, total).Add(c => c.PageSize, size).Add(c => c.PageHref, Destination);
             if (both) p.Add(c => c.PageChanged, _ => { });
         }));
     }
@@ -144,7 +144,7 @@ public sealed class FlPaginationTests : IDisposable
         using var culture = new CultureScope("en-US");
         var requested = new List<long>();
         var cut = _context.Render<FlPagination>(p => p.Add(c => c.Page, page).Add(c => c.PageSize, size).Add(c => c.TotalItems, total)
-            .Add(c => c.Href, number => { requested.Add(number); return Filtered(number); }));
+            .Add(c => c.PageHref, number => { requested.Add(number); return Filtered(number); }));
 
         Assert.Equal(window, string.Join(',', cut.FindAll(".fl-pagination__page, .fl-pagination__gap").Select(el => el.TextContent.Trim())));
         Assert.Equal(range, cut.Find(".fl-pagination__range").TextContent);
@@ -178,7 +178,7 @@ public sealed class FlPaginationTests : IDisposable
     [InlineData(-1L)]
     public void ANegativeTotalIsRejectedNotClamped(long total)
     {
-        Assert.Throws<InvalidOperationException>(() => _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, total).Add(c => c.Href, Destination)));
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, total).Add(c => c.PageHref, Destination)));
     }
 
     private static string Destination(long page) => FormattableString.Invariant($"?page={page}#reviews");

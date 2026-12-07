@@ -162,7 +162,7 @@ public sealed class FlEmptyStateTests : IDisposable
     {
         var cut = _context.Render<FlTable<string>>(p => p.Add(t => t.Rows, []).Add(t => t.RowId, row => row)
             .Add(t => t.Label, "Members").Add(t => t.Columns, [new FlColumn<string>("name", "Name", row => (RenderFragment)(b => b.AddContent(0, row)))])
-            .Add(t => t.EmptyContent, (RenderFragment)(b =>
+            .Add(t => t.Empty, (RenderFragment)(b =>
             {
                 b.OpenComponent<FlEmptyState>(0);
                 b.AddComponentParameter(1, nameof(FlEmptyState.Title), "No members");

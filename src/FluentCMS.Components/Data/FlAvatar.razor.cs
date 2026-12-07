@@ -5,7 +5,7 @@ namespace FluentCMS.Components;
 
 public sealed partial class FlAvatar
 {
-    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Person { get; set; }
     [Parameter] public string? Initials { get; set; }
     [Parameter] public string? Src { get; set; }
     [Parameter] public FlIconDefinition? Icon { get; set; }
@@ -30,7 +30,7 @@ public sealed partial class FlAvatar
         _ => FlSize.Medium,
     };
 
-    private string InitialsText => !string.IsNullOrWhiteSpace(Initials) ? Initials! : DeriveInitials(Name);
+    private string InitialsText => !string.IsNullOrWhiteSpace(Initials) ? Initials! : DeriveInitials(Person);
 
     // Stable across renders and render modes; string.GetHashCode is randomized per process.
     private int? ResolvedCategory
@@ -41,12 +41,12 @@ public sealed partial class FlAvatar
             {
                 return chosen == 0 ? null : chosen;
             }
-            if (Icon is not null || string.IsNullOrWhiteSpace(Name))
+            if (Icon is not null || string.IsNullOrWhiteSpace(Person))
             {
                 return null;
             }
             int sum = 0;
-            foreach (char c in Name.Trim())
+            foreach (char c in Person.Trim())
             {
                 sum += c;
             }
@@ -101,12 +101,12 @@ public sealed partial class FlAvatar
         {
             if (Icon is null && InitialsText.Length == 0 && string.IsNullOrEmpty(Src))
             {
-                throw new InvalidOperationException("A decorative avatar still needs a Name or Initials, an Icon or a Src to show.");
+                throw new InvalidOperationException("A decorative avatar still needs a Person or Initials, an Icon or a Src to show.");
             }
         }
-        else if (string.IsNullOrWhiteSpace(Name))
+        else if (string.IsNullOrWhiteSpace(Person))
         {
-            throw new InvalidOperationException("Supply a nonblank Name: it is the accessible name. Use Decorative beside a visible name.");
+            throw new InvalidOperationException("Supply a nonblank Person: it is the accessible name. Use Decorative beside a visible name.");
         }
     }
 }

@@ -15,7 +15,7 @@ public sealed class FlNavigationTests : IDisposable
     private NavigationManager Navigation => _context.Services.GetRequiredService<NavigationManager>();
 
     private static RenderFragment Link(string text, string? href = null, FlNavigationMatch match = FlNavigationMatch.All,
-        bool disabled = false, string? count = null, string? badge = null, FlIconDefinition? icon = null,
+        bool disabled = false, int? count = null, string? badge = null, FlIconDefinition? icon = null,
         bool expanded = false, EventCallback<bool> expandedChanged = default, RenderFragment? children = null,
         string? badgeHiddenText = null) => builder =>
     {
@@ -170,7 +170,7 @@ public sealed class FlNavigationTests : IDisposable
     public void ANavigationIsANamedNavLandmarkAroundSectionsOfNativeLinks()
     {
         Navigation.NavigateTo("/projects");
-        var cut = Render(Section(null, Link("Projects", "/projects", count: "128", badge: "New", icon: FlIcons.Folder)));
+        var cut = Render(Section(null, Link("Projects", "/projects", count: 128, badge: "New", icon: FlIcons.Folder)));
 
         var nav = cut.Find("nav.fl-navigation");
         Assert.Equal("Main", nav.GetAttribute("aria-label"));
@@ -272,7 +272,7 @@ public sealed class FlNavigationTests : IDisposable
     public void ABadgeShowsItsWordAndHasAHiddenPartThatIsReadAfterIt()
     {
         Navigation.NavigateTo("/");
-        var cut = Render(Section(null, Link("Content types", "/types", count: "4", badge: "Global", badgeHiddenText: "shared by all sites")));
+        var cut = Render(Section(null, Link("Content types", "/types", count: 4, badge: "Global", badgeHiddenText: "shared by all sites")));
 
         var badge = cut.Find("a.fl-navigation__link > .fl-navigation__badge");
         Assert.Equal("Global", badge.ChildNodes[0].TextContent);
@@ -304,7 +304,7 @@ public sealed class FlNavigationTests : IDisposable
     public void ALinkThatIsNeverCurrentKeepsItsAddressIconCountAndBadge()
     {
         Navigation.NavigateTo("/media");
-        var cut = Render(Section(null, Link("English", "/media?locale=en", FlNavigationMatch.None, count: "12", badge: "New", icon: FlIcons.Languages)));
+        var cut = Render(Section(null, Link("English", "/media?locale=en", FlNavigationMatch.None, count: 12, badge: "New", icon: FlIcons.Languages)));
 
         var link = cut.Find("a.fl-navigation__link");
         Assert.Equal("/media?locale=en", link.GetAttribute("href"));
@@ -415,7 +415,7 @@ public sealed class FlNavigationTests : IDisposable
     public void ADisabledLinkHasNoDestinationAndIsNeverCurrent()
     {
         Navigation.NavigateTo("/reports");
-        var cut = Render(Section(null, Link("Reports", "/reports", disabled: true, count: "3")));
+        var cut = Render(Section(null, Link("Reports", "/reports", disabled: true, count: 3)));
 
         var link = cut.Find("a.fl-navigation__link");
         Assert.False(link.HasAttribute("href"));
@@ -669,7 +669,7 @@ public sealed class FlNavigationTests : IDisposable
     public void ARailKeepsEveryTextInThePageAndNamesEachLinkWithATitle()
     {
         Navigation.NavigateTo("/projects");
-        var cut = Render(Section("Workspace", Link("Projects", "/projects", icon: FlIcons.Folder, count: "128")), collapsed: true);
+        var cut = Render(Section("Workspace", Link("Projects", "/projects", icon: FlIcons.Folder, count: 128)), collapsed: true);
 
         var link = cut.Find("a.fl-navigation__link");
         Assert.Equal("Projects", link.GetAttribute("title"));
@@ -738,7 +738,7 @@ public sealed class FlNavigationTests : IDisposable
     public void ALongLabelStaysInsideItsLabelPartForTheStylesheetToTruncate()
     {
         const string Long = "Konfigurationseinstellungen fÃ¼r Ã¼bersetzte Inhalte und VerÃ¶ffentlichungsablÃ¤ufe";
-        var cut = Render(Section(null, Link(Long, "/long", badge: "Neu", count: "1.204")));
+        var cut = Render(Section(null, Link(Long, "/long", badge: "Neu", count: 1204)));
 
         Assert.Equal(Long, cut.Find("a > .fl-navigation__label").TextContent);
     }
@@ -766,7 +766,7 @@ public sealed class FlNavigationTests : IDisposable
     [Fact]
     public void AGroupOutsideTheRailKeepsItsNameAndChevronAsPartsOfTheSummary()
     {
-        var cut = Render(Section(null, Link("Settings", icon: FlIcons.Settings, count: "3", children: Join(Link("General", "/g")))));
+        var cut = Render(Section(null, Link("Settings", icon: FlIcons.Settings, count: 3, children: Join(Link("General", "/g")))));
 
         Assert.Equal(["Settings", "3"], cut.Find("summary").QuerySelectorAll(".fl-navigation__label, .fl-navigation__count").Select(e => e.TextContent));
         Assert.Equal(2, cut.Find("summary").QuerySelectorAll("svg.fl-icon").Length);

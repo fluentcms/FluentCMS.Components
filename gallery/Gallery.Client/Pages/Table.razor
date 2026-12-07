@@ -68,18 +68,18 @@
 
     <Section Title="Loading and empty" Id="table-states">
         <Demo Column Canvas>
-            <FlTable id="table-loading" Label="Reviews being loaded" Columns="_columns" Rows="EmptyRows" RowId="@(row => row.Id)" Loading />
+            <FlTable id="table-loading" Label="Reviews being loaded" Columns="_columns" Rows="EmptyRows" RowId="@(row => row.Id)" Busy />
             <FlCard Title="Filtered reviews" HeadingLevel="3" Flush>
                 <FlTable id="table-empty" Label="No matching reviews" Columns="_columns" Rows="EmptyRows" RowId="@(row => row.Id)" Flush>
-                    <EmptyContent><p class="fl-table__empty-text">No reviews match this filter. Clear the filter to see all reviews.</p></EmptyContent>
+                    <Empty><p class="fl-table__empty-text">No reviews match this filter. Clear the filter to see all reviews.</p></Empty>
                 </FlTable>
             </FlCard>
         </Demo>
     </Section>
 
     <Section Title="A failed read" Id="table-failed">
-        <p>The table reads nothing, so a failed read is the host's to say. Pass no rows and put the failure in <code>EmptyContent</code>, in an element with <code>role="alert"</code> around a small empty state whose action reads again: the table keeps its name, its header and its frame, the sort links stay, and the checkbox of the page is disabled while there are no rows.</p>
-        <p><code>Loading</code> wins over <code>EmptyContent</code>, so Try again shows the skeleton rows. The button leaves with the alert, so the host moves focus to the heading above the table and says in a status line what the read brought. Without script, Try again is a GET form that loads the page with the next read and the heading as its target. A fragment that is there replaces the table's own text for no rows, so <code>EmptyContent</code> also says the empty case.</p>
+        <p>The table reads nothing, so a failed read is the host's to say. Pass no rows and put the failure in <code>Empty</code>, in an element with <code>role="alert"</code> around a small empty state whose action reads again: the table keeps its name, its header and its frame, the sort links stay, and the checkbox of the page is disabled while there are no rows.</p>
+        <p><code>Busy</code> wins over <code>Empty</code>, so Try again shows the skeleton rows. The button leaves with the alert, so the host moves focus to the heading above the table and says in a status line what the read brought. Without script, Try again is a GET form that loads the page with the next read and the heading as its target. A fragment that is there replaces the table's own text for no rows, so <code>Empty</code> also says the empty case.</p>
         <Demo Column Canvas>
             <header class="fl-page-header">
                 <div class="fl-page-header__main">
@@ -89,10 +89,10 @@
                 </div>
             </header>
             <FlTable id="table-failed-reviews" Label="Archived reviews" Columns="_columns" Rows="FailedRows" RowId="@(row => row.Id)"
-                     Loading="_failedLoading" SelectionName="archived" RowLabel="@(row => row.Title)"
+                     Busy="_failedLoading" SelectionName="archived" RowLabel="@(row => row.Title)"
                      SelectedIds="_failedSelection" SelectedIdsChanged="@(values => _failedSelection = values)"
                      Sort="_failedSort" SortChanged="SortFailedAsync" SortHref="FailedSortUrl">
-                <EmptyContent>
+                <Empty>
                     @if (!_failedLoaded)
                     {
                         <div role="alert">
@@ -115,7 +115,7 @@
                     {
                         <FlEmptyState Size="FlSize.Small" Title="No archived reviews" />
                     }
-                </EmptyContent>
+                </Empty>
             </FlTable>
         </Demo>
         <p role="status" id="table-failed-result">@_failedResult</p>
@@ -133,14 +133,14 @@
             <ParameterRow Name="SelectionTitle" Type="string?">A hidden title for the header of the selection column, in place of the checkbox of the whole page.</ParameterRow>
             <ParameterRow Name="SelectedIds, SelectedIdsChanged" Type="IDs, callback">The full caller-owned selection. The header only changes the IDs on this page.</ParameterRow>
             <ParameterRow Name="FlColumn.Choice" Type="bool">A column whose cells hold the control that chooses the row, a radio or a checkbox of the host: as narrow as the control, with its title hidden, and a row whose control is checked takes the colour of a selected row. Not a row header or a column of actions.</ParameterRow>
-            <ParameterRow Name="Loading, EmptyContent, Flush" Type="bool, fragment, bool">Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. <code>Loading</code> wins over <code>EmptyContent</code>.</ParameterRow>
+            <ParameterRow Name="Busy, Empty, Flush" Type="bool, fragment, bool">Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. <code>Busy</code> wins over <code>Empty</code>.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="Dictionary">Other attributes such as an ID go on the table.</ParameterRow>
         </ParameterTable>
     </Section>
 
     <Section Title="Spec">
         <SpecTable>
-            <SpecRow Name="Markup">A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end. The region takes the width of its place, so a parent that takes its width from its content (an <code>inline-block</code>, a float, a <code>&lt;dialog&gt;</code> with no width, a grid track of <code>auto</code>) squeezes the table. The region measures itself, so it is a stacking context, the containing block of a fixed descendant, and the container that an unnamed <code>@@container</code> query in a cell answers to. What <code>EmptyContent</code> holds is as wide as the region and stays in view while the table scrolls sideways; text there goes in an element, since text on its own follows the table.</SpecRow>
+            <SpecRow Name="Markup">A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end. The region takes the width of its place, so a parent that takes its width from its content (an <code>inline-block</code>, a float, a <code>&lt;dialog&gt;</code> with no width, a grid track of <code>auto</code>) squeezes the table. The region measures itself, so it is a stacking context, the containing block of a fixed descendant, and the container that an unnamed <code>@@container</code> query in a cell answers to. What <code>Empty</code> holds is as wide as the region and stays in view while the table scrolls sideways; text there goes in an element, since text on its own follows the table.</SpecRow>
             <SpecRow Name="Keyboard">Tab to the region, links, controls and active row. Up and Down move the focused row; Home and End go to the ends. Space on a row activates its checkbox. A control inside a row keeps its own keys.</SpecRow>
             <SpecRow Name="Sort announcements">Only the primary header carries <code>aria-sort</code>. Additional keys have readable rank and direction in the header.</SpecRow>
             <SpecRow Name="Static fallback">Sort links load the ordered page. Select individual rows and post the form when JavaScript is off. Pagination and selecting all matching records stay with the caller.</SpecRow>
@@ -216,14 +216,14 @@
             new("title", "Title", TitleCell) { Sortable = true, RowHeader = true },
             new("status", "État de validation et de conformité", StatusCell) { Sortable = true },
             new("score", "Score", ScoreCell) { Sortable = true, Numeric = true },
-            new("actions", "Actions", ActionCell) { Actions = true },
+            new("actions", "Actions", ActionCell) { ActionsColumn = true },
         ];
         _choiceColumns =
         [
             new("choose", "Chosen", ChoiceCell) { Choice = true },
             new("title", "Title", ChoiceTitleCell) { Sortable = true, RowHeader = true },
             new("score", "Score", ScoreCell) { Sortable = true, Numeric = true },
-            new("actions", "Actions", PreviewCell) { Actions = true },
+            new("actions", "Actions", PreviewCell) { ActionsColumn = true },
         ];
         _severalColumns =
         [
@@ -495,7 +495,7 @@
                 </span>) { Choice = true },
                 new("title", "Title", row => @<a class="fl-link fl-link--quiet" href="@($"reviews/{row.Id}")">@row.Title</a>) { RowHeader = true },
                 new("actions", "Actions", row => @<FlButton IconOnly Icon="FlIcons.Eye" Label="@($"Preview {row.Title}")"
-                                                            OnClick="@(() => Preview(row))" />) { Actions = true },
+                                                            OnClick="@(() => Preview(row))" />) { ActionsColumn = true },
             ];
         }
         """;
@@ -525,8 +525,8 @@
 
     private const string FailedCode = """
         <h1 class="fl-page-header__title" id="archive-title" tabindex="-1" @ref="heading">Archived reviews</h1>
-        <FlTable Label="Archived reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" Loading="loading">
-            <EmptyContent>
+        <FlTable Label="Archived reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" Busy="loading">
+            <Empty>
                 @if (failed)
                 {
                     <div role="alert">
@@ -539,7 +539,7 @@
                     </div>
                 }
                 else { <FlEmptyState Size="FlSize.Small" Title="No archived reviews" /> }
-            </EmptyContent>
+            </Empty>
         </FlTable>
         <p role="status">@result</p>
         @code {
