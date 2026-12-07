@@ -436,7 +436,7 @@ C-47 was postponed to C6.
 | --- | --- | --- |
 | C-47 | The screen reader script and its first full pass (#99), postponed from C4 | M |
 | #142 | Real Safari on macOS and iOS for the overlays, postponed from C3 | M |
-| C-58 | API review, the public API files moved to shipped, package validation turned on | M |
+| C-58 | API review ([report](api-review.md)), the public API files moved to shipped, package validation turned on | M |
 | C-59 | `1.0.0` | S |
 
 ## 13. Risks
