@@ -398,7 +398,7 @@
         new("publish", "Publish now") { Group = "This entry", Icon = FlIcons.Send },
     ];
 
-    private static readonly string MinSchedule = SampleContent.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    private static readonly DateTime MinSchedule = SampleContent.Now;
 
     // What this page holds of the sample, by entry and by locale, so that an edit stays while the tabs change the locale.
     private readonly Dictionary<string, SampleEntryState?> _entries = [];

@@ -321,9 +321,9 @@ FluentCMS.Components.FlDateInput<TValue>.Disabled.get -> bool
 FluentCMS.Components.FlDateInput<TValue>.Disabled.set -> void
 FluentCMS.Components.FlDateInput<TValue>.FlDateInput() -> void
 FluentCMS.Components.FlDateInput<TValue>.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
-FluentCMS.Components.FlDateInput<TValue>.Max.get -> string?
+FluentCMS.Components.FlDateInput<TValue>.Max.get -> System.DateTime?
 FluentCMS.Components.FlDateInput<TValue>.Max.set -> void
-FluentCMS.Components.FlDateInput<TValue>.Min.get -> string?
+FluentCMS.Components.FlDateInput<TValue>.Min.get -> System.DateTime?
 FluentCMS.Components.FlDateInput<TValue>.Min.set -> void
 FluentCMS.Components.FlDateInput<TValue>.ReadOnly.get -> bool
 FluentCMS.Components.FlDateInput<TValue>.ReadOnly.set -> void
@@ -1182,9 +1182,9 @@ FluentCMS.Components.FlTimeInput<TValue>.Disabled.get -> bool
 FluentCMS.Components.FlTimeInput<TValue>.Disabled.set -> void
 FluentCMS.Components.FlTimeInput<TValue>.FlTimeInput() -> void
 FluentCMS.Components.FlTimeInput<TValue>.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
-FluentCMS.Components.FlTimeInput<TValue>.Max.get -> string?
+FluentCMS.Components.FlTimeInput<TValue>.Max.get -> System.TimeOnly?
 FluentCMS.Components.FlTimeInput<TValue>.Max.set -> void
-FluentCMS.Components.FlTimeInput<TValue>.Min.get -> string?
+FluentCMS.Components.FlTimeInput<TValue>.Min.get -> System.TimeOnly?
 FluentCMS.Components.FlTimeInput<TValue>.Min.set -> void
 FluentCMS.Components.FlTimeInput<TValue>.ReadOnly.get -> bool
 FluentCMS.Components.FlTimeInput<TValue>.ReadOnly.set -> void

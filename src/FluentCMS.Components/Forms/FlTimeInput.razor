@@ -6,7 +6,7 @@
 <span class="@FlFieldBinding.WithHostClass(FlTemporalValue.BoxClass("fl-time-input", Size), AdditionalAttributes)">
     <input @ref="_element" @attributes="FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes)"
            class="@FlFieldBinding.WithValidationClass("fl-input__control fl-time-input__control", EditContext, FieldIdentifier)"
-           type="@NativeType" id="@_field.Id" name="@Name" @bind="CurrentValueAsString" min="@Min" max="@Max" step="@StepValue"
+           type="@NativeType" id="@_field.Id" name="@Name" @bind="CurrentValueAsString" min="@Limit(Min)" max="@Limit(Max)" step="@StepValue"
            readonly="@ReadOnly" disabled="@Disabled" required="@_field.IsRequired(AdditionalAttributes)"
            aria-invalid="@_field.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes)" aria-describedby="@_field.DescribedBy(AdditionalAttributes)" />
 </span>

@@ -7,8 +7,8 @@ namespace FluentCMS.Components;
 public sealed partial class FlDateInput<TValue> : IFlFieldControl
 {
     [Parameter] public bool WithTime { get; set; }
-    [Parameter] public string? Min { get; set; }
-    [Parameter] public string? Max { get; set; }
+    [Parameter] public DateTime? Min { get; set; }
+    [Parameter] public DateTime? Max { get; set; }
     [Parameter] public FlSize Size { get; set; } = FlSize.Medium;
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public bool Disabled { get; set; }
@@ -28,6 +28,9 @@ public sealed partial class FlDateInput<TValue> : IFlFieldControl
     void IFlFieldControl.FieldChanged() => _field.Refresh(StateHasChanged);
 
     private string? Name => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
+
+    private string? Limit(DateTime? limit) => limit is not DateTime value ? null
+        : WithTime ? FlTemporalValue.Format(value) : FlTemporalValue.Format(DateOnly.FromDateTime(value));
 
     private ElementReference _element;
     public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
