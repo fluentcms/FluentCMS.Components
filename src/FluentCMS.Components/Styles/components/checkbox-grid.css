@@ -44,6 +44,17 @@
       color: var(--fl-color-text-subtle);
     }
 
+    /* Refused by the server: an alert after the box, which has aria-invalid and the reason as its description. */
+    & .fl-checkbox-grid__invalid {
+      flex: none;
+      color: var(--fl-color-danger-text);
+    }
+
+    /* A cell with no box, such as "2 grants". */
+    & .fl-checkbox-grid__text {
+      color: var(--fl-color-text-subtle);
+    }
+
     /* The action of a ticked box. It keeps its room when the box is not ticked, so that the column does not move. */
     & .fl-checkbox-grid__action {
       display: inline-flex;
