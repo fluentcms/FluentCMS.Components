@@ -41,6 +41,11 @@ const tableSelection = 'data-fl-table-selection';
 const tableChecked = 'data-fl-table-checked';
 const tablePositions = new WeakMap();
 let focusedTable;
+const grid = 'table.fl-checkbox-grid[data-fl-checkbox-grid]';
+const gridBox = 'input[data-fl-grid-box]';
+const gridAll = 'input[data-fl-grid-all]';
+const gridVersion = 'data-fl-checkbox-grid';
+const gridChecked = 'data-fl-grid-checked';
 const crumb = 'nav.fl-breadcrumb[data-fl-breadcrumb]';
 const crumbMore = 'button.fl-breadcrumb__more';
 const crumbState = 'data-fl-breadcrumb';
@@ -48,8 +53,8 @@ const appShell = '.fl-app-shell';
 const shellDrawer = 'dialog.fl-app-shell__drawer';
 const shellMenu = '.fl-app-shell__menu';
 const shellMain = '.fl-app-shell__main';
-const needsSetup = `[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}, ${controlledDisclosure}, ${crumb}, ${appShell}`;
-const afterEnhancedLoad = `${tableSelector}, ${numberBox}, ${invoker}, ${appShell}`;
+const needsSetup = `[${mixedAttribute}], ${numberBox}, ${panel}, ${invoker}, ${tableSelector}, ${grid}, ${controlledDisclosure}, ${crumb}, ${appShell}`;
+const afterEnhancedLoad = `${tableSelector}, ${grid}, ${numberBox}, ${invoker}, ${appShell}`;
 
 const visibleRows = table => [...table.querySelectorAll(`:scope > tbody > ${tableRow}`)];
 const rowChecks = table => [...table.querySelectorAll(`:scope > tbody > tr > .fl-table__select > .fl-checkbox > ${tableCheck}`)];
@@ -76,6 +81,43 @@ function onTableChange({ target }) {
     for (const input of rowChecks(table)) input.checked = target.checked;
   }
   syncTableSelection(table);
+}
+
+// A checkbox grid: a box of a row or a column ticks all the boxes of it that are not locked, and shows whether they
+// all, some or none are ticked. Without script these stay hidden and each box is ticked alone.
+function gridMembers(table, all) {
+  const boxes = all.getAttribute('data-fl-grid-all') === 'column'
+    ? table.querySelectorAll(`:scope > tbody > tr > td ${gridBox}[data-fl-grid-column="${CSS.escape(all.getAttribute('data-fl-grid-column'))}"]`)
+    : all.closest('tr').querySelectorAll(`:scope > td ${gridBox}`);
+  return [...boxes].filter(box => box.getAttribute('aria-disabled') !== 'true');
+}
+
+function syncGrid(table, reconcile = false) {
+  if (reconcile) {
+    for (const box of table.querySelectorAll(`${gridBox}[${gridChecked}]`)) box.checked = box.getAttribute(gridChecked) === 'true';
+  }
+  for (const all of table.querySelectorAll(gridAll)) {
+    const boxes = gridMembers(table, all);
+    const ticked = boxes.filter(box => box.checked).length;
+    all.checked = boxes.length > 0 && ticked === boxes.length;
+    if (supports.mixed) all.indeterminate = ticked > 0 && ticked < boxes.length;
+    all.parentElement.hidden = false;
+  }
+}
+
+function onGridChange({ target }) {
+  if (!target.matches?.(`${gridBox}, ${gridAll}`)) return;
+  const table = target.closest(grid);
+  if (!table) return;
+  if (target.matches(gridAll)) {
+    for (const box of gridMembers(table, target)) box.checked = target.checked;
+  }
+  syncGrid(table);
+}
+
+// A locked box keeps its focus, so that its reason is read, and does not change.
+function onGridClick(event) {
+  if (event.target.matches?.(`${gridBox}[aria-disabled="true"]`) && event.target.closest(grid)) event.preventDefault();
 }
 
 function syncTableRows(table, recoverFocus = false) {
@@ -338,6 +380,16 @@ function syncOverlaysAfterEnhancedLoad() {
   }
 }
 
+// With no .NET running, the value beside a slider follows the thumb. It is the number the browser posts, so a value
+// text rendered for the old value is dropped rather than read out wrong.
+const staticSlider = 'input.fl-slider__control[data-fl-static]';
+function syncSlider(input) {
+  if (!input.matches?.(staticSlider)) return;
+  const shown = input.parentElement.querySelector(':scope > .fl-slider__value');
+  if (shown) shown.textContent = input.value;
+  input.removeAttribute('aria-valuetext');
+}
+
 function numericValue(input) {
   return input.value === '' ? null : input.valueAsNumber;
 }
@@ -520,12 +572,17 @@ function onReset(event) {
   setTimeout(() => {
     if (!event.defaultPrevented) {
       let tables;
+      let grids;
       for (const control of event.target.elements) {
         if (supports.steps) syncNumber(control);
+        syncSlider(control);
         const table = control.matches?.(tableCheck) && control.closest(tableSelector);
         if (table) (tables ??= new Set()).add(table);
+        const owner = control.matches?.(gridBox) && control.closest(grid);
+        if (owner) (grids ??= new Set()).add(owner);
       }
       for (const table of tables ?? []) syncTableSelection(table);
+      for (const table of grids ?? []) syncGrid(table);
     }
   }, 0);
 }
@@ -1806,6 +1863,7 @@ function apply(element, changedPanels) {
     syncTableRows(element);
     syncTableSelection(element);
   }
+  if (element.matches(grid)) syncGrid(element);
   if (supports.mixed && element.matches(checkbox)) element.indeterminate = element.hasAttribute(mixedAttribute);
   if (supports.steps && element.matches(numberBox)) syncSteps(element);
   if (supports.popover && element.matches(panel)) changedPanels?.add(element.id);
@@ -1830,6 +1888,7 @@ function onMutations(records) {
   let changedShells;
   let changedTables;
   let changedTableModels;
+  let changedGrids;
   let recoverTable;
   let changedCombos;
   let movedSortDrag = false;
@@ -1848,6 +1907,9 @@ function onMutations(records) {
       else if (attributeName === tableSelection || attributeName === tableChecked) {
         const table = target.closest(tableSelector);
         if (table) (changedTableModels ??= new Set()).add(table);
+      } else if (attributeName === gridVersion || attributeName === gridChecked) {
+        const table = target.closest(grid);
+        if (table) (changedGrids ??= new Set()).add(table);
       } else if (attributeName === comboQuery || target.matches?.(comboInput)) (changedCombos ??= new Set()).add(target.closest(`${combo}, ${palette}`));
       else if (attributeName === 'disabled' && sortFocus?.list.contains(target)) movedSortFocus = true;
       else if (supports.steps) syncNumber(target);
@@ -1862,6 +1924,8 @@ function onMutations(records) {
         }
       }
       if (supports.steps && target.matches?.(numberBox)) syncSteps(target);
+      const changedGrid = target.closest?.(grid);
+      if (changedGrid) (changedGrids ??= new Set()).add(changedGrid);
       const comboList = target.closest?.('.fl-combobox__list, .fl-command-palette__list');
       if (comboList) (changedCombos ??= new Set()).add(comboList.closest(`${combo}, ${palette}`));
       const sortList = target.closest?.(sortable);
@@ -1907,6 +1971,9 @@ function onMutations(records) {
   for (const table of changedTableModels ?? []) {
     if (table.isConnected) syncTableSelection(table, true);
   }
+  for (const table of changedGrids ?? []) {
+    if (table.isConnected) syncGrid(table, true);
+  }
   for (const id of changedPanels) {
     syncInvokers(id, document.getElementById(id)?.matches(`${panel}:popover-open`) ?? false);
   }
@@ -1942,8 +2009,11 @@ function start() {
   document.addEventListener('keydown', onTableKeys);
   // Apply the native page action before Blazor's document listener can reconcile a rejected proposal.
   window.addEventListener('change', onTableChange, true);
+  window.addEventListener('change', onGridChange, true);
+  document.addEventListener('click', onGridClick);
   document.addEventListener('click', onInputAction);
   document.addEventListener('input', onLiveInput);
+  document.addEventListener('input', ({ target }) => syncSlider(target));
   document.addEventListener('compositionend', onLiveCompositionEnd);
   document.addEventListener('click', onTabClick, true);
   document.addEventListener('keydown', onTabKey);
@@ -2023,7 +2093,7 @@ function start() {
   reconcileOpen(document.querySelectorAll(controlledOverlay));
   observer.observe(document.documentElement, {
     subtree: true, childList: true, attributes: true,
-    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, disclosureState, overlayState, comboQuery, 'popovertarget', 'interestfor', 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
+    attributeFilter: [mixedAttribute, crumbState, tableSelection, tableChecked, gridVersion, gridChecked, disclosureState, overlayState, comboQuery, 'popovertarget', 'interestfor', 'data-fl-value', 'min', 'max', 'step', 'value', 'readonly', 'disabled', ...tabsAttributes],
   });
 }
 
