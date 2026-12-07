@@ -1,8 +1,9 @@
 @namespace FluentCMS.Components
 @using Microsoft.AspNetCore.Components.Web
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<IReadOnlyList<string>>
 
 <div class="fl-table-scroll" role="region" aria-label="@Label" tabindex="0">
-    <table @attributes="HostAttributes" class="@CssClass" id="@_id" data-fl-checkbox-grid="@Version">
+    <table @attributes="HostAttributes" class="@TableClass" id="@_id" data-fl-checkbox-grid="@Version">
         <caption class="fl-visually-hidden">@Label</caption>
         <thead>
             <tr>
@@ -34,10 +35,10 @@
                         <td @key="cell.Column">
                             <span class="fl-checkbox-grid__cell">
                                 <span class="fl-checkbox">
-                                    <input class="fl-checkbox__control" type="checkbox" name="@Name" value="@cell.Value" checked="@isChecked"
+                                    <input class="fl-checkbox__control" type="checkbox" name="@NameAttribute" value="@cell.Value" checked="@isChecked" disabled="@Disabled"
                                            data-fl-grid-box="" data-fl-grid-column="@c" data-fl-grid-checked="@(Bound ? isChecked ? "true" : "false" : null)"
                                            aria-labelledby="@labelledBy" aria-describedby="@Join(noteId, lockId)"
-                                           aria-disabled="@(cell.Locked is null ? null : "true")"
+                                           aria-disabled="@(cell.Locked is null || Disabled ? null : "true")" aria-invalid="@AriaInvalid"
                                            @onchange="BoxHandler(cell)" />
                                 </span>
                                 @if (noteId is not null)
@@ -71,7 +72,7 @@
         }
         <span class="fl-checkbox" hidden>
             <input class="fl-checkbox__control" type="checkbox" data-fl-grid-all="@axis" data-fl-grid-column="@column"
-                   checked="@(open > 0 && ticked == open)" data-fl-indeterminate="@(ticked > 0 && ticked < open ? "" : null)" disabled="@(open == 0)"
+                   checked="@(open > 0 && ticked == open)" data-fl-indeterminate="@(ticked > 0 && ticked < open ? "" : null)" disabled="@(open == 0 || Disabled)"
                    aria-label="@Services.GetText(FlText.CheckboxGridAll, label)"
                    @onchange="AllHandler(cells)" />
         </span>

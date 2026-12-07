@@ -1,26 +1,25 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 
 namespace FluentCMS.Components;
 
-public sealed partial class FlCheckboxGrid : IDisposable
+public sealed partial class FlCheckboxGrid
 {
     [Parameter, EditorRequired] public string Label { get; set; } = "";
     [Parameter, EditorRequired] public string RowTitle { get; set; } = "";
     [Parameter, EditorRequired] public IReadOnlyList<FlCheckboxGridItem> Rows { get; set; } = [];
     [Parameter, EditorRequired] public IReadOnlyList<FlCheckboxGridItem> Columns { get; set; } = [];
-    [Parameter] public string? Name { get; set; }
-    [Parameter] public IReadOnlyList<string> Checked { get; set; } = [];
-    [Parameter] public EventCallback<IReadOnlyList<string>> CheckedChanged { get; set; }
+    [Parameter] public bool Disabled { get; set; }
     [Parameter] public IReadOnlyList<FlCheckboxGridCell> Cells { get; set; } = [];
     [Parameter] public RenderFragment<FlCheckboxGridCell>? CellAction { get; set; }
-    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
     private static readonly HashSet<string> Owned = new(StringComparer.OrdinalIgnoreCase)
     {
-        "class", "id", "data-fl-checkbox-grid",
+        "class", "id", "name", "data-fl-checkbox-grid",
     };
 
     private readonly HashSet<string> _checked = new(StringComparer.Ordinal);
@@ -31,17 +30,19 @@ public sealed partial class FlCheckboxGrid : IDisposable
     private Task _proposals = Task.CompletedTask;
     private int _version;
 
-    private bool Bound => CheckedChanged.HasDelegate;
+    private bool Bound => ValueChanged.HasDelegate;
+    private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
+    private string? AriaInvalid => EditContext?.GetValidationMessages(FieldIdentifier).Any() == true ? "true" : null;
     private string Version => Bound ? _version.ToString(CultureInfo.InvariantCulture) : "";
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => AdditionalAttributes?.Where(attribute => !Owned.Contains(attribute.Key));
 
-    private string CssClass => AdditionalAttributes?.FirstOrDefault(attribute => attribute.Key.Equals("class", StringComparison.OrdinalIgnoreCase)).Value?.ToString() is { Length: > 0 } extra
-        ? "fl-table fl-checkbox-grid " + extra : "fl-table fl-checkbox-grid";
+    private string TableClass => FlFieldBinding.WithValidationClass(FlFieldBinding.WithHostClass("fl-table fl-checkbox-grid", AdditionalAttributes), EditContext, FieldIdentifier);
 
     private static string? Join(string? first, string? second) => first is null ? second : second is null ? first : first + " " + second;
 
     protected override void OnParametersSet()
     {
+        AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);
         if (string.IsNullOrWhiteSpace(Label) || string.IsNullOrWhiteSpace(RowTitle) || Rows.Count == 0 || Columns.Count == 0)
         {
             throw new InvalidOperationException("A checkbox grid needs a Label, a RowTitle, and at least one row and one column.");
@@ -73,7 +74,7 @@ public sealed partial class FlCheckboxGrid : IDisposable
         }
 
         _checked.Clear();
-        _checked.UnionWith(Checked);
+        _checked.UnionWith(Value ?? []);
         _version++;
         SetId();
     }
@@ -114,11 +115,11 @@ public sealed partial class FlCheckboxGrid : IDisposable
 
     private List<FlCheckboxGridCell> ColumnCells(int column) => [.. Enumerable.Range(0, Rows.Count).Select(row => _cells[row, column])];
 
-    private EventCallback<ChangeEventArgs> BoxHandler(FlCheckboxGridCell cell) => Bound && cell.Locked is null
+    private EventCallback<ChangeEventArgs> BoxHandler(FlCheckboxGridCell cell) => Bound && !Disabled && cell.Locked is null
         ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([cell.Value], args.Value is true))
         : default;
 
-    private EventCallback<ChangeEventArgs> AllHandler(List<FlCheckboxGridCell> cells) => Bound
+    private EventCallback<ChangeEventArgs> AllHandler(List<FlCheckboxGridCell> cells) => Bound && !Disabled
         ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([.. cells.Where(cell => cell.Locked is null).Select(cell => cell.Value)], args.Value is true))
         : default;
 
@@ -139,7 +140,9 @@ public sealed partial class FlCheckboxGrid : IDisposable
         }
         try
         {
-            await CheckedChanged.InvokeAsync([.. proposal]);
+            // Not CurrentValue: its setter keeps the proposal and does not wait for the caller's answer.
+            await ValueChanged.InvokeAsync([.. proposal]);
+            EditContext?.NotifyFieldChanged(FieldIdentifier);
         }
         finally
         {
@@ -158,5 +161,15 @@ public sealed partial class FlCheckboxGrid : IDisposable
         _stem = null;
     }
 
-    public void Dispose() => Release();
+    protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out IReadOnlyList<string> result, [NotNullWhen(false)] out string? validationErrorMessage) =>
+        throw new NotSupportedException("FlCheckboxGrid takes its value from its boxes, not from text.");
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Release();
+        }
+        base.Dispose(disposing);
+    }
 }

@@ -1,6 +1,6 @@
 # 0020. A grid of checkboxes with a row and a column that tick all
 
-Status: accepted, 6 December 2026 ([issue 283](https://github.com/fluentcms/FluentCMS.Components/issues/283)).
+Status: accepted, 6 December 2026 ([issue 283](https://github.com/fluentcms/FluentCMS.Components/issues/283)). Amended on 7 December 2026 ([issue 306](https://github.com/fluentcms/FluentCMS.Components/issues/306)): the grid binds `Value` as an input and has `Disabled`; see the update at the end.
 
 ## Context
 
@@ -27,3 +27,14 @@ A host renders a matrix of permissions with one component and its data, and gets
 Not included: a box that ticks the whole grid, a cell with no box, other content in a cell, and arrow keys between cells. Each needs a second screen that asks for it.
 
 Not seen: what a screen reader says for the names and the descriptions, and the page in real Safari.
+
+## Update: the grid binds `Value` and has `Disabled`
+
+The API review before 1.0 found that the grid was the one form control that bound a name of its own, `Checked`, and that an `EditForm` did not see it. The owner accepted to bind it as every input binds, as [record 0009](0009-file-drop-zone.md) did for the file drop zone.
+
+- **`FlCheckboxGrid` is an `InputBase<IReadOnlyList<string>>`.** `Value`, `ValueChanged` and `ValueExpression` take the place of `Checked` and `CheckedChanged`, so a host writes `@bind-Value`, and as for every input a `ValueExpression` is needed, which `@bind-Value` gives. The value is the same list of `row:column` values. A proposal still goes to `ValueChanged` in order and waits for the host's answer before the next is built, and the script still puts the boxes back as the host has them; then the grid tells the `EditContext` that the field changed. With messages for the field, each box has `aria-invalid` and the table has the framework's validation class.
+- **`name` is an attribute, as on every input** ([record 0004](0004-forms-model.md)), not the parameter `Name`. In an `EditForm` it comes from `ValueExpression`, so the grid posts and binds in static rendering with no name written; a host's `Name="…"` still works, as the attribute. Each ticked box posts as before.
+- **`Disabled`** disables every box, also those that tick a row or a column, and the grid proposes nothing. A disabled box posts nothing, as in HTML. A locked box of a disabled grid is disabled like the others, with its lock and its reason.
+- `Dispose()` is no longer public: the grid releases its id in `Dispose(bool)` of the base.
+
+Breaking for a host of the preview that set `Checked` or `CheckedChanged`, or that called `Dispose()`.

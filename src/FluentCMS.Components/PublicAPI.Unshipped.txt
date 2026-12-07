@@ -184,24 +184,17 @@ FluentCMS.Components.FlCheckbox.Indeterminate.set -> void
 FluentCMS.Components.FlCheckbox.Label.get -> string?
 FluentCMS.Components.FlCheckbox.Label.set -> void
 FluentCMS.Components.FlCheckboxGrid
-FluentCMS.Components.FlCheckboxGrid.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
-FluentCMS.Components.FlCheckboxGrid.AdditionalAttributes.set -> void
 FluentCMS.Components.FlCheckboxGrid.CellAction.get -> Microsoft.AspNetCore.Components.RenderFragment<FluentCMS.Components.FlCheckboxGridCell!>?
 FluentCMS.Components.FlCheckboxGrid.CellAction.set -> void
 FluentCMS.Components.FlCheckboxGrid.Cells.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCheckboxGridCell!>!
 FluentCMS.Components.FlCheckboxGrid.Cells.set -> void
-FluentCMS.Components.FlCheckboxGrid.Checked.get -> System.Collections.Generic.IReadOnlyList<string!>!
-FluentCMS.Components.FlCheckboxGrid.Checked.set -> void
-FluentCMS.Components.FlCheckboxGrid.CheckedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<string!>!>
-FluentCMS.Components.FlCheckboxGrid.CheckedChanged.set -> void
 FluentCMS.Components.FlCheckboxGrid.Columns.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCheckboxGridItem!>!
 FluentCMS.Components.FlCheckboxGrid.Columns.set -> void
-FluentCMS.Components.FlCheckboxGrid.Dispose() -> void
+FluentCMS.Components.FlCheckboxGrid.Disabled.get -> bool
+FluentCMS.Components.FlCheckboxGrid.Disabled.set -> void
 FluentCMS.Components.FlCheckboxGrid.FlCheckboxGrid() -> void
 FluentCMS.Components.FlCheckboxGrid.Label.get -> string!
 FluentCMS.Components.FlCheckboxGrid.Label.set -> void
-FluentCMS.Components.FlCheckboxGrid.Name.get -> string?
-FluentCMS.Components.FlCheckboxGrid.Name.set -> void
 FluentCMS.Components.FlCheckboxGrid.Rows.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCheckboxGridItem!>!
 FluentCMS.Components.FlCheckboxGrid.Rows.set -> void
 FluentCMS.Components.FlCheckboxGrid.RowTitle.get -> string!
