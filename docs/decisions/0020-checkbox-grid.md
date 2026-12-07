@@ -1,6 +1,6 @@
 # 0020. A grid of checkboxes with a row and a column that tick all
 
-Status: accepted, 6 December 2026 ([issue 283](https://github.com/fluentcms/FluentCMS.Components/issues/283)). Amended on 7 December 2026 ([issue 306](https://github.com/fluentcms/FluentCMS.Components/issues/306)): the grid binds `Value` as an input and has `Disabled`; see the update at the end.
+Status: accepted, 6 December 2026 ([issue 283](https://github.com/fluentcms/FluentCMS.Components/issues/283)). Amended on 7 December 2026 ([issue 306](https://github.com/fluentcms/FluentCMS.Components/issues/306)): the grid binds `Value` as an input and has `Disabled`; see the update at the end. Amended again on 7 December 2026 ([issue 310](https://github.com/fluentcms/FluentCMS.Components/issues/310)): a row, a column and the corner may hold a value of their own, and a cell may show text, keep a lock tickable or be invalid; see the second update.
 
 ## Context
 
@@ -38,3 +38,14 @@ The API review before 1.0 found that the grid was the one form control that boun
 - `Dispose()` is no longer public: the grid releases its id in `Dispose(bool)` of the base.
 
 Breaking for a host of the preview that set `Checked` or `CheckedChanged`, or that called `Dispose()`.
+
+## Update: values of their own, text, a tickable lock and an invalid cell
+
+The admin could not replace its grid of permissions with this one without showing some roles with loss ([FluentCMS issue 3893](https://github.com/fluentcms/FluentCMS/issues/3893)). There “Every content type”, “Every action” and the whole grid are grants of their own, patterns such as `content.*.edit`; two grants of one permission with different limits show “2 grants”; a permission the user lacks has a lock but can be cleared; and a grant the server refused is marked. That is the second screen the first version waited for. Each addition is data, as the marks are, and the default stays as it was.
+
+- **A value of its own.** `FlCheckboxGridItem.Value` gives a row or a column a box that posts that value, in place of the box that ticks all of it; `CornerValue` puts such a box in the corner, beside the title of the rows. It is a native checkbox with `name`, named “All in …” with the text `CheckboxGridAll` (the corner with `Label`), visible with no script, and ticks nothing else: the script leaves it out of every tick-all, as it is in a header and not a cell. It proposes its value as a box does. A row or a column without a value keeps the box that ticks all. Not a mode of the grid: the admin has a pattern for every row, every column and the corner, but another host may have some, so it is set for each item.
+- **Text in place of a box.** `FlCheckboxGridCell.Text` is shown in the cell instead of its box, with `CellAction` beside it, which is how a host opens the grants behind it. The cell posts nothing and counts for no tick-all; its value in `Value` is kept as the host gave it. A string and not a template, as the other marks; the action stays the one template.
+- **A lock that stays tickable.** `Tickable` on a cell with `Locked` keeps the lock and its reason as the description of the box, but the box is a box like the others: no `aria-disabled`, it ticks, it counts for the tick-all of its row and its column, and it has `CellAction`. A modifier of `Locked` rather than a second reason, so a cell has one lock.
+- **An invalid cell.** `Invalid` is the reason the server refused a cell. Its box has `aria-invalid="true"`, the red border of an invalid checkbox and an alert icon, and the reason is in its description after the note and the lock. It does not block a change: clearing the box is how the save is repaired.
+
+Five properties are added and none is changed. Not seen: what a screen reader says for a box of its own in a header, beside the text of the header.
