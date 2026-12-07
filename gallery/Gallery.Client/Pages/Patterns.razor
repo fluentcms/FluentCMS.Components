@@ -104,7 +104,7 @@
     </Section>
 
     <Section Title="Toolbar and search" Id="toolbar">
-        <p>Put <code>fl-toolbar</code> above a list. Use <code>fl-toolbar__search</code> for search, <code>fl-toolbar__group</code> for filters and <code>fl-toolbar__end</code> for trailing actions. This Articles-list example uses a native GET form and wraps its long action labels onto separate rows when needed.</p>
+        <p>Put <code>fl-toolbar</code> above a list. Use <code>fl-toolbar__search</code> for search, <code>fl-toolbar__group</code> for filters and <code>fl-toolbar__end</code> for trailing actions. Put each text input of a filter in a group inside <code>fl-toolbar__field</code>. This Articles-list example uses a native GET form and wraps its long action labels onto separate rows when needed.</p>
         <Demo Column>
             <form id="pattern-search" class="fl-toolbar" method="get" action="patterns#toolbar" role="search" aria-label="Article filters" data-enhance-nav="false">
                 <input type="hidden" name="theme" value="@Context.Settings.Theme" />
@@ -121,6 +121,13 @@
                     <button class="fl-button fl-button--primary" type="submit" name="view" value="all">Search all articles</button>
                     <button class="fl-button" type="submit" name="view" value="draft">Find unpublished drafts</button>
                     <button class="fl-button" type="submit" name="view" value="scheduled">Find scheduled articles</button>
+                </div>
+            </form>
+            <form id="pattern-filters" class="fl-toolbar" aria-label="Queue filters" onsubmit="return false">
+                <div class="fl-toolbar__group">
+                    <span class="fl-input fl-toolbar__field"><input class="fl-input__control" type="text" name="type" placeholder="Type" aria-label="Type" /></span>
+                    <span class="fl-input fl-toolbar__field"><input class="fl-input__control" type="text" name="queue" placeholder="Queue" aria-label="Queue" /></span>
+                    <button class="fl-button" type="submit">Apply</button>
                 </div>
             </form>
             @if (View is "all" or "draft" or "scheduled")
