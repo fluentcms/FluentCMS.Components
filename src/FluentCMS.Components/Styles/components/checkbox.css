@@ -102,7 +102,8 @@
         --fl-checkbox-border-hover: var(--fl-color-danger-solid);
       }
 
-      &:disabled {
+      /* aria-disabled: a box that keeps its focus so that the reason it cannot change is read, as in a checkbox grid. */
+      &:is(:disabled, [aria-disabled="true"]) {
         --fl-checkbox-bg: var(--fl-color-disabled-fill);
         --fl-checkbox-border: var(--fl-color-disabled-border);
         --fl-checkbox-overlay: transparent;
@@ -110,7 +111,7 @@
         cursor: not-allowed;
       }
 
-      &:disabled:is(:checked, :indeterminate) {
+      &:is(:disabled, [aria-disabled="true"]):is(:checked, :indeterminate) {
         --fl-checkbox-mark: var(--fl-color-disabled-text);
       }
     }
