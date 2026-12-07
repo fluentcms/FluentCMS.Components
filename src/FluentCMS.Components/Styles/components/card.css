@@ -84,6 +84,12 @@
         margin-block-start: var(--fl-space-3);
       }
 
+      /* A muted lead above the content of a padded body. */
+      &:not(.fl-card__body--flush) > .fl-card__intro {
+        margin: 0 0 var(--fl-space-3);
+        color: var(--fl-color-text-muted);
+      }
+
       /* Flush: a table or a list reaches the border and is clipped to the corners. */
       &.fl-card__body--flush {
         padding: 0;

@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/description-list.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/skeleton.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/tile-grid.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/truncate.css">
 <link rel="stylesheet" href="docs/docs.css">
 <script src="docs/docs.js"></script>
 </head>
@@ -1272,6 +1273,28 @@
 </table>
 </section>
 
+<section class="docs-section" id="truncate">
+<h2>Cut value</h2>
+<p>A value kept to one line and cut with an ellipsis at its own end, outside a table: a file name in a list, a title beside a figure. A value of a table is cut by <code>fl-table__truncate</code>.</p>
+<div class="docs-demo docs-demo--column docs-demo--narrow">
+  <ul class="fl-stack fl-stack--gap-2" aria-label="Latest uploads">
+    <li><span class="fl-truncate" dir="auto" title="harbour-at-dawn-from-the-north-pier-final-edit.jpg">harbour-at-dawn-from-the-north-pier-final-edit.jpg</span></li>
+    <li><span class="fl-truncate" dir="auto">logo.svg</span></li>
+  </ul>
+</div>
+<h4>A long name is cut where its container ends; a short one is whole.</h4>
+<table class="docs-spec">
+<caption>Spec</caption>
+<tbody>
+<tr><th scope="row">Element</th><td>The element that holds the text, with <code>fl-truncate</code>; it is a block as wide as its container gives it. In a row of flex items, the item that holds it can shrink.</td></tr>
+<tr><th scope="row">ARIA and keys</th><td><ul><li>The whole value stays in the text, so a screen reader reads all of it.</li><li>A value has <code>dir="auto"</code>, so the cut is at its own end in every engine (record 0018); words of the interface need nothing.</li><li>Where a person needs to see the whole value, it is in a <code>title</code>, a tooltip or the page it opens.</li></ul></td></tr>
+<tr><th scope="row">Level</th><td>Static</td></tr>
+<tr><th scope="row">Classes</th><td><code>fl-truncate</code></td></tr>
+<tr><th scope="row">Tokens</th><td>None</td></tr>
+</tbody>
+</table>
+</section>
+
 <section class="docs-section" id="skeleton">
 <h2>Skeleton</h2>
 <p>The shape of content that is on its way, so that the page does not jump when it arrives. It is for a first load that takes more than a moment; a short wait shows nothing, and a task that runs shows progress.</p>
@@ -1503,6 +1526,21 @@
 <p class="fl-visually-hidden" id="sortable-help-b">Press Space to lift, the arrow keys to move, Space to drop, Escape to put it back.</p>
 </div>
 <h4>The lifted item is raised, with the accent on its border and its handle; it follows the pointer. The dashed place shows where it would drop, here between Project and Status.</h4>
+
+<h3>Long values</h3>
+<div class="docs-demo docs-demo--column docs-demo--narrow">
+<ol class="fl-sortable-list fl-sortable-list--wrap" aria-label="Host names">
+<li class="fl-sortable-list__item">
+  <span class="fl-sortable-list__content"><span dir="ltr">northwind-journal-preview-environment.example.com</span></span>
+  <span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button">Make primary</button></span>
+</li>
+<li class="fl-sortable-list__item">
+  <span class="fl-sortable-list__content"><span dir="ltr">journal.example</span></span>
+  <span class="fl-sortable-list__actions"><button class="fl-button fl-button--subtle fl-button--s" type="button">Make primary</button></span>
+</li>
+</ol>
+</div>
+<h4><code>fl-sortable-list--wrap</code>: a value with no spaces breaks anywhere, and the actions of an item go under it, at the end, when both do not fit on one row.</h4>
 
 <h3>States of the handle</h3>
 <div class="docs-demo docs-scroll">

@@ -31,7 +31,7 @@ public sealed class SortableListPrerenderTests(GalleryFixture gallery)
             Assert.True((await page.GotoAsync(address.AbsoluteUri, new() { WaitUntil = WaitUntilState.Commit }))?.Ok);
             await intercepted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             await Expect(page.Locator($"main[data-render-mode='{mode.Segment()}']")).ToHaveAttributeAsync("data-interactive", "false");
-            await Expect(page.Locator("main ol.fl-sortable-list")).ToHaveCountAsync(12);
+            await Expect(page.Locator("main ol.fl-sortable-list")).ToHaveCountAsync(13);
             await Expect(page.Locator("#sortable-state-disabled .fl-sortable-list__handle")).ToBeAttachedAsync();
             before = await page.EvaluateAsync<string[]>("""
                 () => {
@@ -73,7 +73,7 @@ public sealed class SortableListPrerenderTests(GalleryFixture gallery)
         await page.WaitForFunctionAsync("() => !!window.firstInteractive", null, new() { Timeout = 10_000 });
         Assert.True(await page.EvaluateAsync<bool>("() => window.firstInteractive.replaced"));
         string[] after = await page.EvaluateAsync<string[]>("() => window.firstInteractive.markup");
-        Assert.Equal(33, before.Length);
+        Assert.Equal(34, before.Length);
         Assert.Contains(before, markup => markup.Contains("id=\"sortable-columns\"", StringComparison.Ordinal)
             && markup.Contains("aria-describedby=\"sortable-columns-help\"", StringComparison.Ordinal)
             && markup.Contains("data-fl-sortable-item=\"status\"", StringComparison.Ordinal)

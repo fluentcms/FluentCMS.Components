@@ -7,7 +7,7 @@ from zipfile import ZipFile
 # Gzip bytes. Set in #48 from the sizes of 2 December 2026 (41565, 24687 and 143102), with about a tenth of room.
 # A change that needs more raises its number here, in the pull request that needs it.
 BUDGETS = {
-    "stylesheet": 48_500,
+    "stylesheet": 49_000,
     "initializer": 28_000,
     "assembly": 160_000,
 }

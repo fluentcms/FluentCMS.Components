@@ -39,10 +39,17 @@ The title names the section. The host sets the heading level, here `h3` under th
 
 A paragraph that is a direct child of the body has no browser margins, and two have a gap. In a flush card, `fl-card__intro` is a padded, muted part above the flush content: one sentence before a table or a list. It is a class, put on a `p` inside the body.
 
+In a padded card, `fl-card__intro` is a muted lead with a gap under it, before the content of the body.
+
 ```razor
 <FlCard Title="Sessions" Flush>
     <p class="fl-card__intro">Devices that signed in to your account.</p>
     <ul>…</ul>
+</FlCard>
+
+<FlCard Title="Sign-in methods">
+    <p class="fl-card__intro">Accounts of other services that can sign you in.</p>
+    <p>…</p>
 </FlCard>
 ```
 
