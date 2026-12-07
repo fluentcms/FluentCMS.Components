@@ -13,8 +13,8 @@ public sealed class FlCommandPaletteTests : IDisposable
         new("projects", "Projects") { Group = "Go to", Icon = FlIcons.Layers, Href = "projects", Keys = ["G", "P"] },
         new("members", "Members") { Group = "Go to", Href = "members" },
         new("new", "New project") { Group = "Commands", Icon = FlIcons.Plus },
-        new("export", "Export the members") { Group = "Commands", Meta = "Needs the owner role", Disabled = true, Href = "export" },
-        new("report", "Quarterly report") { Meta = "Project" },
+        new("export", "Export the members") { Group = "Commands", Note = "Needs the owner role", Disabled = true, Href = "export" },
+        new("report", "Quarterly report") { Note = "Project" },
     ];
 
     private readonly BunitContext _context = new();

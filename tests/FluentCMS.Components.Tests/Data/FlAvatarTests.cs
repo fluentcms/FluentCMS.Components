@@ -11,7 +11,7 @@ public sealed class FlAvatarTests : IDisposable
     [Fact]
     public void InitialsAvatarIsOneNamedImageAndItsInitialsAreNotSpokenAgain()
     {
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Jonas Weber").Add(a => a.Category, 1));
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Person, "Jonas Weber").Add(a => a.Category, 1));
 
         var avatar = cut.Find("span.fl-avatar.fl-avatar--category-1");
         Assert.Equal("img", avatar.GetAttribute("role"));
@@ -28,7 +28,7 @@ public sealed class FlAvatarTests : IDisposable
     [InlineData("Émile Zola", "ÉZ")]
     public void InitialsComeFromTheFirstAndLastWord(string name, string expected)
     {
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, name));
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Person, name));
 
         Assert.Equal(expected, cut.Find("span.fl-avatar").TextContent);
     }
@@ -36,7 +36,7 @@ public sealed class FlAvatarTests : IDisposable
     [Fact]
     public void InitialsParameterOverridesTheDerivedOnesForACount()
     {
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "3 more members").Add(a => a.Initials, "+3").Add(a => a.Category, 0));
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Person, "3 more members").Add(a => a.Initials, "+3").Add(a => a.Category, 0));
 
         var avatar = cut.Find("span.fl-avatar");
         Assert.Equal("+3", avatar.TextContent);
@@ -51,7 +51,7 @@ public sealed class FlAvatarTests : IDisposable
     [InlineData(FlAvatarSize.ExtraLarge, "fl-avatar fl-avatar--xl")]
     public void SizeMapsToItsClass(FlAvatarSize size, string classes)
     {
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Ada Lindqvist").Add(a => a.Category, 0).Add(a => a.Size, size));
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Person, "Ada Lindqvist").Add(a => a.Category, 0).Add(a => a.Size, size));
 
         Assert.Equal(classes, cut.Find("span.fl-avatar").ClassName);
     }
@@ -59,13 +59,13 @@ public sealed class FlAvatarTests : IDisposable
     [Fact]
     public void ACategoryIsStableForAName()
     {
-        string First() => _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Ada Lindqvist")).Find("span").ClassName!;
+        string First() => _context.Render<FlAvatar>(p => p.Add(a => a.Person, "Ada Lindqvist")).Find("span").ClassName!;
 
         string first = First();
         Assert.Equal(first, First());
         Assert.Matches(@"^fl-avatar fl-avatar--category-[1-6]$", first);
         // Unnamed-by-category icon avatars stay neutral.
-        Assert.Equal("fl-avatar", _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Automation").Add(a => a.Icon, FlIcons.Bot)).Find("span").ClassName);
+        Assert.Equal("fl-avatar", _context.Render<FlAvatar>(p => p.Add(a => a.Person, "Automation").Add(a => a.Icon, FlIcons.Bot)).Find("span").ClassName);
     }
 
     [Theory]
@@ -74,14 +74,14 @@ public sealed class FlAvatarTests : IDisposable
     public void CategoryOutsideZeroToSixIsRejected(int category)
     {
         var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlAvatar>(p => p
-            .Add(a => a.Name, "Ada Lindqvist").Add(a => a.Category, category)));
+            .Add(a => a.Person, "Ada Lindqvist").Add(a => a.Category, category)));
         Assert.Contains("Category", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void PhotoIsADecorativeImgOverTheInitialsWithNoInlineStyle()
     {
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Ada Lindqvist").Add(a => a.Src, "/people/ada.png"));
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Person, "Ada Lindqvist").Add(a => a.Src, "/people/ada.png"));
 
         var avatar = cut.Find("span.fl-avatar");
         Assert.Equal("AL", avatar.ChildNodes[0].TextContent);
@@ -98,7 +98,7 @@ public sealed class FlAvatarTests : IDisposable
     [Fact]
     public void APhotoCanSitOverAnIconWhichShowsWhenTheImageFails()
     {
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Automation").Add(a => a.Icon, FlIcons.Bot).Add(a => a.Src, "/bot.png"));
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Person, "Automation").Add(a => a.Icon, FlIcons.Bot).Add(a => a.Src, "/bot.png"));
 
         Assert.Single(cut.FindAll("span.fl-avatar > svg.fl-icon"));
         Assert.Single(cut.FindAll("span.fl-avatar > img.fl-avatar__image"));
@@ -106,7 +106,7 @@ public sealed class FlAvatarTests : IDisposable
     [Fact]
     public void IconTakesThePlaceOfInitialsAsADecorativeDrawing()
     {
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Automation").Add(a => a.Icon, FlIcons.Bot));
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Person, "Automation").Add(a => a.Icon, FlIcons.Bot));
 
         var avatar = cut.Find("span.fl-avatar");
         Assert.Equal("Automation", avatar.GetAttribute("aria-label"));
@@ -117,7 +117,7 @@ public sealed class FlAvatarTests : IDisposable
     [Fact]
     public void DecorativeHidesTheAvatarFromAssistiveTechnologyAndHasNoName()
     {
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Jonas Weber").Add(a => a.Decorative, true).Add(a => a.Category, 1));
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Person, "Jonas Weber").Add(a => a.Decorative, true).Add(a => a.Category, 1));
 
         var avatar = cut.Find("span.fl-avatar");
         Assert.Equal("true", avatar.GetAttribute("aria-hidden"));
@@ -130,7 +130,7 @@ public sealed class FlAvatarTests : IDisposable
     public void HostCannotRemoveTheNameOrOverrideTheOwnedRoleAndKeepsOtherAttributes()
     {
         var host = new Dictionary<string, object> { ["role"] = "button", ["aria-label"] = "Other", ["aria-hidden"] = "true", ["tabindex"] = "0", ["CLASS"] = "extra", ["data-x"] = "1" };
-        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Name, "Ada Lindqvist").Add(a => a.Category, 0).Add(a => a.AdditionalAttributes, host));
+        var cut = _context.Render<FlAvatar>(p => p.Add(a => a.Person, "Ada Lindqvist").Add(a => a.Category, 0).Add(a => a.AdditionalAttributes, host));
 
         var avatar = cut.Find("span.fl-avatar[data-x='1']");
         Assert.Equal("img", avatar.GetAttribute("role"));
@@ -146,8 +146,8 @@ public sealed class FlAvatarTests : IDisposable
     [InlineData("  ")]
     public void ANamedAvatarNeedsANonblankName(string? name)
     {
-        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlAvatar>(p => p.Add(a => a.Name, name).Add(a => a.Icon, FlIcons.Bot)));
-        Assert.Contains("Name", error.Message, StringComparison.Ordinal);
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlAvatar>(p => p.Add(a => a.Person, name).Add(a => a.Icon, FlIcons.Bot)));
+        Assert.Contains("Person", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public sealed class FlAvatarTests : IDisposable
     public void InitialsAndIconCannotBothBeShown()
     {
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlAvatar>(p => p
-            .Add(a => a.Name, "Automation").Add(a => a.Initials, "AU").Add(a => a.Icon, FlIcons.Bot)));
+            .Add(a => a.Person, "Automation").Add(a => a.Initials, "AU").Add(a => a.Icon, FlIcons.Bot)));
     }
 
     public void Dispose() => _context.Dispose();

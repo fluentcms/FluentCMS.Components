@@ -19,9 +19,9 @@ public sealed partial class FlTable<TRow>
     [Parameter] public string? SelectionTitle { get; set; }
     [Parameter] public IReadOnlyList<string> SelectedIds { get; set; } = [];
     [Parameter] public EventCallback<IReadOnlyList<string>> SelectedIdsChanged { get; set; }
-    [Parameter] public bool Loading { get; set; }
+    [Parameter] public bool Busy { get; set; }
     [Parameter] public bool Flush { get; set; }
-    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? Empty { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -46,7 +46,7 @@ public sealed partial class FlTable<TRow>
     private Task _proposals = Task.CompletedTask;
     private int _selectionVersion;
     private bool Selectable => !string.IsNullOrWhiteSpace(SelectionName);
-    private bool AllVisibleSelected => !Loading && _rows.Count > 0 && _rows.All(row => _selection.Contains(row.Id));
+    private bool AllVisibleSelected => !Busy && _rows.Count > 0 && _rows.All(row => _selection.Contains(row.Id));
     private string? SelectionVersion => SelectedIdsChanged.HasDelegate ? _selectionVersion.ToString(CultureInfo.InvariantCulture) : null;
     private string ExpectedSelection(string id) => _selection.Contains(id) ? "true" : "false";
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => AdditionalAttributes?.Where(attribute => !Owned.Contains(attribute.Key));
@@ -55,7 +55,7 @@ public sealed partial class FlTable<TRow>
         ? "fl-table " + extra : "fl-table";
 
     private static string? ColumnClass(FlColumn<TRow> column) =>
-        column.Actions ? "fl-table__actions" : column.Choice ? "fl-table__select" : column.Numeric ? "fl-table__num" : null;
+        column.ActionsColumn ? "fl-table__actions" : column.Choice ? "fl-table__select" : column.Numeric ? "fl-table__num" : null;
 
     private string SelectLabel(TRow row) => SelectionLabel?.Invoke(row) ?? Services.GetText(FlText.TableSelectRow, RowLabel!(row));
 
@@ -84,7 +84,7 @@ public sealed partial class FlTable<TRow>
                 {
                     throw new InvalidOperationException("Each table column needs a unique Key, Title and Cell.");
                 }
-                if (column.Choice && (column.Actions || column.RowHeader))
+                if (column.Choice && (column.ActionsColumn || column.RowHeader))
                 {
                     throw new InvalidOperationException("A Choice column holds the control that chooses its row, so it is neither a RowHeader nor a column of Actions.");
                 }
@@ -192,7 +192,7 @@ public sealed partial class FlTable<TRow>
 
     private async Task UpdateSelectionAsync(string[] ids, bool selected)
     {
-        if (Loading)
+        if (Busy)
         {
             return;
         }

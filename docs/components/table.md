@@ -53,7 +53,7 @@ For a single choice, put a named native radio in the cell of a column marked `Ch
         </span>) { Choice = true },
         new("title", "Title", row => @<a class="fl-link fl-link--quiet" href="@($"reviews/{row.Id}")">@row.Title</a>) { RowHeader = true },
         new("actions", "Actions", row => @<FlButton IconOnly Icon="FlIcons.Eye" Label="@($"Preview {row.Title}")"
-                                                    OnClick="@(() => Preview(row))" />) { Actions = true },
+                                                    OnClick="@(() => Preview(row))" />) { ActionsColumn = true },
     ];
 }
 ```
@@ -93,16 +93,16 @@ The whole value stays in the page, so a screen reader reads it and a copy takes 
 
 ### A failed read
 
-The table reads nothing, so a failed read is the host's to say. Pass no rows and put the failure in `EmptyContent`, in an element with `role="alert"` around a small empty state whose action reads again: the table keeps its name, its header and its frame, the sort links stay, and the checkbox of the page is disabled while there are no rows.
+The table reads nothing, so a failed read is the host's to say. Pass no rows and put the failure in `Empty`, in an element with `role="alert"` around a small empty state whose action reads again: the table keeps its name, its header and its frame, the sort links stay, and the checkbox of the page is disabled while there are no rows.
 
-`Loading` wins over `EmptyContent`, so Try again shows the skeleton rows. The button leaves with the alert, so the host moves focus to the heading above the table and says in a status line what the read brought. Without script, Try again is a GET form that loads the page with the next read and the heading as its target. A fragment that is there replaces the table's own text for no rows, so `EmptyContent` also says the empty case.
+`Busy` wins over `Empty`, so Try again shows the skeleton rows. The button leaves with the alert, so the host moves focus to the heading above the table and says in a status line what the read brought. Without script, Try again is a GET form that loads the page with the next read and the heading as its target. A fragment that is there replaces the table's own text for no rows, so `Empty` also says the empty case.
 
 Where the page is prerendered, the alert is inserted again when the page becomes interactive, so a screen reader that read it at load may read it twice. A page rendered without prerendering, as the render modes guide shows, inserts it once.
 
 ```razor
 <h1 class="fl-page-header__title" id="archive-title" tabindex="-1" @ref="heading">Archived reviews</h1>
-<FlTable Label="Archived reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" Loading="loading">
-    <EmptyContent>
+<FlTable Label="Archived reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" Busy="loading">
+    <Empty>
         @if (failed)
         {
             <div role="alert">
@@ -115,7 +115,7 @@ Where the page is prerendered, the alert is inserted again when the page becomes
             </div>
         }
         else { <FlEmptyState Size="FlSize.Small" Title="No archived reviews" /> }
-    </EmptyContent>
+    </Empty>
 </FlTable>
 <p role="status">@result</p>
 @code {
@@ -150,7 +150,7 @@ Where the page is prerendered, the alert is inserted again when the page becomes
 | `FlColumn.Actions` | `bool` | `false` | A column of the buttons and links of the row. |
 | `FlSortKey.Key, Descending` | `string, bool` | | Set in the constructor. One entry of `Sort`: the `Key` of a sortable column, and whether it is ordered from high to low (`false`: low to high). |
 | `FlColumn.Choice` | `bool` | | A column whose cells hold the control that chooses the row, a radio or a checkbox of the host: as narrow as the control, with its title hidden, and a row whose control is checked takes the colour of a selected row. Not a row header or a column of actions. |
-| `Loading, EmptyContent, Flush` | `bool, fragment, bool` | | Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. `Loading` wins over `EmptyContent`. |
+| `Busy, Empty, Flush` | `bool, fragment, bool` | | Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. `Busy` wins over `Empty`. |
 | `AdditionalAttributes` | `Dictionary` | | Other attributes such as an ID go on the table. |
 
 ## Keyboard and ARIA
@@ -159,7 +159,7 @@ Where the page is prerendered, the alert is inserted again when the page becomes
 
 ## Spec
 
-- **Markup.** A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end. The region takes the width of its place, so a parent that takes its width from its content (an `inline-block`, a float, a `<dialog>` with no width, a grid track of `auto`) squeezes the table. The region measures itself, so it is a stacking context, the containing block of a fixed descendant, and the container that an unnamed `@container` query in a cell answers to. What `EmptyContent` holds is as wide as the region and stays in view while the table scrolls sideways; text there goes in an element, since text on its own follows the table.
+- **Markup.** A regular table with a caption, column headers, optional row headers and a named scroll region. Numeric columns align to the end. The region takes the width of its place, so a parent that takes its width from its content (an `inline-block`, a float, a `<dialog>` with no width, a grid track of `auto`) squeezes the table. The region measures itself, so it is a stacking context, the containing block of a fixed descendant, and the container that an unnamed `@container` query in a cell answers to. What `Empty` holds is as wide as the region and stays in view while the table scrolls sideways; text there goes in an element, since text on its own follows the table.
 - **Sort announcements.** Only the primary header carries `aria-sort`. Additional keys have readable rank and direction in the header.
 - **Single choice.** A column marked `Choice`, whose cell holds `span.fl-radio` around a native `input.fl-radio__control` with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.
 - **Long values.** No table API: `fl-table__truncate` on the element that holds a value shows one line of at most `--fl-table-truncate-width`, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a `title` shows it to a pointer. The element isolates its text and has `dir="auto"`, so the cut is at the value's own end.

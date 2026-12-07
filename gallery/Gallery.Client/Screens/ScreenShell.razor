@@ -39,7 +39,7 @@
                     <FlNavigationLink Text="Home" Href="@Frame("dashboard")" Icon="FlIcons.House" />
                 </FlNavigationSection>
                 <FlNavigationSection Title="Content" id="screen-nav-content">
-                    <FlNavigationLink Text="Articles" Href="@Frame("content-list")" Match="FlNavigationMatch.Prefix" Icon="FlIcons.FileText" Count="@((Articles ?? SampleContent.Articles.Count).ToString())" />
+                    <FlNavigationLink Text="Articles" Href="@Frame("content-list")" Match="FlNavigationMatch.Prefix" Icon="FlIcons.FileText" Count="@(Articles ?? SampleContent.Articles.Count)" />
                 </FlNavigationSection>
                 <FlNavigationSection Title="Manage" id="screen-nav-manage">
                     <FlNavigationLink Text="Settings" Icon="FlIcons.Settings" id="screen-nav-settings">
@@ -201,12 +201,12 @@
         [
             .. Commands,
             new("go-dashboard", "Dashboard") { Group = "Go to", Icon = FlIcons.House, Href = Frame("dashboard") },
-            new("go-articles", "Articles") { Group = "Go to", Icon = FlIcons.FileText, Href = Frame("content-list"), Meta = $"{Articles ?? SampleContent.Articles.Count} articles" },
+            new("go-articles", "Articles") { Group = "Go to", Icon = FlIcons.FileText, Href = Frame("content-list"), Note = $"{Articles ?? SampleContent.Articles.Count} articles" },
             new("go-settings", "Site settings") { Group = "Go to", Icon = FlIcons.Settings, Href = Frame("settings") },
-            new("go-gallery", "All components") { Group = "Go to", Icon = FlIcons.Layers, Href = Context.Href(""), Meta = "Gallery" },
+            new("go-gallery", "All components") { Group = "Go to", Icon = FlIcons.Layers, Href = Context.Href(""), Note = "Gallery" },
             new("new-article", "New article") { Group = "Commands", Icon = FlIcons.Plus, Href = Frame("content-list/entry", ("new", "article")) },
             new(RailCommand, _rail ? "Expand the sidebar" : "Collapse the sidebar") { Group = "Commands", Icon = FlIcons.PanelLeft },
-            new("import", "Import entries") { Group = "Commands", Icon = FlIcons.Download, Meta = "Needs a store, which this sample has not", Disabled = true },
+            new("import", "Import entries") { Group = "Commands", Icon = FlIcons.Download, Note = "Needs a store, which this sample has not", Disabled = true },
             .. SampleContent.Articles.Take(3).Select(article => Result(article, "Recent")),
         ];
     }
@@ -215,7 +215,7 @@
     {
         Group = group,
         Icon = FlIcons.FileText,
-        Meta = $"{article.Category} · {article.Author.Name}",
+        Note = $"{article.Category} · {article.Author.Name}",
         Href = Frame("content-list/entry", ("id", article.Id)),
     };
 
@@ -231,7 +231,7 @@
             new("search-all", $"Search everything for “{text}”")
             {
                 Group = "Search", Icon = FlIcons.Search, Href = Frame("search", ("q", text)),
-                Meta = articles.Length == 1 ? "1 article" : $"{articles.Length} articles",
+                Note = articles.Length == 1 ? "1 article" : $"{articles.Length} articles",
             },
         ];
         return ValueTask.FromResult(results);

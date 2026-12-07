@@ -13,7 +13,7 @@
         <Demo Column Narrow>
             <FlField Label="Attachments" Help="Up to three files.">
                 <FlFileDropZone id="fdz-attachments" name="attachments" @bind-Value="_attachments" Multiple Accept="@AttachmentTypes" MaxSize="Megabyte" MaxFiles="3"
-                                Hint="PNG, JPG, PDF or TXT, up to 1 MB each" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
+                                Help="PNG, JPG, PDF or TXT, up to 1 MB each" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
             </FlField>
             <div class="fl-cluster">
                 <FlButton id="fdz-release" Disabled="@(!RendererInfo.IsInteractive)" OnClick="Release">Release held files</FlButton>
@@ -29,7 +29,7 @@
         <p>Without <code>Multiple</code> the zone holds one file, and a new choice takes the place of the old one. A file that is refused leaves the one held where it is. This zone has no <code>OnFilesAdded</code>: the file waits, as it would for the form around it to be saved.</p>
         <Demo Column Narrow>
             <FlField Label="Logo" Help="Shown in the header of the site.">
-                <FlFileDropZone id="fdz-logo" name="logo" @bind-Value="_logo" Accept="image/png,image/svg+xml" MaxSize="Megabyte" Hint="PNG or SVG, up to 1 MB" />
+                <FlFileDropZone id="fdz-logo" name="logo" @bind-Value="_logo" Accept="image/png,image/svg+xml" MaxSize="Megabyte" Help="PNG or SVG, up to 1 MB" />
             </FlField>
             <p>Bound value: <output id="fdz-logo-value">@Describe(_logo)</output></p>
         </Demo>
@@ -46,7 +46,7 @@
                         <td>
                             <FlFileDropZone id="@id" name="@id" Value="@Cell(state)" ValueChanged="@(files => _cells[state] = files)" ValueExpression="() => _none"
                                             Multiple class="gallery-medium" aria-label="@state"
-                                            Hint="@(Live ? "PNG, JPG or PDF, up to 10 MB each" : null)" Disabled="@(state == "Disabled")"
+                                            Help="@(Live ? "PNG, JPG or PDF, up to 10 MB each" : null)" Disabled="@(state == "Disabled")"
                                             aria-invalid="@(state == "Invalid" ? "true" : null)" data-force="@Force(state)" />
                         </td>
                     }
@@ -58,7 +58,7 @@
             : "The plain file input of static rendering: its button is drawn as a button of the library, and the browser writes the names of the files beside it.")</p>
         <Demo Column Narrow>
             <FlField Label="Contract" Required Error="Add the signed contract.">
-                <FlFileDropZone id="fdz-contract" name="contract" @bind-Value="_contract" Accept=".pdf" Hint="One PDF, up to 10 MB" />
+                <FlFileDropZone id="fdz-contract" name="contract" @bind-Value="_contract" Accept=".pdf" Help="One PDF, up to 10 MB" />
             </FlField>
             <FlField Label="Sent files" Help="A file in every status: waiting, being sent, sent, failed and refused.">
                 <FlFileDropZone id="fdz-statuses" name="statuses" @bind-Value="_statuses" Multiple OnRetry="Nothing" />
@@ -87,7 +87,7 @@
                 <form id="fdz-form" method="post" action="upload-check" enctype="multipart/form-data" class="fl-stack" data-enhance="false" data-fl-file-drop="fdz-form-files">
                     <AntiforgeryToken />
                     <FlField Label="Documents" Help="Up to 48 KB in all. Nothing is stored.">
-                        <FlFileDropZone id="fdz-form-files" name="documents" Value="_none" ValueExpression="() => _none" Multiple Accept=".txt,.pdf" Hint="TXT or PDF" />
+                        <FlFileDropZone id="fdz-form-files" name="documents" Value="_none" ValueExpression="() => _none" Multiple Accept=".txt,.pdf" Help="TXT or PDF" />
                     </FlField>
                     <FlField Label="Cover" Help="A disabled input is not sent.">
                         <FlFileDropZone id="fdz-form-cover" name="cover" Value="_none" ValueExpression="() => _none" Disabled />
@@ -120,11 +120,11 @@
                     <div id="fdz-note" class="gallery-file-note" contenteditable="true" role="textbox" aria-label="Note" aria-multiline="true"></div>
                     <FlField Label="Media" Help="Up to three files.">
                         <FlFileDropZone id="fdz-media" name="media" @bind-Value="_media" Multiple Accept="@AttachmentTypes" MaxSize="Megabyte" MaxFiles="3"
-                                        Hint="PNG, JPG, PDF or TXT, up to 1 MB each" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
+                                        Help="PNG, JPG, PDF or TXT, up to 1 MB each" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
                     </FlField>
                     <div id="fdz-cover-surface" class="gallery-file-surface" data-fl-file-drop="fdz-cover" data-fl-file-paste="fdz-cover">
                         <FlField Label="Cover">
-                            <FlFileDropZone id="fdz-cover" name="cover" @bind-Value="_cover" Accept="image/png" Disabled="_coverOff" Hint="One PNG" />
+                            <FlFileDropZone id="fdz-cover" name="cover" @bind-Value="_cover" Accept="image/png" Disabled="_coverOff" Help="One PNG" />
                         </FlField>
                     </div>
                 </section>
@@ -172,7 +172,7 @@
             <ParameterRow Name="MaxSize" Type="long?" Default="null">The largest file, in bytes. A larger one is listed as refused.</ParameterRow>
             <ParameterRow Name="MaxFiles" Type="int?" Default="null">How many files the zone holds, with <code>Multiple</code>. Further ones are listed as refused; refused files do not count.</ParameterRow>
             <ParameterRow Name="Title" Type="string?" Default="Drop files here, or browse">The words in the area.</ParameterRow>
-            <ParameterRow Name="Hint" Type="string?" Default="null">What the zone takes, under the title, and part of the description of the input.</ParameterRow>
+            <ParameterRow Name="Help" Type="string?" Default="null">What the zone takes, under the title, and part of the description of the input.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">The input and the actions of the files are off, and the input is not posted.</ParameterRow>
             <ParameterRow Name="OnFilesAdded" Type="EventCallback<IReadOnlyList<FlFile>>">The files of one choice that were not refused. The host starts to send them here, or leaves them for later.</ParameterRow>
             <ParameterRow Name="OnRetry" Type="EventCallback<FlFile>">The user asked for a failed file again. A failed file has the action only when this is set.</ParameterRow>
@@ -183,7 +183,7 @@
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">An <code>id</code>, a <code>name</code> and label and description references go to the input. A host <code>name</code> wins; your class goes on the block.</ParameterRow>
         </ParameterTable>
         <ParameterTable>
-            <ParameterRow Name="FlFileList.Files / FilesChanged" Type="IReadOnlyList<FlFile>?" Default="null">Use <code>@@bind-Files</code>, on the value the zone is bound to. The list takes a file out when it is removed.</ParameterRow>
+            <ParameterRow Name="FlFileList.Files / FilesChanged" Type="IReadOnlyList<FlFile>" Default="empty">Use <code>@@bind-Files</code>, on the value the zone is bound to. The list takes a file out when it is removed.</ParameterRow>
             <ParameterRow Name="FlFileList.Disabled" Type="bool" Default="false">The actions of the files are off.</ParameterRow>
             <ParameterRow Name="FlFileList.OnRetry" Type="EventCallback<FlFile>">As on the zone: a failed file has Try again only when this is set.</ParameterRow>
             <ParameterRow Name="FlFileList.OnRemove" Type="EventCallback<FlFile>">As on the zone: a file left the list. A refused file leaves without it.</ParameterRow>
@@ -403,7 +403,7 @@
     private const string AttachmentsCode = """
         <FlField Label="Attachments" Help="Up to three files.">
             <FlFileDropZone @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
-                            Accept=".png,.jpg,.jpeg,.pdf,.txt" Hint="PNG, JPG, PDF or TXT, up to 1 MB each"
+                            Accept=".png,.jpg,.jpeg,.pdf,.txt" Help="PNG, JPG, PDF or TXT, up to 1 MB each"
                             OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
         </FlField>
 
@@ -446,7 +446,7 @@
     private const string OneCode = """
         <FlField Label="Logo" Help="Shown in the header of the site.">
             <FlFileDropZone @bind-Value="_logo" name="logo" MaxSize="1048576"
-                            Accept="image/png,image/svg+xml" Hint="PNG or SVG, up to 1 MB" />
+                            Accept="image/png,image/svg+xml" Help="PNG or SVG, up to 1 MB" />
         </FlField>
         """;
 
@@ -454,7 +454,7 @@
         <form method="post" action="upload" enctype="multipart/form-data">
             <AntiforgeryToken />
             <FlField Label="Documents">
-                <FlFileDropZone @bind-Value="_files" name="documents" Multiple Accept=".txt,.pdf" Hint="TXT or PDF" />
+                <FlFileDropZone @bind-Value="_files" name="documents" Multiple Accept=".txt,.pdf" Help="TXT or PDF" />
             </FlField>
             <FlButton Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary">Upload</FlButton>
         </form>

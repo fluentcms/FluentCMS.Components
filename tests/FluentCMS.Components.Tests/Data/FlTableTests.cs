@@ -61,20 +61,20 @@ public sealed class FlTableTests : IDisposable
     [Fact]
     public void BusyAndEmptyBodiesKeepHeadersAndSpanTheCorrectColumns()
     {
-        var cut = _context.Render<FlTable<Row>>(p => Core(p, rows: []).Add(c => c.Loading, true));
+        var cut = _context.Render<FlTable<Row>>(p => Core(p, rows: []).Add(c => c.Busy, true));
         Assert.Equal("true", cut.Find("table").GetAttribute("aria-busy"));
         Assert.Equal("Loading", cut.Find("[role=status]").TextContent);
         Assert.Equal(3, cut.FindAll("tbody[aria-hidden=true] tr").Count);
         Assert.True(cut.Find("thead input").HasAttribute("disabled"));
-        cut.Render(p => p.Add(c => c.Loading, false).Add(c => c.EmptyContent, "No matching items"));
+        cut.Render(p => p.Add(c => c.Busy, false).Add(c => c.Empty, "No matching items"));
         Assert.Equal("3", cut.Find("td.fl-table__empty").GetAttribute("colspan"));
         Assert.Equal("No matching items", cut.Find("td.fl-table__empty").TextContent.Trim());
         Assert.False(cut.Find("table").HasAttribute("aria-busy"));
     }
 
-    // A failed read is the host's EmptyContent (#206): it is drawn with no rows, and Loading wins over it.
+    // A failed read is the host's Empty (#206): it is drawn with no rows, and Busy wins over it.
     [Fact]
-    public void LoadingWinsOverEmptyContentAndTheHeaderStaysActiveAroundIt()
+    public void BusyWinsOverEmptyAndTheHeaderStaysActiveAroundIt()
     {
         RenderFragment failed = b =>
         {
@@ -83,12 +83,12 @@ public sealed class FlTableTests : IDisposable
             b.AddContent(2, "Could not be loaded");
             b.CloseElement();
         };
-        var cut = _context.Render<FlTable<Row>>(p => Core(p, rows: []).Add(c => c.EmptyContent, failed).Add(c => c.Loading, true));
+        var cut = _context.Render<FlTable<Row>>(p => Core(p, rows: []).Add(c => c.Empty, failed).Add(c => c.Busy, true));
         Assert.Empty(cut.FindAll("td.fl-table__empty, [role=alert]"));
         Assert.Equal(3, cut.FindAll("tbody[aria-hidden=true] tr").Count);
         Assert.Equal("Loading", cut.Find("[role=status]").TextContent);
 
-        cut.Render(p => p.Add(c => c.Loading, false));
+        cut.Render(p => p.Add(c => c.Busy, false));
         Assert.Equal("Could not be loaded", cut.Find("td.fl-table__empty > [role=alert]").TextContent);
         Assert.Empty(cut.FindAll("[role=status], [aria-busy]"));
         Assert.Equal(2, cut.FindAll("thead th[scope=col] a.fl-table__sort[href]").Count);
@@ -151,7 +151,7 @@ public sealed class FlTableTests : IDisposable
         Assert.Equal("Chosen", header.QuerySelector(":scope > span.fl-visually-hidden")!.TextContent.Trim());
         Assert.Equal(["Choose Beta", "Choose Alpha"], cut.FindAll("tbody tr > td.fl-table__select:first-child > .fl-radio > input").Select(input => input.GetAttribute("aria-label")));
 
-        cut.Render(p => p.Add(c => c.Loading, true));
+        cut.Render(p => p.Add(c => c.Busy, true));
         Assert.All(cut.FindAll("tbody[aria-hidden=true] td.fl-table__select"), cell => Assert.Empty(cell.Children));
         Assert.Equal(3, cut.FindAll("tbody[aria-hidden=true] td:not(.fl-table__select) .fl-skeleton").Count);
 

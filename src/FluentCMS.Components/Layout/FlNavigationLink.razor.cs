@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -8,7 +9,7 @@ public sealed partial class FlNavigationLink : IDisposable
     [Parameter] public string? Text { get; set; }
     [Parameter] public string? Href { get; set; }
     [Parameter] public FlIconDefinition? Icon { get; set; }
-    [Parameter] public string? Count { get; set; }
+    [Parameter] public int? Count { get; set; }
     [Parameter] public string? Badge { get; set; }
     [Parameter] public string? BadgeHiddenText { get; set; }
     [Parameter] public FlNavigationMatch Match { get; set; }
@@ -17,6 +18,8 @@ public sealed partial class FlNavigationLink : IDisposable
     [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private static string Number(int count) => count.ToString("N0", CultureInfo.CurrentCulture);
 
     [CascadingParameter] private FlNavigationContext? Navigation { get; set; }
     [CascadingParameter] private FlNavigationLink? Parent { get; set; }

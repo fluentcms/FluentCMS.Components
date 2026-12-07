@@ -14,7 +14,7 @@
             }
         </ul>
         <FlPagination id="review-pages" Label="Review pages" Page="_page" PageSize="_size" TotalItems="Total" PageSizes="Sizes"
-                      Href="@(Links ? PageUrl : null)" PageChanged="@PageRequest" PageSizeChanged="@SizeRequest"
+                      PageHref="@(Links ? PageUrl : null)" PageChanged="@PageRequest" PageSizeChanged="@SizeRequest"
                       PageSizeForm="@(Links ? "review-page-size" : null)" />
         @if (Links)
         {
@@ -55,7 +55,7 @@
         <p>The total, the page and each destination are 64-bit numbers. The page shown is past Int32.MaxValue's row; the range says where its rows fall, and so does the position in each row.</p>
         <p>Level: <output id="events-level">@Level</output></p>
         <FlTable id="events-table" Label="@($"Audit events, {Level}")" Columns="EventColumns" Rows="_eventRows" RowId="@(position => position.ToString(CultureInfo.InvariantCulture))" />
-        <FlPagination id="event-pages" Label="Audit event pages" Page="_eventPage" PageSize="EventPageSize" TotalItems="EventTotal" Href="EventUrl" />
+        <FlPagination id="event-pages" Label="Audit event pages" Page="_eventPage" PageSize="EventPageSize" TotalItems="EventTotal" PageHref="EventUrl" />
         <p>The links keep the level filter and the appearance. Try the <a id="events-errors" class="fl-link" href="@LevelUrl("error")">2,147,483,648 errors</a>, one more than Int32.MaxValue, or the <a class="fl-link" href="@LevelUrl("warning")">3,000,000,000 warnings</a>.</p>
         <Example Code="@LargeExample" />
     </Section>
@@ -67,9 +67,9 @@
 
     <Section Title="First, middle and last" Id="pagination-windows">
         <Demo Column>
-            <FlPagination Label="First page example" Page="1" TotalItems="128" Href="DemoUrl" />
-            <FlPagination Label="Middle page example" Page="7" TotalItems="128" Href="DemoUrl" />
-            <FlPagination Label="Last page example" Page="13" TotalItems="128" Href="DemoUrl" />
+            <FlPagination Label="First page example" Page="1" TotalItems="128" PageHref="DemoUrl" />
+            <FlPagination Label="Middle page example" Page="7" TotalItems="128" PageHref="DemoUrl" />
+            <FlPagination Label="Last page example" Page="13" TotalItems="128" PageHref="DemoUrl" />
         </Demo>
     </Section>
 
@@ -77,7 +77,7 @@
         <Demo Column>
             <FlPagination Label="Empty example" TotalItems="0" />
             <FlPagination Label="Single page example" TotalItems="5" />
-            <FlPagination Label="Steps only example" Page="2" TotalItems="128" Href="DemoUrl" ShowPages="false" ShowRange="false" />
+            <FlPagination Label="Steps only example" Page="2" TotalItems="128" PageHref="DemoUrl" ShowPages="false" ShowRange="false" />
         </Demo>
     </Section>
 
@@ -85,7 +85,7 @@
         <ParameterTable>
             <ParameterRow Name="Page" Type="long" Default="1">One-based caller state. Stale input displays as the nearest available page without sending a change.</ParameterRow>
             <ParameterRow Name="PageSize, TotalItems" Type="int, long" Default="10, 0">The positive size and nonnegative total, up to Int64.MaxValue. Zero items has no current page.</ParameterRow>
-            <ParameterRow Name="Href, PageChanged" Type="Func&lt;long, string&gt;, EventCallback&lt;long&gt;">Use one: links take the caller's destination unchanged, or buttons request an in-place page change.</ParameterRow>
+            <ParameterRow Name="PageHref, PageChanged" Type="Func&lt;long, string&gt;, EventCallback&lt;long&gt;">Use one: links take the caller's destination unchanged, or buttons request an in-place page change.</ParameterRow>
             <ParameterRow Name="PageSizes" Type="IReadOnlyList&lt;int&gt;" Default="Empty">Unique positive sizes. The caller's current size still appears if omitted from the choices.</ParameterRow>
             <ParameterRow Name="PageSizeForm, PageSizeName" Type="string?, string" Default="null, size">Associate the select with a real caller form. Supply the submit button and preserve any query settings the list needs.</ParameterRow>
             <ParameterRow Name="PageSizeChanged" Type="EventCallback&lt;int&gt;">Request a size in place instead of submitting a form. The caller decides which page to show with the new size.</ParameterRow>
@@ -206,7 +206,7 @@
 
     private const string LargeExample = """
         <FlTable Label="Audit events" Rows="events" RowId="@(e => e.Id)" Columns="columns" />
-        <FlPagination Label="Audit event pages" Page="page" PageSize="10" TotalItems="total" Href="PageUrl" />
+        <FlPagination Label="Audit event pages" Page="page" PageSize="10" TotalItems="total" PageHref="PageUrl" />
 
         @code {
             private long page;
@@ -246,7 +246,7 @@
 
     private const string NativeExample = """
         <FlPagination Label="Review pages" Page="page" PageSize="size" TotalItems="total"
-                      Href="PageUrl" PageSizes="sizes" PageSizeForm="review-page-size" />
+                      PageHref="PageUrl" PageSizes="sizes" PageSizeForm="review-page-size" />
         <form id="review-page-size" action="reviews" method="get">
             <input type="hidden" name="filter" value="@filter" />
             <FlButton Type="FlButtonType.Submit">Apply page size</FlButton>

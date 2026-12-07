@@ -11,7 +11,7 @@ Move through a list. The caller chooses how to load each page; the pager never f
 
 ```razor
 <FlPagination Label="Review pages" Page="page" PageSize="size" TotalItems="total"
-              Href="PageUrl" PageSizes="sizes" PageSizeForm="review-page-size" />
+              PageHref="PageUrl" PageSizes="sizes" PageSizeForm="review-page-size" />
 <form id="review-page-size" action="reviews" method="get">
     <input type="hidden" name="filter" value="@filter" />
     <FlButton Type="FlButtonType.Submit">Apply page size</FlButton>
@@ -35,7 +35,7 @@ The total, the page and each destination are 64-bit numbers. The page shown is p
 
 ```razor
 <FlTable Label="Audit events" Rows="events" RowId="@(e => e.Id)" Columns="columns" />
-<FlPagination Label="Audit event pages" Page="page" PageSize="10" TotalItems="total" Href="PageUrl" />
+<FlPagination Label="Audit event pages" Page="page" PageSize="10" TotalItems="total" PageHref="PageUrl" />
 
 @code {
     private long page;
@@ -51,7 +51,7 @@ The total, the page and each destination are 64-bit numbers. The page shown is p
 | --- | --- | --- | --- |
 | `Page` | `long` | `1` | One-based caller state. Stale input displays as the nearest available page without sending a change. |
 | `PageSize, TotalItems` | `int, long` | `10, 0` | The positive size and nonnegative total, up to Int64.MaxValue. Zero items has no current page. |
-| `Href, PageChanged` | `Func<long, string>, EventCallback<long>` | | Use one: links take the caller's destination unchanged, or buttons request an in-place page change. |
+| `PageHref, PageChanged` | `Func<long, string>, EventCallback<long>` | | Use one: links take the caller's destination unchanged, or buttons request an in-place page change. |
 | `PageSizes` | `IReadOnlyList<int>` | `Empty` | Unique positive sizes. The caller's current size still appears if omitted from the choices. |
 | `PageSizeForm, PageSizeName` | `string?, string` | `null, size` | Associate the select with a real caller form. Supply the submit button and preserve any query settings the list needs. |
 | `PageSizeChanged` | `EventCallback<int>` | | Request a size in place instead of submitting a form. The caller decides which page to show with the new size. |
@@ -74,11 +74,11 @@ The total, the page and each destination are 64-bit numbers. The page shown is p
 The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
 
 - Pagination needs a positive PageSize and a nonnegative TotalItems.
-- Provide Href for native page links or PageChanged for in-place controls, not both.
+- Provide PageHref for native page links or PageChanged for in-place controls, not both.
 - A pagination Label must not be blank.
 - PageSizes needs a named PageSizeForm or a PageSizeChanged callback, not both.
 - PageSizes must contain unique positive values.
-- Href must return a real destination for each available page.
+- PageHref must return a real destination for each available page.
 
 ## See also
 

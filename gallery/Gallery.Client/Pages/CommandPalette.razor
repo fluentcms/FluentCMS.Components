@@ -70,7 +70,7 @@
             <ParameterRow Name="SearchFields" Type="RenderFragment?" Default="null">More fields of that form, such as hidden inputs for what the address of the page keeps.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>dialog</code>; your class is added to the block.</ParameterRow>
         </ParameterTable>
-        <p>An item is a <code>FlCommandPaletteItem</code> with a unique <code>Id</code> and a <code>Label</code>, and optionally an <code>Icon</code>, a <code>Meta</code> after the label, a <code>Group</code>, the <code>Keys</code> of a shortcut the host has, an <code>Href</code> and <code>Disabled</code>. Consecutive items of one group are listed under its name.</p>
+        <p>An item is a <code>FlCommandPaletteItem</code> with a unique <code>Id</code> and a <code>Label</code>, and optionally an <code>Icon</code>, a <code>Note</code> after the label, a <code>Group</code>, the <code>Keys</code> of a shortcut the host has, an <code>Href</code> and <code>Disabled</code>. Consecutive items of one group are listed under its name.</p>
         <SpecTable>
             <SpecRow Name="Element">A <code>dialog</code> opened as a modal. The search box is an <code>input</code> with <code>role="combobox"</code>; the results are a <code>listbox</code> with a <code>group</code> for each group and an <code>option</code> for each result, which is an <code>a</code> where the result has an address. A <code>status</code> stands in place of the list while a search runs and when nothing matches.</SpecRow>
             <SpecRow Name="ARIA and keys">The combobox pattern with a list box, in a modal dialog named with <code>aria-label</code>. The box has <code>aria-controls</code>, <code>aria-autocomplete="list"</code>, <code>aria-expanded</code>, which is false while there is no result to show, and <code>aria-activedescendant</code> on the active option, which has <code>aria-selected="true"</code>. A result that cannot run has <code>aria-disabled="true"</code>. Arrow down and up move the active result around the ends and pass over a result that cannot run; Enter runs it; Escape closes.</SpecRow>
@@ -91,7 +91,7 @@
             [
                 new("articles", "Articles") { Group = "Go to", Icon = FlIcons.FileText, Href = "content-list" },
                 new("note", "Add a note") { Group = "Commands", Icon = FlIcons.Plus },
-                new("export", "Export the members") { Group = "Commands", Meta = "Needs the owner role", Disabled = true },
+                new("export", "Export the members") { Group = "Commands", Note = "Needs the owner role", Disabled = true },
             ];
 
             // Called for a link too, before the browser follows it.
@@ -147,11 +147,11 @@
         [
             new("go-button", "Button") { Group = "Go to", Icon = FlIcons.Layers, Href = Context.Href("button"), Keys = ["G", "B"] },
             new("go-dialog", "Dialog") { Group = "Go to", Icon = FlIcons.PanelLeft, Href = Context.Href("dialog"), Keys = ["G", "D"] },
-            new("go-articles", "Articles") { Group = "Go to", Icon = FlIcons.FileText, Href = Context.Href("content-list"), Meta = "Sample screen" },
-            new("go-settings", "Site settings") { Group = "Go to", Icon = FlIcons.Settings, Href = Context.Href("settings"), Meta = "Sample screen" },
+            new("go-articles", "Articles") { Group = "Go to", Icon = FlIcons.FileText, Href = Context.Href("content-list"), Note = "Sample screen" },
+            new("go-settings", "Site settings") { Group = "Go to", Icon = FlIcons.Settings, Href = Context.Href("settings"), Note = "Sample screen" },
             new("note-add", "Add a note") { Group = "Commands", Icon = FlIcons.Plus },
             new("note-clear", "Clear the notes") { Group = "Commands", Icon = FlIcons.Trash2 },
-            new("export", "Export the members") { Group = "Commands", Icon = FlIcons.Download, Meta = "Needs the owner role", Disabled = true },
+            new("export", "Export the members") { Group = "Commands", Icon = FlIcons.Download, Note = "Needs the owner role", Disabled = true },
             .. SampleContent.Articles.Take(3).Select(article => Result(article, "Recent")),
         ];
         _suggested = [.. SampleContent.Articles.Take(4).Select(article => Result(article, "Suggested"))];
@@ -161,7 +161,7 @@
     {
         Group = group,
         Icon = FlIcons.FileText,
-        Meta = article.Category,
+        Note = article.Category,
         Href = $"{Context.Href("content-list")}{(Context.Settings.Query.Length == 0 ? "?" : "&")}q={Uri.EscapeDataString(article.Title)}",
     };
 

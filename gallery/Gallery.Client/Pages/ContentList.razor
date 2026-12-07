@@ -187,15 +187,15 @@
                             </div>
                         </div>
 
-                        <FlTable id="list-table" Label="Article results" Columns="_columns" Rows="_rows" RowId="@(article => article.Id)" Flush Loading="_loading"
+                        <FlTable id="list-table" Label="Article results" Columns="_columns" Rows="_rows" RowId="@(article => article.Id)" Flush Busy="_loading"
                                  SelectionName="selected" RowLabel="@(article => article.Title)" SelectedIds="_selection" SelectedIdsChanged="Select"
                                  Sort="_sort" SortChanged="SetSort" SortHref="SortUrl">
-                            <EmptyContent>
+                            <Empty>
                                 <FlEmptyState id="list-empty" Size="FlSize.Small" Icon="FlIcons.Search" Title="No articles match"
                                               Text="Change the search or the filters, or start again with every article of this view.">
                                     <Actions><FlButton id="list-empty-reset" Href="@ResetUrl" OnClick="@(() => _focusHeading = true)" data-enhance-nav="false">Reset filters</FlButton></Actions>
                                 </FlEmptyState>
-                            </EmptyContent>
+                            </Empty>
                         </FlTable>
 
                         @* The two dialogs of the bar are in its form, so their fields and their buttons are posted with the checked rows.
@@ -239,7 +239,7 @@
                         <FlBadge Square Tone="FlTone.Danger">Unpublished</FlBadge>
                         <FlBadge Square Tone="FlTone.Info">No translation</FlBadge>
                     </div>
-                    <FlPagination id="list-pages" Label="Pages of articles" Page="_page" PageSize="_size" TotalItems="_total" Href="PageUrl" ShowRange="_loaded"
+                    <FlPagination id="list-pages" Label="Pages of articles" Page="_page" PageSize="_size" TotalItems="_total" PageHref="PageUrl" ShowRange="_loaded"
                                   PageSizes="SampleContent.PageSizes" PageSizeForm="@(RendererInfo.IsInteractive ? null : "list-filters")"
                                   PageSizeChanged="@(RendererInfo.IsInteractive ? EventCallback.Factory.Create<int>(this, SetSize) : default)" />
                 </Footer>
@@ -491,7 +491,7 @@
         new("author", "Author", AuthorCell) { Sortable = true },
         new("category", "Category", CategoryCell) { Sortable = true },
         new("updated", "Updated", UpdatedCell) { Sortable = true },
-        new("actions", "Actions", ActionCell) { Actions = true },
+        new("actions", "Actions", ActionCell) { ActionsColumn = true },
     ];
 
     private ArticleQuery Query(int page, int size) => new(_filters.Search, _view, _filters.Status, Join(_filters.Authors), Join(_filters.Categories),

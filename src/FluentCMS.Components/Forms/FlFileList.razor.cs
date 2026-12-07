@@ -9,7 +9,7 @@ namespace FluentCMS.Components;
 // zone does, and then tells the host; a refused file leaves without OnRemove.
 public sealed partial class FlFileList
 {
-    [Parameter] public IReadOnlyList<FlFile>? Files { get; set; }
+    [Parameter] public IReadOnlyList<FlFile> Files { get; set; } = [];
     [Parameter] public EventCallback<IReadOnlyList<FlFile>> FilesChanged { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public EventCallback<FlFile> OnRetry { get; set; }
@@ -22,7 +22,7 @@ public sealed partial class FlFileList
 
     // Without an interactive mode the buttons would do nothing, so the files are listed alone, and only when there are any.
     private bool IsStatic => !RendererInfo.IsInteractive && AssignedRenderMode is null;
-    private IReadOnlyList<FlFile> Shown => Files ?? [];
+    private IReadOnlyList<FlFile> Shown => Files;
     private string RootClass => FlFieldBinding.WithHostClass("fl-file-drop-zone__list", AdditionalAttributes);
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes);
     private string? AriaLabel => FlFieldBinding.HostValue(AdditionalAttributes, "aria-label")?.ToString() is { Length: > 0 } label ? label : null;

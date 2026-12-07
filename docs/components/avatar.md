@@ -16,9 +16,9 @@ A person, or a thing that acts like one, as initials, an image or an icon. Besid
 Initials on a category colour, an image over its initials, an icon, and the neutral fill. When the image fails to load, the initials underneath show. The failed one here points at a file that does not exist.
 
 ```razor
-<FlAvatar Name="Jonas Weber" Category="1" />
-<FlAvatar Name="Ada Lindqvist" Src="/people/ada.png" />
-<FlAvatar Name="Automation" Icon="FlIcons.Bot" />
+<FlAvatar Person="Jonas Weber" Category="1" />
+<FlAvatar Person="Ada Lindqvist" Src="/people/ada.png" />
+<FlAvatar Person="Automation" Icon="FlIcons.Bot" />
 ```
 
 ### Beside a name
@@ -29,10 +29,10 @@ When the avatar is the only thing in a link, name the link with hidden text and 
 
 ```razor
 <span class="fl-cluster fl-cluster--nowrap">
-    <FlAvatar Name="Jonas Weber" Size="FlAvatarSize.Small" Decorative />Jonas Weber
+    <FlAvatar Person="Jonas Weber" Size="FlAvatarSize.Small" Decorative />Jonas Weber
 </span>
 <a href="/people/jonas">
-    <FlAvatar Name="Jonas Weber" Decorative />
+    <FlAvatar Person="Jonas Weber" Decorative />
     <span class="fl-visually-hidden">Profile of Jonas Weber</span>
 </a>
 ```
@@ -43,8 +43,8 @@ A group is the existing `fl-avatar-group` class on markup you write, not a compo
 
 ```razor
 <span class="fl-avatar-group" role="group" aria-label="Members: 7">
-    <FlAvatar Name="Jonas Weber" />
-    <FlAvatar Name="3 more members" Initials="+3" Category="0" />
+    <FlAvatar Person="Jonas Weber" />
+    <FlAvatar Person="3 more members" Initials="+3" Category="0" />
 </span>
 ```
 
@@ -52,7 +52,7 @@ A group is the existing `fl-avatar-group` class on markup you write, not a compo
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `Name` | `string?` | `null` | The accessible name, and the source of the initials and the category. Required unless the avatar is decorative. |
+| `Person` | `string?` | `null` | The accessible name, and the source of the initials and the category. Required unless the avatar is decorative. |
 | `Initials` | `string?` | `null` | Text to show in place of the initials taken from the name, such as `+3`. |
 | `Src` | `string?` | `null` | An image over the initials, from an address your content security policy allows. Use a square picture. The initials stay visible while it loads and if it fails. The image is decorative: the avatar is already named. |
 | `Icon` | `FlIconDefinition?` | `null` | A drawing in place of initials. Not with `Initials`. An `Src` image may cover it. |
@@ -77,8 +77,8 @@ The component, or its service, throws for each of these, and the message says wh
 
 - Category must be 0 (neutral) or from 1 to 6.
 - Show Initials or an Icon, not both.
-- A decorative avatar still needs a Name or Initials, an Icon or a Src to show.
-- Supply a nonblank Name: it is the accessible name. Use Decorative beside a visible name.
+- A decorative avatar still needs a Person or Initials, an Icon or a Src to show.
+- Supply a nonblank Person: it is the accessible name. Use Decorative beside a visible name.
 
 ## See also
 

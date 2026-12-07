@@ -10,7 +10,7 @@ public sealed partial class FlPagination
     [Parameter] public long Page { get; set; } = 1;
     [Parameter] public int PageSize { get; set; } = 10;
     [Parameter] public long TotalItems { get; set; }
-    [Parameter] public Func<long, string>? Href { get; set; }
+    [Parameter] public Func<long, string>? PageHref { get; set; }
     [Parameter] public EventCallback<long> PageChanged { get; set; }
     [Parameter] public IReadOnlyList<int> PageSizes { get; set; } = [];
     [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
@@ -47,9 +47,9 @@ public sealed partial class FlPagination
         {
             throw new InvalidOperationException("Pagination needs a positive PageSize and a nonnegative TotalItems.");
         }
-        if (Href is not null && PageChanged.HasDelegate || Href is null && !PageChanged.HasDelegate && PageCount > 1)
+        if (PageHref is not null && PageChanged.HasDelegate || PageHref is null && !PageChanged.HasDelegate && PageCount > 1)
         {
-            throw new InvalidOperationException("Provide Href for native page links or PageChanged for in-place controls, not both.");
+            throw new InvalidOperationException("Provide PageHref for native page links or PageChanged for in-place controls, not both.");
         }
         if (Label is not null && string.IsNullOrWhiteSpace(Label))
         {
@@ -91,9 +91,9 @@ public sealed partial class FlPagination
 
     private string Destination(long page)
     {
-        string destination = Href!(page);
+        string destination = PageHref!(page);
         return !string.IsNullOrWhiteSpace(destination) ? destination
-            : throw new InvalidOperationException("Href must return a real destination for each available page.");
+            : throw new InvalidOperationException("PageHref must return a real destination for each available page.");
     }
 
     private EventCallback<MouseEventArgs> PageHandler(long? page) => page is long target && target != CurrentPage && PageChanged.HasDelegate

@@ -3,7 +3,7 @@
 @typeparam TRow
 
 <div class="@(Flush ? "fl-table-scroll fl-table-scroll--flush" : "fl-table-scroll")" role="region" aria-label="@Label" tabindex="0">
-    <table @attributes="HostAttributes" class="@CssClass" data-fl-table="" data-fl-table-selection="@SelectionVersion" aria-busy="@(Loading ? "true" : null)">
+    <table @attributes="HostAttributes" class="@CssClass" data-fl-table="" data-fl-table-selection="@SelectionVersion" aria-busy="@(Busy ? "true" : null)">
         <caption class="fl-visually-hidden">@Label</caption>
         <thead>
             <tr>
@@ -18,7 +18,7 @@
                         {
                             <span class="fl-checkbox" hidden>
                                 <input class="fl-checkbox__control" type="checkbox" data-fl-table-page="" checked="@AllVisibleSelected"
-                                       disabled="@(Loading || _rows.Count == 0)" aria-label="@Services.GetText(FlText.TableSelectPage)" @onchange="PageHandler" />
+                                       disabled="@(Busy || _rows.Count == 0)" aria-label="@Services.GetText(FlText.TableSelectPage)" @onchange="PageHandler" />
                             </span>
                         }
                     </th>
@@ -42,7 +42,7 @@
                 }
             </tr>
         </thead>
-        @if (Loading)
+        @if (Busy)
         {
             <tbody aria-hidden="true">
                 @for (int i = 0; i < 3; i++)
@@ -55,7 +55,7 @@
                         @foreach (FlColumn<TRow> column in Columns)
                         {
                             <td class="@ColumnClass(column)">
-                                @if (!column.Actions && !column.Choice)
+                                @if (!column.ActionsColumn && !column.Choice)
                                 {
                                     <span class="@(i == 1 ? "fl-skeleton fl-skeleton--short" : "fl-skeleton")"></span>
                                 }
@@ -69,9 +69,9 @@
         {
             <tbody>
                 <tr><td class="fl-table__empty" colspan="@(Columns.Count + (Selectable ? 1 : 0))">
-                    @if (EmptyContent is not null)
+                    @if (Empty is not null)
                     {
-                        @EmptyContent
+                        @Empty
                     }
                     else
                     {
@@ -115,14 +115,14 @@
         }
     </table>
 </div>
-@if (Loading)
+@if (Busy)
 {
     <p class="fl-visually-hidden" role="status">@Services.GetText(FlText.Loading)</p>
 }
 
 @code {
     private RenderFragment Header(FlColumn<TRow> column, int index) => @<text>
-        @if (column.Actions || column.Choice)
+        @if (column.ActionsColumn || column.Choice)
         {
             <span class="fl-visually-hidden">@column.Title</span>
         }

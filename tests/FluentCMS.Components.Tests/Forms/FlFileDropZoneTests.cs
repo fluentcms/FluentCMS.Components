@@ -18,7 +18,7 @@ public sealed class FlFileDropZoneTests : IDisposable
     public void RendersTheAreaAroundALabelledNativeFileInput()
     {
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Attachments").Add(f => f.Help, "Up to five files.")
-            .AddChildContent<FlFileDropZone>(c => Zone(c).Add(z => z.Multiple, true).Add(z => z.Accept, ".png,.pdf").Add(z => z.Hint, "PNG or PDF, up to 10 MB each")
+            .AddChildContent<FlFileDropZone>(c => Zone(c).Add(z => z.Multiple, true).Add(z => z.Accept, ".png,.pdf").Add(z => z.Help, "PNG or PDF, up to 10 MB each")
                 .AddUnmatched("id", "files").AddUnmatched("class", "host-zone").AddUnmatched("data-host", "kept")));
 
         IElement zone = cut.Find("div.fl-file-drop-zone");
@@ -80,7 +80,7 @@ public sealed class FlFileDropZoneTests : IDisposable
     {
         _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Attachments").Add(f => f.Required, true)
-            .AddChildContent<FlFileDropZone>(c => Zone(c).Add(z => z.Multiple, true).Add(z => z.Accept, "image/*").Add(z => z.Hint, "Images only")
+            .AddChildContent<FlFileDropZone>(c => Zone(c).Add(z => z.Multiple, true).Add(z => z.Accept, "image/*").Add(z => z.Help, "Images only")
                 .AddUnmatched("id", "files").AddUnmatched("NAME", "attachments")));
 
         IElement input = Assert.Single(cut.FindAll("div.fl-file-drop-zone > input.fl-file-drop-zone__input[type=file]"));
@@ -345,7 +345,7 @@ public sealed class FlFileDropZoneTests : IDisposable
     public void ARequiredZoneAsksTheBrowserForAFileOnlyWhileItHoldsNone()
     {
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Contract").Add(f => f.Required, true).Add(f => f.Error, "Add the signed contract.")
-            .AddChildContent<FlFileDropZone>(c => Zone(c).Add(z => z.MaxSize, 10).Add(z => z.Hint, "One PDF").AddUnmatched("id", "contract")));
+            .AddChildContent<FlFileDropZone>(c => Zone(c).Add(z => z.MaxSize, 10).Add(z => z.Help, "One PDF").AddUnmatched("id", "contract")));
 
         IElement input = cut.Find("input#contract");
         Assert.True(input.HasAttribute("required"));
@@ -464,7 +464,7 @@ public sealed class FlFileDropZoneTests : IDisposable
     [Fact]
     public void ATriggerTakesThePlaceOfTheAreaAndTheList()
     {
-        var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.Multiple, true).Add(z => z.Hint, "Up to 1 MB")
+        var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.Multiple, true).Add(z => z.Help, "Up to 1 MB")
             .AddChildContent("<button type=\"button\" id=\"upload\">Upload</button>").AddUnmatched("id", "media").AddUnmatched("class", "host-zone"));
 
         Assert.Equal("fl-file-drop-zone host-zone", cut.Find("div.fl-file-drop-zone").ClassName);

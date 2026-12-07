@@ -256,7 +256,7 @@ public sealed class TableTests(GalleryFixture gallery)
         await Expect(page.Locator("body")).ToBeFocusedAsync();
     }
 
-    // #206: a failed read has no table API. The host passes no rows and puts an alert with Try again in EmptyContent.
+    // #206: a failed read has no table API. The host passes no rows and puts an alert with Try again in Empty.
     [Theory]
     [ModeData]
     public async Task FailedReadKeepsTheHeaderAndTryAgainBringsTheRowsWithFocusOnTheHeading(RenderMode mode)
