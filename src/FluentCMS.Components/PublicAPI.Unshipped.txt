@@ -1300,7 +1300,6 @@ static FluentCMS.Components.FlIcons.ArrowLeft.get -> FluentCMS.Components.FlIcon
 static FluentCMS.Components.FlIcons.ArrowRight.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.ArrowUp.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.ArrowUpDown.get -> FluentCMS.Components.FlIconDefinition
-static FluentCMS.Components.FlIcons.ArrowUpRight.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Bell.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Bold.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.BookOpen.get -> FluentCMS.Components.FlIconDefinition
@@ -1312,8 +1311,6 @@ static FluentCMS.Components.FlIcons.ChevronDown.get -> FluentCMS.Components.FlIc
 static FluentCMS.Components.FlIcons.ChevronLeft.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.ChevronRight.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.ChevronUp.get -> FluentCMS.Components.FlIconDefinition
-static FluentCMS.Components.FlIcons.ChevronsLeft.get -> FluentCMS.Components.FlIconDefinition
-static FluentCMS.Components.FlIcons.ChevronsRight.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.ChevronsUpDown.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Circle.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.CircleAlert.get -> FluentCMS.Components.FlIconDefinition
@@ -1325,7 +1322,6 @@ static FluentCMS.Components.FlIcons.Code.get -> FluentCMS.Components.FlIconDefin
 static FluentCMS.Components.FlIcons.Columns3.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Command.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Copy.get -> FluentCMS.Components.FlIconDefinition
-static FluentCMS.Components.FlIcons.Database.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Download.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Ellipsis.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.EllipsisVertical.get -> FluentCMS.Components.FlIconDefinition
@@ -1339,7 +1335,6 @@ static FluentCMS.Components.FlIcons.FolderOpen.get -> FluentCMS.Components.FlIco
 static FluentCMS.Components.FlIcons.Funnel.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Globe.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.GripVertical.get -> FluentCMS.Components.FlIconDefinition
-static FluentCMS.Components.FlIcons.Hash.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Heading.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.History.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.House.get -> FluentCMS.Components.FlIconDefinition
@@ -1354,7 +1349,6 @@ static FluentCMS.Components.FlIcons.LayoutDashboard.get -> FluentCMS.Components.
 static FluentCMS.Components.FlIcons.LayoutGrid.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Link.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.List.get -> FluentCMS.Components.FlIconDefinition
-static FluentCMS.Components.FlIcons.ListOrdered.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.LoaderCircle.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Lock.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.LockOpen.get -> FluentCMS.Components.FlIconDefinition
@@ -1388,13 +1382,11 @@ static FluentCMS.Components.FlIcons.Sparkles.get -> FluentCMS.Components.FlIconD
 static FluentCMS.Components.FlIcons.Star.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Sun.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Tag.get -> FluentCMS.Components.FlIconDefinition
-static FluentCMS.Components.FlIcons.Terminal.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Timer.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Trash2.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.TrendingDown.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.TrendingUp.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.TriangleAlert.get -> FluentCMS.Components.FlIconDefinition
-static FluentCMS.Components.FlIcons.Type.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Undo2.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.Upload.get -> FluentCMS.Components.FlIconDefinition
 static FluentCMS.Components.FlIcons.User.get -> FluentCMS.Components.FlIconDefinition
