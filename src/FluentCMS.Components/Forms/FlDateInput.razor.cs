@@ -53,7 +53,7 @@ public sealed partial class FlDateInput<TValue> : IFlFieldControl
             validationErrorMessage = null;
             return true;
         }
-        validationErrorMessage = Services.GetText(WithTime ? FlText.InvalidDateTime : FlText.InvalidDate, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName);
+        validationErrorMessage = Services.GetText(WithTime ? FlText.DateInputInvalidDateTime : FlText.DateInputInvalid, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName);
         return false;
     }
 

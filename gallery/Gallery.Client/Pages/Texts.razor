@@ -6,14 +6,14 @@
     <Lede>Components use built-in English for their own labels. A host can translate one label without having to translate the rest.</Lede>
 
     <Section Title="Built-in English">
-        <p>Each key is a member of <code>FlText</code>. The gallery uses the library’s default text provider.</p>
+        <p>Each key is a member of <code>FlText</code>, with a value that never changes. A key one component owns starts with its name; a word several components share has no prefix. The gallery uses the library’s default text provider.</p>
         <div class="gallery-scroll">
             <table class="gallery-table">
-                <thead><tr><th scope="col">Key</th><th scope="col">English</th></tr></thead>
+                <thead><tr><th scope="col">Value</th><th scope="col">Key</th><th scope="col">English</th></tr></thead>
                 <tbody>
                     @foreach (FlText key in Enum.GetValues<FlText>())
                     {
-                        <tr><th scope="row"><code>@key</code></th><td>@TextProvider.GetText(key)</td></tr>
+                        <tr><td>@((int)key)</td><th scope="row"><code>@key</code></th><td>@TextProvider.GetText(key)</td></tr>
                     }
                 </tbody>
             </table>
@@ -26,7 +26,7 @@
     </Section>
 
     <Section Title="Register the provider">
-        <p>Register the provider with the services that render your components. If both the server and the WebAssembly client render them, register it in both programs.</p>
+        <p>Register the provider before <code>AddFluentCmsComponents()</code>, which adds the English one only where none is registered, or with <code>Replace</code> after it. If both the server and the WebAssembly client render your components, register it in both programs.</p>
         <Example Code="@RegistrationCode" />
     </Section>
 </GalleryPage>
@@ -46,7 +46,7 @@
         """;
 
     private const string RegistrationCode = """
-        builder.Services.AddFluentCmsComponents();
         builder.Services.AddScoped<IFlTextProvider, FrenchTexts>();
+        builder.Services.AddFluentCmsComponents();
         """;
 }

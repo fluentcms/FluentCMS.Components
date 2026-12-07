@@ -93,7 +93,7 @@ builder.Services.AddFluentCmsComponents();
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `Position` | `FlToastPosition` | `BottomEnd` | The corner of the view: `BottomEnd`, `BottomStart`, `TopEnd` or `TopStart`. The newest toast is the one nearest to the corner, and the errors lie beyond the others. |
-| `Label` | `string?` | `null` | The name of the region. By default the text of `FlText.Notifications`. |
+| `Label` | `string?` | `null` | The name of the region. By default the text of `FlText.ToastRegionNotifications`. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the region. Your classes are added to its own. The role, the name, `popover` and the live attributes are the component's. |
 
 `FlToastMessage`, which `IFlToastService.Show` takes:
