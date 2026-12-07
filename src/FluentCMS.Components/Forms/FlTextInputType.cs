@@ -2,10 +2,10 @@ namespace FluentCMS.Components;
 
 public enum FlTextInputType
 {
-    Text,
-    Email,
-    Url,
-    Tel,
-    Password,
-    Search,
+    Text = 0,
+    Email = 1,
+    Url = 2,
+    Tel = 3,
+    Password = 4,
+    Search = 5,
 }

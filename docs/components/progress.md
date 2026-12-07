@@ -28,7 +28,7 @@ The label, the figure and the help are those of a field: the label names the bar
 ```razor
 <div class="fl-field">
     <label class="fl-field__label" for="storage">Storage</label>
-    <FlProgress id="storage" Tone="FlBadgeTone.Warning" Value="17.2" Max="20" ValueText="17.2 of 20 GB" />
+    <FlProgress id="storage" Tone="FlTone.Warning" Value="17.2" Max="20" ValueText="17.2 of 20 GB" />
     <span class="fl-field__meta">17.2 of 20 GB</span>
 </div>
 ```
@@ -42,7 +42,7 @@ The label, the figure and the help are those of a field: the label names the bar
 | `Label` | `string?` | `null` | The name of the bar, as `aria-label`. Omit it where a `label` points at the id, or `aria-labelledby` names the bar. |
 | `ValueText` | `string?` | `the percentage` | The figure as it is shown and read, such as "17.2 of 20 GB". Also `aria-valuetext`. |
 | `ShowValue` | `bool` | `false` | Draw the figure beside the bar. With no value it says Loading. |
-| `Tone` | `FlBadgeTone` | `Accent` | Accent, Neutral, Success, Warning, Danger, Info or Pending. |
+| `Tone` | `FlTone` | `Accent` | Accent, Neutral, Success, Warning, Danger, Info or Pending. |
 | `Size` | `FlSize` | `Medium` | Medium or Small. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the `progress`; your classes are added. |
 

@@ -44,7 +44,7 @@ public sealed class FlPopoverTests : IDisposable
     {
         Static();
         var cut = _context.Render<FlPopover>(p => p.Add(c => c.AdditionalAttributes, Host("rename")).Add(c => c.Label, "Rename")
-            .Add(c => c.Align, FlPopoverAlign.End).AddChildContent("Body"));
+            .Add(c => c.Align, FlAlign.End).AddChildContent("Body"));
 
         var panel = cut.Find("div.fl-popover");
         Assert.Equal("fl-popover fl-popover--end", panel.ClassName);

@@ -10,10 +10,10 @@
         <p>Each button raises one toast in the region at the corner of this view. The icon carries the tone. A toast of one line has its action beside the text, and a toast with a second line has it under the text. An error is read at once and stays until it is closed; the others are read when the reader is free. Nothing runs where the page is not interactive, so the buttons are disabled there: see <PageLink Page="toast" Fragment="static">the static result</PageLink>.</p>
         <Demo>
             <FlButton id="toast-copy" Icon="FlIcons.Link" Disabled="@Idle" OnClick="@(() => Show(new() { Title = "Link copied", Dismissible = false }))">Copy link</FlButton>
-            <FlButton id="toast-save" Icon="FlIcons.Save" Disabled="@Idle" OnClick="@(() => Show(new() { Title = "Project saved", Tone = FlBadgeTone.Success }))">Save</FlButton>
+            <FlButton id="toast-save" Icon="FlIcons.Save" Disabled="@Idle" OnClick="@(() => Show(new() { Title = "Project saved", Tone = FlTone.Success }))">Save</FlButton>
             <FlButton id="toast-delete" Icon="FlIcons.Trash2" Disabled="@Idle" OnClick="@Delete">Delete</FlButton>
             <FlButton id="toast-update" Icon="FlIcons.RefreshCw" Disabled="@Idle" OnClick="@Update">Find a new version</FlButton>
-            <FlButton id="toast-warn" Icon="FlIcons.Upload" Disabled="@Idle" OnClick="@(() => Show(new() { Title = "Saved without the image", Text = "The image is larger than 20 MB.", Tone = FlBadgeTone.Warning }))">Save with a large image</FlButton>
+            <FlButton id="toast-warn" Icon="FlIcons.Upload" Disabled="@Idle" OnClick="@(() => Show(new() { Title = "Saved without the image", Text = "The image is larger than 20 MB.", Tone = FlTone.Warning }))">Save with a large image</FlButton>
             <FlButton id="toast-fail" Disabled="@Idle" OnClick="@Fail">Save without a connection</FlButton>
         </Demo>
         <p>To look at them side by side, this button raises every tone and every shape, each until it is closed.</p>
@@ -27,8 +27,8 @@
     <Section Title="Time" Id="time">
         <p>A toast leaves after five seconds unless <code>Duration</code> says otherwise. Its time does not run while the pointer is on it or focus is inside it, and starts again in full when both have left. An error takes no <code>Duration</code>: it stays until it is closed or its action is used. This toast is given two seconds, and the next one stays although it is no error.</p>
         <Demo>
-            <FlButton id="toast-short" Icon="FlIcons.Clock" Disabled="@Idle" OnClick="@(() => Show(new() { Title = "Draft saved", Tone = FlBadgeTone.Success, Duration = TimeSpan.FromSeconds(2) }))">Save a draft, for two seconds</FlButton>
-            <FlButton id="toast-stay" Icon="FlIcons.Download" Disabled="@Idle" OnClick="@(() => Show(new() { Title = "The export is ready", Tone = FlBadgeTone.Info, Duration = Timeout.InfiniteTimeSpan }))">Export, until it is closed</FlButton>
+            <FlButton id="toast-short" Icon="FlIcons.Clock" Disabled="@Idle" OnClick="@(() => Show(new() { Title = "Draft saved", Tone = FlTone.Success, Duration = TimeSpan.FromSeconds(2) }))">Save a draft, for two seconds</FlButton>
+            <FlButton id="toast-stay" Icon="FlIcons.Download" Disabled="@Idle" OnClick="@(() => Show(new() { Title = "The export is ready", Tone = FlTone.Info, Duration = Timeout.InfiniteTimeSpan }))">Export, until it is closed</FlButton>
         </Demo>
     </Section>
 
@@ -83,7 +83,7 @@
         <p id="announce-model">@_importState · Try again ran @_published times</p>
         @if (_inline is not null)
         {
-            <FlAlert id="announce-inline" Tone="FlBadgeTone.Info">@_inline</FlAlert>
+            <FlAlert id="announce-inline" Tone="FlTone.Info">@_inline</FlAlert>
         }
         <Example Code="@AnnounceCode" />
     </Section>
@@ -93,7 +93,7 @@
         <Demo Column>
             @if (_saved)
             {
-                <FlAlert id="toast-static-alert" Tone="FlBadgeTone.Success">Project saved.</FlAlert>
+                <FlAlert id="toast-static-alert" Tone="FlTone.Success">Project saved.</FlAlert>
             }
             <form method="post" @formname="toast-save-project" @onsubmit="SaveProject">
                 <AntiforgeryToken />
@@ -107,14 +107,14 @@
         <p><code>FlToastRegion</code>:</p>
         <ParameterTable>
             <ParameterRow Name="Position" Type="FlToastPosition" Default="BottomEnd">The corner of the view: <code>BottomEnd</code>, <code>BottomStart</code>, <code>TopEnd</code> or <code>TopStart</code>. The newest toast is the one nearest to the corner, and the errors lie beyond the others.</ParameterRow>
-            <ParameterRow Name="Label" Type="string?" Default="null">The name of the region. By default the text of <code>FlText.Notifications</code>.</ParameterRow>
+            <ParameterRow Name="Label" Type="string?" Default="null">The name of the region. By default the text of <code>FlText.ToastRegionNotifications</code>.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the region. Your classes are added to its own. The role, the name, <code>popover</code> and the live attributes are the component's.</ParameterRow>
         </ParameterTable>
         <p><code>FlToastMessage</code>, which <code>IFlToastService.Show</code> takes:</p>
         <ParameterTable>
             <ParameterRow Name="Title" Type="string" Default="required">What happened, in a few words.</ParameterRow>
             <ParameterRow Name="Text" Type="string?" Default="null">A second line. With it the action goes under the text.</ParameterRow>
-            <ParameterRow Name="Tone" Type="FlBadgeTone" Default="Neutral"><code>Neutral</code>, <code>Info</code>, <code>Success</code>, <code>Warning</code> or <code>Danger</code>. <code>Danger</code> is an error: it is read at once and stays until it is dismissed.</ParameterRow>
+            <ParameterRow Name="Tone" Type="FlTone" Default="Neutral"><code>Neutral</code>, <code>Info</code>, <code>Success</code>, <code>Warning</code> or <code>Danger</code>. <code>Danger</code> is an error: it is read at once and stays until it is dismissed.</ParameterRow>
             <ParameterRow Name="ActionLabel" Type="string?" Default="null">The words of the one action, such as Undo. It goes with <code>OnAction</code>.</ParameterRow>
             <ParameterRow Name="OnAction" Type="EventCallback" Default="None">What the action runs. It is called once at most, and the toast leaves when it is pressed. Make it with <code>EventCallback.Factory.Create(this, Undo)</code>, so that your component renders again afterwards.</ParameterRow>
             <ParameterRow Name="Duration" Type="TimeSpan?" Default="null">How long the toast stays: five seconds by default, and <code>Timeout.InfiniteTimeSpan</code> for one that stays until it is closed. An error takes none, and a timer counts 49 days at most.</ParameterRow>
@@ -182,7 +182,7 @@
     {
         Title = "A new version is ready",
         Text = "Reload the page to use it.",
-        Tone = FlBadgeTone.Info,
+        Tone = FlTone.Info,
         ActionLabel = "Reload",
         OnAction = EventCallback.Factory.Create(this, () => _reloaded++),
     });
@@ -191,7 +191,7 @@
     {
         Title = "The changes were not saved",
         Text = "The connection was lost. What you typed is still in the form.",
-        Tone = FlBadgeTone.Danger,
+        Tone = FlTone.Danger,
         ActionLabel = "Try again",
         OnAction = EventCallback.Factory.Create(this, () => _retried++),
     });
@@ -200,18 +200,18 @@
     {
         TimeSpan stays = Timeout.InfiniteTimeSpan;
         Show(new() { Title = "Link copied", Duration = stays });
-        Show(new() { Title = "Project saved", Tone = FlBadgeTone.Success, Duration = stays });
+        Show(new() { Title = "Project saved", Tone = FlTone.Success, Duration = stays });
         Show(new() { Title = "Project deleted", Duration = stays, ActionLabel = "Undo", OnAction = EventCallback.Factory.Create(this, () => _undone++) });
         Show(new()
         {
             Title = "A new version is ready",
             Text = "Reload the page to use it.",
-            Tone = FlBadgeTone.Info,
+            Tone = FlTone.Info,
             Duration = stays,
             ActionLabel = "Reload",
             OnAction = EventCallback.Factory.Create(this, () => _reloaded++),
         });
-        Show(new() { Title = "Saved without the image", Text = "The image is larger than 20 MB.", Tone = FlBadgeTone.Warning, Duration = stays });
+        Show(new() { Title = "Saved without the image", Text = "The image is larger than 20 MB.", Tone = FlTone.Warning, Duration = stays });
         Fail();
     }
 
@@ -235,10 +235,10 @@
     private void SaveTeam()
     {
         _dialogOpen = false;
-        Show(new() { Title = "Team saved", Tone = FlBadgeTone.Success });
+        Show(new() { Title = "Team saved", Tone = FlTone.Success });
     }
 
-    private void SavePage() => Show(new() { Title = "Page saved", Tone = FlBadgeTone.Success });
+    private void SavePage() => Show(new() { Title = "Page saved", Tone = FlTone.Success });
 
     private void ImportHalf()
     {
@@ -251,7 +251,7 @@
     {
         Title = "The page was not published",
         Text = "The connection was lost. The page is still a draft.",
-        Tone = FlBadgeTone.Danger,
+        Tone = FlTone.Danger,
         ActionLabel = "Try again",
         OnAction = EventCallback.Factory.Create(this, () => _published++),
     });
@@ -260,7 +260,7 @@
     {
         if (RendererInfo.IsInteractive)
         {
-            Show(new() { Title = "Project saved", Tone = FlBadgeTone.Success });
+            Show(new() { Title = "Project saved", Tone = FlTone.Success });
         }
         else
         {
@@ -289,7 +289,7 @@
             {
                 Title = "The changes were not saved",
                 Text = "The connection was lost. What you typed is still in the form.",
-                Tone = FlBadgeTone.Danger,
+                Tone = FlTone.Danger,
             });
         }
         """;
@@ -315,7 +315,7 @@
             private void Save()
             {
                 _open = false;
-                Toasts.Show(new FlToastMessage { Title = "Team saved", Tone = FlBadgeTone.Success });
+                Toasts.Show(new FlToastMessage { Title = "Team saved", Tone = FlTone.Success });
             }
         }
         """;
@@ -335,12 +335,12 @@
         <p>@_state</p>
         @if (_inline is not null)
         {
-            <FlAlert Tone="FlBadgeTone.Info">@_inline</FlAlert>
+            <FlAlert Tone="FlTone.Info">@_inline</FlAlert>
         }
 
         @code {
             // The toast owns what is read: nothing else announces the save.
-            private void Saved() => Toasts.Show(new FlToastMessage { Title = "Page saved", Tone = FlBadgeTone.Success });
+            private void Saved() => Toasts.Show(new FlToastMessage { Title = "Page saved", Tone = FlTone.Success });
 
             // A step with no toast. The page shows it, and the region of the toasts reads it once.
             private void Halfway()
@@ -354,7 +354,7 @@
             private void Failed() => Toasts.Show(new FlToastMessage
             {
                 Title = "The page was not published",
-                Tone = FlBadgeTone.Danger,
+                Tone = FlTone.Danger,
                 ActionLabel = "Try again",
                 OnAction = EventCallback.Factory.Create(this, Publish),
             });
@@ -364,7 +364,7 @@
     private const string StaticCode = """
         @if (_saved)
         {
-            <FlAlert Tone="FlBadgeTone.Success">Project saved.</FlAlert>
+            <FlAlert Tone="FlTone.Success">Project saved.</FlAlert>
         }
         <form method="post" @formname="save-project" @onsubmit="Save">
             <AntiforgeryToken />
@@ -379,7 +379,7 @@
                 Store.Save(_project);
                 if (RendererInfo.IsInteractive)
                 {
-                    Toasts.Show(new FlToastMessage { Title = "Project saved", Tone = FlBadgeTone.Success });
+                    Toasts.Show(new FlToastMessage { Title = "Project saved", Tone = FlTone.Success });
                 }
                 else
                 {

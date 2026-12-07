@@ -72,7 +72,7 @@
     <HeaderEnd>
         <FlButton id="screen-search-open" class="fl-app-shell__search" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Search" Label="Search"
                   popovertarget="screen-search-panel" aria-haspopup="dialog" />
-        <FlPopover id="screen-search-panel" Label="Search" Align="FlPopoverAlign.End">
+        <FlPopover id="screen-search-panel" Label="Search" Align="FlAlign.End">
             <form role="search" method="get" action="search" id="screen-search-narrow" @onsubmit="SubmitSearch">
                 <FrameFields />
                 <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" name="q" id="screen-search-narrow-input" @bind-Value="_search"
@@ -84,7 +84,7 @@
             <span class="fl-app-shell__detail">@_locale.Code.ToUpperInvariant()</span>
             <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="fl-app-shell__detail" />
         </FlButton>
-        <FlMenu id="screen-locale-menu" Label="Content locale" Align="FlMenuAlign.End">
+        <FlMenu id="screen-locale-menu" Label="Content locale" Align="FlAlign.End">
             <FlMenuGroup Label="Content locale" Value="@_locale.Code">
                 @foreach (SampleLocale locale in SampleEntry.Locales)
                 {
@@ -96,10 +96,10 @@
         <FlTooltip Text="Notifications" RepeatsName Placement="FlTooltipPlacement.Below" Context="tip">
             <FlButton id="screen-notifications" Variant="FlButtonVariant.Subtle" Icon="FlIcons.Bell" popovertarget="screen-notices" aria-haspopup="dialog"
                       aria-label="Notifications, 2 new" @attributes="tip.Attributes">
-                <FlBadge Tone="FlBadgeTone.Danger" Square class="fl-app-shell__detail" aria-hidden="true">2</FlBadge>
+                <FlBadge Tone="FlTone.Danger" Square class="fl-app-shell__detail" aria-hidden="true">2</FlBadge>
             </FlButton>
         </FlTooltip>
-        <FlPopover id="screen-notices" Title="Notifications" Align="FlPopoverAlign.End">
+        <FlPopover id="screen-notices" Title="Notifications" Align="FlAlign.End">
             <ol class="fl-timeline" role="list">
                 @foreach ((Article article, string text, FlIconDefinition icon) in Notices)
                 {
@@ -117,7 +117,7 @@
             <span class="fl-visually-hidden">Elena Marsh, Super Admin. Open the user menu</span>
             <FlIcon Icon="FlIcons.ChevronDown" Size="FlSize.Small" class="fl-app-shell__detail" />
         </FlButton>
-        <FlMenu id="screen-user-menu" Label="Elena Marsh" Align="FlMenuAlign.End">
+        <FlMenu id="screen-user-menu" Label="Elena Marsh" Align="FlAlign.End">
             <FlMenuItem Href="@Frame("settings")" Icon="FlIcons.SlidersHorizontal">Preferences</FlMenuItem>
             <FlMenuSeparator />
             <FlMenuItem Href="@Context.Href("")" Icon="FlIcons.LogOut" Description="Leaves the sample for the gallery">Sign out</FlMenuItem>

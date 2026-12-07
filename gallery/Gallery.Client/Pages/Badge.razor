@@ -24,9 +24,9 @@
     <Section Title="With an icon" Id="icons">
         <p>An icon takes the place of the dot. Dot and icon together are rejected.</p>
         <Demo>
-            <FlBadge Tone="FlBadgeTone.Success" Icon="FlIcons.Check">Paid</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Pending" Icon="FlIcons.Clock">Due Dec 1, 09:00</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Danger" Icon="FlIcons.CircleAlert">Failed</FlBadge>
+            <FlBadge Tone="FlTone.Success" Icon="FlIcons.Check">Paid</FlBadge>
+            <FlBadge Tone="FlTone.Pending" Icon="FlIcons.Clock">Due Dec 1, 09:00</FlBadge>
+            <FlBadge Tone="FlTone.Danger" Icon="FlIcons.CircleAlert">Failed</FlBadge>
             <FlBadge Icon="FlIcons.Lock">Locked</FlBadge>
         </Demo>
     </Section>
@@ -35,18 +35,18 @@
         <p>Small and square, for a short code or a count. A count that stands alone needs hidden text that says what it counts: pass it in the content with <code>fl-visually-hidden</code>. The badge does not add that text for you.</p>
         <Demo>
             <FlBadge Square>PDF</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Info" Square>API</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Accent" Square>v14</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Pending" Square>Beta</FlBadge>
+            <FlBadge Tone="FlTone.Info" Square>API</FlBadge>
+            <FlBadge Tone="FlTone.Accent" Square>v14</FlBadge>
+            <FlBadge Tone="FlTone.Pending" Square>Beta</FlBadge>
             <FlBadge Square>3</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Danger" Square>12</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Accent" Square>128</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Success" Square>99+</FlBadge>
+            <FlBadge Tone="FlTone.Danger" Square>12</FlBadge>
+            <FlBadge Tone="FlTone.Accent" Square>128</FlBadge>
+            <FlBadge Tone="FlTone.Success" Square>99+</FlBadge>
         </Demo>
         <Demo Column>
             <div class="fl-cluster"><strong>Invoices</strong><FlBadge id="badge-count" Square>128<span class="fl-visually-hidden"> invoices</span></FlBadge></div>
-            <div class="fl-cluster"><span>Quarterly report</span><FlBadge Square>PDF</FlBadge><FlBadge Tone="FlBadgeTone.Accent" Square>v14</FlBadge><FlBadge Tone="FlBadgeTone.Info" Dot>In review</FlBadge></div>
-            <div class="fl-cluster"><span>Overdue</span><FlBadge Tone="FlBadgeTone.Danger" Square>12<span class="fl-visually-hidden"> overdue invoices</span></FlBadge></div>
+            <div class="fl-cluster"><span>Quarterly report</span><FlBadge Square>PDF</FlBadge><FlBadge Tone="FlTone.Accent" Square>v14</FlBadge><FlBadge Tone="FlTone.Info" Dot>In review</FlBadge></div>
+            <div class="fl-cluster"><span>Overdue</span><FlBadge Tone="FlTone.Danger" Square>12<span class="fl-visually-hidden"> overdue invoices</span></FlBadge></div>
         </Demo>
         <Example Code="@CountCode" />
     </Section>
@@ -54,9 +54,9 @@
     <Section Title="Status without colour" Id="status">
         <p>Each tone is paired with a different word, and the dot or icon adds a mark that is not a hue. Forced colours keep the dot in the text colour. A state that changes while the page is open is announced by a live region you place around it, not by the badge.</p>
         <Demo>
-            <FlBadge Tone="FlBadgeTone.Success" Dot>Active</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Warning" Icon="FlIcons.CircleAlert">At risk</FlBadge>
-            <FlBadge Tone="FlBadgeTone.Danger" Dot>Overdue</FlBadge>
+            <FlBadge Tone="FlTone.Success" Dot>Active</FlBadge>
+            <FlBadge Tone="FlTone.Warning" Icon="FlIcons.CircleAlert">At risk</FlBadge>
+            <FlBadge Tone="FlTone.Danger" Dot>Overdue</FlBadge>
         </Demo>
     </Section>
 
@@ -66,7 +66,7 @@
 
     <Section Title="Parameters">
         <ParameterTable>
-            <ParameterRow Name="Tone" Type="FlBadgeTone" Default="Neutral">Neutral, Accent, Success, Warning, Danger, Info or Pending.</ParameterRow>
+            <ParameterRow Name="Tone" Type="FlTone" Default="Neutral">Neutral, Accent, Success, Warning, Danger, Info or Pending.</ParameterRow>
             <ParameterRow Name="Dot" Type="bool" Default="false">A mark before the text.</ParameterRow>
             <ParameterRow Name="Icon" Type="FlIconDefinition?" Default="null">A drawing before the text, in place of the dot.</ParameterRow>
             <ParameterRow Name="Square" Type="bool" Default="false">The small form for a code or a count.</ParameterRow>
@@ -87,17 +87,17 @@
 </GalleryPage>
 
 @code {
-    private static readonly (FlBadgeTone Tone, string Word)[] Tones =
+    private static readonly (FlTone Tone, string Word)[] Tones =
     [
-        (FlBadgeTone.Neutral, "Draft"), (FlBadgeTone.Accent, "New"), (FlBadgeTone.Success, "Active"),
-        (FlBadgeTone.Warning, "At risk"), (FlBadgeTone.Danger, "Overdue"), (FlBadgeTone.Info, "Syncing"),
-        (FlBadgeTone.Pending, "Scheduled"),
+        (FlTone.Neutral, "Draft"), (FlTone.Accent, "New"), (FlTone.Success, "Active"),
+        (FlTone.Warning, "At risk"), (FlTone.Danger, "Overdue"), (FlTone.Info, "Syncing"),
+        (FlTone.Pending, "Scheduled"),
     ];
 
     private const string TonesCode = """
         <FlBadge>Draft</FlBadge>
-        <FlBadge Tone="FlBadgeTone.Success" Dot>Active</FlBadge>
-        <FlBadge Tone="FlBadgeTone.Danger" Icon="FlIcons.CircleAlert">Failed</FlBadge>
+        <FlBadge Tone="FlTone.Success" Dot>Active</FlBadge>
+        <FlBadge Tone="FlTone.Danger" Icon="FlIcons.CircleAlert">Failed</FlBadge>
         """;
 
     private const string CountCode = """

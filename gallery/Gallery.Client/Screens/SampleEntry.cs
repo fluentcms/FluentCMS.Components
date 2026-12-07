@@ -7,7 +7,7 @@ namespace Gallery.Client.Screens;
 public sealed record SampleLocale(string Code, string Name, string NativeName);
 
 public sealed record EntryVersion(int Number, string Actor, string? Initials, FlIconDefinition? Icon, int Category, string Verb, DateTime At, string Origin,
-    FlBadgeTone Tone = FlBadgeTone.Neutral, bool Live = false);
+    FlTone Tone = FlTone.Neutral, bool Live = false);
 
 // What the form of the entry editor edits: the values of one entry in one locale. The properties can be set, since a
 // native submission binds them by name.
@@ -247,7 +247,7 @@ public static class SampleEntry
             return
             [
                 new(14, "Jonas Weber", "JW", null, 1, "saved", SampleContent.Now.AddMinutes(-12), "Admin"),
-                new(13, "Content Agent", null, FlIcons.Bot, 5, "saved", SampleContent.Now.AddHours(-2), "MCP", FlBadgeTone.Accent),
+                new(13, "Content Agent", null, FlIcons.Bot, 5, "saved", SampleContent.Now.AddHours(-2), "MCP", FlTone.Accent),
                 new(12, "Elena Marsh", "EM", null, 4, "published", new DateTime(2026, 11, 25, 15, 0, 0), "Admin", Live: true),
                 new(11, "Scheduled job", null, FlIcons.Timer, 6, "published", new DateTime(2026, 11, 24, 10, 0, 0), "Job"),
             ];
@@ -257,7 +257,7 @@ public static class SampleEntry
         return
         [
             new(version, author.Name, author.Initials, agent ? FlIcons.Bot : null, author.Category, "saved", article.Updated, agent ? "MCP" : "Admin",
-                agent ? FlBadgeTone.Accent : FlBadgeTone.Neutral),
+                agent ? FlTone.Accent : FlTone.Neutral),
             new(version - 1, "Elena Marsh", "EM", null, 4, article.En == LocaleState.Draft ? "saved" : "published", article.Updated.AddDays(-2), "Admin",
                 Live: article.En is LocaleState.Published or LocaleState.Modified),
         ];

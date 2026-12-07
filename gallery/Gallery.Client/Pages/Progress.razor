@@ -25,7 +25,7 @@
             </div>
             <div class="fl-field">
                 <label class="fl-field__label" for="progress-storage">Storage</label>
-                <FlProgress id="progress-storage" Tone="FlBadgeTone.Warning" Value="86" ValueText="17.2 of 20 GB" />
+                <FlProgress id="progress-storage" Tone="FlTone.Warning" Value="86" ValueText="17.2 of 20 GB" />
                 <span class="fl-field__meta">17.2 of 20 GB</span>
                 <p class="fl-field__help">Files over the limit are not uploaded.</p>
             </div>
@@ -41,7 +41,7 @@
     <Section Title="In a row" Id="row">
         <Demo Column Narrow>
             <FlProgress id="progress-budget" Label="Budget spent" Value="40" ShowValue />
-            <FlProgress id="progress-upload" Label="Upload" Value="100" Tone="FlBadgeTone.Success" ShowValue ValueText="Done" />
+            <FlProgress id="progress-upload" Label="Upload" Value="100" Tone="FlTone.Success" ShowValue ValueText="Done" />
             <FlProgress id="progress-row-working" Label="Preparing" ShowValue />
         </Demo>
         <p>With <code>ShowValue</code> the figure follows the bar as text, so the state is never only a colour or a length. It is hidden from assistive technology, because the bar already says it.</p>
@@ -62,7 +62,7 @@
     <Section Title="A value that changes" Id="changing">
         <p>The host owns the number. This bar goes up by a quarter each time; in static mode a page cannot change by itself, so the buttons are disabled.</p>
         <Demo Column Narrow>
-            <FlProgress id="progress-live" Label="Import" Value="_value" ShowValue Tone="@(_value == 100 ? FlBadgeTone.Success : FlBadgeTone.Accent)" />
+            <FlProgress id="progress-live" Label="Import" Value="_value" ShowValue Tone="@(_value == 100 ? FlTone.Success : FlTone.Accent)" />
             <div class="fl-cluster">
                 <FlButton id="progress-advance" Disabled="@(!RendererInfo.IsInteractive || _value >= 100)" OnClick="Advance">Advance</FlButton>
                 <FlButton id="progress-reset" Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => _value = 0)">Start again</FlButton>
@@ -78,7 +78,7 @@
             <ParameterRow Name="Label" Type="string?" Default="null">The name of the bar, as <code>aria-label</code>. Omit it where a <code>label</code> points at the id, or <code>aria-labelledby</code> names the bar.</ParameterRow>
             <ParameterRow Name="ValueText" Type="string?" Default="the percentage">The figure as it is shown and read, such as "17.2 of 20 GB". Also <code>aria-valuetext</code>.</ParameterRow>
             <ParameterRow Name="ShowValue" Type="bool" Default="false">Draw the figure beside the bar. With no value it says Loading.</ParameterRow>
-            <ParameterRow Name="Tone" Type="FlBadgeTone" Default="Accent">Accent, Neutral, Success, Warning, Danger, Info or Pending.</ParameterRow>
+            <ParameterRow Name="Tone" Type="FlTone" Default="Accent">Accent, Neutral, Success, Warning, Danger, Info or Pending.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Medium or Small.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>progress</code>; your classes are added.</ParameterRow>
         </ParameterTable>
@@ -100,10 +100,10 @@
 @code {
     [CascadingParameter] public GalleryContext Context { get; set; } = default!;
 
-    private static readonly (string Name, FlBadgeTone Tone, double Value)[] Tones =
+    private static readonly (string Name, FlTone Tone, double Value)[] Tones =
     [
-        ("Accent", FlBadgeTone.Accent, 30), ("Neutral", FlBadgeTone.Neutral, 40), ("Success", FlBadgeTone.Success, 50),
-        ("Warning", FlBadgeTone.Warning, 60), ("Danger", FlBadgeTone.Danger, 70), ("Info", FlBadgeTone.Info, 80), ("Pending", FlBadgeTone.Pending, 90),
+        ("Accent", FlTone.Accent, 30), ("Neutral", FlTone.Neutral, 40), ("Success", FlTone.Success, 50),
+        ("Warning", FlTone.Warning, 60), ("Danger", FlTone.Danger, 70), ("Info", FlTone.Info, 80), ("Pending", FlTone.Pending, 90),
     ];
 
     private double _value;
@@ -119,7 +119,7 @@
     private const string FieldCode = """
         <div class="fl-field">
             <label class="fl-field__label" for="storage">Storage</label>
-            <FlProgress id="storage" Tone="FlBadgeTone.Warning" Value="17.2" Max="20" ValueText="17.2 of 20 GB" />
+            <FlProgress id="storage" Tone="FlTone.Warning" Value="17.2" Max="20" ValueText="17.2 of 20 GB" />
             <span class="fl-field__meta">17.2 of 20 GB</span>
         </div>
         """;

@@ -19,7 +19,7 @@
                     <div class="fl-page-header__main">
                         <div class="fl-page-header__heading">
                             <h1 class="fl-page-header__title">Site settings</h1>
-                            <span class="fl-page-header__state"><FlBadge id="settings-deleted-state" Tone="FlBadgeTone.Danger" Dot>Deleted</FlBadge></span>
+                            <span class="fl-page-header__state"><FlBadge id="settings-deleted-state" Tone="FlTone.Danger" Dot>Deleted</FlBadge></span>
                         </div>
                     </div>
                 </header>
@@ -49,7 +49,7 @@
                         <h1 class="fl-page-header__title" id="settings-title" tabindex="-1">Site settings</h1>
                         @if (HasUnsavedChanges)
                         {
-                            <span class="fl-page-header__state"><FlBadge id="settings-unsaved" Tone="FlBadgeTone.Warning" Dot>Unsaved changes</FlBadge></span>
+                            <span class="fl-page-header__state"><FlBadge id="settings-unsaved" Tone="FlTone.Warning" Dot>Unsaved changes</FlBadge></span>
                         }
                     </div>
                     <p class="fl-page-header__subtitle">@_accepted.SiteName · Sample site</p>
@@ -79,7 +79,7 @@
                 <div id="settings-error-region" role="alert" aria-labelledby="@(CorrectionId is not null ? "settings-error-title" : null)">
                     @if (CorrectionId is { } correction)
                     {
-                        <FlAlert id="settings-error" Announce="false" Tone="FlBadgeTone.Danger" Title="The settings were not saved">
+                        <FlAlert id="settings-error" Announce="false" Tone="FlTone.Danger" Title="The settings were not saved">
                             <ChildContent>Correct the highlighted field. Your other changes are still in the form.</ChildContent>
                             @* Enhanced navigation only scrolls to a fragment. Left to the browser, the link also moves focus to the field. *@
                             <Actions><FlButton id="settings-go-to-error" Href="@FragmentHref(correction)" Size="FlSize.Small" OnClick="@(() => FocusCorrectionAsync(correction))" tabindex="0" data-enhance-nav="false">Go to the field</FlButton></Actions>
@@ -90,7 +90,7 @@
                 <div id="settings-save-status" role="status" aria-label="Save status">
                     @if (_saved is not null)
                     {
-                        <FlAlert id="settings-saved" Announce="false" Tone="FlBadgeTone.Success">
+                        <FlAlert id="settings-saved" Announce="false" Tone="FlTone.Success">
                             <p><strong>Settings saved</strong></p>
                             <p><span id="settings-saved-name">@_saved.SiteName</span>: <span id="settings-saved-size">@_saved.ItemsPerPage</span> items per page.</p>
                             <p>Default locale: <span id="settings-saved-locale">@_saved.Locale</span>. Locales: <span id="settings-saved-locales">@string.Join(", ", _saved.Locales)</span>. Time zone: <span id="settings-saved-zone">@_saved.TimeZone</span>. Publication time: <span id="settings-saved-time">@TimeValue(_saved.PublishTime)</span>.</p>
@@ -102,7 +102,7 @@
                     }
                     @if (_deleteRefused)
                     {
-                        <FlAlert id="settings-delete-refused" Announce="false" Tone="FlBadgeTone.Warning" Title="The site was not deleted">The name that was typed is not the name of the site.</FlAlert>
+                        <FlAlert id="settings-delete-refused" Announce="false" Tone="FlTone.Warning" Title="The site was not deleted">The name that was typed is not the name of the site.</FlAlert>
                     }
                 </div>
             </div>
@@ -373,7 +373,7 @@
             Title = "Settings saved",
             Text = $"{_accepted.SiteName}: {_accepted.ItemsPerPage} items per page. Default locale {_accepted.Locale}; locales {string.Join(", ", _accepted.Locales)}; "
                 + $"time zone {_accepted.TimeZone}; publication time {TimeValue(_accepted.PublishTime)}." + (logo is null ? "" : " " + logo),
-            Tone = FlBadgeTone.Success,
+            Tone = FlTone.Success,
         });
     }
 

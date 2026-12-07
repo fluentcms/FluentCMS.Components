@@ -2,6 +2,6 @@ namespace FluentCMS.Components;
 
 public enum FlDrawerSide
 {
-    End,
-    Start,
+    End = 0,
+    Start = 1,
 }

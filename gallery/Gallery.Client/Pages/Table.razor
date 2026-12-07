@@ -447,7 +447,7 @@
 
     private static RenderFragment PlainTitleCell(Review row) => @<text>@row.Title</text>;
 
-    private static RenderFragment StatusCell(Review row) => @<FlBadge Tone="@(row.Status == "Ready" ? FlBadgeTone.Success : FlBadgeTone.Neutral)" Dot>@row.Status</FlBadge>;
+    private static RenderFragment StatusCell(Review row) => @<FlBadge Tone="@(row.Status == "Ready" ? FlTone.Success : FlTone.Neutral)" Dot>@row.Status</FlBadge>;
 
     private static RenderFragment ScoreCell(Review row) => @<text>@row.Score.ToString("N0", CultureInfo.CurrentCulture)</text>;
 

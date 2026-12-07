@@ -25,9 +25,9 @@ public sealed partial class FlBreadcrumb
 
     private bool IsLeftOut(int index) => Collapsible && index >= 1 && index <= LeftOut;
 
-    private string Name => string.IsNullOrWhiteSpace(Label) ? Services.GetText(FlText.Breadcrumb) : Label;
+    private string Name => string.IsNullOrWhiteSpace(Label) ? Services.GetText(FlText.BreadcrumbNavigation) : Label;
 
-    private string MoreName => LeftOut == 1 ? Services.GetText(FlText.ShowOneMoreLevel) : Services.GetText(FlText.ShowMoreLevels, LeftOut);
+    private string MoreName => LeftOut == 1 ? Services.GetText(FlText.BreadcrumbShowOneMoreLevel) : Services.GetText(FlText.BreadcrumbShowMoreLevels, LeftOut);
 
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
         AdditionalAttributes?.Where(attribute => !OwnedAttributes.Contains(attribute.Key));

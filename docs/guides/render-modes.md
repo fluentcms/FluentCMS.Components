@@ -87,7 +87,7 @@ Where your code must tell the two cases apart, the framework says which one hold
 
 @if (_saved)
 {
-    <FlAlert Tone="FlBadgeTone.Success">Project saved.</FlAlert>
+    <FlAlert Tone="FlTone.Success">Project saved.</FlAlert>
 }
 
 <form method="post" @formname="save-project" @onsubmit="Save">
@@ -102,7 +102,7 @@ Where your code must tell the two cases apart, the framework says which one hold
     {
         if (RendererInfo.IsInteractive)
         {
-            Toasts.Show(new FlToastMessage { Title = "Project saved", Tone = FlBadgeTone.Success });
+            Toasts.Show(new FlToastMessage { Title = "Project saved", Tone = FlTone.Success });
         }
         else
         {

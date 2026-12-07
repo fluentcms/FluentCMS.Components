@@ -33,10 +33,10 @@ public sealed partial class FlAppShell : IDisposable
     // of this page keeps its path and its query, and follows a navigation.
     private string SkipHref => new Uri(Location.Uri).PathAndQuery + "#" + MainId;
 
-    private string SkipText => string.IsNullOrWhiteSpace(SkipLinkText) ? Services.GetText(FlText.SkipToContent) : SkipLinkText;
-    private string OpenLabel => Services.GetText(FlText.OpenNavigation);
-    private string CloseLabel => Services.GetText(FlText.CloseNavigation);
-    private string NavigationLabel => Services.GetText(FlText.Navigation);
+    private string SkipText => string.IsNullOrWhiteSpace(SkipLinkText) ? Services.GetText(FlText.AppShellSkipToContent) : SkipLinkText;
+    private string OpenLabel => Services.GetText(FlText.AppShellOpenNavigation);
+    private string CloseLabel => Services.GetText(FlText.AppShellCloseNavigation);
+    private string NavigationLabel => Services.GetText(FlText.AppShellNavigation);
 
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes =>
         AdditionalAttributes?.Where(attribute => !OwnedAttributes.Contains(attribute.Key));
