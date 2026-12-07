@@ -380,6 +380,16 @@ function syncOverlaysAfterEnhancedLoad() {
   }
 }
 
+// With no .NET running, the value beside a slider follows the thumb. It is the number the browser posts, so a value
+// text rendered for the old value is dropped rather than read out wrong.
+const staticSlider = 'input.fl-slider__control[data-fl-static]';
+function syncSlider(input) {
+  if (!input.matches?.(staticSlider)) return;
+  const shown = input.parentElement.querySelector(':scope > .fl-slider__value');
+  if (shown) shown.textContent = input.value;
+  input.removeAttribute('aria-valuetext');
+}
+
 function numericValue(input) {
   return input.value === '' ? null : input.valueAsNumber;
 }
@@ -565,6 +575,7 @@ function onReset(event) {
       let grids;
       for (const control of event.target.elements) {
         if (supports.steps) syncNumber(control);
+        syncSlider(control);
         const table = control.matches?.(tableCheck) && control.closest(tableSelector);
         if (table) (tables ??= new Set()).add(table);
         const owner = control.matches?.(gridBox) && control.closest(grid);
@@ -2002,6 +2013,7 @@ function start() {
   document.addEventListener('click', onGridClick);
   document.addEventListener('click', onInputAction);
   document.addEventListener('input', onLiveInput);
+  document.addEventListener('input', ({ target }) => syncSlider(target));
   document.addEventListener('compositionend', onLiveCompositionEnd);
   document.addEventListener('click', onTabClick, true);
   document.addEventListener('keydown', onTabKey);

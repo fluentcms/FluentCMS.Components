@@ -46,6 +46,7 @@ Every component has one of three levels. What a level means is the same in every
 | [Text input](text-input.md) | `FlTextInput` | Static | One line of text in a bordered box, with an optional icon, fixed text before or after the value, and actions. |
 | [Text area](text-area.md) | `FlTextArea` | Static | Several lines of text. |
 | [Number input](number-input.md) | `FlNumberInput` | Static | A quantity that is typed or stepped. |
+| [Slider](slider.md) | `FlSlider` | Static | A number chosen along a range, where the place in the range matters more than the exact digits, such as a focal point or a volume. |
 | [Select](select.md) | `FlSelect` | Static | Pick one value from a short list. |
 | [Combobox](combobox.md) | `FlCombobox` | Interactive | Search a list and choose one option, or several. |
 | [File drop zone](file-drop-zone.md) | `FlFileDropZone` | Interactive | Takes one file or several, by a drop or through the dialog of the browser, and lists them while the host sends them. |

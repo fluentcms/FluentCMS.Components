@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/checkbox.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/radio-group.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/switch.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/slider.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/segmented.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/date-input.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/components/time-input.css">
@@ -34,7 +35,7 @@
 <div class="docs-layout">
 <main class="docs-main">
 <h1>Forms</h1>
-<p class="docs-lede">The controls of a form: text area, number input, select, checkbox, radio group, switch, segmented, date and time inputs, combobox and file drop zone, and the search field as a pattern. Each one sits in a field, which gives it its label, its help and its error; the field and the text input are on <a class="fl-link" href="foundations.html">Foundations</a>.</p>
+<p class="docs-lede">The controls of a form: text area, number input, select, checkbox, radio group, switch, slider, segmented, date and time inputs, combobox and file drop zone, and the search field as a pattern. Each one sits in a field, which gives it its label, its help and its error; the field and the text input are on <a class="fl-link" href="foundations.html">Foundations</a>.</p>
 
 <section class="docs-section" id="textarea">
 <h2>Text area</h2>
@@ -511,6 +512,68 @@ X-Request-Source: console</textarea>
 <tr><th scope="row">Parameters</th><td><ul><li><code>Value</code> with <code>@bind-Value</code>; <code>Name</code></li><li><code>Label</code>, or child content; <code>Description</code></li><li><code>LabelPosition</code>: End (default), Start</li><li><code>Disabled</code></li></ul></td></tr>
 <tr><th scope="row">Classes</th><td><code>fl-switch</code>; <code>--label-start</code>; parts <code>fl-switch__control</code>, <code>__label</code>, <code>__description</code></td></tr>
 <tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>surface</code>, <code>border-control</code>, <code>neutral-solid</code> for the thumb, <code>text</code>, <code>text-subtle</code>, <code>hover</code>, <code>pressed</code>, <code>accent</code> with its hover and pressed steps, <code>on-accent</code>, the disabled three</li><li>Size: <code>--fl-space-9</code> by <code>--fl-space-5</code> for the track, <code>--fl-space-0-5</code>, <code>--fl-space-2</code>, <code>-4</code>, <code>--fl-target-min</code>, <code>--fl-radius-full</code>, <code>--fl-border-width</code></li><li>Motion: <code>--fl-duration-normal</code>, <code>--fl-duration-fast</code>, <code>--fl-ease-standard</code></li><li>Focus: <code>--fl-focus-ring</code>, <code>--fl-focus-ring-offset</code>, <code>--fl-focus-halo</code>, around the track</li><li>Own: <code>--fl-switch-width</code>, <code>-height</code>, <code>-gap</code>, <code>-inset</code>, <code>-thumb-size</code>, <code>-bg</code>, <code>-bg-hover</code>, <code>-bg-pressed</code>, <code>-border</code>, <code>-border-hover</code>, <code>-thumb</code></li></ul></td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="docs-section" id="slider">
+<h2>Slider</h2>
+<p>A number chosen along a range, where the place in the range matters more than the exact digits, such as a focal point or a volume. It is an <code>&lt;input type="range"&gt;</code> with its value beside it, in figures that keep their width so the track does not move. A number that is typed, or a range too long to point at, is a number input.</p>
+
+<h3>Parts</h3>
+<div class="docs-demo docs-demo--column docs-demo--narrow">
+  <span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-a1" min="0" max="100" step="1" value="40" aria-label="Volume"><output class="fl-slider__value" for="sl-a1" aria-hidden="true">40</output></span>
+  <span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-a2" min="0" max="1" step="0.05" value="0.8" aria-valuetext="80 per cent" aria-label="Opacity"><output class="fl-slider__value" for="sl-a2" aria-hidden="true">0.8</output></span>
+</div>
+<h4>A range from 0 to 100; a fraction with the words a screen reader says in <code>aria-valuetext</code></h4>
+
+<h3>In a field</h3>
+<div class="docs-demo docs-demo--column docs-demo--narrow">
+  <div class="fl-field">
+    <label class="fl-field__label" for="sl-b1">Focal point, across</label>
+    <span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-b1" min="0" max="100" step="1" value="50" aria-valuetext="50 per cent" aria-describedby="sl-b1-help"><output class="fl-slider__value" for="sl-b1" aria-hidden="true">50</output></span>
+    <p class="fl-field__help" id="sl-b1-help">0 is the left edge of the image.</p>
+  </div>
+  <div class="fl-field">
+    <label class="fl-field__label" for="sl-b2">Quality</label>
+    <span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-b2" min="0" max="100" step="1" value="20" aria-valuetext="20 per cent" aria-invalid="true" aria-describedby="sl-b2-error"><output class="fl-slider__value" for="sl-b2" aria-hidden="true">20</output></span>
+    <p class="fl-field__error" id="sl-b2-error"><svg class="fl-icon fl-icon--s" aria-hidden="true"><use href="icons/lucide.svg#circle-alert"/></svg>Choose a quality of at least 30.</p>
+  </div>
+  <div class="fl-field">
+    <label class="fl-field__label" for="sl-b3">Width</label>
+    <span class="fl-slider fl-slider--read-only"><input class="fl-slider__control" type="range" id="sl-b3" min="320" max="1920" step="80" value="1280" disabled aria-describedby="sl-b3-help"><output class="fl-slider__value" for="sl-b3" aria-hidden="true">1280</output></span><input type="hidden" name="width" value="1280">
+    <p class="fl-field__help" id="sl-b3-help">Set by the theme.</p>
+  </div>
+</div>
+
+<h3>States</h3>
+<div class="docs-demo docs-scroll">
+<table class="docs-matrix">
+<thead><tr><td></td><th scope="col">Rest</th><th scope="col">Hover</th><th scope="col">Focus</th><th scope="col">Pressed</th><th scope="col">Invalid</th><th scope="col">Read-only</th><th scope="col">Disabled</th></tr></thead>
+<tbody>
+<tr><th scope="row">Value</th><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s1" min="0" max="100" step="1" value="60" aria-label="Sample"><output class="fl-slider__value" for="sl-s1" aria-hidden="true">60</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s2" min="0" max="100" step="1" value="60" data-force="hover" aria-label="Sample"><output class="fl-slider__value" for="sl-s2" aria-hidden="true">60</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s3" min="0" max="100" step="1" value="60" data-force="focus-visible" aria-label="Sample"><output class="fl-slider__value" for="sl-s3" aria-hidden="true">60</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s4" min="0" max="100" step="1" value="60" data-force="hover active" aria-label="Sample"><output class="fl-slider__value" for="sl-s4" aria-hidden="true">60</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s5" min="0" max="100" step="1" value="60" aria-invalid="true" aria-label="Sample"><output class="fl-slider__value" for="sl-s5" aria-hidden="true">60</output></span></td><td><span class="fl-slider fl-slider--read-only"><input class="fl-slider__control" type="range" id="sl-s6" min="0" max="100" step="1" value="60" disabled aria-label="Sample"><output class="fl-slider__value" for="sl-s6" aria-hidden="true">60</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s7" min="0" max="100" step="1" value="60" disabled aria-label="Sample"><output class="fl-slider__value" for="sl-s7" aria-hidden="true">60</output></span></td></tr>
+<tr><th scope="row">Start</th><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s8" min="0" max="100" step="1" value="0" aria-label="Sample"><output class="fl-slider__value" for="sl-s8" aria-hidden="true">0</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s9" min="0" max="100" step="1" value="0" data-force="hover" aria-label="Sample"><output class="fl-slider__value" for="sl-s9" aria-hidden="true">0</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s10" min="0" max="100" step="1" value="0" data-force="focus-visible" aria-label="Sample"><output class="fl-slider__value" for="sl-s10" aria-hidden="true">0</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s11" min="0" max="100" step="1" value="0" data-force="hover active" aria-label="Sample"><output class="fl-slider__value" for="sl-s11" aria-hidden="true">0</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s12" min="0" max="100" step="1" value="0" aria-invalid="true" aria-label="Sample"><output class="fl-slider__value" for="sl-s12" aria-hidden="true">0</output></span></td><td><span class="fl-slider fl-slider--read-only"><input class="fl-slider__control" type="range" id="sl-s13" min="0" max="100" step="1" value="0" disabled aria-label="Sample"><output class="fl-slider__value" for="sl-s13" aria-hidden="true">0</output></span></td><td><span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-s14" min="0" max="100" step="1" value="0" disabled aria-label="Sample"><output class="fl-slider__value" for="sl-s14" aria-hidden="true">0</output></span></td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>Dark, compact, right to left</h3>
+<div class="docs-modes docs-demo--column">
+  <span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-m1" min="0" max="100" step="1" value="30" aria-label="Volume"><output class="fl-slider__value" for="sl-m1" aria-hidden="true">30</output></span>
+  <span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-m2" min="0" max="100" step="1" value="70" data-force="focus-visible" aria-label="Focus"><output class="fl-slider__value" for="sl-m2" aria-hidden="true">70</output></span>
+  <span class="fl-slider fl-slider--read-only"><input class="fl-slider__control" type="range" id="sl-m3" min="0" max="100" step="1" value="50" disabled aria-label="Read-only"><output class="fl-slider__value" for="sl-m3" aria-hidden="true">50</output></span>
+  <span class="fl-slider"><input class="fl-slider__control" type="range" id="sl-m4" min="0" max="100" step="1" value="50" disabled aria-label="Disabled"><output class="fl-slider__value" for="sl-m4" aria-hidden="true">50</output></span>
+</div>
+
+<table class="docs-spec">
+<caption>Spec</caption>
+<tbody>
+<tr><th scope="row">Element</th><td><code>&lt;span class="fl-slider"&gt;</code> around <code>&lt;input class="fl-slider__control" type="range"&gt;</code> and <code>&lt;output class="fl-slider__value" aria-hidden="true"&gt;</code>. Read-only adds <code>--read-only</code>, <code>disabled</code> on the range, and a hidden input that posts the value.</td></tr>
+<tr><th scope="row">ARIA and keys</th><td><ul><li>The slider pattern on the native range: the arrow keys step, Page Up and Page Down take larger steps, Home and End go to the limits. In right to left the minimum is at the right and the arrows follow.</li><li><code>aria-valuetext</code> gives the value as words where the number alone says too little.</li><li>The value beside the track is hidden from assistive technology, since the slider says it.</li><li>Read-only is <code>disabled</code>: a range has no <code>readonly</code>, and a focusable range that does not move would be a trap.</li></ul></td></tr>
+<tr><th scope="row">Level</th><td>Static: the range moves with the pointer and the keys and posts with its form. Keeping the value beside it in step needs a line of script; without it the value shows what was rendered.</td></tr>
+<tr><th scope="row">Parameters</th><td><ul><li><code>Value</code> with <code>@bind-Value</code>; <code>Min</code>, <code>Max</code>, <code>Step</code></li><li><code>ValueText</code></li><li><code>ReadOnly</code>, <code>Disabled</code></li></ul></td></tr>
+<tr><th scope="row">Classes</th><td><code>fl-slider</code>; <code>--read-only</code>; parts <code>fl-slider__control</code>, <code>__value</code></td></tr>
+<tr><th scope="row">Tokens</th><td><ul><li>Colour: <code>border-control</code> for the track, <code>accent</code> with its hover and pressed steps for the thumb, <code>surface</code> around it, <code>danger-solid</code> when invalid, <code>neutral-solid</code> when read-only, the disabled colours, <code>text</code>, <code>text-subtle</code> for a disabled value</li><li>Size: <code>--fl-target-min</code> for the height of the input, <code>--fl-space-1</code> for the track, <code>--fl-space-4</code> for the thumb, <code>--fl-space-3</code>, <code>--fl-space-10</code>, <code>--fl-radius-full</code>, <code>--fl-border-width-strong</code></li><li>Focus: <code>--fl-focus-ring</code>, <code>--fl-focus-ring-offset</code>, <code>--fl-focus-halo</code>, around the thumb</li><li>Own: <code>--fl-slider-track-size</code>, <code>-thumb-size</code>, <code>-gap</code>, <code>-value-size</code>, <code>-track</code>, <code>-thumb</code>, <code>-thumb-border</code>, <code>-ring</code>, <code>-halo</code>, <code>-system-thumb</code></li><li>Forced colours: <code>CanvasText</code> for the track, <code>Highlight</code> for the thumb, <code>GrayText</code> when disabled</li></ul></td></tr>
 </tbody>
 </table>
 </section>
@@ -1015,6 +1078,11 @@ X-Request-Source: console</textarea>
   const on = (type, selector, handler) => document.addEventListener(type, event => {
     const target = event.target instanceof Element && event.target.closest(selector);
     if (target) handler(target, event);
+  });
+
+  // Slider: the value beside it follows the thumb.
+  on('input', '.fl-slider__control', range => {
+    range.parentElement.querySelector('.fl-slider__value').textContent = range.value;
   });
 
   // Number input: a step button calls the step of its input.

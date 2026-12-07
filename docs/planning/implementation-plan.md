@@ -150,6 +150,7 @@ The list comes from the screens of the selected design, and the design system (s
 | Forms | `FlTextInput` | `<input>` | Static | C1 |
 | Forms | `FlTextArea` | `<textarea>` | Static | C1 |
 | Forms | `FlNumberInput` | `<input>` | Static | C1 |
+| Forms | `FlSlider` | `<input type="range">` ([#282](https://github.com/fluentcms/FluentCMS.Components/issues/282), built) | Static | C4 |
 | Forms | `FlSelect` | `<select>` | Static | C1 |
 | Forms | `FlCheckbox` | `<input type="checkbox">` | Static | C1 |
 | Forms | `FlRadioGroup` | `<input type="radio">` | Static | C1 |
@@ -182,7 +183,7 @@ The list comes from the screens of the selected design, and the design system (s
 | Overlays and feedback | `FlToastRegion`, `IFlToastService` | live regions | Interactive | C3 |
 | Overlays and feedback | `FlCommandPalette` | `<dialog>`, listbox pattern (D15) | Interactive | C4 |
 
-That is 40 components. CSS-only patterns, documented in the design system and in the gallery: stack, cluster and columns, page header, toolbar, divider, keyboard key, skeleton, link, search field, description list, stat tile, timeline, tile grid, standalone page.
+That is 41 components. CSS-only patterns, documented in the design system and in the gallery: stack, cluster and columns, page header, toolbar, divider, keyboard key, skeleton, link, search field, description list, stat tile, timeline, tile grid, standalone page.
 
 What the design system fixed about this list:
 
