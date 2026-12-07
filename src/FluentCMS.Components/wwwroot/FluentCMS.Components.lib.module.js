@@ -1618,11 +1618,15 @@ function onToastFocus({ target }) {
 // files: nothing here reads, sends or refuses a file. The area carries data-fl-dragover while files are held over it,
 // since no selector tells a drag. The component retires its input for a new one after each choice, and takes a file out
 // of the list when it is removed. Where that takes away the element that had focus, focus goes to the file that is now
-// in its place in the list, or to the input.
+// in its place in the list, or to the input. A zone may have the host's button in place of its area: a click in that
+// trigger opens the dialog of its unseen input, and the list stands alone where the host put it.
 const dropZone = '.fl-file-drop-zone';
-const dropArea = `${dropZone} > .fl-file-drop-zone__area`;
-const dropInput = ':scope > .fl-file-drop-zone__area > input.fl-file-drop-zone__input';
-const dropFiles = ':scope > .fl-file-drop-zone__list > .fl-file-drop-zone__file';
+const dropArea = `${dropZone} > .fl-file-drop-zone__area:not(.fl-file-drop-zone__area--page)`;
+const dropTrigger = `${dropZone} > .fl-file-drop-zone__trigger`;
+const dropOverlay = `${dropZone} > .fl-file-drop-zone__area--page`;
+const fileList = 'ul.fl-file-drop-zone__list';
+const dropInput = ':scope > :is(.fl-file-drop-zone__area, .fl-file-drop-zone__trigger) > input.fl-file-drop-zone__input';
+const dropFiles = ':scope > .fl-file-drop-zone__list > .fl-file-drop-zone__file, :scope.fl-file-drop-zone__list > .fl-file-drop-zone__file';
 let dropFocus = null;
 
 function onFileDrag({ type, target, relatedTarget, dataTransfer }) {
@@ -1646,10 +1650,11 @@ const textTypes = new Set(['button', 'checkbox', 'radio', 'submit', 'reset', 'fi
 let fileSurfaceOver = null;
 
 // The active input of the zone, null where no enabled zone has that id, and false while the zone is busy for a moment.
-function activeFileInput(id) {
-  const input = id ? document.getElementById(id) : null;
+const activeFileInput = id => takingInput(id ? document.getElementById(id) : null);
+
+function takingInput(input) {
   if (!input?.matches('input[type=file]:not(:disabled):not([hidden])') || !input.closest(dropZone)) return null;
-  if (!input.closest(dropArea)) return input;
+  if (!input.closest(`${dropArea}, ${dropTrigger}`)) return input;
   // The input of an area is empty until it takes a choice and then gives way to a new one. Until .NET has rendered that
   // one, new files here would take the place of the choice that is being read. A new input hears nothing until InputFile
   // has started on it, after its render: files given before then would be lost and would block the input.
@@ -1690,7 +1695,11 @@ function onSurfaceDrag(event) {
     if (type !== 'dragleave') markSurfaceOver(null);
     return;
   }
-  const { surface, input } = fileSurface(element, fileDropMark);
+  // The area that a zone with a trigger shows over the page takes the files for that zone.
+  const overlay = element.closest(dropOverlay);
+  const { surface, input } = overlay
+    ? { surface: overlay, input: takingInput(overlay.parentElement.querySelector(dropInput)) || null }
+    : fileSurface(element, fileDropMark);
   if (!surface) {
     markSurfaceOver(null);
     return;
@@ -1707,6 +1716,24 @@ function onSurfaceDrag(event) {
   }
   dataTransfer.dropEffect = input ? 'copy' : 'none';
   markSurfaceOver(input ? surface : null);
+}
+
+// Files held over the page, for the area of a zone with a trigger. The mark leaves with the drop, the end of the drag,
+// or when the drag leaves the window.
+function onPageDrag({ type, relatedTarget, dataTransfer }) {
+  const root = document.documentElement;
+  if ((type === 'dragenter' || type === 'dragover') && dataTransfer?.types.includes('Files')) {
+    if (!root.hasAttribute('data-fl-file-drag')) root.setAttribute('data-fl-file-drag', '');
+  } else if (type === 'drop' || type === 'dragend' || (type === 'dragleave' && !relatedTarget)) {
+    root.removeAttribute('data-fl-file-drag');
+  }
+}
+
+function onTriggerClick({ target }) {
+  const trigger = target.closest?.(dropTrigger);
+  if (!trigger || target.matches('input[type=file]')) return;
+  const input = takingInput(trigger.querySelector(':scope > input.fl-file-drop-zone__input:not([hidden])'));
+  input?.click();
 }
 
 const takesText = element => element.isContentEditable || element.localName === 'textarea'
@@ -1728,7 +1755,7 @@ function onFilePaste(event) {
 const fileIndex = (zone, row) => (row ? [...zone.querySelectorAll(dropFiles)].indexOf(row) : -1);
 
 function onFileFocusIn({ target }) {
-  const zone = target.closest?.(dropZone);
+  const zone = target.closest?.(dropZone) ?? target.closest?.(fileList);
   const row = zone && target.closest('.fl-file-drop-zone__file');
   dropFocus = zone ? { zone, target, row, index: fileIndex(zone, row) } : null;
 }
@@ -1758,8 +1785,10 @@ function recoverFileFocus() {
   // A browser may still name the retired input as the active element until it next draws the page.
   const active = document.activeElement;
   if (!zone.isConnected || (active && active !== document.body && active !== target)) return;
-  const next = index < 0 ? null : zone.querySelectorAll(dropFiles)[index]?.querySelector('button:not(:disabled)');
-  (next ?? zone.querySelector(`${dropInput}:not(:disabled)`))?.focus();
+  const rows = zone.querySelectorAll(dropFiles);
+  // A list on its own has no input to fall back on, so the last file takes focus.
+  const place = index < 0 ? null : rows[index] ?? (zone.matches(fileList) ? rows[rows.length - 1] : null);
+  (place?.querySelector('button:not(:disabled)') ?? zone.querySelector(`${dropInput}:not(:disabled)`))?.focus();
 }
 
 // A step of the pager that reaches the first or the last page is drawn as text, or disabled, and so loses focus. Focus
@@ -2115,7 +2144,10 @@ function start() {
   for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) {
     document.addEventListener(type, onFileDrag);
     document.addEventListener(type, onSurfaceDrag);
+    document.addEventListener(type, onPageDrag);
   }
+  document.addEventListener('dragend', onPageDrag);
+  document.addEventListener('click', onTriggerClick);
   document.addEventListener('paste', onFilePaste);
   document.addEventListener('focusin', onFileFocusIn);
   document.addEventListener('focusout', onFileFocusOut);

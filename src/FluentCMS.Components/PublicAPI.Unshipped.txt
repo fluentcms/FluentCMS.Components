@@ -493,6 +493,24 @@ FluentCMS.Components.FlFileDropZone.OnRetry.get -> Microsoft.AspNetCore.Componen
 FluentCMS.Components.FlFileDropZone.OnRetry.set -> void
 FluentCMS.Components.FlFileDropZone.Title.get -> string?
 FluentCMS.Components.FlFileDropZone.Title.set -> void
+FluentCMS.Components.FlFileDropZone.AreaOnDrag.get -> bool
+FluentCMS.Components.FlFileDropZone.AreaOnDrag.set -> void
+FluentCMS.Components.FlFileDropZone.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
+FluentCMS.Components.FlFileDropZone.ChildContent.set -> void
+FluentCMS.Components.FlFileList
+FluentCMS.Components.FlFileList.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
+FluentCMS.Components.FlFileList.AdditionalAttributes.set -> void
+FluentCMS.Components.FlFileList.Disabled.get -> bool
+FluentCMS.Components.FlFileList.Disabled.set -> void
+FluentCMS.Components.FlFileList.Files.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlFile!>?
+FluentCMS.Components.FlFileList.Files.set -> void
+FluentCMS.Components.FlFileList.FilesChanged.get -> Microsoft.AspNetCore.Components.EventCallback<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlFile!>!>
+FluentCMS.Components.FlFileList.FilesChanged.set -> void
+FluentCMS.Components.FlFileList.FlFileList() -> void
+FluentCMS.Components.FlFileList.OnRemove.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlFile!>
+FluentCMS.Components.FlFileList.OnRemove.set -> void
+FluentCMS.Components.FlFileList.OnRetry.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlFile!>
+FluentCMS.Components.FlFileList.OnRetry.set -> void
 FluentCMS.Components.FlFileStatus
 FluentCMS.Components.FlFileStatus.Added = 0 -> FluentCMS.Components.FlFileStatus
 FluentCMS.Components.FlFileStatus.Done = 2 -> FluentCMS.Components.FlFileStatus

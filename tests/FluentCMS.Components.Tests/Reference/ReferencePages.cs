@@ -43,7 +43,7 @@ internal static class ReferencePages
         new("slider", "slider", ["FlSlider"], Guides: Forms),
         new("select", "select", ["FlSelect"], Guides: Forms),
         new("combobox", "combobox", ["FlCombobox"], Guides: Forms, Examples: 5),
-        new("file-drop-zone", "file-drop-zone", ["FlFileDropZone"], Guides: Forms),
+        new("file-drop-zone", "file-drop-zone", ["FlFileDropZone", "FlFileList"], Guides: Forms, Examples: 4),
         new("choices", "checkbox-radio-switch", ["FlCheckbox", "FlRadioGroup", "FlSwitch"], Guides: Forms),
         new("checkbox-grid", "checkbox-grid", ["FlCheckboxGrid"], Guides: Forms),
         new("segmented", "segmented", ["FlSegmented"], Guides: Forms, Examples: 4),

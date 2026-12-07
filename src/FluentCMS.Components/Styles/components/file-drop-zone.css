@@ -191,15 +191,59 @@
       font-size: var(--fl-font-size-xs);
     }
 
-    /* The list of files */
-    & > .fl-file-drop-zone__list {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--fl-space-2);
-      margin: 0;
-      padding: 0;
-      list-style: none;
+    /* Trigger: the host's button in place of the area, over an unseen input. */
+    &:has(> .fl-file-drop-zone__trigger) {
+      display: inline-grid;
     }
+
+    & > .fl-file-drop-zone__trigger {
+      position: relative;
+      display: inline-flex;
+
+      & > .fl-file-drop-zone__input {
+        position: absolute;
+        inline-size: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+    }
+
+    /* The area over the page, while data-fl-file-drag is on the root. It
+       has the look of files held over it, which the script sets. */
+    & > .fl-file-drop-zone__area--page {
+      position: fixed;
+      inset: var(--fl-inset-m);
+      z-index: calc(var(--fl-z-sticky) + 1);
+      display: none;
+      place-content: center;
+    }
+
+    :root[data-fl-file-drag] &:has(> * > input:enabled) > .fl-file-drop-zone__area--page {
+      display: grid;
+    }
+
+    @media (forced-colors: active) {
+      & > .fl-file-drop-zone__area[data-fl-dragover] {
+        --fl-file-drop-zone-border: Highlight;
+      }
+
+      & > .fl-file-drop-zone__area:has(> .fl-file-drop-zone__input:disabled) {
+        --fl-file-drop-zone-border: GrayText;
+        --fl-file-drop-zone-fg: GrayText;
+        --fl-file-drop-zone-icon: GrayText;
+      }
+    }
+  }
+
+  /* The list of files, in a zone or where the host places it. */
+  .fl-file-drop-zone__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fl-space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 
     /* File: the mark of its status, its name, a line under the name, and its
        actions. While it is sent it carries aria-busy and the line is a
@@ -316,16 +360,6 @@
     }
 
     @media (forced-colors: active) {
-      & > .fl-file-drop-zone__area[data-fl-dragover] {
-        --fl-file-drop-zone-border: Highlight;
-      }
-
-      & > .fl-file-drop-zone__area:has(> .fl-file-drop-zone__input:disabled) {
-        --fl-file-drop-zone-border: GrayText;
-        --fl-file-drop-zone-fg: GrayText;
-        --fl-file-drop-zone-icon: GrayText;
-      }
-
       & .fl-file-drop-zone__progress {
         border-color: ButtonText;
         background-color: Canvas;

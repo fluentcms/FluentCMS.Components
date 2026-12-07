@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
@@ -9,7 +8,8 @@ namespace FluentCMS.Components;
 // In an interactive mode it lies over a drop area and is the framework's InputFile, so the host reads a file
 // through FlFile.BrowserFile; the zone lists the files and tells the host when one is added, retried or removed.
 // Sending is the host's: it sets Status, Progress and Error on each file. With no interactive mode the zone is
-// the plain file input, which posts with its form. The checks of Accept, MaxSize and MaxFiles are a courtesy
+// the plain file input, which posts with its form. With ChildContent the zone draws that trigger in place of its area
+// and no list: a click in the trigger opens the dialog, and the host places a FlFileList. The checks of Accept, MaxSize and MaxFiles are a courtesy
 // to the user; a server checks again whatever it is sent.
 public sealed partial class FlFileDropZone : IFlFieldControl
 {
@@ -23,6 +23,8 @@ public sealed partial class FlFileDropZone : IFlFieldControl
     [Parameter] public EventCallback<IReadOnlyList<FlFile>> OnFilesAdded { get; set; }
     [Parameter] public EventCallback<FlFile> OnRetry { get; set; }
     [Parameter] public EventCallback<FlFile> OnRemove { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool AreaOnDrag { get; set; }
 
     [CascadingParameter] private FlFieldContext? Field { get; set; }
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -79,6 +81,12 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         Set("required", _binding.IsRequired(AdditionalAttributes) && (IsStatic || Held == 0) ? true : null);
         Set("aria-invalid", _binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes));
         Set("aria-describedby", _binding.DescribedBy(AdditionalAttributes, HintId));
+        if (ChildContent is not null && !IsStatic)
+        {
+            // The host's button is the control for the keyboard and for assistive technology.
+            attributes["tabindex"] = "-1";
+            attributes["aria-hidden"] = "true";
+        }
         return attributes;
 
         void Set(string name, object? value)
@@ -90,29 +98,9 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         }
     }
 
-    private static string FileClass(FlFile file) => file.Status switch
-    {
-        FlFileStatus.Done => "fl-file-drop-zone__file fl-file-drop-zone__file--done",
-        FlFileStatus.Failed or FlFileStatus.Rejected => "fl-file-drop-zone__file fl-file-drop-zone__file--failed",
-        _ => "fl-file-drop-zone__file",
-    };
-
-    private static FlIconDefinition Mark(FlFile file) => file.Status switch
-    {
-        FlFileStatus.Done => FlIcons.CircleCheck,
-        FlFileStatus.Failed or FlFileStatus.Rejected => FlIcons.CircleAlert,
-        _ => FlIcons.FileText,
-    };
-
-    private static double? Fraction(FlFile file) =>
-        file.Progress is double progress && !double.IsNaN(progress) ? Math.Clamp(progress, 0, 1) : null;
-
-    [SuppressMessage("Globalization", "CA1305", Justification = "The figure is library text, so it follows the UI culture like every other library text.")]
-    private static string Percent(double fraction) => fraction.ToString("P0", CultureInfo.CurrentUICulture);
-
-    private string SizeText(long size) => size < 1048576
-        ? Services.GetText(FlText.FileSizeKilobytes, Math.Ceiling(size / 1024d))
-        : Services.GetText(FlText.FileSizeMegabytes, size / 1048576d);
+    internal static string SizeText(IServiceProvider services, long size) => size < 1048576
+        ? services.GetText(FlText.FileSizeKilobytes, Math.Ceiling(size / 1024d))
+        : services.GetText(FlText.FileSizeMegabytes, size / 1048576d);
 
     protected override void OnParametersSet()
     {
@@ -124,6 +112,10 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         if (MaxFiles > 1 && !Multiple)
         {
             throw new InvalidOperationException("A FlFileDropZone takes one file unless Multiple is set, so MaxFiles needs Multiple.");
+        }
+        if (AreaOnDrag && ChildContent is null)
+        {
+            throw new InvalidOperationException("AreaOnDrag shows the area of a FlFileDropZone that has a trigger in its place, so it needs ChildContent.");
         }
         if (Files.Any(file => file is null) || Files.DistinctBy(file => file.Id, StringComparer.Ordinal).Count() != Files.Count)
         {
@@ -204,7 +196,7 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         }
         if (file.Size > MaxSize)
         {
-            return Services.GetText(FlText.FileTooLarge, SizeText(MaxSize.Value));
+            return Services.GetText(FlText.FileTooLarge, SizeText(Services, MaxSize.Value));
         }
         return held >= MaxFiles ? Services.GetText(FlText.FileTooMany, MaxFiles) : null;
     }
@@ -218,21 +210,6 @@ public sealed partial class FlFileDropZone : IFlFieldControl
             : token.EndsWith("/*", StringComparison.Ordinal) ? file.ContentType.StartsWith(token[..^1], StringComparison.OrdinalIgnoreCase)
             : string.Equals(file.ContentType, token, StringComparison.OrdinalIgnoreCase));
     }
-
-    private async Task RemoveAsync(FlFile file)
-    {
-        if (Disabled || !Files.Contains(file))
-        {
-            return;
-        }
-        CurrentValue = [.. Files.Where(other => !ReferenceEquals(other, file))];
-        if (file.Status != FlFileStatus.Rejected)
-        {
-            await OnRemove.InvokeAsync(file);
-        }
-    }
-
-    private Task RetryAsync(FlFile file) => Disabled || !Files.Contains(file) ? Task.CompletedTask : OnRetry.InvokeAsync(file);
 
     protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out IReadOnlyList<FlFile> result, [NotNullWhen(false)] out string? validationErrorMessage) =>
         throw new NotSupportedException("FlFileDropZone takes its files from the browser, not from text.");
