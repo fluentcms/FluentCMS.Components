@@ -90,7 +90,7 @@ Set `RequireAction` for a dialog that must not be lost by accident, such as a ke
 | `Title` | `string` | `Required` | The name of the dialog, in its header. A confirmation asks its question here, with the verb of the action. |
 | `Description` | `string?` | `null` | A text that describes the dialog, first in the body. An alert dialog needs it, or an `aria-describedby` of the host. |
 | `ChildContent` | `RenderFragment?` | `null` | The body. With a description the body is a stack: the description, then each element of the content. |
-| `Footer` | `RenderFragment?` | `null` | The actions, at the end, with the main one last. |
+| `Footer` | `RenderFragment?` | `null` | The actions, at the end, with the main one last. A `span.fl-dialog__status` first in it holds a status at the start. |
 | `Size` | `FlSize` | `Medium` | Small, 480 px at most; Medium, 640 px; Large, 800 px. |
 | `Alert` | `bool` | `false` | Makes it an alert dialog, which a press on the backdrop does not close. |
 | `RequireAction` | `bool` | `false` | Escape, the backdrop and the close button do not close it: only a button of the `Footer` does, which it then needs. With `Alert` it stays an alert dialog. |
@@ -108,7 +108,7 @@ Set `RequireAction` for a dialog that must not be lost by accident, such as a ke
 
 - **Element.** `dialog` with a `header` that holds the title in an `h2` and the close button, a body and an optional `footer`. It is opened as a modal, never with the `open` attribute.
 - **ARIA.** The title names it with `aria-labelledby`. A description is tied to it with `aria-describedby`. An alert dialog has `role="alertdialog"`.
-- **Classes.** `fl-dialog`, `--s`, `--l`; parts `__header`, `__title`, `__close`, `__body`, `__description`, `__footer`. In markup written by hand, the sentence that describes the dialog takes `__description`. The gap under it is the gap of the stack or the form that holds it, so in another container the host sets one.
+- **Classes.** `fl-dialog`, `--s`, `--l`; parts `__header`, `__title`, `__close`, `__body`, `__description`, `__footer`, `__status`. A `span.fl-dialog__status` first in the footer holds a status, such as "3 chosen", at the start while the actions stay at the end; give it `role="status"` where it changes while the dialog is open. In markup written by hand, the sentence that describes the dialog takes `__description`. The gap under it is the gap of the stack or the form that holds it, so in another container the host sets one.
 - **Tokens.** Raised surface, border, text, muted text and backdrop colours; the sizes `--fl-size-m`, `-l` and `-xl`; inset, gap, radius, shadow and motion tokens. It fades and rises by 8 px, and does neither under reduced motion.
 
 ## Throws
