@@ -204,9 +204,9 @@ public sealed class FlAppShellTests : IDisposable
     {
         public string? GetText(FlText text) => text switch
         {
-            FlText.OpenNavigation => "Ouvrir la navigation",
-            FlText.CloseNavigation => "Fermer la navigation",
-            FlText.Navigation => "Navigation principale",
+            FlText.AppShellOpenNavigation => "Ouvrir la navigation",
+            FlText.AppShellCloseNavigation => "Fermer la navigation",
+            FlText.AppShellNavigation => "Navigation principale",
             _ => null,
         };
     }

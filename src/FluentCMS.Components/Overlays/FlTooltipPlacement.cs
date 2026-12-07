@@ -2,8 +2,8 @@ namespace FluentCMS.Components;
 
 public enum FlTooltipPlacement
 {
-    Above,
-    Below,
-    Start,
-    End,
+    Above = 0,
+    Below = 1,
+    Start = 2,
+    End = 3,
 }

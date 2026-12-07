@@ -258,9 +258,9 @@ public sealed class FlNumberInputTests : IDisposable
     {
         public string? GetText(FlText text) => text switch
         {
-            FlText.Decrease => "Diminuer",
-            FlText.Increase => "Augmenter",
-            FlText.InvalidNumber => "Nombre pour {0}",
+            FlText.NumberInputDecrease => "Diminuer",
+            FlText.NumberInputIncrease => "Augmenter",
+            FlText.NumberInputInvalid => "Nombre pour {0}",
             _ => null,
         };
     }

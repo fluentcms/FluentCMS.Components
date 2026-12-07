@@ -2,6 +2,6 @@ namespace FluentCMS.Components;
 
 public enum FlDirection
 {
-    Ltr,
-    Rtl,
+    Ltr = 0,
+    Rtl = 1,
 }

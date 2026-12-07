@@ -335,8 +335,8 @@ public sealed class FlBreadcrumbTests : IDisposable
     {
         public string? GetText(FlText text) => text switch
         {
-            FlText.Breadcrumb => "Fil d'Ariane",
-            FlText.ShowMoreLevels => "Afficher {0} niveaux de plus",
+            FlText.BreadcrumbNavigation => "Fil d'Ariane",
+            FlText.BreadcrumbShowMoreLevels => "Afficher {0} niveaux de plus",
             _ => null,
         };
     }

@@ -79,7 +79,7 @@ One form serves all three render modes. On a static page the browser posts it an
 
 @if (_saved is not null)
 {
-    <FlAlert Tone="FlBadgeTone.Success">@_saved</FlAlert>
+    <FlAlert Tone="FlTone.Success">@_saved</FlAlert>
 }
 
 <EditForm EditContext="_editContext" FormName="new-project" OnValidSubmit="Save" class="fl-stack">
@@ -153,7 +153,7 @@ The form above already does. This section is the case with no `EditForm` at all:
 
 @if (_received is not null)
 {
-    <FlAlert Tone="FlBadgeTone.Success">Received “@_received”.</FlAlert>
+    <FlAlert Tone="FlTone.Success">Received “@_received”.</FlAlert>
 }
 
 <form method="post" @formname="note" @onsubmit="Save" class="fl-stack">
@@ -280,7 +280,7 @@ On a static page the zone is a plain file input, and the files travel with the f
 
 @if (_received is not null)
 {
-    <FlAlert Tone="FlBadgeTone.Success">@_received</FlAlert>
+    <FlAlert Tone="FlTone.Success">@_received</FlAlert>
 }
 
 <form method="post" enctype="multipart/form-data" @formname="logo" @onsubmit="Save" class="fl-stack">

@@ -10,9 +10,9 @@ public sealed class FlToastServiceTests
 
     private FlToastService Service() => new(_clock);
 
-    private static FlToastMessage Saved => new() { Title = "Project saved", Tone = FlBadgeTone.Success };
+    private static FlToastMessage Saved => new() { Title = "Project saved", Tone = FlTone.Success };
 
-    private static FlToastMessage Failed => new() { Title = "The changes were not saved", Tone = FlBadgeTone.Danger };
+    private static FlToastMessage Failed => new() { Title = "The changes were not saved", Tone = FlTone.Danger };
 
     private static string[] Titles(FlToastService service) => [.. service.Snapshot().Select(toast => toast.Message.Title)];
 
@@ -110,7 +110,7 @@ public sealed class FlToastServiceTests
     {
         FlToastService service = Service();
         service.Show(new() { Title = "Draft saved", Duration = TimeSpan.FromSeconds(2) });
-        long export = service.Show(new() { Title = "The export is ready", Tone = FlBadgeTone.Info, Duration = Timeout.InfiniteTimeSpan });
+        long export = service.Show(new() { Title = "The export is ready", Tone = FlTone.Info, Duration = Timeout.InfiniteTimeSpan });
         service.Show(new() { Title = "Member removed", Duration = TimeSpan.FromSeconds(20) });
 
         _clock.Advance(TimeSpan.FromSeconds(2));
@@ -285,8 +285,8 @@ public sealed class FlToastServiceTests
         {
             { new() { Title = " " }, "needs a Title" },
             { new() { Title = "Saved", Text = "" }, "Text must contain text" },
-            { new() { Title = "Saved", Tone = FlBadgeTone.Accent }, "no Accent or Pending tone" },
-            { new() { Title = "Saved", Tone = FlBadgeTone.Pending }, "no Accent or Pending tone" },
+            { new() { Title = "Saved", Tone = FlTone.Accent }, "no Accent or Pending tone" },
+            { new() { Title = "Saved", Tone = FlTone.Pending }, "no Accent or Pending tone" },
             { new() { Title = "Deleted", ActionLabel = "Undo" }, "go together" },
             { new() { Title = "Deleted", OnAction = action }, "go together" },
             { new() { Title = "Deleted", ActionLabel = " ", OnAction = action }, "go together" },
@@ -294,8 +294,8 @@ public sealed class FlToastServiceTests
             { new() { Title = "Saved", Duration = TimeSpan.FromSeconds(-2) }, "more than zero" },
             { new() { Title = "Saved", Duration = TimeSpan.MaxValue }, "longer than a timer can count" },
             { new() { Title = "Saved", Duration = TimeSpan.FromDays(50), Dismissible = false }, "longer than a timer can count" },
-            { new() { Title = "Not saved", Tone = FlBadgeTone.Danger, Duration = TimeSpan.FromSeconds(5) }, "takes no Duration" },
-            { new() { Title = "Not saved", Tone = FlBadgeTone.Danger, Dismissible = false }, "needs its close button" },
+            { new() { Title = "Not saved", Tone = FlTone.Danger, Duration = TimeSpan.FromSeconds(5) }, "takes no Duration" },
+            { new() { Title = "Not saved", Tone = FlTone.Danger, Dismissible = false }, "needs its close button" },
             { new() { Title = "Ready", Duration = Timeout.InfiniteTimeSpan, Dismissible = false }, "needs its close button" },
         };
     }
@@ -305,7 +305,7 @@ public sealed class FlToastServiceTests
     {
         FlToastService service = Service();
 
-        service.Show(new() { Title = "Not saved", Tone = FlBadgeTone.Danger, Duration = Timeout.InfiniteTimeSpan });
+        service.Show(new() { Title = "Not saved", Tone = FlTone.Danger, Duration = Timeout.InfiniteTimeSpan });
 
         Assert.Null(Assert.Single(service.Snapshot()).Duration);
         Assert.Throws<ArgumentNullException>(() => service.Show(null!));

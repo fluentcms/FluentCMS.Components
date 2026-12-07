@@ -27,7 +27,7 @@ The start of the header then shows at every width. Put the brand there in a link
     </HeaderStart>
     <HeaderEnd>
         <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.User" Label="Account" popovertarget="app-account" aria-haspopup="menu" />
-        <FlMenu id="app-account" Label="Account" Align="FlMenuAlign.End">
+        <FlMenu id="app-account" Label="Account" Align="FlAlign.End">
             <FlMenuItem Href="/sign-out" Icon="FlIcons.LogOut">Sign out</FlMenuItem>
         </FlMenu>
     </HeaderEnd>
@@ -49,7 +49,7 @@ The start of the header then shows at every width. Put the brand there in a link
 | `HeaderEnd` | `RenderFragment?` | `null` | Actions, the locale, the account. |
 | `ChildContent` | `RenderFragment?` | `null` | The main region. |
 | `Collapsed` | `bool` | `false` | Draw the sidebar as a rail. The host holds this state and passes the same value to the navigation. |
-| `SkipLinkText` | `string?` | `null` | The text of the skip link. By default the text of `FlText.SkipToContent`. |
+| `SkipLinkText` | `string?` | `null` | The text of the skip link. By default the text of `FlText.AppShellSkipToContent`. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the shell. Your classes are added to its own. |
 
 ## Keyboard and ARIA

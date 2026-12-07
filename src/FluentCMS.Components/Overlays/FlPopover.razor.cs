@@ -11,7 +11,7 @@ public sealed partial class FlPopover
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
     [Parameter] public string? Title { get; set; }
     [Parameter] public string? Label { get; set; }
-    [Parameter] public FlPopoverAlign Align { get; set; } = FlPopoverAlign.Start;
+    [Parameter] public FlAlign Align { get; set; } = FlAlign.Start;
     [Parameter] public RenderFragment? Actions { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? Footer { get; set; }
@@ -38,7 +38,7 @@ public sealed partial class FlPopover
     private string? NameLabel => HasLabel ? Label : HostNames ? HostName("aria-label") : null;
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => FlFieldBinding.Except(AdditionalAttributes, Owned);
 
-    private string CssClass => FlFieldBinding.WithHostClass(Align == FlPopoverAlign.End ? "fl-popover fl-popover--end" : "fl-popover", AdditionalAttributes);
+    private string CssClass => FlFieldBinding.WithHostClass(Align == FlAlign.End ? "fl-popover fl-popover--end" : "fl-popover", AdditionalAttributes);
 
     // The state of the model and the number of the last toggle of the page that it has answered. In static rendering a
     // closed popover carries none and is the browser's alone: the script brings an overlay with a state back to the

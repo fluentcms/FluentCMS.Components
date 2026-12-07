@@ -2,7 +2,7 @@ namespace FluentCMS.Components;
 
 public enum FlButtonType
 {
-    Button,
-    Submit,
-    Reset,
+    Button = 0,
+    Submit = 1,
+    Reset = 2,
 }

@@ -49,6 +49,15 @@ public sealed class TextProviderTests : IDisposable
         Assert.Equal("Remove Design", RenderText(FlText.Remove, "Design"));
     }
 
+    [Theory]
+    [InlineData("Supprimer {1}")]
+    [InlineData("Supprimer {0")]
+    public void FallsBackToEnglishWhenTheHostTextCannotBeFormatted(string template)
+    {
+        _context.Services.AddSingleton<IFlTextProvider>(new RemoveProvider(template));
+        Assert.Equal("Remove Design", RenderText(FlText.Remove, "Design"));
+    }
+
     [Fact]
     public void FallsBackToEnglishWhenHostReturnsNull()
     {
@@ -110,9 +119,9 @@ public sealed class TextProviderTests : IDisposable
 
     public void Dispose() => _context.Dispose();
 
-    private sealed class RemoveProvider : IFlTextProvider
+    private sealed class RemoveProvider(string remove = "Supprimer {0}") : IFlTextProvider
     {
-        public string? GetText(FlText text) => text == FlText.Remove ? "Supprimer {0}" : null;
+        public string? GetText(FlText text) => text == FlText.Remove ? remove : null;
     }
 
     private sealed class TestProvider(string close) : IFlTextProvider

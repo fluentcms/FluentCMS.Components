@@ -17,8 +17,8 @@ With a dot, in the solid step of the tone, for a state that is live such as the 
 
 ```razor
 <FlBadge>Draft</FlBadge>
-<FlBadge Tone="FlBadgeTone.Success" Dot>Active</FlBadge>
-<FlBadge Tone="FlBadgeTone.Danger" Icon="FlIcons.CircleAlert">Failed</FlBadge>
+<FlBadge Tone="FlTone.Success" Dot>Active</FlBadge>
+<FlBadge Tone="FlTone.Danger" Icon="FlIcons.CircleAlert">Failed</FlBadge>
 ```
 
 ### Square and counts
@@ -33,7 +33,7 @@ Small and square, for a short code or a count. A count that stands alone needs h
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `Tone` | `FlBadgeTone` | `Neutral` | Neutral, Accent, Success, Warning, Danger, Info or Pending. |
+| `Tone` | `FlTone` | `Neutral` | Neutral, Accent, Success, Warning, Danger, Info or Pending. |
 | `Dot` | `bool` | `false` | A mark before the text. |
 | `Icon` | `FlIconDefinition?` | `null` | A drawing before the text, in place of the dot. |
 | `Square` | `bool` | `false` | The small form for a code or a count. |

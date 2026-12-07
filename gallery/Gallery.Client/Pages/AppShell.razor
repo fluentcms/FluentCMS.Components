@@ -70,7 +70,7 @@
             <span class="fl-avatar__text" aria-hidden="true"><span>@AccountName</span><small>Editor</small></span>
             <span class="fl-visually-hidden">@AccountName, Editor. Open the account menu</span>
         </FlButton>
-        <FlMenu id="shell-account-menu" Label="Account" Align="FlMenuAlign.End">
+        <FlMenu id="shell-account-menu" Label="Account" Align="FlAlign.End">
             <FlMenuItem Href="@Context.Href("")" Icon="FlIcons.LogOut" Description="Leaves the sample for the start page">Sign out</FlMenuItem>
         </FlMenu>
     </HeaderEnd>
@@ -125,7 +125,7 @@
                     <ParameterRow Name="HeaderEnd" Type="RenderFragment?" Default="null">Actions, the locale, the account.</ParameterRow>
                     <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The main region.</ParameterRow>
                     <ParameterRow Name="Collapsed" Type="bool" Default="false">Draw the sidebar as a rail. The host holds this state and passes the same value to the navigation.</ParameterRow>
-                    <ParameterRow Name="SkipLinkText" Type="string?" Default="null">The text of the skip link. By default the text of <code>FlText.SkipToContent</code>.</ParameterRow>
+                    <ParameterRow Name="SkipLinkText" Type="string?" Default="null">The text of the skip link. By default the text of <code>FlText.AppShellSkipToContent</code>.</ParameterRow>
                     <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the shell. Your classes are added to its own.</ParameterRow>
                 </ParameterTable>
             </Section>
@@ -154,7 +154,7 @@
             </HeaderStart>
             <HeaderEnd>
                 <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.User" Label="Account" popovertarget="app-account" aria-haspopup="menu" />
-                <FlMenu id="app-account" Label="Account" Align="FlMenuAlign.End">
+                <FlMenu id="app-account" Label="Account" Align="FlAlign.End">
                     <FlMenuItem Href="/sign-out" Icon="FlIcons.LogOut">Sign out</FlMenuItem>
                 </FlMenu>
             </HeaderEnd>
