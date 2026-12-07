@@ -104,7 +104,7 @@
     </Section>
 
     <Section Title="Toolbar and search" Id="toolbar">
-        <p>Put <code>fl-toolbar</code> above a list. Use <code>fl-toolbar__search</code> for search, <code>fl-toolbar__group</code> for filters and <code>fl-toolbar__end</code> for trailing actions. Put each text input of a filter in a group inside <code>fl-toolbar__field</code>. This Articles-list example uses a native GET form and wraps its long action labels onto separate rows when needed.</p>
+        <p>Put <code>fl-toolbar</code> above a list. Use <code>fl-toolbar__search</code> for search, <code>fl-toolbar__group</code> for filters and <code>fl-toolbar__end</code> for trailing actions. This Articles-list example uses a native GET form and wraps its long action labels onto separate rows when needed.</p>
         <Demo Column>
             <form id="pattern-search" class="fl-toolbar" method="get" action="patterns#toolbar" role="search" aria-label="Article filters" data-enhance-nav="false">
                 <input type="hidden" name="theme" value="@Context.Settings.Theme" />
@@ -135,6 +135,7 @@
                 <p id="pattern-search-result">Search: <strong>@Query</strong>. View: <strong>@View</strong>.</p>
             }
         </Demo>
+        <p>Put each text input of a filter in a <code>fl-toolbar__group</code> inside <code>fl-toolbar__field</code>, so the group wraps only when it runs out of room.</p>
         <h3 id="search-field">Search field</h3>
         <p>Add <code>fl-search-field</code> to the <code>fl-input</code> box and <code>fl-search-field__control</code> to the named search input. Give it a label even when you show only a placeholder. The global search in the reference screens adds <code>fl-search-field--global</code> for a wider box. The optional <code>__clear</code> and <code>__hint</code> parts only control visibility; leave them out unless the host implements the clear action and shortcut.</p>
         <Example Code="@SearchCode" />
