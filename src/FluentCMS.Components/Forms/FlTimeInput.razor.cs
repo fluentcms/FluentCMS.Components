@@ -7,8 +7,8 @@ namespace FluentCMS.Components;
 
 public sealed partial class FlTimeInput<TValue> : IFlFieldControl
 {
-    [Parameter] public string? Min { get; set; }
-    [Parameter] public string? Max { get; set; }
+    [Parameter] public TimeOnly? Min { get; set; }
+    [Parameter] public TimeOnly? Max { get; set; }
     [Parameter] public int? Step { get; set; }
     [Parameter] public FlSize Size { get; set; } = FlSize.Medium;
     [Parameter] public bool ReadOnly { get; set; }
@@ -33,6 +33,8 @@ public sealed partial class FlTimeInput<TValue> : IFlFieldControl
     private const string NativeType = "time";
     private string? Name => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
     private string? StepValue => Step?.ToString(CultureInfo.InvariantCulture);
+
+    private static string? Limit(TimeOnly? limit) => limit is TimeOnly value ? FlTemporalValue.Format(value) : null;
 
     private ElementReference _element;
     public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);

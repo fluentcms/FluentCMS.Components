@@ -306,7 +306,7 @@
 @code {
     private const string Route = "content-list";
     private static readonly FlSortKey[] DefaultSort = [new("updated", true)];
-    private static readonly string MinSchedule = SampleContent.Now.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    private static readonly DateTime MinSchedule = SampleContent.Now;
 
     // What the search form sends beside its own fields, so that a search keeps the view, the filters, the order and the frame.
     private static readonly string[] CarriedKeys = [.. ScreenUrl.FrameKeys, "view", "sort", "delay", "status", "author", "category", "more", "locales", "hide", "cols"];
