@@ -47,7 +47,7 @@ Set a period with two labelled inputs and two form names. Save uses the browser'
 | --- | --- | --- | --- |
 | `Value / ValueChanged / ValueExpression` | `TValue` | | Bind to a date, local date-time, or time with the type pair above. Give the expression explicitly for a one-way value. |
 | `WithTime` | `bool` | `false` | Date input only. Use with DateTime to edit a local date and time. |
-| `Min / Max` | `string?` | | Limits in HTML wire form: `2026-11-24`, `2026-11-24T10:00`, or `09:30`. Validate application rules on the server as well. |
+| `Min / Max` | `DateTime? or TimeOnly?` | | Inclusive limits, unset by default. The date input takes `DateTime?` for both of its types and renders only the date when `WithTime` is off; the time input takes `TimeOnly?`. Validate application rules on the server as well. |
 | `Step` | `int?` | `null` | Time input only: positive seconds. The browser uses one minute when omitted. |
 | `Size` | `FlSize` | `Medium` | Small, Medium or Large. |
 | `ReadOnly / Disabled` | `bool` | `false` | Read-only values submit normally; disabled controls do not submit. |

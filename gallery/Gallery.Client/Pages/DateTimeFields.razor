@@ -53,16 +53,16 @@
             <EditForm id="temporal-form" EditContext="_editContext" FormName="temporal-settings" OnValidSubmit="Save" OnInvalidSubmit="NotSaved" class="fl-stack">
                 <DataAnnotationsValidator />
                 <FlField Label="Start date" For="temporal-start" Required Help="Use November 20 to December 31.">
-                    <FlDateInput @bind-Value="Settings!.Start" Min="2026-11-20" Max="2026-12-31" />
+                    <FlDateInput @bind-Value="Settings!.Start" Min="FirstDay" Max="LastDay" />
                 </FlField>
                 <FlField Label="End date" Hint="Optional">
-                    <FlDateInput id="temporal-end" @bind-Value="Settings!.End" Min="2026-11-20" Max="2026-12-31" />
+                    <FlDateInput id="temporal-end" @bind-Value="Settings!.End" Min="FirstDay" Max="LastDay" />
                 </FlField>
                 <FlField Label="Date and time of reminder" Required Hint="Europe/Lisbon">
-                    <FlDateInput id="temporal-reminder" @bind-Value="Settings!.Reminder" WithTime Min="2026-11-20T08:00" Max="2026-12-31T22:00" />
+                    <FlDateInput id="temporal-reminder" @bind-Value="Settings!.Reminder" WithTime Min="FirstReminder" Max="LastReminder" />
                 </FlField>
                 <FlField Label="Quiet time" Help="From 08:00 to 22:00. Seconds are allowed.">
-                    <FlTimeInput id="temporal-quiet" @bind-Value="Settings!.QuietTime" Min="08:00" Max="22:00" Step="1" />
+                    <FlTimeInput id="temporal-quiet" @bind-Value="Settings!.QuietTime" Min="QuietStart" Max="QuietEnd" Step="1" />
                 </FlField>
                 <FlField Label="Audit date" Help="Read-only. It is still submitted.">
                     <FlDateInput @bind-Value="AuditDate" AdditionalAttributes="AuditAttributes" ReadOnly />
@@ -83,7 +83,7 @@
         <ParameterTable>
             <ParameterRow Name="Value / ValueChanged / ValueExpression" Type="TValue">Bind to a date, local date-time, or time with the type pair above. Give the expression explicitly for a one-way value.</ParameterRow>
             <ParameterRow Name="WithTime" Type="bool" Default="false">Date input only. Use with DateTime to edit a local date and time.</ParameterRow>
-            <ParameterRow Name="Min / Max" Type="string?">Limits in HTML wire form: <code>2026-11-24</code>, <code>2026-11-24T10:00</code>, or <code>09:30</code>. Validate application rules on the server as well.</ParameterRow>
+            <ParameterRow Name="Min / Max" Type="DateTime? or TimeOnly?">Inclusive limits, unset by default. The date input takes <code>DateTime?</code> for both of its types and renders only the date when <code>WithTime</code> is off; the time input takes <code>TimeOnly?</code>. Validate application rules on the server as well.</ParameterRow>
             <ParameterRow Name="Step" Type="int?" Default="null">Time input only: positive seconds. The browser uses one minute when omitted.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
             <ParameterRow Name="ReadOnly / Disabled" Type="bool" Default="false">Read-only values submit normally; disabled controls do not submit.</ParameterRow>
@@ -101,6 +101,12 @@
 @code {
     private static readonly DateOnly First = new(2026, 11, 20);
     private static readonly DateOnly Last = new(2026, 12, 31);
+    private static readonly DateTime FirstDay = First.ToDateTime(TimeOnly.MinValue);
+    private static readonly DateTime LastDay = Last.ToDateTime(TimeOnly.MinValue);
+    private static readonly DateTime FirstReminder = First.ToDateTime(new TimeOnly(8, 0));
+    private static readonly DateTime LastReminder = Last.ToDateTime(new TimeOnly(22, 0));
+    private static readonly TimeOnly QuietStart = new(8, 0);
+    private static readonly TimeOnly QuietEnd = new(22, 0);
     private static readonly IReadOnlyDictionary<string, object> AuditAttributes = new Dictionary<string, object> { ["NAME"] = "audit_date", ["id"] = "temporal-audit" };
 
     [SupplyParameterFromForm(FormName = "temporal-settings")] private TemporalSettings? Settings { get; set; }
