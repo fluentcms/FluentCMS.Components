@@ -416,7 +416,7 @@ public sealed class FileDropSurfaceTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path);
         IPage page = await ReadyAsync(sample, mode);
-        ILocator overlay = page.Locator(".fl-file-drop-zone:has(#fdz-library-files) > .fl-file-drop-zone__overlay");
+        ILocator overlay = page.Locator(".fl-file-drop-zone:has(#fdz-library-files) > .fl-file-drop-zone__area--page");
         ILocator root = page.Locator("html");
         await page.Locator("#fdz-overlay-toggle").ClickAsync();
         await Expect(page.Locator("#fdz-overlay-toggle")).ToHaveAttributeAsync("aria-pressed", "true");

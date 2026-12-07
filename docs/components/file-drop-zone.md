@@ -118,7 +118,7 @@ A zone with child content draws it in place of its area: the button of the host 
 ## Spec
 
 - **Element.** A block with the area, which holds an icon, a title, a hint and the `input type="file"` that lies over all of it, and a list with one item for each file. The progress of a file is a `FlProgress`, and its actions are icon buttons. In static rendering the block holds the input alone, and the hint under it. With a trigger, the block holds the trigger with the input unseen in it, the hint, and the area for files held over the page; the list is a `FlFileList` of its own.
-- **Classes.** fl-file-drop-zone; parts fl-file-drop-zone__area, \_\_icon, \_\_title, \_\_browse, \_\_hint, \_\_input, \_\_list, \_\_file (with --done and --failed), \_\_status, \_\_name, \_\_meta, \_\_error, \_\_progress and \_\_actions. The icon and the title for files held over the area carry --over. A zone with a trigger has \_\_trigger and \_\_overlay. `FlFileList` is the \_\_list on its own.
+- **Classes.** fl-file-drop-zone; parts fl-file-drop-zone__area, \_\_icon, \_\_title, \_\_browse, \_\_hint, \_\_input, \_\_list, \_\_file (with --done and --failed), \_\_status, \_\_name, \_\_meta, \_\_error, \_\_progress and \_\_actions. The icon and the title for files held over the area carry --over. A zone with a trigger has \_\_trigger, and the area over the page \_\_area with --page. `FlFileList` is the \_\_list on its own.
 
 ## Throws
 

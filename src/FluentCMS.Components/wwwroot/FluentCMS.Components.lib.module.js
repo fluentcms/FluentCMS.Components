@@ -1507,9 +1507,9 @@ function onToastFocus({ target }) {
 // in its place in the list, or to the input. A zone may have the host's button in place of its area: a click in that
 // trigger opens the dialog of its unseen input, and the list stands alone where the host put it.
 const dropZone = '.fl-file-drop-zone';
-const dropArea = `${dropZone} > .fl-file-drop-zone__area`;
+const dropArea = `${dropZone} > .fl-file-drop-zone__area:not(.fl-file-drop-zone__area--page)`;
 const dropTrigger = `${dropZone} > .fl-file-drop-zone__trigger`;
-const dropOverlay = `${dropZone} > .fl-file-drop-zone__overlay`;
+const dropOverlay = `${dropZone} > .fl-file-drop-zone__area--page`;
 const fileList = 'ul.fl-file-drop-zone__list';
 const dropInput = ':scope > :is(.fl-file-drop-zone__area, .fl-file-drop-zone__trigger) > input.fl-file-drop-zone__input';
 const dropFiles = ':scope > .fl-file-drop-zone__list > .fl-file-drop-zone__file, :scope.fl-file-drop-zone__list > .fl-file-drop-zone__file';

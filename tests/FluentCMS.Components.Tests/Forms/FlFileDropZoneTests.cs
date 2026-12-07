@@ -468,7 +468,7 @@ public sealed class FlFileDropZoneTests : IDisposable
             .AddChildContent("<button type=\"button\" id=\"upload\">Upload</button>").AddUnmatched("id", "media").AddUnmatched("class", "host-zone"));
 
         Assert.Equal("fl-file-drop-zone host-zone", cut.Find("div.fl-file-drop-zone").ClassName);
-        Assert.Empty(cut.FindAll(".fl-file-drop-zone__area, .fl-file-drop-zone__list, .fl-file-drop-zone__overlay"));
+        Assert.Empty(cut.FindAll(".fl-file-drop-zone__area, .fl-file-drop-zone__list, .fl-file-drop-zone__area--page"));
         Assert.Single(cut.FindAll("div.fl-file-drop-zone > span.fl-file-drop-zone__trigger > button#upload"));
         IElement input = Assert.Single(cut.FindAll("span.fl-file-drop-zone__trigger > input.fl-file-drop-zone__input[type=file]"));
         Assert.Equal("media", input.Id);
@@ -491,7 +491,7 @@ public sealed class FlFileDropZoneTests : IDisposable
     {
         var cut = _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.AreaOnDrag, true).AddChildContent("<button type=\"button\">Upload</button>").AddUnmatched("aria-label", "Media"));
 
-        IElement overlay = cut.Find("div.fl-file-drop-zone > div.fl-file-drop-zone__overlay");
+        IElement overlay = cut.Find("div.fl-file-drop-zone > div.fl-file-drop-zone__area--page");
         Assert.Equal("true", overlay.GetAttribute("aria-hidden"));
         Assert.Single(overlay.QuerySelectorAll("svg.fl-file-drop-zone__icon"));
         Assert.Equal("Drop the file to add it", overlay.QuerySelector("p.fl-file-drop-zone__title")!.TextContent);
@@ -510,7 +510,7 @@ public sealed class FlFileDropZoneTests : IDisposable
         Assert.Equal("media", input.GetAttribute("name"));
         Assert.False(input.HasAttribute("tabindex"));
         Assert.False(input.HasAttribute("aria-hidden"));
-        Assert.Empty(cut.FindAll("button, .fl-file-drop-zone__trigger, .fl-file-drop-zone__overlay, .fl-file-drop-zone__list"));
+        Assert.Empty(cut.FindAll("button, .fl-file-drop-zone__trigger, .fl-file-drop-zone__area--page, .fl-file-drop-zone__list"));
     }
 
     [Fact]

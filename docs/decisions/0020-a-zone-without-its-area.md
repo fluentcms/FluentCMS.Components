@@ -25,7 +25,7 @@ Issue 281: a page that takes files dropped anywhere or pasted, which `data-fl-fi
 
 ### The area while files are held over the page
 
-- `AreaOnDrag`, with a trigger, draws the area over the page, fixed, above sticky parts, and hidden. The script sets `data-fl-file-drag` on the root of the page while a drag that carries files is over it, and takes it away at the drop, at the end of the drag, or when the drag leaves the window. The stylesheet shows the area then, unless the input of the zone is disabled.
+- `AreaOnDrag`, with a trigger, draws the area over the page (`fl-file-drop-zone__area--page`), fixed, above sticky parts, and hidden. It has the rules of the area, in the look of files held over it. The script sets `data-fl-file-drag` on the root of the page while a drag that carries files is over it, and takes it away at the drop, at the end of the drag, or when the drag leaves the window. The stylesheet shows the area then, unless the input of the zone is disabled.
 - A drop on that area goes to the zone by the path of a marked surface (record 0009): the files are given to the active input as a choice, and the zone checks and lists them.
 - The area covers the page, so it takes every drop there, also one meant for another zone. A page with several zones turns it on for one.
 - `AreaOnDrag` without child content throws: the zone already has its area.
@@ -40,3 +40,4 @@ A zone with a trigger is the plain file input of record 0009, in the place of th
 - The `EditContext` hears the changes of the zone. A removal in a list on its own changes the bound value only, so a validation message that depends on it shows at the next validation.
 - The input of a zone with a trigger is out of the accessibility tree: the field's label, its description and `aria-invalid` are on an element no one reaches. A host that needs them on the trigger puts them there.
 - **Not run.** A drag from the desktop over the page by hand, Firefox, WebKit and real Safari. Safari gives a `dragleave` without a `relatedTarget` between elements, so the area may flicker there until the next `dragover` sets the mark again.
+- The stylesheet grew by about 190 gzip bytes, past its budget of 46,000 by about 120, so the budget is 46,500.

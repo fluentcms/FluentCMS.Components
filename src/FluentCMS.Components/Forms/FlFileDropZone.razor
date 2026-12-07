@@ -28,7 +28,7 @@
         }
         @if (AreaOnDrag)
         {
-            <div class="fl-file-drop-zone__overlay" aria-hidden="true">
+            <div class="fl-file-drop-zone__area fl-file-drop-zone__area--page" aria-hidden="true">
                 <FlIcon Icon="FlIcons.Download" Size="FlSize.Large" class="fl-file-drop-zone__icon" />
                 <p class="fl-file-drop-zone__title">@Services.GetText(Multiple ? FlText.FileDropOver : FlText.FileDropOverOne)</p>
             </div>
