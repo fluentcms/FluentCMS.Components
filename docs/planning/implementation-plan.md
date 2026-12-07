@@ -1,6 +1,6 @@
 # FluentCMS Components: implementation plan
 
-Status: draft for review, 7 December 2026. Milestones C0 to C4 are done: every component of section 5 is built, and `0.1.0-preview.5` is the current preview. C5 happens in the FluentCMS repository, and this repository does not record its state; C6 is open, with the screen reader pass, the Safari pass and the API review not yet done.
+Status: draft for review, 7 December 2026. Milestones C0 to C4 are done: every component of section 5 is built, and `0.1.0-preview.6` is the current preview. C5 happens in the FluentCMS repository, and this repository does not record its state; C6 is open: the API review is done, its decisions are applied and the API is shipped (C-58), and the screen reader pass and the Safari pass are not yet done.
 
 FluentCMS Components is an opinionated, minimal Blazor component library. It is the user interface layer of the [FluentCMS](https://github.com/fluentcms/FluentCMS) admin, and it can be used without the CMS. This document says what the library is, how it is built and tested, in which order, and how the FluentCMS admin is rebuilt on it.
 
@@ -124,7 +124,7 @@ Inputs bind with `@bind-Value`, work inside an `EditForm` with its validation me
 ### 4.7 Quality rules built into the project
 
 - Warnings are errors. The trim and AOT analyzers are on; the package is trimmable.
-- The public API is tracked with `Microsoft.CodeAnalysis.PublicApiAnalyzers`. From `1.0.0`, package validation compares each release with the one before.
+- The public API is tracked with `Microsoft.CodeAnalysis.PublicApiAnalyzers`. Since the API review (C-58) the API is shipped, and package validation compares each release with the one before, starting from `0.1.0-preview.6`.
 - A size check in CI reports the compressed stylesheet, script and assembly, and fails past a budget set at the end of C0 from the first measurements.
 
 ### 4.8 Reference screens

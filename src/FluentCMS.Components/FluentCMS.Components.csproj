@@ -21,6 +21,11 @@
     <IsAotCompatible>true</IsAotCompatible>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <!-- Pack fails on a breaking change against the last published version. Raise the baseline with each release. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>0.1.0-preview.6</PackageValidationBaselineVersion>
+    <!-- A pack without a tag is 0.0.0-dev, lower than any baseline; the API is still compared. -->
+    <NoWarn Condition="'$(Version)' == '0.0.0-dev'">$(NoWarn);CP0003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
