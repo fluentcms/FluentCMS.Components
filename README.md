@@ -12,12 +12,13 @@ The package is [FluentCMS.Components](https://www.nuget.org/packages/FluentCMS.C
 dotnet add package FluentCMS.Components --prerelease
 ```
 
-Four guides take an application from a new project to working pages:
+Five guides take an application from a new project to working pages:
 
 - [Set up a host application](docs/guides/setting-up-a-host.md): the package, the stylesheet, the services, the library's own words and the supported browsers.
 - [Theme a host application](docs/guides/theming.md): theme, density and direction, for the whole application and for one region, and the accent of the host.
 - [Choose render modes](docs/guides/render-modes.md): the three modes, what each component does where no code runs, and what happens when a prerendered page becomes interactive.
 - [Build forms](docs/guides/forms.md): with and without an `EditForm`, a form that posts with no script, field names and messages.
+- [Own the state of an overlay](docs/guides/overlays.md): the `OverlayEvents` contract for a host that opens and closes a dialog, a drawer or a popover from .NET.
 
 The [component reference](docs/components/README.md) has a file for each component: what it is for, its level and what it does where no code runs, its parameters, examples, keys and what makes it throw. It is generated from the gallery, ships in the package under `docs/`, and is the document a coding agent reads first.
 

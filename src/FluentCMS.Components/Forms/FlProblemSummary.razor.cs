@@ -76,5 +76,5 @@ public sealed partial class FlProblemSummary : IDisposable
         _stem = null;
     }
 
-    public void Dispose() => Release();
+    void IDisposable.Dispose() => Release();
 }

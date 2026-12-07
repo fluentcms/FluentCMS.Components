@@ -44,9 +44,7 @@ public sealed partial class FlTag
 
     // The host owns focus after a removal: it knows which tag is next or previous, or where "add" is. Call this after
     // the host has rendered, and only in an interactive mode; without one the framework throws instead of waiting.
-    public ValueTask FocusRemoveAsync() => Removable
-        ? _remove.FocusAsync()
-        : throw new InvalidOperationException("This tag has no remove button to focus.");
+    public ValueTask<bool> FocusRemoveAsync() => FlFocus.FocusAsync(RendererInfo.IsInteractive, Removable && !Disabled, _remove, preventScroll: false);
 
     protected override void OnParametersSet()
     {

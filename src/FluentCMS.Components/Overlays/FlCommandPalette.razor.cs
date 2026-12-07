@@ -262,7 +262,7 @@ public sealed partial class FlCommandPalette
         ? default
         : EventCallback.Factory.Create<MouseEventArgs>(this, () => RunAsync(item));
 
-    public void Dispose()
+    void IDisposable.Dispose()
     {
         _ticket++;
         CancelSearch();
