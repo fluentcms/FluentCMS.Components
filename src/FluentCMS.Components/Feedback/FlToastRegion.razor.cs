@@ -63,7 +63,7 @@ public sealed partial class FlToastRegion
         _service.Changed += OnChanged;
     }
 
-    public void Dispose()
+    void IDisposable.Dispose()
     {
         if (_service is not null)
         {

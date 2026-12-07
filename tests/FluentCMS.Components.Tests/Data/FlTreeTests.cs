@@ -385,7 +385,7 @@ public sealed class FlTreeTests : IDisposable
         // Nothing answers a tree that is gone.
         cut.Render(p => p.Add(c => c.Items, Files()).Add(c => c.Expanded, ["projects", "archive"]).Add(c => c.LoadChildren, loader));
         cut.WaitForAssertion(() => Assert.Equal(5, loads.Count));
-        cut.Instance.Dispose();
+        ((IDisposable)cut.Instance).Dispose();
         Assert.True(loads[4].Cancelled.IsCancellationRequested);
         int renders = cut.RenderCount;
         loads[4].Answer.SetResult([]);

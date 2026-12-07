@@ -194,7 +194,7 @@ public sealed partial class FlTabs
         _stem = null;
     }
 
-    public void Dispose()
+    void IDisposable.Dispose()
     {
         _disposed = true;
         Release();

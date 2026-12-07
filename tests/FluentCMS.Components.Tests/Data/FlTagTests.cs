@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Components.Tests.Data;
@@ -176,15 +177,16 @@ public sealed class FlTagTests : IDisposable
     }
 
     [Fact]
-    public async Task FocusRemoveFocusesItsOwnButtonAndFailsWhenThereIsNone()
+    public async Task FocusRemoveFocusesItsOwnButtonAndReportsFalseWhenThereIsNone()
     {
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
         var removable = _context.Render<FlTag>(p => p.Add(t => t.Text, "Design").Add(t => t.Removable, true).Add(t => t.OnRemove, () => { }));
-        await removable.Instance.FocusRemoveAsync();
+        Assert.True(await removable.Instance.FocusRemoveAsync());
         Assert.Contains(_context.JSInterop.Invocations, i => i.Identifier == "Blazor._internal.domWrapper.focus");
 
         var plain = _context.Render<FlTag>(p => p.Add(t => t.Text, "Design"));
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await plain.Instance.FocusRemoveAsync());
+        Assert.False(await plain.Instance.FocusRemoveAsync());
     }
 
     public void Dispose() => _context.Dispose();

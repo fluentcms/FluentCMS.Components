@@ -101,5 +101,5 @@ public sealed partial class FlSplitButton
         _stem = null;
     }
 
-    public void Dispose() => Release();
+    void IDisposable.Dispose() => Release();
 }

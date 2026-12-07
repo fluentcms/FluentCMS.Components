@@ -39,7 +39,7 @@ Without script, a removal is a form. `RemoveSubmit` makes the button a submit bu
 | `Disabled` | `bool` | `false` | Disable the remove button and show the tag as disabled. Needs `Removable`. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the tag. Your classes are added to its own. |
 
-`FocusRemoveAsync()` focuses the remove button of a tag you hold a reference to. Call it after your list has rendered and only in an interactive mode; without one the framework throws. It also throws for a tag that is not removable. Blazor adds its own marker attribute (`_bl_…`) to a button whose reference is captured; that is the only difference from the prerendered markup.
+`FocusRemoveAsync()` focuses the remove button of a tag you hold a reference to. Call it after your list has rendered. It returns `true` when focus moved, and `false` where no code runs, or the tag is not removable or is disabled, so you can choose another target. Blazor adds its own marker attribute (`_bl_…`) to a button whose reference is captured; that is the only difference from the prerendered markup.
 
 ## Keyboard and ARIA
 
@@ -57,7 +57,6 @@ Without script, a removal is a form. `RemoveSubmit` makes the button a submit bu
 
 The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
 
-- This tag has no remove button to focus.
 - Text must contain the value of the tag.
 - … is for a removable tag; set Removable.
 - RemoveLabel must contain text, or be omitted.

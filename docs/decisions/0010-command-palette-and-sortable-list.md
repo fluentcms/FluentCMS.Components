@@ -41,7 +41,7 @@ Both are Interactive components: their full function needs code that runs. The o
 ## Consequences
 
 - The table of record 0003 says for the sortable list that the script has "the move buttons … and the words for the live region". Both are .NET's, as said above, so that the buttons need no script and the words can be translated. The rest of that line and the line for the command palette hold.
-- The library has one more public event class, `FluentCMS.Components.SortableEvents.EventHandlers`, and the texts of both components in `FlText`.
+- The library has one more public event class, `FluentCMS.Components.Internal.EventHandlers` (since #304, shared with the other plumbing events), and the texts of both components in `FlText`.
 - Each step of a lifted item is a round trip to .NET. In interactive server mode the item moves when the answer arrives. The requests keep their order, so no step is lost.
 - While an item is dragged the list is one row longer, since the item keeps its room and the place takes a row. The place is then the row under the pointer, and a drop lands where the place is.
 - The proof is in `tests/FluentCMS.Components.Browser/Overlays/CommandPalette*.cs` and `Data/SortableList*.cs`, in static SSR, interactive server and WebAssembly, and in `FlCommandPaletteTests` and `FlSortableListTests`. The four reference screens use both: `Screens/ScreenPaletteTests.cs`, `ColumnOrderTests.cs` and `BlockOrderTests.cs` read the order from the rendered table, the address and the draft of an entry.
