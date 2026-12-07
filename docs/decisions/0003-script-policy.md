@@ -149,6 +149,7 @@ Two items of section 4.3 of the plan leave the script for this reason: "placemen
 | `FlCommandPalette` | The shortcut that opens it, the active option under the arrow keys, and Enter. |
 | `FlToastRegion` | Showing the region as a manual popover, showing it again when a dialog opens after it so that it stays on top, and the time of a toast, which stops while it is pointed at or holds focus. |
 | `FlNumberInput` | The two step buttons, which call `stepUp()` and `stepDown()` and are disabled at the limits. |
+| `FlSlider` | In static rendering, the value beside the range follows the thumb, and a value text rendered for the old value is dropped. |
 | `FlFileDropZone` | `data-fl-dragover` while files are held over the area. |
 | `FlSortableList` | The move buttons, the handle that lifts an item for the arrow keys and Esc, and the words for the live region. |
 | `FlAppShell`, `FlNavigation` | The sidebar as a rail, a group that opens the sidebar when it is opened in the rail, and closing the drawer when the window grows wide. |
@@ -253,3 +254,7 @@ The pass was postponed on 30 November 2026 to milestone C6: it is owed before `1
 ## Update: the file drop zone
 
 [Record 0009](0009-file-drop-zone.md) adds to the line for `FlFileDropZone` in the table "What the script covers because no browser has it". The script sets `data-fl-dragover` only for a drag that carries files, over a zone that is not disabled. It also keeps focus in the zone when the component takes away the element that had it: the input that took a choice, or the button of a file that was removed. It reads, sends and refuses no file.
+
+## Update: a file drop zone with a trigger
+
+[Record 0020](0020-a-zone-without-its-area.md) adds to the line for `FlFileDropZone`: a click in the trigger of a zone opens the dialog of its input, in the click of the user, and `data-fl-file-drag` is on the root of the page while files are held over it, for the area of `AreaOnDrag`. After a removal in a `FlFileList` on its own, focus goes to the file in that place or to the last one. There is still no call from .NET.
