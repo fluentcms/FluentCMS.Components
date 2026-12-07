@@ -29,6 +29,15 @@
       overflow-wrap: anywhere;
       /* Keeps the sentence in its order in right-to-left. */
       unicode-bidi: plaintext;
+
+      /* "Page 2 of 13", after the range or alone. */
+      & > .fl-pagination__page-of {
+        white-space: nowrap;
+      }
+
+      & > * + .fl-pagination__page-of {
+        margin-inline-start: var(--fl-space-3);
+      }
     }
 
     /* Rows per page: a <label> around its text and a select. */

@@ -104,6 +104,25 @@
         <Example Code="@BindingCode" />
     </Section>
 
+    <Section Title="A group of controls of your own" Id="own-group">
+        <p><code>Group</code> frames controls that are not the library's, such as native check boxes, with the field's label, required mark, error and help. The parts are named after <code>For</code>. An <code>id</code> and <code>tabindex="-1"</code> on the field make it the target of a link in a <PageLink Page="problem-summary">summary of the problems</PageLink>. The field has no <code>fieldset</code>: a group of the library's controls is a <code>div</code> with <code>role="group"</code> too.</p>
+        <Demo Column Narrow>
+            <FlField Label="Send the report on" Group For="report-days" id="report-days" tabindex="-1" Required
+                     Error="Choose at least one day." Help="At eight in the morning, in the time zone of the site.">
+                <div class="fl-cluster">
+                    @foreach (string day in Days)
+                    {
+                        <div class="fl-checkbox">
+                            <input class="fl-checkbox__control" type="checkbox" id="day-@day" name="day" value="@day" />
+                            <label class="fl-checkbox__label" for="day-@day">@day</label>
+                        </div>
+                    }
+                </div>
+            </FlField>
+        </Demo>
+        <Example Code="@OwnGroupCode" />
+    </Section>
+
     <Section Title="Updating while typing" Id="live">
         <p>With <code>UpdateOnInput</code> the value reaches .NET on every input event instead of on change, so a save from the keyboard gets the text as typed without leaving the field. Here Ctrl+S, or Cmd+S, saves: the page owns that shortcut, as an application owns its own. The binding stays the one writer of the value, and leaving the field sends nothing more. While an input method composes text, the library's script holds it back and sends the finished text once. In static mode nothing runs until the form is posted, and the form posts the native value.</p>
         <p><code>AdvisoryMaxLength</code> counts against a limit without enforcing it: a paste over the limit stays whole, the counter turns to danger and tells assistive technology by how much, and correcting the text clears it. <code>MaxLength</code> is still the native limit that stops typing. With both, the counter counts against the advisory limit, which may not be larger. Neither adds a validation message, and the counter is not a live region, so nothing is announced while typing; a rule of the host, such as <code>[StringLength]</code>, reports the error.</p>
@@ -205,6 +224,38 @@
         <Example Code="@NamesCode" />
     </Section>
 
+    <Section Title="Repeated rows" Id="rows">
+        <p>A list of rows that a person adds to and removes from, such as the headers of a webhook, is a pattern of these parts, not a component: each row is a field with <code>Group</code>, named “Header 2”, around the fields of the row and a button that says which row it removes. Each control has an <code>id</code> of its own, and each row is keyed by its item. After adding, focus goes to the first control of the new row; after removing, to the add button. The <a class="fl-link" href="https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/forms.md#repeated-rows-of-fields">forms guide</a> has the rules. Adding and removing need an interactive mode.</p>
+        <Demo Column Narrow>
+            <ol class="fl-stack" role="list" aria-label="Headers">
+                @for (int i = 0; i < _headers.Count; i++)
+                {
+                    HeaderRow header = _headers[i];
+                    int number = i + 1;
+                    <li @key="header">
+                        <FlField Label="@($"Header {number}")" Group For="@($"header-{header.Id}")">
+                            <div class="fl-stack">
+                                <FlField Label="Name">
+                                    <FlTextInput @ref="header.Input" id="@($"header-{header.Id}-name")" name="@($"header-{header.Id}-name")" @bind-Value="header.Name" />
+                                </FlField>
+                                <FlField Label="Value">
+                                    <FlTextInput id="@($"header-{header.Id}-value")" name="@($"header-{header.Id}-value")" @bind-Value="header.Value" />
+                                </FlField>
+                                <div class="fl-cluster">
+                                    <FlButton Size="FlSize.Small" Icon="FlIcons.Trash2" OnClick="() => RemoveHeaderAsync(header)">Remove header @number</FlButton>
+                                </div>
+                            </div>
+                        </FlField>
+                    </li>
+                }
+            </ol>
+            <div class="fl-cluster">
+                <FlButton @ref="_addHeader" id="header-add" Icon="FlIcons.Plus" Disabled="@(!RendererInfo.IsInteractive)" OnClick="AddHeaderAsync">Add a header</FlButton>
+            </div>
+        </Demo>
+        <Example Code="@RowsCode" />
+    </Section>
+
     <Section Title="Parameters">
         <ParameterTable>
             <ParameterRow Name="Label" Type="string" Default="required">The visible name of the control, or of the group.</ParameterRow>
@@ -213,6 +264,7 @@
             <ParameterRow Name="Required" Type="bool" Default="false">Shows the mark and makes the control <code>required</code>.</ParameterRow>
             <ParameterRow Name="Hint" Type="string?" Default="null">Short text at the end of the label row, such as Optional. A counter takes its place.</ParameterRow>
             <ParameterRow Name="Horizontal" Type="bool" Default="false">The layout for settings.</ParameterRow>
+            <ParameterRow Name="Group" Type="bool" Default="false">Makes the field a group even around one control or around controls of your own, which do not report to it. Set <code>For</code> too when the controls are your own: the parts are named after it.</ParameterRow>
             <ParameterRow Name="Mark" Type="FlIconDefinition?" Default="null">An icon after the text of the label, and after its asterisk. It needs <code>MarkText</code>.</ParameterRow>
             <ParameterRow Name="MarkText" Type="string?" Default="null">What the mark means, for a screen reader, read after the label: “(a value per locale)”.</ParameterRow>
             <ParameterRow Name="For" Type="string?" Default="null">The id of the one control of the field, or of a native control of your own. An <code>id</code> on the control does the same and wins when both are set; the label always names the id the control has. A group of controls takes an id on each control instead.</ParameterRow>
@@ -224,7 +276,7 @@
 
     <Section Title="Spec">
         <SpecTable>
-            <SpecRow Name="Element">A <code>div</code>. Around one control its label is a <code>label for</code>. Around several, the field has <code>role="group"</code> and its label is a <code>div</code> with an <code>id</code>. The order is label, control, error, help, actions, counter. A mark is an icon in the label with a hidden text after it.</SpecRow>
+            <SpecRow Name="Element">A <code>div</code>. Around one control its label is a <code>label for</code>. Around several, or with <code>Group</code>, the field has <code>role="group"</code> and its label is a <code>div</code> with an <code>id</code>. The order is label, control, error, help, actions, counter. A mark is an icon in the label with a hidden text after it.</SpecRow>
             <SpecRow Name="ARIA and keys">The control lists the error, the help and the counter in <code>aria-describedby</code>, the error first, followed by any references of your own. Invalid sets <code>aria-invalid="true"</code> on the control. A group carries <code>aria-labelledby</code> and <code>aria-describedby</code>. The hidden text of a mark is in the label, so it is part of the name. The actions are not in the description. No keys of its own.</SpecRow>
             <SpecRow Name="Ids">The control takes its own <code>id</code>, else <code>For</code>, else a generated id, checked again on every update so the label, the parts and the control move together. A generated id, such as <code>fl-name_0dw6s8l</code>, comes from the model type, the bound member and the label, so every renderer and every render root computes the same one. Controls identical in all three get <code>_2</code>, <code>_3</code> in render order within one render root; identical controls in different roots, such as a static part and an interactive island, cannot be told apart and need an <code>id</code> each. The parts are the control id with <code>__label</code>, <code>__error</code>, <code>__help</code> or <code>__meta</code>. Ids of your own must be unique in the document, must not start with <code>fl-</code> and must not end with those suffixes.</SpecRow>
             <SpecRow Name="Level">Static. In static mode the counter shows the value that was rendered; in an interactive mode it follows typing.</SpecRow>
@@ -262,6 +314,10 @@
     private string? _liveNote = "Draft";
     private string? _liveNoteSaved;
     private int _slugHeard;
+    private static readonly string[] Days = ["Monday", "Wednesday", "Friday"];
+    private readonly List<HeaderRow> _headers = [new(1) { Name = "Authorization", Value = "Bearer" }, new(2) { Name = "X-Site", Value = "northwind" }];
+    private int _lastHeader = 2;
+    private FlButton? _addHeader;
 
     protected override void OnInitialized()
     {
@@ -274,6 +330,29 @@
     }
 
     private void HearSlug() => _slugHeard++;
+
+    private async Task AddHeaderAsync()
+    {
+        HeaderRow row = new(++_lastHeader);
+        _headers.Add(row);
+        StateHasChanged();
+        await Task.Yield();
+        if (row.Input is { } input)
+        {
+            await input.FocusAsync();
+        }
+    }
+
+    private async Task RemoveHeaderAsync(HeaderRow row)
+    {
+        _headers.Remove(row);
+        StateHasChanged();
+        await Task.Yield();
+        if (_addHeader is { } add)
+        {
+            await add.FocusAsync();
+        }
+    }
 
     // Text that is not JSON stays as it is; the field's validation would say why.
     private void FormatDetails()
@@ -301,6 +380,17 @@
 
     private void Save() => _saved = $"Name “{Settings!.Name}”, address “{Settings.Slug}”, ID “{Settings.Workspace}”, plan {(Settings.Plan is null ? "not sent" : $"“{Settings.Plan}”")}.";
 
+    private sealed class HeaderRow(int id)
+    {
+        public int Id { get; } = id;
+
+        public string? Name { get; set; }
+
+        public string? Value { get; set; }
+
+        public FlTextInput? Input { get; set; }
+    }
+
     public sealed class LiveDraft
     {
         public string? Slug { get; set; }
@@ -323,6 +413,47 @@
 
         public string? Plan { get; set; }
     }
+
+    private const string OwnGroupCode = """
+        <FlField Label="Send the report on" Group For="report-days" id="report-days" tabindex="-1" Required
+                 Error="@daysError" Help="At eight in the morning, in the time zone of the site.">
+            <div class="fl-cluster">
+                @foreach (var day in Days)
+                {
+                    <div class="fl-checkbox">
+                        <input class="fl-checkbox__control" type="checkbox" id="day-@day" name="day" value="@day" />
+                        <label class="fl-checkbox__label" for="day-@day">@day</label>
+                    </div>
+                }
+            </div>
+        </FlField>
+        """;
+
+    private const string RowsCode = """
+        <ol class="fl-stack" role="list" aria-label="Headers">
+            @for (int i = 0; i < headers.Count; i++)
+            {
+                var header = headers[i];
+                int number = i + 1;
+                <li @key="header">
+                    <FlField Label="@($"Header {number}")" Group For="@($"header-{header.Id}")">
+                        <div class="fl-stack">
+                            <FlField Label="Name">
+                                <FlTextInput @ref="header.Input" id="@($"header-{header.Id}-name")" @bind-Value="header.Name" />
+                            </FlField>
+                            <FlField Label="Value">
+                                <FlTextInput id="@($"header-{header.Id}-value")" @bind-Value="header.Value" />
+                            </FlField>
+                            <div class="fl-cluster">
+                                <FlButton Size="FlSize.Small" Icon="FlIcons.Trash2" OnClick="() => RemoveAsync(header)">Remove header @number</FlButton>
+                            </div>
+                        </div>
+                    </FlField>
+                </li>
+            }
+        </ol>
+        <FlButton @ref="add" Icon="FlIcons.Plus" OnClick="AddAsync">Add a header</FlButton>
+        """;
 
     private const string AnatomyCode = """
         <FlField Label="Project name" Required Help="Shown in lists and in the address of the project.">

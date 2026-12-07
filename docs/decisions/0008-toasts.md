@@ -1,6 +1,6 @@
 # 0008. Toasts: who owns them, how they are read, and where they are under a modal dialog
 
-Status: accepted, 30 November 2026.
+Status: accepted, 30 November 2026. Amended on 7 December 2026 ([issue 319](https://github.com/fluentcms/FluentCMS.Components/issues/319)): a toast with an action stays; see the update at the end.
 
 ## Context
 
@@ -87,3 +87,13 @@ No screen reader was run for this record, and no Apple hardware was at hand. The
 6. A toast that is on the page when a dialog opens, and so moves into it, is not read a second time; the same when the dialog closes. An error is the case to listen for.
 7. The region is found as a landmark named Notifications, in the page and in the dialog.
 8. In Safari on macOS and on iOS: the region is over the dialog, and a toast in it can be pressed.
+
+## Update: a toast with an action stays
+
+The admin gave each toast with an action `Timeout.InfiniteTimeSpan`, since an Undo that leaves after five seconds is gone before a reader who hears it, or who tabs to it, can press it. A time that the reader cannot turn off or extend fails WCAG 2.2.1, and holding the toast under the pointer or focus does not answer for a reader who is still on the way to it. The default is the library's to keep accessible, so:
+
+- **A toast with an action and no `Duration` stays until it is closed or its action is used**, as an error does. Its pointer and focus send nothing, as for every toast that stays.
+- **A `Duration` still counts.** A host that wants an action to run out names its time, and the toast leaves then, held by the pointer and focus as before.
+- **A toast that is not `Dismissible` keeps its five seconds**, since one that stayed could leave only by its action.
+
+A host of the preview whose toasts with an action set no `Duration` sees them stay. Nothing else changes: a toast without an action, an error and every message that was refused are as they were.

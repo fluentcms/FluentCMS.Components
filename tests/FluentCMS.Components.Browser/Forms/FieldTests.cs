@@ -123,6 +123,35 @@ public sealed class FieldTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task RepeatedRowsAreNamedGroupsAndFocusFollowsAnAddAndARemove(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "field");
+        IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        KeyboardDriver keys = page.Keys();
+        ILocator rows = page.GetByRole(AriaRole.List, new() { Name = "Headers", Exact = true });
+
+        ILocator days = page.GetByRole(AriaRole.Group, new() { Name = "Send the report on", Exact = true });
+        await Expect(days).ToHaveAccessibleDescriptionAsync("Choose at least one day. At eight in the morning, in the time zone of the site.");
+        ILocator second = rows.GetByRole(AriaRole.Group, new() { Name = "Header 2", Exact = true });
+        await Expect(second.GetByRole(AriaRole.Textbox, new() { Name = "Name", Exact = true })).ToHaveValueAsync("X-Site");
+
+        await page.Locator("#header-add").FocusAsync();
+        await keys.PressAsync("Enter");
+        await keys.AssertFocusAsync("#header-3-name");
+        await Expect(rows.GetByRole(AriaRole.Group, new() { Name = "Header 3", Exact = true })).ToBeVisibleAsync();
+        await keys.TypeAsync("Accept");
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Remove header 1", Exact = true }).FocusAsync();
+        await keys.PressAsync("Enter");
+        await keys.AssertFocusAsync("#header-add");
+        await Expect(rows.GetByRole(AriaRole.Listitem)).ToHaveCountAsync(2);
+        await Expect(rows.GetByRole(AriaRole.Group, new() { Name = "Header 1", Exact = true }).GetByRole(AriaRole.Textbox, new() { Name = "Name", Exact = true })).ToHaveValueAsync("X-Site");
+        await Expect(rows.GetByRole(AriaRole.Group, new() { Name = "Header 2", Exact = true }).GetByRole(AriaRole.Textbox, new() { Name = "Name", Exact = true })).ToHaveValueAsync("Accept");
+    }
+
+    [Theory]
     [ModeData]
     public async Task AMarkIsReadWithTheLabelAndAnActionFollowsTheHelp(RenderMode mode)
     {

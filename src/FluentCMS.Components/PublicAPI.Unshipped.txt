@@ -9,3 +9,8 @@ FluentCMS.Components.FlCheckboxGridCell.Tickable.get -> bool
 FluentCMS.Components.FlCheckboxGridCell.Tickable.init -> void
 FluentCMS.Components.FlCheckboxGridItem.Value.get -> string?
 FluentCMS.Components.FlCheckboxGridItem.Value.init -> void
+FluentCMS.Components.FlField.Group.get -> bool
+FluentCMS.Components.FlField.Group.set -> void
+FluentCMS.Components.FlPagination.ShowPageCount.get -> bool
+FluentCMS.Components.FlPagination.ShowPageCount.set -> void
+FluentCMS.Components.FlText.PaginationPageOf = 82 -> FluentCMS.Components.FlText

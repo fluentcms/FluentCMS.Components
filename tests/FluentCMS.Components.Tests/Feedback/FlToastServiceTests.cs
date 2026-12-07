@@ -124,6 +124,23 @@ public sealed class FlToastServiceTests
     }
 
     [Fact]
+    public void AToastWithAnActionStaysUnlessItIsGivenATimeOrCannotBeClosed()
+    {
+        FlToastService service = Service();
+        EventCallback action = EventCallback.Factory.Create(_receiver, () => { });
+        long undo = service.Show(new() { Title = "Project deleted", ActionLabel = "Undo", OnAction = action });
+        service.Show(new() { Title = "Member removed", ActionLabel = "Undo", OnAction = action, Duration = TimeSpan.FromSeconds(20) });
+        service.Show(new() { Title = "A new version is ready", ActionLabel = "Reload", OnAction = action, Dismissible = false });
+
+        Assert.Null(Assert.Single(service.Snapshot(), toast => toast.Id == undo).Duration);
+        _clock.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal(["Project deleted", "Member removed"], Titles(service));
+        _clock.Advance(TimeSpan.FromSeconds(15));
+        _clock.Advance(TimeSpan.FromDays(1));
+        Assert.Equal(["Project deleted"], Titles(service));
+    }
+
+    [Fact]
     public void TheTimeStopsWhileThePointerOrFocusHoldsTheToastAndStartsAgainInFull()
     {
         FlToastService service = Service();
@@ -209,7 +226,7 @@ public sealed class FlToastServiceTests
         FlToastService service = Service();
         int runs = 0;
         long dismissed = service.Show(WithAction(() => runs++));
-        long expired = service.Show(WithAction(() => runs++, "Member removed"));
+        long expired = service.Show(new() { Title = "Member removed", ActionLabel = "Undo", OnAction = EventCallback.Factory.Create(_receiver, () => runs++), Duration = TimeSpan.FromSeconds(5) });
 
         Assert.True(service.Dismiss(dismissed));
         Assert.False(service.Dismiss(dismissed));

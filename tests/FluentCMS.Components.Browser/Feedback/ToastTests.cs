@@ -413,17 +413,17 @@ public sealed class ToastTests(GalleryFixture gallery)
         await toggle.ClickAsync();
         await Expect(toggle).ToHaveAttributeAsync("aria-pressed", "true");
         await Expect(page.Locator($"{Region}, {Home}")).ToHaveCountAsync(0);
-        // Raised with no region on the page, and longer than the five seconds of the saved one.
+        // Raised with no region on the page, and longer than the five seconds of the saved one. Its action keeps it.
         await page.Locator("#toast-delete").ClickAsync();
         await page.WaitForTimeoutAsync(6000);
 
         await toggle.ClickAsync();
         await AssertRegionInAsync(page, Home);
-        await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(2);
+        await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(3);
         Assert.Equal(["The changes were not saved"], await TitlesAsync(page, "assertive"));
-        Assert.Equal(["The export is ready"], await TitlesAsync(page, "polite"));
+        Assert.Equal(["The export is ready", "Project deleted"], await TitlesAsync(page, "polite"));
         await Toast(page, "The export is ready").Locator(".fl-toast__close").ClickAsync();
-        await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(1);
+        await Expect(page.Locator(".fl-toast")).ToHaveCountAsync(2);
     }
 
     // Two circuits of one server process. In WebAssembly two pages are two runtimes whatever the lifetime of the service,

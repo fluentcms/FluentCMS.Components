@@ -58,7 +58,9 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
                 return 0;
             }
 
-            bool stays = message.Tone == FlTone.Danger || message.Duration == Timeout.InfiniteTimeSpan;
+            // An action that runs out on a timer fails WCAG 2.2.1, so a toast with one stays unless the host gives it a time.
+            bool stays = message.Tone == FlTone.Danger || message.Duration == Timeout.InfiniteTimeSpan
+                || message.Duration is null && message.OnAction.HasDelegate && message.Dismissible;
             entry = new FlToastEntry(++_lastId, message, stays ? null : message.Duration ?? DefaultDuration, message.Tone == FlTone.Danger);
             _toasts.Add(entry);
             Start(entry);

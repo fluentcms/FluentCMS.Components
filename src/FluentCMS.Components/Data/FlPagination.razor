@@ -2,9 +2,16 @@
 @using Microsoft.AspNetCore.Components.Web
 
 <nav @attributes="HostAttributes" class="@CssClass" aria-label="@NavigationLabel">
-    @if (ShowRange)
+    @if (PageOf is { } pageOf)
     {
-        <p class="fl-pagination__range" aria-live="polite" aria-atomic="true">@Range</p>
+        <p class="fl-pagination__range" aria-live="polite" aria-atomic="true">@if (ShowRange)
+            {
+                <span>@Range</span>@(" ")
+            }<span class="fl-pagination__page-of">@pageOf</span></p>
+    }
+    else if (ShowRange || ShowPageCount)
+    {
+        <p class="fl-pagination__range" aria-live="polite" aria-atomic="true">@(ShowRange ? Range : null)</p>
     }
     @if (_sizes.Count > 0)
     {

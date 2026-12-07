@@ -35,6 +35,7 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.PaginationPageSize => "Rows per page",
         FlText.PaginationPrevious => "Previous page",
         FlText.PaginationRange => "{0:N0} to {1:N0} of {2:N0}",
+        FlText.PaginationPageOf => "Page {0:N0} of {1:N0}",
         FlText.NumberInputInvalid => "Enter a number for {0}.",
         FlText.ComboboxEmpty => "No option matches.",
         FlText.ComboboxOptions => "Options",

@@ -11,6 +11,7 @@ public sealed partial class FlField : IDisposable
     [Parameter] public string? Hint { get; set; }
     [Parameter] public bool Required { get; set; }
     [Parameter] public bool Horizontal { get; set; }
+    [Parameter] public bool Group { get; set; }
     [Parameter] public FlIconDefinition? Mark { get; set; }
     [Parameter] public string? MarkText { get; set; }
     [Parameter] public string? For { get; set; }

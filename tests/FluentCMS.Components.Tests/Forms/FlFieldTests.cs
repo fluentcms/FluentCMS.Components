@@ -343,6 +343,35 @@ public sealed class FlFieldTests : IDisposable
     }
 
     [Fact]
+    public void GroupFramesControlsOfTheHostsOwnAndNamesItsPartsAfterFor()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Days").Add(f => f.Group, true).Add(f => f.For, "days")
+            .Add(f => f.Required, true).Add(f => f.Help, "When the report is sent.").Add(f => f.Error, "Choose a day.")
+            .AddUnmatched("id", "days").AddUnmatched("tabindex", "-1")
+            .AddChildContent("<input type=\"checkbox\" name=\"day\" value=\"mon\" aria-label=\"Monday\">"));
+
+        var field = cut.Find("div#days.fl-field[role=group][tabindex='-1']");
+        Assert.Equal("days__label", field.GetAttribute("aria-labelledby"));
+        Assert.Equal("days__error days__help", field.GetAttribute("aria-describedby"));
+        Assert.Equal("Days *", cut.Find("div.fl-field__label#days__label").TextContent);
+        Assert.NotNull(cut.Find("p.fl-field__error#days__error"));
+        Assert.Empty(cut.FindAll("label, fieldset"));
+    }
+
+    [Fact]
+    public void GroupMakesAGroupOfOneLibraryControl()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Size").Add(f => f.Group, true).Add(f => f.Help, "Width of the preview.")
+            .Add(f => f.ChildContent, (RenderFragment)(builder => Input(builder, 0, () => _model.Width, "Width"))));
+
+        string width = cut.Find("input").Id!;
+        var field = cut.Find("div.fl-field[role=group]");
+        Assert.Equal($"{width}__label", field.GetAttribute("aria-labelledby"));
+        Assert.Equal($"{width}__help", field.GetAttribute("aria-describedby"));
+        Assert.False(cut.Find("input").HasAttribute("aria-describedby"));
+    }
+
+    [Fact]
     public void HorizontalAndHostAttributesGoOnTheField()
     {
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Workspace name").Add(f => f.Horizontal, true)
