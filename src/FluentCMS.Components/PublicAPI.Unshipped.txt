@@ -771,6 +771,21 @@ FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Large = 2 -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Medium = 1 -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlSize.Small = 0 -> FluentCMS.Components.FlSize
+FluentCMS.Components.FlSlider<TValue>
+FluentCMS.Components.FlSlider<TValue>.Disabled.get -> bool
+FluentCMS.Components.FlSlider<TValue>.Disabled.set -> void
+FluentCMS.Components.FlSlider<TValue>.FlSlider() -> void
+FluentCMS.Components.FlSlider<TValue>.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
+FluentCMS.Components.FlSlider<TValue>.Max.get -> decimal
+FluentCMS.Components.FlSlider<TValue>.Max.set -> void
+FluentCMS.Components.FlSlider<TValue>.Min.get -> decimal
+FluentCMS.Components.FlSlider<TValue>.Min.set -> void
+FluentCMS.Components.FlSlider<TValue>.ReadOnly.get -> bool
+FluentCMS.Components.FlSlider<TValue>.ReadOnly.set -> void
+FluentCMS.Components.FlSlider<TValue>.Step.get -> decimal
+FluentCMS.Components.FlSlider<TValue>.Step.set -> void
+FluentCMS.Components.FlSlider<TValue>.ValueText.get -> string?
+FluentCMS.Components.FlSlider<TValue>.ValueText.set -> void
 FluentCMS.Components.FlSortKey
 FluentCMS.Components.FlSortKey.Descending.get -> bool
 FluentCMS.Components.FlSortKey.FlSortKey(string! key, bool descending = false) -> void

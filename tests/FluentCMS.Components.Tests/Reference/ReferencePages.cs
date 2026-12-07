@@ -40,6 +40,7 @@ internal static class ReferencePages
         new("text-input", "text-input", ["FlTextInput"], Guides: Forms, Examples: 4),
         new("text-area", "text-area", ["FlTextArea"], Guides: Forms),
         new("number-input", "number-input", ["FlNumberInput"], Guides: Forms),
+        new("slider", "slider", ["FlSlider"], Guides: Forms),
         new("select", "select", ["FlSelect"], Guides: Forms),
         new("combobox", "combobox", ["FlCombobox"], Guides: Forms, Examples: 5),
         new("file-drop-zone", "file-drop-zone", ["FlFileDropZone"], Guides: Forms),
