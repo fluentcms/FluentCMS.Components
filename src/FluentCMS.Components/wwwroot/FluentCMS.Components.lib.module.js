@@ -804,7 +804,8 @@ const comboInput = 'input.fl-combobox__input[role="combobox"]';
 const comboPopover = '.fl-combobox__popover[popover]';
 const comboOption = '.fl-combobox__option[role="option"]';
 const comboQuery = 'data-fl-query';
-const comboTyped = new WeakSet();
+// The inputs whose text the list does not answer yet, with the last arrow key pressed meanwhile.
+const comboTyped = new WeakMap();
 // The tag buttons that Backspace has pressed since the input took focus. A second Backspace that comes before .NET
 // has removed the first tag goes to the tag before it.
 const comboAsked = new WeakMap();
@@ -816,6 +817,8 @@ function comboParts(root) {
   const list = popover?.querySelector(':scope > .fl-combobox__list');
   return supports.popover && input && list ? { input, popover, list } : null;
 }
+
+const comboAnswers = ({ input, list }) => list.getAttribute(comboQuery) === input.value && list.getAttribute('aria-busy') !== 'true';
 
 const comboChoices = list => [...list.querySelectorAll(`${comboOption}:not([aria-disabled="true"])`)];
 
@@ -846,10 +849,15 @@ function syncCombo(root) {
     comboOpen(parts, false);
     return;
   }
-  if (comboTyped.has(input) && list.getAttribute(comboQuery) === input.value && list.getAttribute('aria-busy') !== 'true') {
+  if (comboTyped.has(input) && comboAnswers(parts)) {
+    const key = comboTyped.get(input);
     comboTyped.delete(input);
+    const choices = comboChoices(list);
+    const moved = document.getElementById(input.getAttribute('aria-activedescendant') ?? '');
     // An input that takes typed text keeps it: no option becomes active until an arrow key moves to one.
-    comboActivate(parts, popover.matches(':popover-open') && !input.hasAttribute('data-fl-text') ? comboChoices(list)[0] ?? null : null);
+    const option = !key ? (input.hasAttribute('data-fl-text') ? null : choices[0])
+      : choices.includes(moved) ? moved : key === 'ArrowUp' ? choices.at(-1) : choices[0];
+    comboActivate(parts, popover.matches(':popover-open') ? option ?? null : null);
     return;
   }
   const id = input.getAttribute('aria-activedescendant');
@@ -891,7 +899,7 @@ function onComboInput({ target }) {
   const parts = comboParts(target.closest(combo));
   if (!parts) return;
   comboActivate(parts, null);
-  comboTyped.add(target);
+  comboTyped.set(target, null);
   comboOpen(parts, true);
   // A text the list already answers gets no new answer to wait for.
   syncCombo(target.closest(combo));
@@ -918,7 +926,9 @@ function onComboKey(event) {
     case 'ArrowUp': {
       event.preventDefault();
       comboOpen(parts, true);
-      comboTyped.delete(input);
+      // A key pressed before the list answers the text moves again once it does.
+      if (comboTyped.has(input) && !comboAnswers(parts)) comboTyped.set(input, event.key);
+      else comboTyped.delete(input);
       const choices = comboChoices(parts.list);
       const at = choices.indexOf(active);
       const next = event.key === 'ArrowDown' ? (at + 1) % choices.length : (at < 0 ? choices.length : at) - 1;
