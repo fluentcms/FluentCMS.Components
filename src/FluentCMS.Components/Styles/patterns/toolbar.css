@@ -35,6 +35,13 @@
       min-inline-size: 0;
     }
 
+    /* A text input for a filter, in a group: it has a width to grow from, so
+       the group is sized with it and wraps only when it runs out of room. */
+    & .fl-toolbar__group > .fl-toolbar__field {
+      flex: 1 1 var(--fl-size-3xs);
+      min-inline-size: 0;
+    }
+
     & > .fl-toolbar__end {
       display: flex;
       flex-wrap: wrap;

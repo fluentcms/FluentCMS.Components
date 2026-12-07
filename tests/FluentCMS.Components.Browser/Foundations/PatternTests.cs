@@ -149,6 +149,20 @@ public sealed class PatternTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData(Page = Path, Check = PageCheck.Look)]
+    public async Task ToolbarFilterInputsAndButtonShareARowAt1280AndWrapAt320(RenderMode mode)
+    {
+        foreach ((int width, bool sameRow) in new[] { (1280, true), (320, false) })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = width });
+            ILocator controls = sample.Page.Locator("#pattern-filters").Locator("input, button");
+            await Expect(controls).ToHaveCountAsync(3);
+            double[] tops = await controls.EvaluateAllAsync<double[]>("els => els.map(el => Math.round(el.getBoundingClientRect().top))");
+            Assert.True(sameRow == (tops.Distinct().Count() == 1), $"{width}: tops {string.Join(", ", tops)}");
+        }
+    }
+
+    [Theory]
+    [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task EachPatternRendersItsSemanticsAndReflows(RenderMode mode)
     {
         foreach (string density in new[] { "comfortable", "compact" })

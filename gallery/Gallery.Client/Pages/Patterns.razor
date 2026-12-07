@@ -123,11 +123,19 @@
                     <button class="fl-button" type="submit" name="view" value="scheduled">Find scheduled articles</button>
                 </div>
             </form>
+            <form id="pattern-filters" class="fl-toolbar" aria-label="Queue filters" onsubmit="return false">
+                <div class="fl-toolbar__group">
+                    <span class="fl-input fl-toolbar__field"><input class="fl-input__control" type="text" name="type" placeholder="Type" aria-label="Type" /></span>
+                    <span class="fl-input fl-toolbar__field"><input class="fl-input__control" type="text" name="queue" placeholder="Queue" aria-label="Queue" /></span>
+                    <button class="fl-button" type="submit">Apply</button>
+                </div>
+            </form>
             @if (View is "all" or "draft" or "scheduled")
             {
                 <p id="pattern-search-result">Search: <strong>@Query</strong>. View: <strong>@View</strong>.</p>
             }
         </Demo>
+        <p>Put each text input of a filter in a <code>fl-toolbar__group</code> inside <code>fl-toolbar__field</code>, so the group wraps only when it runs out of room.</p>
         <h3 id="search-field">Search field</h3>
         <p>Add <code>fl-search-field</code> to the <code>fl-input</code> box and <code>fl-search-field__control</code> to the named search input. Give it a label even when you show only a placeholder. The global search in the reference screens adds <code>fl-search-field--global</code> for a wider box. The optional <code>__clear</code> and <code>__hint</code> parts only control visibility; leave them out unless the host implements the clear action and shortcut.</p>
         <Example Code="@SearchCode" />
