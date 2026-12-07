@@ -12,6 +12,8 @@ public sealed partial class FlTextInput : IFlFieldControl
     [Parameter] public string? Prefix { get; set; }
     [Parameter] public string? Suffix { get; set; }
     [Parameter] public bool Clearable { get; set; }
+    [Parameter] public bool Copyable { get; set; }
+    [Parameter] public bool Secret { get; set; }
     [Parameter] public bool Mono { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public bool Disabled { get; set; }
@@ -101,6 +103,11 @@ public sealed partial class FlTextInput : IFlFieldControl
             throw new InvalidOperationException("FlTextInput takes an Icon or a Prefix at its start, not both.");
         }
 
+        if (Secret && (!ReadOnly || Type == FlTextInputType.Password))
+        {
+            throw new InvalidOperationException("FlTextInput hides a Secret that is ReadOnly and not of the Password type.");
+        }
+
         if (AdvisoryMaxLength < 0 || (AdvisoryMaxLength is { } advisory && MaxLength is { } hard && advisory > hard))
         {
             throw new InvalidOperationException("FlTextInput needs an AdvisoryMaxLength of 0 or more, and no larger than MaxLength.");
@@ -126,6 +133,8 @@ public sealed partial class FlTextInput : IFlFieldControl
         _typed = args.Value?.ToString()?.Length ?? 0;
         _binding.Changed();
     }
+
+    private void OnCopy(ChangeEventArgs args) => FlCopyAction.Announce(Services, args);
 
     protected override bool TryParseValueFromString(string? value, out string? result, [NotNullWhen(false)] out string? validationErrorMessage)
     {

@@ -79,4 +79,9 @@ public enum FlText
     ComboboxAdd,
     TabStatus,
     CheckboxGridAll,
+    Copy,
+    Copied,
+    CopyRefused,
+    ShowValue,
+    ValueHidden,
 }

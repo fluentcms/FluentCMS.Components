@@ -83,6 +83,11 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.ComboboxAdd => "Add “{0}”",
         FlText.TabStatus => ", {0}",
         FlText.CheckboxGridAll => "All in {0}",
+        FlText.Copy => "Copy",
+        FlText.Copied => "Copied",
+        FlText.CopyRefused => "Could not copy. Select the value and copy it by hand.",
+        FlText.ShowValue => "Show value",
+        FlText.ValueHidden => "The value is hidden.",
         _ => throw new ArgumentOutOfRangeException(nameof(text), text, "No English text is defined."),
     };
 }

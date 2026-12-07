@@ -42,6 +42,19 @@
         </Demo>
     </Section>
 
+    <Section Title="A value to copy, and a secret" Id="textarea-copy">
+        <p><code>Copyable</code> and <code>Secret</code> work as on the <PageLink Page="text-input" Fragment="input-copy">text input</PageLink>. The buttons lie inside the text area at the end of its first line, and a hidden secret keeps the height of its rows under the mask.</p>
+        <Demo Column Narrow>
+            <FlField Label="Recovery codes" Help="Each code works once.">
+                <FlTextArea id="area-copy-secret" Value="@Codes" ValueExpression="() => _sample" name="codes" Rows="4" ReadOnly Mono Secret Copyable />
+            </FlField>
+            <FlField Label="Public key">
+                <FlTextArea id="area-copy" Value="@Key" ValueExpression="() => _sample" name="key" Rows="2" ReadOnly Mono Copyable />
+            </FlField>
+        </Demo>
+        <Example Code="@CopyCode" />
+    </Section>
+
     <Section Title="States" Id="textarea-matrix">
         <p>Read across a row to compare states. Read-only keeps the value in the tab order and in the form; disabled leaves both.</p>
         <StateMatrix States="States">
@@ -88,6 +101,8 @@
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, Medium or Large.</ParameterRow>
             <ParameterRow Name="AutoGrow" Type="bool" Default="false">Grows with its content and has no handle.</ParameterRow>
             <ParameterRow Name="Mono" Type="bool" Default="false">For a value that is code.</ParameterRow>
+            <ParameterRow Name="Copyable" Type="bool" Default="false">Adds Copy, which writes the value to the clipboard and announces the result. Left out where scripting is off.</ParameterRow>
+            <ParameterRow Name="Secret" Type="bool" Default="false">Hides the value behind a mask until Show value is pressed. Needs <code>ReadOnly</code>. The value shows where scripting is off.</ParameterRow>
             <ParameterRow Name="ReadOnly" Type="bool" Default="false">Focusable and posted, but not editable.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">Not focusable and not posted.</ParameterRow>
             <ParameterRow Name="MaxLength" Type="int?" Default="null">The native limit. In a field it also shows the counter.</ParameterRow>
@@ -99,17 +114,28 @@
 
     <Section Title="Spec">
         <SpecTable>
-            <SpecRow Name="Element">A native <code>textarea</code> with the class itself: it needs no box, since it holds no icon, affix or action.</SpecRow>
+            <SpecRow Name="Element">A native <code>textarea</code> with the class itself: it needs no box, since it holds no icon or affix. With Copy or Secret it lies in a <code>div.fl-textarea-box</code> with its mask and its buttons.</SpecRow>
             <SpecRow Name="ARIA and keys">A native multi-line text box, named by its field's label or by <code>aria-label</code>. Enter starts a new line; Tab leaves. Invalid: <code>aria-invalid="true"</code>. The counter is the field's meta, listed in <code>aria-describedby</code>.</SpecRow>
             <SpecRow Name="Level">Static. Posts as a form field. The counter shows the rendered length in static mode and follows typing in an interactive one.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-textarea</code> with <code>--s</code>, <code>--l</code>, <code>--mono</code>, <code>--auto</code>.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-textarea</code> with <code>--s</code>, <code>--l</code>, <code>--mono</code>, <code>--auto</code>; <code>fl-textarea-box</code> with <code>__mask</code>, <code>__actions</code> and <code>__action</code>.</SpecRow>
             <SpecRow Name="Tokens">Control height, padding and radius; the surface, border, text, danger and disabled colours; the focus ring on the border. Own: <code>--fl-textarea-height</code>, <code>-padding</code>, <code>-padding-block</code>, <code>-font-size</code>.</SpecRow>
         </SpecTable>
     </Section>
 </GalleryPage>
 
+<FlToastRegion />
+
 @code {
     [SupplyParameterFromForm(FormName = "area-notes")] private ReleaseNotes? Notes { get; set; }
+
+    private const string Codes = "4F7K-Q2MZ\n9XTR-8C3D\nH6WB-1PLE\nZ5NV-7GYA";
+    private const string Key = "ed25519 7c1f 9a42 e0b3 58d6 2f91 c4a7 0e3b 86d5 a1f2 4c9e 7b30 d158";
+
+    private const string CopyCode = """
+        <FlField Label="Recovery codes" Help="Each code works once.">
+            <FlTextArea Value="@codes" ValueExpression="() => codes" Rows="4" ReadOnly Mono Secret Copyable />
+        </FlField>
+        """;
 
     private static readonly FlSize[] Sizes = [FlSize.Small, FlSize.Medium, FlSize.Large];
     private static readonly string[] States = ["Rest", "Hover", "Focus", "Read-only", "Invalid", "Disabled"];

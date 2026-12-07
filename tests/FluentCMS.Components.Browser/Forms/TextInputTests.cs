@@ -184,7 +184,7 @@ public sealed class TextInputTests(GalleryFixture gallery)
             await Expect(action).ToBeHiddenAsync();
         }
         // The host's action is its own, and stays: here a submit button of its form.
-        await Expect(page.Locator("main button.fl-input__action")).ToHaveCountAsync(9);
+        await Expect(page.Locator("main button.fl-input__action:not([data-fl-copy], [data-fl-secret])")).ToHaveCountAsync(9);
         await Expect(page.Locator("#input-slug-lock")).ToBeVisibleAsync();
         IResponse locked = await page.RunAndWaitForResponseAsync(() => page.Locator("#input-slug-lock").ClickAsync(),
             res => res.Request.IsNavigationRequest && res.Request.Frame == page.MainFrame);

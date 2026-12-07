@@ -141,9 +141,35 @@
       }
     }
 
-    /* Clear and show password run in the library's script; with scripting off they are left out. */
+    /* Secret: the mask stands in the place of the value until Show value is pressed. With scripting off nothing
+       could show it, so the value shows and the mask does not. */
+    & > .fl-input__mask {
+      display: none;
+      flex: 1;
+      align-items: center;
+      min-inline-size: 0;
+      padding-inline: var(--fl-input-padding);
+      overflow: hidden;
+      color: var(--fl-color-text-subtle);
+      letter-spacing: var(--fl-letter-spacing-caps);
+      white-space: nowrap;
+    }
+
+    @media not (scripting: none) {
+      &:has(> .fl-input__action[data-fl-secret][aria-pressed="false"]) {
+        & > .fl-input__control {
+          display: none;
+        }
+
+        & > .fl-input__mask {
+          display: flex;
+        }
+      }
+    }
+
+    /* Clear, show password, copy and show value run in the library's script; with scripting off they are left out. */
     @media (scripting: none) {
-      & > .fl-input__action:is([data-fl-clear], [data-fl-reveal]) {
+      & > .fl-input__action:is([data-fl-clear], [data-fl-reveal], [data-fl-copy], [data-fl-secret]) {
         display: none;
       }
     }
@@ -231,6 +257,25 @@
         & > .fl-input__affix {
           color: GrayText;
         }
+      }
+    }
+  }
+
+  /* Copy, in a text input and in a text area, shows a check while the value is on the clipboard. */
+  button[data-fl-copy] {
+    & > .fl-copy__done {
+      display: none;
+    }
+
+    &[data-fl-copied] {
+      color: var(--fl-color-success-text);
+
+      & > .fl-copy__icon {
+        display: none;
+      }
+
+      & > .fl-copy__done {
+        display: block;
       }
     }
   }

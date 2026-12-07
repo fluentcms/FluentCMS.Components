@@ -10,6 +10,8 @@ public sealed partial class FlTextArea : IFlFieldControl
     [Parameter] public FlSize Size { get; set; } = FlSize.Medium;
     [Parameter] public bool AutoGrow { get; set; }
     [Parameter] public bool Mono { get; set; }
+    [Parameter] public bool Copyable { get; set; }
+    [Parameter] public bool Secret { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public int? MaxLength { get; set; }
@@ -58,6 +60,9 @@ public sealed partial class FlTextArea : IFlFieldControl
         }
     }
 
+    // The mask stands over the hidden value in its place, so it takes the size of the text area.
+    private string MaskClass => "fl-textarea fl-textarea-box__mask" + Size switch { FlSize.Small => " fl-textarea--s", FlSize.Large => " fl-textarea--l", _ => "" };
+
     private IEnumerable<KeyValuePair<string, object>>? ControlAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes);
 
     private bool IsRequired => _binding.IsRequired(AdditionalAttributes);
@@ -80,6 +85,11 @@ public sealed partial class FlTextArea : IFlFieldControl
         if (Rows < 1)
         {
             throw new InvalidOperationException("FlTextArea needs Rows of 1 or more.");
+        }
+
+        if (Secret && !ReadOnly)
+        {
+            throw new InvalidOperationException("FlTextArea hides a Secret that is ReadOnly.");
         }
 
         if (AdvisoryMaxLength < 0 || (AdvisoryMaxLength is { } advisory && MaxLength is { } hard && advisory > hard))
@@ -107,6 +117,8 @@ public sealed partial class FlTextArea : IFlFieldControl
         _typed = args.Value?.ToString()?.Length ?? 0;
         _binding.Changed();
     }
+
+    private void OnCopy(ChangeEventArgs args) => FlCopyAction.Announce(Services, args);
 
     protected override bool TryParseValueFromString(string? value, out string? result, [NotNullWhen(false)] out string? validationErrorMessage)
     {

@@ -457,6 +457,63 @@ function onInputAction({ target }) {
   input.focus();
 }
 
+// Copy and Secret of a text input and a text area. A secret is hidden while its button is not pressed: the stylesheet
+// reads aria-pressed, and with scripting off it shows the value. Copy writes the value to the clipboard and tells
+// .NET the result, which an interactive component announces; in a static page nothing can announce it, so the button
+// takes the name Copied for a while. A refused clipboard leaves the value shown and selected, to copy by hand.
+const valueBox = ':is(.fl-input, .fl-textarea-box)';
+const secretButton = `${valueBox} button[data-fl-secret]`;
+const copyButton = `${valueBox} button[data-fl-copy]`;
+const copyEvent = 'flcopy';
+const copyTime = 2000;
+const copyTimers = new WeakMap();
+
+function valueControl(button) {
+  return button.closest(valueBox)?.querySelector(':scope > :is(input.fl-input__control, textarea.fl-textarea)');
+}
+
+function onSecret({ target }) {
+  const button = target.closest?.(secretButton);
+  if (!button || button.disabled) return;
+  button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+}
+
+async function onCopy({ target }) {
+  const button = target.closest?.(copyButton);
+  const control = button && valueControl(button);
+  if (!control || button.disabled || control.disabled) return;
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(control.value);
+    copied = true;
+  } catch {
+    // No clipboard here, or the browser refused it.
+  }
+  if (!button.isConnected) return;
+  if (copied) {
+    showCopied(button);
+  } else {
+    const secret = button.parentElement.querySelector(':scope > button[data-fl-secret][aria-pressed="false"]');
+    secret?.setAttribute('aria-pressed', 'true');
+    control.focus();
+    control.select();
+  }
+  button.dispatchEvent(new CustomEvent(copyEvent, { bubbles: true, detail: copied ? 'copied' : 'refused' }));
+}
+
+function showCopied(button) {
+  clearTimeout(copyTimers.get(button));
+  if (!button.hasAttribute('data-fl-copied')) {
+    button.setAttribute('data-fl-copied', button.getAttribute('aria-label') ?? '');
+    if (button.dataset.flCopy !== 'announce') button.setAttribute('aria-label', button.dataset.flCopiedText);
+  }
+  copyTimers.set(button, setTimeout(() => {
+    const label = button.getAttribute('data-fl-copied');
+    button.removeAttribute('data-fl-copied');
+    if (button.dataset.flCopy !== 'announce') button.setAttribute('aria-label', label);
+  }, copyTime));
+}
+
 // A live text field sends .NET every input event. The text of an unfinished composition is not a value yet, so it is
 // held back from Blazor's listener on the document, which is added after this one, and the finished text is sent when
 // the composition ends. Where the browser sends its own input after compositionend, the second, equal value changes
@@ -2041,6 +2098,8 @@ function start() {
   window.addEventListener('change', onGridChange, true);
   document.addEventListener('click', onGridClick);
   document.addEventListener('click', onInputAction);
+  document.addEventListener('click', onSecret);
+  document.addEventListener('click', onCopy);
   document.addEventListener('input', onLiveInput);
   document.addEventListener('input', ({ target }) => syncSlider(target));
   document.addEventListener('compositionend', onLiveCompositionEnd);
@@ -2134,7 +2193,7 @@ function afterStarted(blazor) {
   start();
   registerTreeEvent(blazor);
   if (eventsRegistered) return;
-  for (const name of [disclosureEvent, overlayEvent, sortEvent]) {
+  for (const name of [disclosureEvent, overlayEvent, sortEvent, copyEvent]) {
     blazor.registerCustomEventType(name, { createEventArgs: event => ({ value: event.detail }) });
   }
   eventsRegistered = true;

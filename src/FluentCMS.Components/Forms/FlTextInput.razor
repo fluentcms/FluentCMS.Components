@@ -1,5 +1,6 @@
 @namespace FluentCMS.Components
 @using Microsoft.AspNetCore.Components.Web
+@using FluentCMS.Components.CopyEvents
 @inherits Microsoft.AspNetCore.Components.Forms.InputBase<string?>
 
 <span class="@BoxClass">
@@ -23,6 +24,10 @@
                @bind="CurrentValueAsString" @oninput="InputHandler" maxlength="@MaxLength" readonly="@ReadOnly" disabled="@Disabled"
                required="@IsRequired" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" />
     }
+    @if (Secret)
+    {
+        <span class="fl-input__mask"><span aria-hidden="true">@FlCopyAction.Mask</span><span class="fl-visually-hidden">@Services.GetText(FlText.ValueHidden)</span></span>
+    }
     @if (Suffix is not null)
     {
         <span class="fl-input__affix"><span>@Suffix</span></span>
@@ -38,6 +43,21 @@
         <button type="button" class="fl-input__action" aria-label="@Services.GetText(FlText.ShowPassword)" aria-pressed="false"
                 disabled="@Disabled" data-fl-reveal>
             <FlIcon Icon="FlIcons.Eye" />
+        </button>
+    }
+    @if (Secret)
+    {
+        <button type="button" class="fl-input__action" aria-label="@Services.GetText(FlText.ShowValue)" aria-pressed="false"
+                disabled="@Disabled" data-fl-secret>
+            <FlIcon Icon="FlIcons.Eye" />
+        </button>
+    }
+    @if (Copyable)
+    {
+        <button type="button" class="fl-input__action" aria-label="@Services.GetText(FlText.Copy)" disabled="@Disabled"
+                data-fl-copy="@FlCopyAction.Mode(RendererInfo.IsInteractive || AssignedRenderMode is not null)" data-fl-copied-text="@Services.GetText(FlText.Copied)" @onflcopy="OnCopy">
+            <FlIcon Icon="FlIcons.Copy" class="fl-copy__icon" />
+            <FlIcon Icon="FlIcons.Check" class="fl-copy__done" />
         </button>
     }
     @Actions
