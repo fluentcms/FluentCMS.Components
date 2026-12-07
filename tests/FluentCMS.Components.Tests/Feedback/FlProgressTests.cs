@@ -103,14 +103,14 @@ public sealed class FlProgressTests : IDisposable
     }
 
     [Theory]
-    [InlineData(FlBadgeTone.Accent, "fl-progress")]
-    [InlineData(FlBadgeTone.Neutral, "fl-progress fl-progress--neutral")]
-    [InlineData(FlBadgeTone.Success, "fl-progress fl-progress--success")]
-    [InlineData(FlBadgeTone.Warning, "fl-progress fl-progress--warning")]
-    [InlineData(FlBadgeTone.Danger, "fl-progress fl-progress--danger")]
-    [InlineData(FlBadgeTone.Info, "fl-progress fl-progress--info")]
-    [InlineData(FlBadgeTone.Pending, "fl-progress fl-progress--pending")]
-    public void ToneSetsOnlyItsClass(FlBadgeTone tone, string classes)
+    [InlineData(FlTone.Accent, "fl-progress")]
+    [InlineData(FlTone.Neutral, "fl-progress fl-progress--neutral")]
+    [InlineData(FlTone.Success, "fl-progress fl-progress--success")]
+    [InlineData(FlTone.Warning, "fl-progress fl-progress--warning")]
+    [InlineData(FlTone.Danger, "fl-progress fl-progress--danger")]
+    [InlineData(FlTone.Info, "fl-progress fl-progress--info")]
+    [InlineData(FlTone.Pending, "fl-progress fl-progress--pending")]
+    public void ToneSetsOnlyItsClass(FlTone tone, string classes)
     {
         var cut = _context.Render<FlProgress>(p => p.Add(b => b.Tone, tone).Add(b => b.Value, 1).Add(b => b.Label, "x"));
 

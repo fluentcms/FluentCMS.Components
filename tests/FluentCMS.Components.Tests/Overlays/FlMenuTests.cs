@@ -58,7 +58,7 @@ public sealed class FlMenuTests : IDisposable
         Assert.False(menu.HasAttribute("data-fl-overlay-open"));
         Assert.Single(menu.Children);
 
-        cut.Render(p => p.Add(c => c.Align, FlMenuAlign.End));
+        cut.Render(p => p.Add(c => c.Align, FlAlign.End));
         Assert.Equal("fl-menu fl-menu--end extra", cut.Find("div#actions").ClassName);
     }
 

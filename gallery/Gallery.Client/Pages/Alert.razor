@@ -17,14 +17,14 @@
 
     <Section Title="Parts" Id="parts">
         <Demo Column>
-            <FlAlert Tone="FlBadgeTone.Warning" Title="The plan reaches its limit">
+            <FlAlert Tone="FlTone.Warning" Title="The plan reaches its limit">
                 <ChildContent>The workspace has 48 of its 50 members. A new member cannot be invited once the limit is reached.</ChildContent>
                 <Actions>
                     <FlButton Size="FlSize.Small" Href="@Context.Href("alert", "parts")">See the plans</FlButton>
                     <FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" Href="@Context.Href("alert", "tones")">Manage members</FlButton>
                 </Actions>
             </FlAlert>
-            <FlAlert Tone="FlBadgeTone.Info" Title="Without a close button">
+            <FlAlert Tone="FlTone.Info" Title="Without a close button">
                 <ChildContent>An alert that states a lasting fact about the page has no close button.</ChildContent>
             </FlAlert>
             <FlAlert NoIcon>Without an icon, for a quiet note inside a form or a card.</FlAlert>
@@ -37,8 +37,8 @@
         <p>A routine alert has <code>role="status"</code>, a polite live region. An urgent one has <code>Assertive</code>, which gives it <code>role="alert"</code>, an assertive one. Keep urgent for an error that appears after an action. How a screen reader speaks either differs between readers and browsers, and this page does not claim any speech: it shows which elements exist and when.</p>
         <p>An alert that is in the page from the start is content of the page, not an update. These two are such alerts; a reader finds them where they stand.</p>
         <Demo Column>
-            <FlAlert id="alert-routine" Tone="FlBadgeTone.Success" Title="Saved">The changes were saved.</FlAlert>
-            <FlAlert id="alert-urgent" Tone="FlBadgeTone.Danger" Assertive Title="The changes were not saved">The connection was lost while saving. What you typed is still in the form.</FlAlert>
+            <FlAlert id="alert-routine" Tone="FlTone.Success" Title="Saved">The changes were saved.</FlAlert>
+            <FlAlert id="alert-urgent" Tone="FlTone.Danger" Assertive Title="The changes were not saved">The connection was lost while saving. What you typed is still in the form.</FlAlert>
         </Demo>
         <p>A message that arrives later is an update, and a live region reports changes to what it holds, so the region has to be in the page before the message. The host puts the region in, empty and with no box of its own, and puts alerts into it with <code>Announce="false"</code>, which leaves the alert without a role: the region is the only live element in this markup. A region holds the current message, and the host replaces it with the next one instead of adding to a list, so a reader is not handed earlier messages again. Whether and how any of it is spoken depends on the screen reader and the browser, and is not checked here. The buttons need an interactive mode and are disabled in static mode.</p>
         <Demo Column>
@@ -82,7 +82,7 @@
                 {
                     <input type="hidden" name="dir" value="@Context.Settings.Direction" />
                 }
-                <FlAlert id="alert-plan" Tone="FlBadgeTone.Warning" Title="Scheduled maintenance" Dismissible DismissSubmit DismissAttributes="@PlanClose">
+                <FlAlert id="alert-plan" Tone="FlTone.Warning" Title="Scheduled maintenance" Dismissible DismissSubmit DismissAttributes="@PlanClose">
                     The workspace is read-only on Sunday from 02:00 to 04:00.
                 </FlAlert>
             </form>
@@ -91,7 +91,7 @@
         <Demo Column>
             @if (_open)
             {
-                <FlAlert id="alert-callback" Tone="FlBadgeTone.Info" Title="A new version is ready" Dismissible OnDismiss="Close">Reload the page to use it.</FlAlert>
+                <FlAlert id="alert-callback" Tone="FlTone.Info" Title="A new version is ready" Dismissible OnDismiss="Close">Reload the page to use it.</FlAlert>
             }
             else
             {
@@ -100,7 +100,7 @@
             }
             @if (_urgentOpen)
             {
-                <FlAlert id="alert-urgent-callback" Tone="FlBadgeTone.Danger" Assertive Title="The file was not uploaded" Dismissible OnDismiss="CloseUrgent">It is larger than 20 MB. Choose a smaller one.</FlAlert>
+                <FlAlert id="alert-urgent-callback" Tone="FlTone.Danger" Assertive Title="The file was not uploaded" Dismissible OnDismiss="CloseUrgent">It is larger than 20 MB. Choose a smaller one.</FlAlert>
             }
             else
             {
@@ -113,7 +113,7 @@
     <Section Title="States of the close button" Id="alert-states">
         <p>The alert has no state of its own; only its close button has. Pointed at, focus and pressed are forced by the gallery. These alerts are drawings of the states, so they are inert: they take no focus and do nothing. The working close buttons are above.</p>
         <StateMatrix States="States" tabindex="0" role="region" aria-label="States of the close button">
-            @foreach (var row in new[] { (Label: "Info", Tone: FlBadgeTone.Info, Text: "Ready to review."), (Label: "Danger", Tone: FlBadgeTone.Danger, Text: "Could not upload.") })
+            @foreach (var row in new[] { (Label: "Info", Tone: FlTone.Info, Text: "Ready to review."), (Label: "Danger", Tone: FlTone.Danger, Text: "Could not upload.") })
             {
                 <StateRow Label="@row.Label">
                     @foreach (string state in States)
@@ -129,7 +129,7 @@
 
     <Section Title="Parameters">
         <ParameterTable>
-            <ParameterRow Name="Tone" Type="FlBadgeTone" Default="Neutral">Neutral, Info, Success, Warning, Danger or Pending. Accent is rejected.</ParameterRow>
+            <ParameterRow Name="Tone" Type="FlTone" Default="Neutral">Neutral, Info, Success, Warning, Danger or Pending. Accent is rejected.</ParameterRow>
             <ParameterRow Name="Title" Type="string?" Default="null">The first line, in a heavier weight. With an <code>id</code> on the alert, the title is its name through <code>aria-labelledby</code>, with the id <code>…-title</code>.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The text, in a block. An alert needs a title or a text.</ParameterRow>
             <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Small buttons or links under the text.</ParameterRow>
@@ -157,21 +157,21 @@
 </GalleryPage>
 
 @code {
-    private sealed record Message(int Id, FlBadgeTone Tone, bool Urgent, string Title, string Text);
+    private sealed record Message(int Id, FlTone Tone, bool Urgent, string Title, string Text);
 
     [CascadingParameter] public GalleryContext Context { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "alert-dismissed")] private string? Closed { get; set; }
 
     private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed"];
 
-    private static readonly (FlBadgeTone Tone, string Text)[] Tones =
+    private static readonly (FlTone Tone, string Text)[] Tones =
     [
-        (FlBadgeTone.Neutral, "This project is read-only for your role."),
-        (FlBadgeTone.Info, "A new version of the workspace settings is ready to review."),
-        (FlBadgeTone.Success, "The members were imported. 24 were added and 2 were already there."),
-        (FlBadgeTone.Warning, "The workspace has 48 of its 50 members."),
-        (FlBadgeTone.Danger, "The file could not be uploaded. It is larger than 20 MB."),
-        (FlBadgeTone.Pending, "The export is being prepared. It is sent to your email when it is ready."),
+        (FlTone.Neutral, "This project is read-only for your role."),
+        (FlTone.Info, "A new version of the workspace settings is ready to review."),
+        (FlTone.Success, "The members were imported. 24 were added and 2 were already there."),
+        (FlTone.Warning, "The workspace has 48 of its 50 members."),
+        (FlTone.Danger, "The file could not be uploaded. It is larger than 20 MB."),
+        (FlTone.Pending, "The export is being prepared. It is sent to your email when it is ready."),
     ];
 
     private static readonly IReadOnlyDictionary<string, object> PlanClose = new Dictionary<string, object> { ["name"] = "alert-dismissed", ["value"] = "plan" };
@@ -186,9 +186,9 @@
     private ElementReference _restore;
     private ElementReference _restoreUrgent;
 
-    private void AddRoutine() => Replace(_routine, new(_next, FlBadgeTone.Success, false, "Saved", $"The changes were saved (update {_next++})."));
+    private void AddRoutine() => Replace(_routine, new(_next, FlTone.Success, false, "Saved", $"The changes were saved (update {_next++})."));
 
-    private void AddUrgent() => Replace(_urgent, new(_next, FlBadgeTone.Danger, true, "The changes were not saved", $"The connection was lost while saving (attempt {_next++})."));
+    private void AddUrgent() => Replace(_urgent, new(_next, FlTone.Danger, true, "The changes were not saved", $"The connection was lost while saving (attempt {_next++})."));
 
     // One current message in each region: the next replaces the last.
     private static void Replace(List<Message> region, Message message)
@@ -233,11 +233,11 @@
     };
 
     private const string TonesCode = """
-        <FlAlert Tone="FlBadgeTone.Warning">The workspace has 48 of its 50 members.</FlAlert>
+        <FlAlert Tone="FlTone.Warning">The workspace has 48 of its 50 members.</FlAlert>
         """;
 
     private const string PartsCode = """
-        <FlAlert Tone="FlBadgeTone.Warning" Title="The plan reaches its limit">
+        <FlAlert Tone="FlTone.Warning" Title="The plan reaches its limit">
             <ChildContent>A new member cannot be invited once the limit is reached.</ChildContent>
             <Actions><FlButton Size="FlSize.Small" Href="/plans">See the plans</FlButton></Actions>
         </FlAlert>
@@ -245,19 +245,19 @@
 
     private const string AnnounceCode = """
         @* In the page from the start: content, found where it stands. *@
-        <FlAlert Tone="FlBadgeTone.Danger" Assertive Title="The changes were not saved">The connection was lost.</FlAlert>
+        <FlAlert Tone="FlTone.Danger" Assertive Title="The changes were not saved">The connection was lost.</FlAlert>
 
         @* Updates: the region is in the page before any message and holds the current one; the alert inside has no role of its own. *@
         <div role="status">
             @foreach (var message in saved)
             {
-                <FlAlert @key="message.Id" Announce="false" Tone="FlBadgeTone.Success">@message.Text</FlAlert>
+                <FlAlert @key="message.Id" Announce="false" Tone="FlTone.Success">@message.Text</FlAlert>
             }
         </div>
         <div role="alert">
             @foreach (var message in failures)
             {
-                <FlAlert @key="message.Id" Announce="false" Tone="FlBadgeTone.Danger">@message.Text</FlAlert>
+                <FlAlert @key="message.Id" Announce="false" Tone="FlTone.Danger">@message.Text</FlAlert>
             }
         </div>
         """;

@@ -2,6 +2,6 @@ namespace FluentCMS.Components;
 
 public enum FlDensity
 {
-    Comfortable,
-    Compact,
+    Comfortable = 0,
+    Compact = 1,
 }

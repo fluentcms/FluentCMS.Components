@@ -68,7 +68,7 @@ The host owns what is checked. An item tells the host and draws what the host pa
 | --- | --- | --- | --- |
 | `id` | `attribute` | `Required` | The button opens the menu by naming this id in `popovertarget`. Give the button `aria-haspopup="menu"` as well. |
 | `Label` | `string?` | `null` | The name of the menu. Without it, pass `aria-labelledby` with the id of the button. |
-| `Align` | `FlMenuAlign` | `Start` | The edge of the button that the menu lies along: `End` for a button at the end of a row. |
+| `Align` | `FlAlign` | `Start` | The edge of the button that the menu lies along: `End` for a button at the end of a row. |
 | `ChildContent` | `RenderFragment?` | `null` | The items, groups and separators. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the menu. Your classes are added to its own. |
 

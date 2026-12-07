@@ -6,7 +6,7 @@ public sealed class FlToastMessage
 {
     public required string Title { get; init; }
     public string? Text { get; init; }
-    public FlBadgeTone Tone { get; init; }
+    public FlTone Tone { get; init; }
     public string? ActionLabel { get; init; }
     public EventCallback OnAction { get; init; }
     public TimeSpan? Duration { get; init; }

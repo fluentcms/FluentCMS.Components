@@ -31,7 +31,7 @@
                     <div class="fl-page-header__main">
                         <div class="fl-page-header__heading">
                             <h1 class="fl-page-header__title" dir="auto">@Heading</h1>
-                            <span class="fl-page-header__state"><FlBadge id="entry-state" Tone="FlBadgeTone.Danger" Dot>In the trash</FlBadge></span>
+                            <span class="fl-page-header__state"><FlBadge id="entry-state" Tone="FlTone.Danger" Dot>In the trash</FlBadge></span>
                         </div>
                     </div>
                 </header>
@@ -69,7 +69,7 @@
                                 <FlBadge id="entry-state" Tone="Tone(state)" Dot>@(entry.IsNew && state == LocaleState.Missing ? "Not saved yet" : StateText(state))</FlBadge>
                                 @if (HasUnsavedChanges)
                                 {
-                                    <FlBadge id="entry-unsaved" Tone="FlBadgeTone.Warning">Unsaved changes</FlBadge>
+                                    <FlBadge id="entry-unsaved" Tone="FlTone.Warning">Unsaved changes</FlBadge>
                                 }
                             </span>
                         </div>
@@ -90,7 +90,7 @@
                             </Menu>
                         </FlSplitButton>
                         <FlButton id="entry-more" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.EllipsisVertical" Label="More entry actions" popovertarget="entry-menu" aria-haspopup="menu" />
-                        <FlMenu id="entry-menu" Label="Entry actions" Align="FlMenuAlign.End">
+                        <FlMenu id="entry-menu" Label="Entry actions" Align="FlAlign.End">
                             <FlMenuItem Icon="FlIcons.History" Href="@Self("entry-versions")" OnClick="@(_ => FocusFieldAsync("entry-versions"))" data-enhance-nav="false">Version history</FlMenuItem>
                             @if (!entry.IsNew)
                             {
@@ -118,7 +118,7 @@
                 <div class="gallery-live" id="entry-error-region" role="alert">
                     @if (_error is { } error)
                     {
-                        <FlAlert id="entry-error" Announce="false" Tone="FlBadgeTone.Danger" Title="@error.Title">
+                        <FlAlert id="entry-error" Announce="false" Tone="FlTone.Danger" Title="@error.Title">
                             <ChildContent>@error.Text</ChildContent>
                             <Actions>
                                 @if (error.Field is { } field)
@@ -241,7 +241,7 @@
                                     <div class="fl-stack fl-stack--gap-3">
                                         @if (state == LocaleState.Modified)
                                         {
-                                            <FlAlert id="entry-live-note" Announce="false" Tone="FlBadgeTone.Warning">A version is live in @Code. This draft has changes that are not published yet.</FlAlert>
+                                            <FlAlert id="entry-live-note" Announce="false" Tone="FlTone.Warning">A version is live in @Code. This draft has changes that are not published yet.</FlAlert>
                                         }
                                         <dl class="fl-description-list gallery-screen-facts" id="entry-locale-states">
                                             @foreach (SampleLocale locale in SampleEntry.Locales)
@@ -254,7 +254,7 @@
                                             }
                                         </dl>
                                         @* One button opens the popover whether there is a schedule or not, so focus has the same place to go back to. *@
-                                        <FlAlert id="entry-schedule-note" Announce="false" Icon="FlIcons.Calendar" Tone="@(schedule is null ? FlBadgeTone.Neutral : FlBadgeTone.Pending)"
+                                        <FlAlert id="entry-schedule-note" Announce="false" Icon="FlIcons.Calendar" Tone="@(schedule is null ? FlTone.Neutral : FlTone.Pending)"
                                                  Title="@(schedule is null ? $"No schedule for {Code}" : $"{SampleContent.ScheduleText(schedule)} · {Code}")">
                                             <ChildContent>@(schedule is null ? "Publish or unpublish at a set time." : $"In the time zone of the site, {SampleEntry.TimeZone}.")</ChildContent>
                                             <Actions>
@@ -335,7 +335,7 @@
                                                 <strong>@version.Actor</strong> @version.Verb v@(version.Number)
                                                 @if (version.Live)
                                                 {
-                                                    <span class="fl-timeline__detail"><FlBadge Tone="FlBadgeTone.Success" Dot>Live</FlBadge></span>
+                                                    <span class="fl-timeline__detail"><FlBadge Tone="FlTone.Success" Dot>Live</FlBadge></span>
                                                 }
                                             </p>
                                             <span class="fl-timeline__time"><time datetime="@version.At.ToString("s", CultureInfo.InvariantCulture)">@When(version.At)</time> <FlBadge Square Tone="version.Tone">@version.Origin</FlBadge></span>
@@ -520,7 +520,7 @@
             if (Draft is { } draft && move.TryApply(SampleEntry.BlockOrder(draft.Blocks), block => block.Key, out IReadOnlyList<SampleBlock>? moved))
             {
                 draft.Blocks = string.Join(',', moved.Select(block => block.Key));
-                _result = new(FlBadgeTone.Info, "The order of the blocks was changed", "Save the draft to keep it: " + string.Join(", ", moved.Select(block => block.Name)) + ".");
+                _result = new(FlTone.Info, "The order of the blocks was changed", "Save the draft to keep it: " + string.Join(", ", moved.Select(block => block.Name)) + ".");
             }
             return;
         }
@@ -586,17 +586,17 @@
                 }
                 _accepted[_key] = draft.Copy();
                 undo = publish;
-                message = publish ? new(FlBadgeTone.Success, $"Published {Code}", $"Version {version} of “{draft.Title}” is live.")
-                    : new(FlBadgeTone.Success, "Draft saved", $"Version {version} of the {_locale.Name} {type}.");
+                message = publish ? new(FlTone.Success, $"Published {Code}", $"Version {version} of “{draft.Title}” is live.")
+                    : new(FlTone.Success, "Draft saved", $"Version {version} of the {_locale.Name} {type}.");
                 break;
             case "unpublish":
                 if (entry.State(code) is not (LocaleState.Published or LocaleState.Modified))
                 {
-                    _result = new(FlBadgeTone.Warning, "Nothing was changed", $"The {type} is not published in {Code}.");
+                    _result = new(FlTone.Warning, "Nothing was changed", $"The {type} is not published in {Code}.");
                     return;
                 }
                 entry = entry.With(code, LocaleState.Unpublished) with { History = [.. entry.History.Select(old => old with { Live = false })] };
-                message = new(FlBadgeTone.Success, $"Unpublished {Code}", $"“{Heading}” is no longer live in {_locale.Name}.");
+                message = new(FlTone.Success, $"Unpublished {Code}", $"“{Heading}” is no longer live in {_locale.Name}.");
                 break;
             case "schedule":
                 if (draft.ScheduleAt is not { } at || at <= SampleContent.Now)
@@ -609,18 +609,18 @@
                 var schedule = new SampleSchedule(draft.ScheduleAction == "unpublish", at);
                 entry = entry.WithSchedule(code, schedule);
                 _scheduleOpen = false;
-                message = new(FlBadgeTone.Success, $"Scheduled {Code}", $"{SampleContent.ScheduleText(schedule)}, {SampleEntry.TimeZone}.");
+                message = new(FlTone.Success, $"Scheduled {Code}", $"{SampleContent.ScheduleText(schedule)}, {SampleEntry.TimeZone}.");
                 break;
             case "unschedule":
                 entry = entry.WithSchedule(code, null);
                 // The button that was pressed leaves with the schedule; the one that sets a schedule takes focus.
                 _focus = "entry-schedule-open";
-                message = new(FlBadgeTone.Success, $"Schedule removed for {Code}", $"“{Heading}” keeps its state until somebody changes it.");
+                message = new(FlTone.Success, $"Schedule removed for {Code}", $"“{Heading}” keeps its state until somebody changes it.");
                 break;
             case "trash":
                 entry = entry with { Trashed = true };
                 _trashOpen = false;
-                message = new(FlBadgeTone.Success, "Moved to the trash", $"“{Heading}” can be restored for 30 days.");
+                message = new(FlTone.Success, "Moved to the trash", $"“{Heading}” can be restored for 30 days.");
                 break;
             default:
                 return;
@@ -670,7 +670,7 @@
         // The button that was pressed leaves with the empty state; the heading of the entry takes focus.
         _focus = "entry-heading";
         Toasts.Dismiss(_undoToast);
-        Toasts.Show(new FlToastMessage { Title = "Article restored", Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = "Article restored", Tone = FlTone.Success });
     }
 
     private void Discard()
@@ -696,12 +696,12 @@
     private static string Slug(string title) =>
         string.Join('-', new string([.. title.ToLowerInvariant().Select(letter => char.IsAsciiLetterOrDigit(letter) ? letter : ' ')]).Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    private static FlBadgeTone Tone(LocaleState state) => state switch
+    private static FlTone Tone(LocaleState state) => state switch
     {
-        LocaleState.Published => FlBadgeTone.Success,
-        LocaleState.Modified => FlBadgeTone.Warning,
-        LocaleState.Unpublished => FlBadgeTone.Danger,
-        _ => FlBadgeTone.Neutral,
+        LocaleState.Published => FlTone.Success,
+        LocaleState.Modified => FlTone.Warning,
+        LocaleState.Unpublished => FlTone.Danger,
+        _ => FlTone.Neutral,
     };
 
     private static FlTabStatus? TabStatus(LocaleState state) => state switch
@@ -714,7 +714,7 @@
 
     private static string StateText(LocaleState state) => state == LocaleState.Missing ? "No translation" : state.ToString();
 
-    private sealed record Message(FlBadgeTone Tone, string Title, string Text);
+    private sealed record Message(FlTone Tone, string Title, string Text);
 
     private sealed record Problem(string Title, string Text, string? Field);
 }

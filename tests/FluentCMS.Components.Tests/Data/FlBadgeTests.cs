@@ -12,19 +12,19 @@ public sealed class FlBadgeTests : IDisposable
         var cut = _context.Render<FlBadge>(p => p.AddChildContent("Draft"));
 
         cut.MarkupMatches("""<span class="fl-badge">Draft</span>""");
-        Assert.Equal(FlBadgeTone.Neutral, cut.Instance.Tone);
+        Assert.Equal(FlTone.Neutral, cut.Instance.Tone);
         Assert.Empty(cut.FindAll("button, a, [tabindex]"));
     }
 
     [Theory]
-    [InlineData(FlBadgeTone.Neutral, "fl-badge")]
-    [InlineData(FlBadgeTone.Accent, "fl-badge fl-badge--accent")]
-    [InlineData(FlBadgeTone.Success, "fl-badge fl-badge--success")]
-    [InlineData(FlBadgeTone.Warning, "fl-badge fl-badge--warning")]
-    [InlineData(FlBadgeTone.Danger, "fl-badge fl-badge--danger")]
-    [InlineData(FlBadgeTone.Info, "fl-badge fl-badge--info")]
-    [InlineData(FlBadgeTone.Pending, "fl-badge fl-badge--pending")]
-    public void ToneMapsToItsClass(FlBadgeTone tone, string classes)
+    [InlineData(FlTone.Neutral, "fl-badge")]
+    [InlineData(FlTone.Accent, "fl-badge fl-badge--accent")]
+    [InlineData(FlTone.Success, "fl-badge fl-badge--success")]
+    [InlineData(FlTone.Warning, "fl-badge fl-badge--warning")]
+    [InlineData(FlTone.Danger, "fl-badge fl-badge--danger")]
+    [InlineData(FlTone.Info, "fl-badge fl-badge--info")]
+    [InlineData(FlTone.Pending, "fl-badge fl-badge--pending")]
+    public void ToneMapsToItsClass(FlTone tone, string classes)
     {
         var cut = _context.Render<FlBadge>(p => p.Add(b => b.Tone, tone).AddChildContent("State"));
 
@@ -46,7 +46,7 @@ public sealed class FlBadgeTests : IDisposable
     [Fact]
     public void IconComesBeforeTheTextAsADecorativeDrawing()
     {
-        var cut = _context.Render<FlBadge>(p => p.Add(b => b.Icon, FlIcons.Check).Add(b => b.Tone, FlBadgeTone.Success).AddChildContent("Paid"));
+        var cut = _context.Render<FlBadge>(p => p.Add(b => b.Icon, FlIcons.Check).Add(b => b.Tone, FlTone.Success).AddChildContent("Paid"));
 
         var badge = cut.Find("span.fl-badge");
         Assert.Equal("svg", badge.FirstElementChild!.LocalName);

@@ -11,7 +11,7 @@
             data-render-mode="@Mode.Segment" data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
     <HeaderEnd>
         <FlButton id="bare-account" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.User" Label="Account" popovertarget="bare-account-menu" aria-haspopup="menu" />
-        <FlMenu id="bare-account-menu" Label="Account" Align="FlMenuAlign.End">
+        <FlMenu id="bare-account-menu" Label="Account" Align="FlAlign.End">
             <FlMenuItem Href="@Context.Href("app-shell")" Icon="FlIcons.LogOut" Description="Leaves for the app shell page">Sign out</FlMenuItem>
         </FlMenu>
     </HeaderEnd>

@@ -11,7 +11,7 @@ public sealed partial class FlProgress
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? ValueText { get; set; }
     [Parameter] public bool ShowValue { get; set; }
-    [Parameter] public FlBadgeTone Tone { get; set; } = FlBadgeTone.Accent;
+    [Parameter] public FlTone Tone { get; set; } = FlTone.Accent;
     [Parameter] public FlSize Size { get; set; } = FlSize.Medium;
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
@@ -46,12 +46,12 @@ public sealed partial class FlProgress
             string classes = "fl-progress";
             classes += Tone switch
             {
-                FlBadgeTone.Neutral => " fl-progress--neutral",
-                FlBadgeTone.Success => " fl-progress--success",
-                FlBadgeTone.Warning => " fl-progress--warning",
-                FlBadgeTone.Danger => " fl-progress--danger",
-                FlBadgeTone.Info => " fl-progress--info",
-                FlBadgeTone.Pending => " fl-progress--pending",
+                FlTone.Neutral => " fl-progress--neutral",
+                FlTone.Success => " fl-progress--success",
+                FlTone.Warning => " fl-progress--warning",
+                FlTone.Danger => " fl-progress--danger",
+                FlTone.Info => " fl-progress--info",
+                FlTone.Pending => " fl-progress--pending",
                 _ => "",
             };
             return classes + (Size == FlSize.Small ? " fl-progress--s" : "") + FlBadge.HostClass(AdditionalAttributes);

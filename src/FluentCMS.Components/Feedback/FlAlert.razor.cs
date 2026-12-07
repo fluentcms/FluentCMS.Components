@@ -5,7 +5,7 @@ namespace FluentCMS.Components;
 
 public sealed partial class FlAlert
 {
-    [Parameter] public FlBadgeTone Tone { get; set; } = FlBadgeTone.Neutral;
+    [Parameter] public FlTone Tone { get; set; } = FlTone.Neutral;
     [Parameter] public string? Title { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? Actions { get; set; }
@@ -85,26 +85,26 @@ public sealed partial class FlAlert
 
     private FlIconDefinition ToneIcon => Icon ?? Tone switch
     {
-        FlBadgeTone.Success => FlIcons.CircleCheck,
-        FlBadgeTone.Warning => FlIcons.TriangleAlert,
-        FlBadgeTone.Danger => FlIcons.CircleAlert,
-        FlBadgeTone.Pending => FlIcons.Clock,
+        FlTone.Success => FlIcons.CircleCheck,
+        FlTone.Warning => FlIcons.TriangleAlert,
+        FlTone.Danger => FlIcons.CircleAlert,
+        FlTone.Pending => FlIcons.Clock,
         _ => FlIcons.Info,
     };
 
     private string CssClass => Tone switch
     {
-        FlBadgeTone.Info => "fl-alert fl-alert--info",
-        FlBadgeTone.Success => "fl-alert fl-alert--success",
-        FlBadgeTone.Warning => "fl-alert fl-alert--warning",
-        FlBadgeTone.Danger => "fl-alert fl-alert--danger",
-        FlBadgeTone.Pending => "fl-alert fl-alert--pending",
+        FlTone.Info => "fl-alert fl-alert--info",
+        FlTone.Success => "fl-alert fl-alert--success",
+        FlTone.Warning => "fl-alert fl-alert--warning",
+        FlTone.Danger => "fl-alert fl-alert--danger",
+        FlTone.Pending => "fl-alert fl-alert--pending",
         _ => "fl-alert",
     } + FlBadge.HostClass(AdditionalAttributes);
 
     protected override void OnParametersSet()
     {
-        if (Tone == FlBadgeTone.Accent)
+        if (Tone == FlTone.Accent)
         {
             throw new InvalidOperationException("An alert has no Accent tone; use Neutral, Info, Success, Warning, Danger or Pending.");
         }

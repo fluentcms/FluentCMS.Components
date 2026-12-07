@@ -2,9 +2,9 @@ namespace FluentCMS.Components;
 
 public enum FlFileStatus
 {
-    Added,
-    Sending,
-    Done,
-    Failed,
-    Rejected,
+    Added = 0,
+    Sending = 1,
+    Done = 2,
+    Failed = 3,
+    Rejected = 4,
 }

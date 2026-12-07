@@ -30,7 +30,7 @@ The title names the section. The host sets the heading level, here `h3` under th
 
 ```razor
 <FlCard Title="Two-factor sign-in">
-    <Status><FlBadge Tone="FlBadgeTone.Success">On</FlBadge></Status>
+    <Status><FlBadge Tone="FlTone.Success">On</FlBadge></Status>
     <ChildContent>…</ChildContent>
 </FlCard>
 ```
