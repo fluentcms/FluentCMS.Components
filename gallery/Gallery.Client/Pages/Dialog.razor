@@ -57,6 +57,7 @@
                     </div>
                 </ChildContent>
                 <Footer>
+                    <span class="fl-dialog__status">3 files in this folder</span>
                     <FlButton id="dialog-files-cancel" command="close" commandfor="dialog-files">Cancel</FlButton>
                     <FlButton id="dialog-files-add" Variant="FlButtonVariant.Primary" command="close" commandfor="dialog-files">Add files</FlButton>
                 </Footer>
@@ -220,7 +221,7 @@
             <ParameterRow Name="Title" Type="string" Default="Required">The name of the dialog, in its header. A confirmation asks its question here, with the verb of the action.</ParameterRow>
             <ParameterRow Name="Description" Type="string?" Default="null">A text that describes the dialog, first in the body. An alert dialog needs it, or an <code>aria-describedby</code> of the host.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The body. With a description the body is a stack: the description, then each element of the content.</ParameterRow>
-            <ParameterRow Name="Footer" Type="RenderFragment?" Default="null">The actions, at the end, with the main one last.</ParameterRow>
+            <ParameterRow Name="Footer" Type="RenderFragment?" Default="null">The actions, at the end, with the main one last. A <code>span.fl-dialog__status</code> first in it holds a status at the start.</ParameterRow>
             <ParameterRow Name="Size" Type="FlSize" Default="Medium">Small, 480 px at most; Medium, 640 px; Large, 800 px.</ParameterRow>
             <ParameterRow Name="Alert" Type="bool" Default="false">Makes it an alert dialog, which a press on the backdrop does not close.</ParameterRow>
             <ParameterRow Name="RequireAction" Type="bool" Default="false">Escape, the backdrop and the close button do not close it: only a button of the <code>Footer</code> does, which it then needs. With <code>Alert</code> it stays an alert dialog.</ParameterRow>
@@ -238,7 +239,7 @@
             <SpecRow Name="ARIA">The title names it with <code>aria-labelledby</code>. A description is tied to it with <code>aria-describedby</code>. An alert dialog has <code>role="alertdialog"</code>.</SpecRow>
             <SpecRow Name="Keyboard">Enter or Space on the button opens it. Focus starts on the control with <code>autofocus</code>, or on the close button. Tab and Shift+Tab stay inside. Escape closes it, and focus goes back to the button that opened it; if that button is gone, to the nearest region around its place that takes focus. A dialog that requires an action ignores Escape, and Tab reaches its footer.</SpecRow>
             <SpecRow Name="Level">Native. Opening, closing, modality and focus are the browser's and work with no script. <code>Open</code>, <code>OpenChanged</code> and <code>OnClose</code> need an interactive mode, apart from an <code>Open</code> that the server renders, which the script of the library carries out when the page loads.</SpecRow>
-            <SpecRow Name="Classes"><code>fl-dialog</code>, <code>--s</code>, <code>--l</code>; parts <code>__header</code>, <code>__title</code>, <code>__close</code>, <code>__body</code>, <code>__description</code>, <code>__footer</code>. In markup written by hand, the sentence that describes the dialog takes <code>__description</code>. The gap under it is the gap of the stack or the form that holds it, so in another container the host sets one.</SpecRow>
+            <SpecRow Name="Classes"><code>fl-dialog</code>, <code>--s</code>, <code>--l</code>; parts <code>__header</code>, <code>__title</code>, <code>__close</code>, <code>__body</code>, <code>__description</code>, <code>__footer</code>, <code>__status</code>. A <code>span.fl-dialog__status</code> first in the footer holds a status, such as "3 chosen", at the start while the actions stay at the end; give it <code>role="status"</code> where it changes while the dialog is open. In markup written by hand, the sentence that describes the dialog takes <code>__description</code>. The gap under it is the gap of the stack or the form that holds it, so in another container the host sets one.</SpecRow>
             <SpecRow Name="Tokens">Raised surface, border, text, muted text and backdrop colours; the sizes <code>--fl-size-m</code>, <code>-l</code> and <code>-xl</code>; inset, gap, radius, shadow and motion tokens. It fades and rises by 8 px, and does neither under reduced motion.</SpecRow>
         </SpecTable>
     </Section>

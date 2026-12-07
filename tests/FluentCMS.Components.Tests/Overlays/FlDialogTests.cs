@@ -15,6 +15,17 @@ public sealed class FlDialogTests : IDisposable
     private static Dictionary<string, object> Id(string id) => new Dictionary<string, object> { ["id"] = id };
 
     [Fact]
+    public void AStatusClassInTheFooterRendersBeforeTheActions()
+    {
+        Static();
+        var cut = _context.Render<FlDialog>(p => p.Add(c => c.Title, "Pick").Add(c => c.AdditionalAttributes, Id("pick"))
+            .AddChildContent("<p>Body</p>").Add(c => c.Footer, "<span class=\"fl-dialog__status\">3 chosen</span><button>Done</button>"));
+
+        Assert.Equal(["span", "button"], cut.Find("footer.fl-dialog__footer").Children.Select(c => c.LocalName));
+        Assert.Equal("3 chosen", cut.Find("footer > span.fl-dialog__status").TextContent);
+    }
+
+    [Fact]
     public void RendersANativeDialogNamedByItsTitleWithACloseCommand()
     {
         Static();
