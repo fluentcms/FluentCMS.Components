@@ -1,6 +1,6 @@
 # API review before 1.0.0
 
-The review of the public API that C-58 ([#297](https://github.com/fluentcms/FluentCMS.Components/issues/297)) asks for, measured against section 3 of the [implementation plan](implementation-plan.md#3-what-opinionated-and-minimal-mean) and for consistency across components. It is a report only: nothing here has been renamed, `PublicAPI.Unshipped.txt` has not moved to `PublicAPI.Shipped.txt`, and package validation is still off. The owner decides on each finding.
+The review of the public API that C-58 ([#297](https://github.com/fluentcms/FluentCMS.Components/issues/297)) asks for, measured against section 3 of the [implementation plan](implementation-plan.md#3-what-opinionated-and-minimal-mean) and for consistency across components. It is a report only: nothing here has been renamed, `PublicAPI.Unshipped.txt` has not moved to `PublicAPI.Shipped.txt`, and package validation is still off. The owner decided on every finding on 7 December 2026; the decisions follow the summary.
 
 Base: `main` at `aee2bab`. The source is `src/FluentCMS.Components/PublicAPI.Unshipped.txt`; `PublicAPI.Shipped.txt` holds only `#nullable enable`.
 
@@ -20,6 +20,23 @@ The findings that matter most:
 5. **Docs gaps:** `FocusAsync` on 9 of 11 types, `FlColumn`'s properties, `FlSortKey`, the `FlText` keys (§7).
 
 Weights: **Must** means fix before the freeze, because it locks in an accidental or misleading contract. **Should** means it is better now than in 2.0. **Optional** is the owner's taste. "Breaking" means breaking for a host that already compiles against the preview.
+
+## Decisions of the owner, 7 December 2026
+
+**None of this is applied yet.** The decisions below are the work to do before the freeze. After the changes are made, moving the API to `PublicAPI.Shipped.txt` and turning package validation on still wait for the owner.
+
+1. **Tones.** Rename `FlBadgeTone` to `FlTone` (row 2 accepted). Keep `FlTabStatus` as its own enum (row 11 declined): a tab status has only four meanings, and a separate enum means a tab cannot be given Neutral, Info or Pending at compile time.
+2. **`FlCheckboxGrid`** becomes an `InputBase<IReadOnlyList<string>>` that binds `Value` in place of `Checked` (row 8 accepted). [Record 0020](../decisions/0020-checkbox-grid.md) is amended when it is done.
+3. **`FlDateInput` and `FlTimeInput` `Min` and `Max`** become typed values instead of HTML strings (row 9 accepted). The exact types need a short design step first, because a generic `TValue` cannot simply be made nullable.
+4. **`FlIcons`.** Prune the icons that no component, gallery page or reference screen uses, and check the names once. Every icon that remains is part of the 1.0 contract.
+5. **`FlText`.** Prefix the keys one component owns, now, together with the explicit enum values (row 12 accepted).
+6. **`Count`** is `int?` everywhere: only `FlNavigationLink.Count` changes (row 7 accepted).
+7. **`OverlayEvents`** is a supported host contract: it stays public under its name and is documented in a guide. The four plumbing `EventHandlers` classes get `[EditorBrowsable(EditorBrowsableState.Never)]` and move into one namespace (row 10 accepted).
+8. **The additive gaps go into 1.0:** `FocusAsync` on `FlSwitch`, `FlRadioGroup`, `FlSegmented` and `FlFileDropZone`, and `Disabled` on `FlCheckboxGrid`.
+9. **All the optional renames are accepted:** `FlPagination.Href` to `PageHref` (row 13); `FlCommandPaletteItem.Meta` to `Note`, `FlTable.EmptyContent` to `Empty`, `FlColumn.Actions` to `ActionsColumn` and `FlAvatar.Name` to `Person` (row 14); `FlFileList.Files` non-null (row 15).
+10. **The recommendations that were not open questions are accepted:** explicit `IDisposable.Dispose()` on the nine components (row 1), `FlMenuAlign` and `FlPopoverAlign` merged into `FlAlign` (row 3), `FlFileDropZone.Hint` renamed to `Help` (row 4), `FlTable.Loading` renamed to `Busy` (row 5), and `FlTag.FocusRemoveAsync` returning `ValueTask<bool>` (row 6).
+
+Also accepted, non-breaking, before the freeze: explicit values on every public enum, the `FlText` key reference with its placeholders, and the docs gaps of §7.
 
 ## 1. Texts: `FlText` and `IFlTextProvider`
 
@@ -118,34 +135,43 @@ Docs entries with no member: none found. Every name in the first column of every
 
 ## Recommended breaking changes
 
-| # | Change | Who breaks | Weight |
-| --- | --- | --- | --- |
-| 1 | Public `Dispose()` on 9 components becomes an explicit `IDisposable.Dispose()` | A host that calls `Dispose` on a component | Must |
-| 2 | `FlBadgeTone` renamed to `FlTone` | Every host that sets a `Tone` | Should |
-| 3 | `FlMenuAlign` and `FlPopoverAlign` merged into `FlAlign` | Hosts that set `Align` | Should |
-| 4 | `FlFileDropZone.Hint` renamed to `Help` | Hosts that set it | Should |
-| 5 | `FlTable.Loading` renamed to `Busy` | Hosts that set it | Should |
-| 6 | `FlTag.FocusRemoveAsync` returns `ValueTask<bool>` | Hosts that call it (source and binary) | Should |
-| 7 | One type for `Count` (`FlNavigationLink.Count` against the three `int?`) | Hosts of whichever side changes | Should |
-| 8 | `FlCheckboxGrid` binds `Value` through `InputBase` in place of `Checked` | Hosts that bind `Checked` | Should, if the owner agrees |
-| 9 | Typed `Min` and `Max` on `FlDateInput` and `FlTimeInput` | Hosts that set them | Should, if the owner agrees |
-| 10 | The four plumbing `EventHandlers` moved into one internal-looking namespace | Only a host that imported them | Should (optional move) |
-| 11 | `FlTabStatus` replaced by `FlTone` | Hosts that set `FlTab.Status` | Optional |
-| 12 | `FlText` keys owned by one component get its prefix | Text providers that name those keys | Optional |
-| 13 | `FlPagination.Href` renamed to `PageHref` | Hosts that set it | Optional |
-| 14 | `FlCommandPaletteItem.Meta` renamed to `Note`; `FlTable.EmptyContent` renamed to `Empty`; `FlColumn.Actions` renamed to `ActionsColumn`; `FlAvatar.Name` renamed to `Person` | Hosts that set them | Optional |
-| 15 | `FlFileList.Files` made non-null | Nullable warnings only | Optional |
+| # | Change | Who breaks | Weight | Decision |
+| --- | --- | --- | --- | --- |
+| 1 | Public `Dispose()` on 9 components becomes an explicit `IDisposable.Dispose()` | A host that calls `Dispose` on a component | Must | Accepted |
+| 2 | `FlBadgeTone` renamed to `FlTone` | Every host that sets a `Tone` | Should | Accepted |
+| 3 | `FlMenuAlign` and `FlPopoverAlign` merged into `FlAlign` | Hosts that set `Align` | Should | Accepted |
+| 4 | `FlFileDropZone.Hint` renamed to `Help` | Hosts that set it | Should | Accepted |
+| 5 | `FlTable.Loading` renamed to `Busy` | Hosts that set it | Should | Accepted |
+| 6 | `FlTag.FocusRemoveAsync` returns `ValueTask<bool>` | Hosts that call it (source and binary) | Should | Accepted |
+| 7 | One type for `Count` (`FlNavigationLink.Count` against the three `int?`) | Hosts of whichever side changes | Should | Accepted |
+| 8 | `FlCheckboxGrid` binds `Value` through `InputBase` in place of `Checked` | Hosts that bind `Checked` | Should, if the owner agrees | Accepted |
+| 9 | Typed `Min` and `Max` on `FlDateInput` and `FlTimeInput` | Hosts that set them | Should, if the owner agrees | Accepted |
+| 10 | The four plumbing `EventHandlers` moved into one internal-looking namespace | Only a host that imported them | Should (optional move) | Accepted |
+| 11 | `FlTabStatus` replaced by `FlTone` | Hosts that set `FlTab.Status` | Optional | Declined: `FlTabStatus` stays |
+| 12 | `FlText` keys owned by one component get its prefix | Text providers that name those keys | Optional | Accepted |
+| 13 | `FlPagination.Href` renamed to `PageHref` | Hosts that set it | Optional | Accepted |
+| 14 | `FlCommandPaletteItem.Meta` renamed to `Note`; `FlTable.EmptyContent` renamed to `Empty`; `FlColumn.Actions` renamed to `ActionsColumn`; `FlAvatar.Name` renamed to `Person` | Hosts that set them | Optional | Accepted |
+| 15 | `FlFileList.Files` made non-null | Nullable warnings only | Optional | Accepted |
 
 The non-breaking items that should land before the freeze: explicit enum values (`FlText` above all), the `FlText` key reference with placeholders, `[EditorBrowsable(Never)]` on the plumbing handlers, the `OverlayEvents` guide, and the docs gaps of §7.
 
-## Open questions for the owner
+## Questions and the owner's answers
 
 1. Tones: rename `FlBadgeTone` to `FlTone`? Should `FlTabStatus` become `FlTone` as well?
+   **Answer:** rename to `FlTone`. `FlTabStatus` stays its own enum, so a tab cannot be given Neutral, Info or Pending.
 2. `FlCheckboxGrid`: an `InputBase` with `Value`, as record 0009 did for the file drop zone, or keep `Checked` and record why in 0020?
+   **Answer:** an `InputBase<IReadOnlyList<string>>` with `Value`; record 0020 is amended when it is done.
 3. `FlDateInput` and `FlTimeInput` `Min` and `Max`: keep the HTML strings, or type them as `TValue` or `DateOnly` and `TimeOnly`?
+   **Answer:** typed values. The exact types need a short design step, because a generic `TValue` cannot simply be made nullable.
 4. Is every one of the 108 `FlIcons` members part of the 1.0 contract, so that removing one waits for 2.0?
+   **Answer:** prune the icons no component, gallery page or reference screen uses, and check the names once. Every icon that remains is 1.0 contract.
 5. `FlText`: keep the current key names, or prefix the keys one component owns, now, before providers exist?
+   **Answer:** prefix them now, together with the explicit values.
 6. `Count`: `int?` that the library formats, or `string?` that the host formats?
+   **Answer:** `int?` everywhere; only `FlNavigationLink.Count` changes.
 7. Is `OverlayEvents` (`@onfloverlaytoggle` with `data-fl-overlay-open`) a supported host contract that 1.0 documents and keeps?
+   **Answer:** yes. It stays public under its name and is documented in a guide.
 8. Do additive gaps (`FocusAsync` on the switch, radio group, segmented and drop zone; `Disabled` on the checkbox grid) belong in 1.0, or in a minor version after it?
+   **Answer:** in 1.0.
 9. Are the optional renames (row 11 onwards of the table) worth breaking the preview hosts for, or do they stay as they are?
+   **Answer:** all accepted (rows 12 to 15), except row 11, declined under question 1.
