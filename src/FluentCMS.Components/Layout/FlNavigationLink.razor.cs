@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
@@ -17,6 +18,8 @@ public sealed partial class FlNavigationLink : IDisposable
     [Parameter] public EventCallback<bool> ExpandedChanged { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private static string Number(int count) => count.ToString("N0", CultureInfo.CurrentCulture);
 
     [CascadingParameter] private FlNavigationContext? Navigation { get; set; }
     [CascadingParameter] private FlNavigationLink? Parent { get; set; }
