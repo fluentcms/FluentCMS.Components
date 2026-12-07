@@ -192,6 +192,26 @@
         </Demo>
     </Section>
 
+    <Section Title="Label" Id="label">
+        <p>Use <code>fl-label</code> for the label of a block that is not a field, such as a group of read-only values or a quoted text. It has the look of <code>fl-field__label</code>, which a field places and ties to its control. Name the block by the label with <code>aria-labelledby</code> where the block has a role.</p>
+        <Demo Column>
+            <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="pattern-label">
+                <div class="fl-label" id="pattern-label">Sites the key can reach</div>
+                <p>Northwind Journal, Northwind Shop</p>
+            </div>
+        </Demo>
+    </Section>
+
+    <Section Title="Cut value" Id="truncate">
+        <p>Use <code>fl-truncate</code> to keep a value to one line and cut it with an ellipsis outside a table, such as a file name in a list. It takes the width its container gives it. Put <code>dir="auto"</code> on it when it holds a value, so the cut is at the value's own end, and give the whole value in a <code>title</code> or nearby where a person needs it. In a cell of a table use <code>fl-table__truncate</code>.</p>
+        <Demo Column Narrow>
+            <ul class="fl-stack fl-stack--gap-2" aria-label="Latest uploads">
+                <li><span class="fl-truncate" dir="auto" id="pattern-truncate" title="harbour-at-dawn-from-the-north-pier-final-edit.jpg">harbour-at-dawn-from-the-north-pier-final-edit.jpg</span></li>
+                <li><span class="fl-truncate" dir="auto">logo.svg</span></li>
+            </ul>
+        </Demo>
+    </Section>
+
     <Section Title="Description list" Id="description-list">
         <p>Use <code>dl.fl-description-list</code> for terms and values, with one <code>fl-description-list__item</code> around each <code>dt</code> and <code>dd</code>. The Dashboard's System card uses rows. The editor's translation details can use <code>fl-description-list--columns</code> to put multiple pairs side by side when there is room.</p>
         <Demo Column>

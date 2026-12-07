@@ -110,6 +110,28 @@
 </div>
 <h4>The body has no padding, so a table or a list reaches the border, and is clipped to the corners of the card where it meets them. The rows stand for the list of the data lane.</h4>
 
+<h3>Intro</h3>
+<div class="docs-demo docs-demo--canvas docs-demo--column docs-demo--narrow">
+  <section class="fl-card" aria-labelledby="card-i-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="card-i-title">Sessions</h2></header>
+    <div class="fl-card__body fl-card__body--flush">
+      <p class="fl-card__intro">Devices that signed in to your account.</p>
+      <ul class="ln-rows">
+        <li><span>Firefox on Windows</span><span>Now</span></li>
+        <li><span>Safari on iPhone</span><span>2 days ago</span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="fl-card" aria-labelledby="card-j-title">
+    <header class="fl-card__header"><h2 class="fl-card__title" id="card-j-title">Sign-in methods</h2></header>
+    <div class="fl-card__body">
+      <p class="fl-card__intro">Accounts of other services that can sign you in.</p>
+      <p>Microsoft, linked on 2 March.</p>
+    </div>
+  </section>
+</div>
+<h4><code>fl-card__intro</code>: a muted lead before the content of the body. In a flush body it has the padding of the card; in a padded body it has a gap under it.</h4>
+
 <h3>A card that is one link</h3>
 <div class="docs-demo docs-demo--canvas ln-top">
   <a class="fl-card fl-card--link docs-medium" href="#card">

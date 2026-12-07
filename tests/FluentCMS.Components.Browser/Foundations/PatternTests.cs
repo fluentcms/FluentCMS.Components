@@ -148,6 +148,22 @@ public sealed class PatternTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task ACutValueKeepsToOneLineInsideItsContainerAt320(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = 320 });
+        ILocator value = sample.Page.Locator("#pattern-truncate");
+        await Expect(value).ToHaveCSSAsync("text-overflow", "ellipsis");
+        bool cut = await value.EvaluateAsync<bool>("""
+            el => {
+              const box = el.getBoundingClientRect(), list = el.closest('ul').getBoundingClientRect();
+              return el.scrollWidth > el.clientWidth && box.right <= list.right + 0.5 && box.height <= parseFloat(getComputedStyle(el).lineHeight) + 1;
+            }
+            """);
+        Assert.True(cut, "The long file name is not cut to one line inside its list.");
+    }
+
+    [Theory]
     [ModeData(Page = Path, Check = PageCheck.Look)]
     public async Task ToolbarFilterInputsAndButtonShareARowAt1280AndWrapAt320(RenderMode mode)
     {

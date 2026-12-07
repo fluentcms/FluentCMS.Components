@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/divider.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/link.css">
 <link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/kbd.css">
+<link rel="stylesheet" href="../../src/FluentCMS.Components/Styles/patterns/label.css">
 <link rel="stylesheet" href="docs/docs.css">
 <script src="docs/docs.js"></script>
 </head>
@@ -415,6 +416,27 @@
 <tr><th scope="row">Level</th><td>Static</td></tr>
 <tr><th scope="row">Classes</th><td><code>fl-kbd</code></td></tr>
 <tr><th scope="row">Tokens</th><td><code>--fl-color-surface</code>, <code>--fl-color-border-strong</code>, <code>--fl-color-text-muted</code>, <code>--fl-font-size-2xs</code>, <code>--fl-font-weight-medium</code>, <code>--fl-radius-s</code>, <code>--fl-space-1</code>, <code>-5</code>, <code>--fl-border-width</code>, <code>-strong</code></td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="docs-section" id="label">
+<h2>Label</h2>
+<p>The label of a block that is not a field: a group of read-only values, a quoted text, a list with a name. It looks like the label of a field; a field places its own label and ties it to its control.</p>
+<div class="docs-demo docs-demo--column">
+  <div class="fl-stack fl-stack--gap-2" role="group" aria-labelledby="label-a">
+    <div class="fl-label" id="label-a">Sites the key can reach</div>
+    <p>Northwind Journal, Northwind Shop</p>
+  </div>
+</div>
+<table class="docs-spec">
+<caption>Spec</caption>
+<tbody>
+<tr><th scope="row">Element</th><td>Any element with <code>fl-label</code>, most often a <code>&lt;div&gt;</code> or a <code>&lt;span&gt;</code> above its block. Inside a field use <code>fl-field__label</code>.</td></tr>
+<tr><th scope="row">ARIA and keys</th><td>Text. Where the block has a role, such as <code>group</code> or <code>list</code>, it is named by the label with <code>aria-labelledby</code>. It takes no focus.</td></tr>
+<tr><th scope="row">Level</th><td>Static</td></tr>
+<tr><th scope="row">Classes</th><td><code>fl-label</code></td></tr>
+<tr><th scope="row">Tokens</th><td><code>--fl-color-text</code>, <code>--fl-font-size-s</code>, <code>--fl-font-weight-medium</code>, <code>--fl-line-height-normal</code></td></tr>
 </tbody>
 </table>
 </section>

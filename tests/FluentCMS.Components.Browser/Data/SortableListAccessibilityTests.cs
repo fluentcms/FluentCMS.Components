@@ -33,6 +33,26 @@ public sealed class SortableListAccessibilityTests(GalleryFixture gallery)
         }
     }
 
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task AWrappingListBreaksALongValueAndPutsTheActionsUnderItAt320(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list", new GalleryOptions { Width = 320 });
+        ILocator items = sample.Page.Locator("#sortable-hosts > .fl-sortable-list__item");
+        await Expect(items).ToHaveCountAsync(2);
+        string[] problems = await items.EvaluateAllAsync<string[]>("""
+            els => els.flatMap((el, i) => {
+              const item = el.getBoundingClientRect();
+              const content = el.querySelector('.fl-sortable-list__content').getBoundingClientRect();
+              const actions = el.querySelector('.fl-sortable-list__actions').getBoundingClientRect();
+              const under = actions.top >= content.bottom - 1;
+              const inside = content.right <= item.right && actions.right <= item.right && el.scrollWidth <= el.clientWidth;
+              return inside && (under || i > 0) ? [] : [`item ${i}: under ${under}, inside ${inside}`];
+            })
+            """);
+        Assert.True(problems.Length == 0, string.Join("; ", problems));
+    }
+
     // A lifted item and the place of a drop are states that last while an item is held, so they are scanned held.
     [Theory]
     [ModeData(RenderMode.Server)]
