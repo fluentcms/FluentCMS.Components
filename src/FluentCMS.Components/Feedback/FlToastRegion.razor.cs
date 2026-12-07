@@ -30,7 +30,7 @@ public sealed partial class FlToastRegion
     // The prerender of an interactive page draws the region, so the first interactive render changes nothing.
     private bool Drawn => RendererInfo.IsInteractive || AssignedRenderMode is not null;
 
-    private string Name => string.IsNullOrWhiteSpace(Label) ? Services.GetText(FlText.Notifications) : Label;
+    private string Name => string.IsNullOrWhiteSpace(Label) ? Services.GetText(FlText.ToastRegionNotifications) : Label;
 
     private string CloseName => Services.GetText(FlText.Close);
 
@@ -99,21 +99,21 @@ public sealed partial class FlToastRegion
     private void Close(long id) => _service!.Dismiss(id);
 
     // The icon carries the tone. A neutral toast has none.
-    private static FlIconDefinition? ToneIcon(FlBadgeTone tone) => tone switch
+    private static FlIconDefinition? ToneIcon(FlTone tone) => tone switch
     {
-        FlBadgeTone.Info => FlIcons.Info,
-        FlBadgeTone.Success => FlIcons.CircleCheck,
-        FlBadgeTone.Warning => FlIcons.TriangleAlert,
-        FlBadgeTone.Danger => FlIcons.CircleAlert,
+        FlTone.Info => FlIcons.Info,
+        FlTone.Success => FlIcons.CircleCheck,
+        FlTone.Warning => FlIcons.TriangleAlert,
+        FlTone.Danger => FlIcons.CircleAlert,
         _ => null,
     };
 
-    private static string ToastClass(FlBadgeTone tone) => tone switch
+    private static string ToastClass(FlTone tone) => tone switch
     {
-        FlBadgeTone.Info => "fl-toast fl-toast--info",
-        FlBadgeTone.Success => "fl-toast fl-toast--success",
-        FlBadgeTone.Warning => "fl-toast fl-toast--warning",
-        FlBadgeTone.Danger => "fl-toast fl-toast--danger",
+        FlTone.Info => "fl-toast fl-toast--info",
+        FlTone.Success => "fl-toast fl-toast--success",
+        FlTone.Warning => "fl-toast fl-toast--warning",
+        FlTone.Danger => "fl-toast fl-toast--danger",
         _ => "fl-toast",
     };
 }

@@ -63,7 +63,7 @@ With `@bind-Open` the model of the host is the state. The browser still opens an
 | `id` | `string` | | Required, as an attribute. The button that opens the popover names it with `popovertarget`, and a button inside closes it with `popovertargetaction="hide"`. |
 | `Title` | `string?` | | The heading of the panel, and its name. |
 | `Label` | `string?` | | The name of a panel that has no title. A popover needs one of the two, or an `aria-labelledby` of the host. |
-| `Align` | `FlPopoverAlign` | `Start` | The edge of the button that the panel opens along. `End` is for a button at the end of a row. |
+| `Align` | `FlAlign` | `Start` | The edge of the button that the panel opens along. `End` is for a button at the end of a row. |
 | `Open` | `bool` | `false` | The state of the model, as for the dialog. With `@bind-Open` the value of the host is the state. With `Open` alone, a change of the parameter opens or closes the popover, and what the page does in between holds until the next change. |
 | `OpenChanged` | `EventCallback<bool>` | | Called once for each time the page opened or closed the popover, in the order of the page. A host that keeps its value refuses the change. |
 | `Actions` | `RenderFragment?` | | What stands beside the title, such as a link that resets a set of filters. It needs a `Title`. |

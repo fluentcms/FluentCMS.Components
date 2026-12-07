@@ -132,7 +132,7 @@
                                         <span class="fl-timeline__marker"><FlIcon Icon="@(schedule.Unpublishes ? FlIcons.EyeOff : FlIcons.Clock)" /></span>
                                         <p class="fl-timeline__text"><strong><a class="fl-link fl-link--quiet" href="@Edit(article)">@article.Title</a></strong><span class="fl-timeline__detail">Article · EN</span></p>
                                         <span class="fl-timeline__time">
-                                            <FlBadge Square Tone="@(schedule.Unpublishes ? FlBadgeTone.Danger : FlBadgeTone.Pending)">@(schedule.Unpublishes ? "Unpublishes" : "Publishes")</FlBadge>
+                                            <FlBadge Square Tone="@(schedule.Unpublishes ? FlTone.Danger : FlTone.Pending)">@(schedule.Unpublishes ? "Unpublishes" : "Publishes")</FlBadge>
                                             <time datetime="@schedule.At.ToString("s", CultureInfo.InvariantCulture)">@SampleContent.ScheduleTime(schedule)</time>
                                         </span>
                                     </li>
@@ -183,7 +183,7 @@
                     </FlCard>
 
                     <FlCard id="card-system" Title="System">
-                        <Actions><FlBadge Tone="FlBadgeTone.Success" Dot>Healthy</FlBadge></Actions>
+                        <Actions><FlBadge Tone="FlTone.Success" Dot>Healthy</FlBadge></Actions>
                         <ChildContent>
                             <dl class="fl-description-list gallery-screen-facts">
                                 @foreach ((string term, string value) in Facts)
@@ -221,12 +221,12 @@
 
     private static readonly Activity[] Activities =
     [
-        new("Jonas Weber", "JW", null, 1, "saved", SampleContent.Articles[0], null, "Article · EN · v14", SampleContent.Now.AddMinutes(-12), "Admin", FlBadgeTone.Neutral),
-        new("Ada Lindqvist", "AL", null, 2, "published", SampleContent.Articles[1], null, "Article · FR", SampleContent.Now.AddHours(-2), "Admin", FlBadgeTone.Neutral),
-        new("Content Agent", null, FlIcons.Bot, 5, "drafted", SampleContent.Articles[3], null, "Article · EN · waiting for review", SampleContent.Now.AddHours(-5), "MCP", FlBadgeTone.Accent),
-        new("Scheduled job", null, FlIcons.Timer, 6, "published", SampleContent.Articles[4], null, "Article · DE", new DateTime(2026, 11, 25, 15, 0, 0), "Job", FlBadgeTone.Neutral),
-        new("Priya Nair", "PN", null, 3, "uploaded", null, "6 images to Media / Spring release", "Media library", new DateTime(2026, 11, 25, 10, 0, 0), "Admin", FlBadgeTone.Neutral),
-        new("Elena Marsh", "EM", null, 4, "rotated", null, "the API key Website (delivery)", "API keys", new DateTime(2026, 11, 24, 12, 0, 0), "API", FlBadgeTone.Info),
+        new("Jonas Weber", "JW", null, 1, "saved", SampleContent.Articles[0], null, "Article · EN · v14", SampleContent.Now.AddMinutes(-12), "Admin", FlTone.Neutral),
+        new("Ada Lindqvist", "AL", null, 2, "published", SampleContent.Articles[1], null, "Article · FR", SampleContent.Now.AddHours(-2), "Admin", FlTone.Neutral),
+        new("Content Agent", null, FlIcons.Bot, 5, "drafted", SampleContent.Articles[3], null, "Article · EN · waiting for review", SampleContent.Now.AddHours(-5), "MCP", FlTone.Accent),
+        new("Scheduled job", null, FlIcons.Timer, 6, "published", SampleContent.Articles[4], null, "Article · DE", new DateTime(2026, 11, 25, 15, 0, 0), "Job", FlTone.Neutral),
+        new("Priya Nair", "PN", null, 3, "uploaded", null, "6 images to Media / Spring release", "Media library", new DateTime(2026, 11, 25, 10, 0, 0), "Admin", FlTone.Neutral),
+        new("Elena Marsh", "EM", null, 4, "rotated", null, "the API key Website (delivery)", "API keys", new DateTime(2026, 11, 24, 12, 0, 0), "API", FlTone.Info),
     ];
 
     private readonly IReadOnlyList<Article> _drafts = SampleContent.InView(SampleContent.Articles, SampleContent.ViewDrafts);
@@ -272,13 +272,13 @@
             Article · EN@(" ")
             @if (article.Schedule is { } schedule)
             {
-                <FlBadge Square Tone="FlBadgeTone.Pending" Icon="FlIcons.Clock">@SampleContent.ScheduleText(schedule)</FlBadge>
+                <FlBadge Square Tone="FlTone.Pending" Icon="FlIcons.Clock">@SampleContent.ScheduleText(schedule)</FlBadge>
             }
         </span>
     </text>;
 
     private static RenderFragment StatusCell(Article article) =>
-        @<FlBadge Dot Tone="@(article.En == LocaleState.Modified ? FlBadgeTone.Warning : FlBadgeTone.Neutral)">@article.En</FlBadge>;
+        @<FlBadge Dot Tone="@(article.En == LocaleState.Modified ? FlTone.Warning : FlTone.Neutral)">@article.En</FlBadge>;
 
     private static RenderFragment UpdatedCell(Article article) => @<text>@SampleContent.UpdatedText(article.Updated)</text>;
 
@@ -286,5 +286,5 @@
         Icon="FlIcons.ArrowRight" Label="@($"Edit {article.Title}")" />;
 
     private sealed record Activity(string Actor, string? Initials, FlIconDefinition? Icon, int Category, string Verb, Article? Article, string? Subject,
-        string Detail, DateTime At, string Origin, FlBadgeTone Tone);
+        string Detail, DateTime At, string Origin, FlTone Tone);
 }

@@ -97,7 +97,7 @@ public sealed partial class FlNumberInput<[DynamicallyAccessedMembers(Dynamicall
         }
         if (string.Equals(ParsingErrorMessage, FrameworkParsingErrorMessage, StringComparison.Ordinal))
         {
-            validationErrorMessage = Services.GetText(FlText.InvalidNumber, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName);
+            validationErrorMessage = Services.GetText(FlText.NumberInputInvalid, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName);
         }
         return false;
     }

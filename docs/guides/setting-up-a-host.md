@@ -155,13 +155,13 @@ public sealed class FrenchTexts : IFlTextProvider
 ```
 
 ```csharp
-builder.Services.AddFluentCmsComponents();
 builder.Services.AddSingleton<IFlTextProvider, FrenchTexts>();
+builder.Services.AddFluentCmsComponents();
 ```
 
-Register the provider wherever components render: in both programs when the server and the WebAssembly client render them. The Texts page of the gallery (`texts`, [source](../../gallery/Gallery.Client/Pages/Texts.razor)) lists every key with its English text.
+Register the provider before `AddFluentCmsComponents()`, or with `Replace` after it: the call adds the English provider only where none is registered. Register it wherever components render: in both programs when the server and the WebAssembly client render them. [Text keys](text-keys.md) lists every key with its value, its English text and its arguments, and the Texts page of the gallery (`texts`, [source](../../gallery/Gallery.Client/Pages/Texts.razor)) shows them.
 
-A text with a place, such as `Remove {0}`, is formatted by `string.Format`, also where the component draws what goes in the place: double a brace to show it (`{{` and `}}`), and a text that leaves the place out shows no value there.
+A text with a place, such as `Remove {0}`, is formatted by `string.Format`, also where the component draws what goes in the place: double a brace to show it (`{{` and `}}`), and a text that leaves the place out shows no value there. A text that cannot be formatted falls back to English.
 
 Some texts hold a number, such as the range of a pagination, and format it with the current UI culture. Where a page is rendered on the server first and then runs in WebAssembly, give both the same culture, or the two renders can differ. The gallery sets one culture at the top of both of its `Program.cs` files for that reason.
 
@@ -183,7 +183,7 @@ A toast is raised from code and drawn by one `FlToastRegion` for the application
 @code {
     private void Save()
     {
-        Toasts.Show(new FlToastMessage { Title = "Project saved", Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = "Project saved", Tone = FlTone.Success });
     }
 }
 ```

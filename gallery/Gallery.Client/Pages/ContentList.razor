@@ -23,7 +23,7 @@
                 </div>
                 <div class="fl-page-header__actions">
                     <FlButton id="list-more" IconOnly Icon="FlIcons.Ellipsis" Label="More actions" popovertarget="list-page-menu" aria-haspopup="menu" />
-                    <FlMenu id="list-page-menu" Label="More actions" Align="FlMenuAlign.End">
+                    <FlMenu id="list-page-menu" Label="More actions" Align="FlAlign.End">
                         <FlMenuItem id="list-export" Icon="FlIcons.Download" Href="@_export" download="articles.csv" Description="@($"{_total} articles, as the filters show them")">Export as CSV</FlMenuItem>
                         <FlMenuSeparator />
                         <FlMenuItem id="list-schema-item" Icon="FlIcons.Code" command="show-modal" commandfor="list-schema" aria-haspopup="dialog">View the type's schema</FlMenuItem>
@@ -114,7 +114,7 @@
                             <FlButton id="list-locales" IconEnd="FlIcons.ChevronDown" popovertarget="list-locales-menu" aria-haspopup="menu">
                                 <span class="fl-toolbar__label">Locales</span><span class="fl-toolbar__value">@(_locales?.ToUpperInvariant() ?? "All")</span>
                             </FlButton>
-                            <FlMenu id="list-locales-menu" Label="Locales" Align="FlMenuAlign.End">
+                            <FlMenu id="list-locales-menu" Label="Locales" Align="FlAlign.End">
                                 <FlMenuGroup Value="@(_locales ?? "")" aria-label="Locales">
                                     <FlMenuItem Choice="" Href="@ViewOptionUrl("locales", null)">All</FlMenuItem>
                                     @foreach (SampleLocale locale in SampleEntry.Locales)
@@ -126,7 +126,7 @@
                             <FlTooltip Text="Columns" RepeatsName Context="tip">
                                 <FlButton id="list-columns" IconOnly Icon="FlIcons.Columns3" Label="Columns" popovertarget="list-columns-menu" aria-haspopup="menu" @attributes="tip.Attributes" />
                             </FlTooltip>
-                            <FlMenu id="list-columns-menu" Label="Columns" Align="FlMenuAlign.End">
+                            <FlMenu id="list-columns-menu" Label="Columns" Align="FlAlign.End">
                                 @* Which columns show, in the order they have. That order is another question, with a dialog of its own. *@
                                 @foreach (ColumnChoice column in _order)
                                 {
@@ -233,11 +233,11 @@
                 <Footer>
                     @* The key of the Status column. Every chip of the table says its state in text, so the key is for sight only. *@
                     <div class="fl-cluster fl-cluster--gap-1" aria-hidden="true">
-                        <FlBadge Square Tone="FlBadgeTone.Success">Published</FlBadge>
-                        <FlBadge Square Tone="FlBadgeTone.Warning">Modified</FlBadge>
+                        <FlBadge Square Tone="FlTone.Success">Published</FlBadge>
+                        <FlBadge Square Tone="FlTone.Warning">Modified</FlBadge>
                         <FlBadge Square>Draft</FlBadge>
-                        <FlBadge Square Tone="FlBadgeTone.Danger">Unpublished</FlBadge>
-                        <FlBadge Square Tone="FlBadgeTone.Info">No translation</FlBadge>
+                        <FlBadge Square Tone="FlTone.Danger">Unpublished</FlBadge>
+                        <FlBadge Square Tone="FlTone.Info">No translation</FlBadge>
                     </div>
                     <FlPagination id="list-pages" Label="Pages of articles" Page="_page" PageSize="_size" TotalItems="_total" Href="PageUrl" ShowRange="_loaded"
                                   PageSizes="SampleContent.PageSizes" PageSizeForm="@(RendererInfo.IsInteractive ? null : "list-filters")"
@@ -663,7 +663,7 @@
         if (chosen.Length == 0)
         {
             _scheduleOpen = _deleteOpen = false;
-            Report(new(FlBadgeTone.Warning, "Nothing was changed", "Check at least one article first."), null);
+            Report(new(FlTone.Warning, "Nothing was changed", "Check at least one article first."), null);
             return;
         }
 
@@ -674,7 +674,7 @@
             {
                 _scheduleError = $"Choose a time after {SampleContent.Now.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture)}.";
                 // The dialog is closed in the document that answers a native submission, so the page says it too.
-                _result = RendererInfo.IsInteractive ? null : new(FlBadgeTone.Danger, "The schedule was not set", _scheduleError);
+                _result = RendererInfo.IsInteractive ? null : new(FlTone.Danger, "The schedule was not set", _scheduleError);
                 return;
             }
             schedule = new(_scheduleAction == "unpublish", at);
@@ -729,7 +729,7 @@
         string text = chosen.Length <= 3 ? string.Join(", ", chosen.Select(article => article.Title))
             : $"{string.Join(", ", chosen.Take(2).Select(article => article.Title))} and {chosen.Length - 2} more";
         Load();
-        Report(new(FlBadgeTone.Success, $"{done} {CountText(chosen.Length)}", schedule is null ? text : $"{SampleContent.ScheduleText(schedule)}: {text}"),
+        Report(new(FlTone.Success, $"{done} {CountText(chosen.Length)}", schedule is null ? text : $"{SampleContent.ScheduleText(schedule)}: {text}"),
             action == "delete" ? null : before);
     }
 
@@ -744,7 +744,7 @@
         bool publish = article.En != LocaleState.Published;
         Change([article], row => row with { En = publish ? LocaleState.Published : LocaleState.Unpublished });
         Load();
-        Report(new(FlBadgeTone.Success, publish ? "Published 1 article" : "Unpublished 1 article", article.Title), before);
+        Report(new(FlTone.Success, publish ? "Published 1 article" : "Unpublished 1 article", article.Title), before);
     }
 
     private void Change(IEnumerable<Article> chosen, Func<Article, Article> change)
@@ -794,14 +794,14 @@
             <a class="fl-link fl-link--quiet" href="@Edit(article)">@article.Title</a>@(" ")
             @if (article.Author == SampleContent.Agent)
             {
-                <FlBadge Square Tone="FlBadgeTone.Accent">MCP<span class="fl-visually-hidden">, written by Content Agent over MCP</span></FlBadge>
+                <FlBadge Square Tone="FlTone.Accent">MCP<span class="fl-visually-hidden">, written by Content Agent over MCP</span></FlBadge>
             }
         </span>
         <span class="fl-table__meta">
             @article.Id@(" ")
             @if (article.Schedule is { } schedule)
             {
-                <FlBadge Square Tone="@(schedule.Unpublishes ? FlBadgeTone.Danger : FlBadgeTone.Pending)" Icon="FlIcons.Clock">@SampleContent.ScheduleText(schedule)</FlBadge>
+                <FlBadge Square Tone="@(schedule.Unpublishes ? FlTone.Danger : FlTone.Pending)" Icon="FlIcons.Clock">@SampleContent.ScheduleText(schedule)</FlBadge>
             }
         </span>
     </text>;
@@ -857,7 +857,7 @@
                       Label="@($"Open {article.Title} in a side panel")" command="show-modal" commandfor="@panel" aria-haspopup="dialog" />
             <FlButton id="@($"list-row-{article.Id}")" Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.Ellipsis"
                       Label="@($"More actions for {article.Title}")" popovertarget="@menu" aria-haspopup="menu" />
-            <FlMenu id="@menu" Label="@article.Title" Align="FlMenuAlign.End">
+            <FlMenu id="@menu" Label="@article.Title" Align="FlAlign.End">
                 <FlMenuItem Icon="FlIcons.Pencil" Href="@Edit(article)">Edit</FlMenuItem>
                 <FlMenuItem Icon="@(published ? FlIcons.EyeOff : FlIcons.Send)" Type="FlButtonType.Submit" name="row" value="@article.Id"
                             OnClick="@(() => Toggle(article.Id))">@(published ? "Unpublish EN" : "Publish EN")</FlMenuItem>
@@ -894,18 +894,18 @@
         </span>;
     }
 
-    private static FlBadgeTone Tone(LocaleState state) => state switch
+    private static FlTone Tone(LocaleState state) => state switch
     {
-        LocaleState.Published => FlBadgeTone.Success,
-        LocaleState.Modified => FlBadgeTone.Warning,
-        LocaleState.Unpublished => FlBadgeTone.Danger,
-        LocaleState.Missing => FlBadgeTone.Info,
-        _ => FlBadgeTone.Neutral,
+        LocaleState.Published => FlTone.Success,
+        LocaleState.Modified => FlTone.Warning,
+        LocaleState.Unpublished => FlTone.Danger,
+        LocaleState.Missing => FlTone.Info,
+        _ => FlTone.Neutral,
     };
 
     private static string StateText(LocaleState state) => state == LocaleState.Missing ? "No translation" : state.ToString();
 
-    private sealed record ActionResult(FlBadgeTone Tone, string Title, string Text);
+    private sealed record ActionResult(FlTone Tone, string Title, string Text);
 
     private sealed record ColumnChoice(string Key, string Name);
 

@@ -38,7 +38,7 @@
             <span class="gallery-end">
                 <FlButton id="menu-more-open" IconOnly Icon="FlIcons.Ellipsis" Label="More actions" popovertarget="menu-more" aria-haspopup="menu" />
             </span>
-            <FlMenu id="menu-more" Label="More actions" Align="FlMenuAlign.End">
+            <FlMenu id="menu-more" Label="More actions" Align="FlAlign.End">
                 <FlMenuItem id="menu-more-import" Icon="FlIcons.Upload" OnClick="@(() => Ran("Import entries"))">Import entries</FlMenuItem>
                 <FlMenuItem id="menu-more-export" Icon="FlIcons.Download" OnClick="@(() => Ran("Export entries"))">Export entries</FlMenuItem>
             </FlMenu>
@@ -167,7 +167,7 @@
         <ParameterTable>
             <ParameterRow Name="id" Type="attribute" Default="Required">The button opens the menu by naming this id in <code>popovertarget</code>. Give the button <code>aria-haspopup="menu"</code> as well.</ParameterRow>
             <ParameterRow Name="Label" Type="string?" Default="null">The name of the menu. Without it, pass <code>aria-labelledby</code> with the id of the button.</ParameterRow>
-            <ParameterRow Name="Align" Type="FlMenuAlign" Default="Start">The edge of the button that the menu lies along: <code>End</code> for a button at the end of a row.</ParameterRow>
+            <ParameterRow Name="Align" Type="FlAlign" Default="Start">The edge of the button that the menu lies along: <code>End</code> for a button at the end of a row.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The items, groups and separators.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the menu. Your classes are added to its own.</ParameterRow>
         </ParameterTable>

@@ -2,8 +2,8 @@ namespace FluentCMS.Components;
 
 public enum FlTabStatus
 {
-    Accent,
-    Success,
-    Warning,
-    Danger,
+    Accent = 0,
+    Success = 1,
+    Warning = 2,
+    Danger = 3,
 }

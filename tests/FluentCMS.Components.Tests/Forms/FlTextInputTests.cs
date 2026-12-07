@@ -300,7 +300,7 @@ public sealed class FlTextInputTests : IDisposable
         public string? GetText(FlText text) => text switch
         {
             FlText.Clear => clear,
-            FlText.ShowPassword => show,
+            FlText.TextInputShowPassword => show,
             _ => throw new InvalidOperationException(),
         };
     }

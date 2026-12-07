@@ -2,6 +2,6 @@ namespace FluentCMS.Components;
 
 public enum FlTheme
 {
-    Light,
-    Dark,
+    Light = 0,
+    Dark = 1,
 }

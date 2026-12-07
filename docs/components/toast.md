@@ -38,7 +38,7 @@ To look at them side by side, this button raises every tone and every shape, eac
     {
         Title = "The changes were not saved",
         Text = "The connection was lost. What you typed is still in the form.",
-        Tone = FlBadgeTone.Danger,
+        Tone = FlTone.Danger,
     });
 }
 ```
@@ -68,7 +68,7 @@ A modal dialog makes the page behind it inert, and that would include the toasts
     private void Save()
     {
         _open = false;
-        Toasts.Show(new FlToastMessage { Title = "Team saved", Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = "Team saved", Tone = FlTone.Success });
     }
 }
 ```
@@ -93,7 +93,7 @@ builder.Services.AddFluentCmsComponents();
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `Position` | `FlToastPosition` | `BottomEnd` | The corner of the view: `BottomEnd`, `BottomStart`, `TopEnd` or `TopStart`. The newest toast is the one nearest to the corner, and the errors lie beyond the others. |
-| `Label` | `string?` | `null` | The name of the region. By default the text of `FlText.Notifications`. |
+| `Label` | `string?` | `null` | The name of the region. By default the text of `FlText.ToastRegionNotifications`. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the region. Your classes are added to its own. The role, the name, `popover` and the live attributes are the component's. |
 
 `FlToastMessage`, which `IFlToastService.Show` takes:
@@ -102,7 +102,7 @@ builder.Services.AddFluentCmsComponents();
 | --- | --- | --- | --- |
 | `Title` | `string` | `required` | What happened, in a few words. |
 | `Text` | `string?` | `null` | A second line. With it the action goes under the text. |
-| `Tone` | `FlBadgeTone` | `Neutral` | `Neutral`, `Info`, `Success`, `Warning` or `Danger`. `Danger` is an error: it is read at once and stays until it is dismissed. |
+| `Tone` | `FlTone` | `Neutral` | `Neutral`, `Info`, `Success`, `Warning` or `Danger`. `Danger` is an error: it is read at once and stays until it is dismissed. |
 | `ActionLabel` | `string?` | `null` | The words of the one action, such as Undo. It goes with `OnAction`. |
 | `OnAction` | `EventCallback` | `None` | What the action runs. It is called once at most, and the toast leaves when it is pressed. Make it with `EventCallback.Factory.Create(this, Undo)`, so that your component renders again afterwards. |
 | `Duration` | `TimeSpan?` | `null` | How long the toast stays: five seconds by default, and `Timeout.InfiniteTimeSpan` for one that stays until it is closed. An error takes none, and a timer counts 49 days at most. |

@@ -9,8 +9,25 @@ internal static class FlTextExtensions
     [SuppressMessage("Globalization", "CA1305", Justification = "Placeholders in library text follow the UI culture, even when the data culture differs.")]
     internal static string GetText(this IServiceProvider services, FlText text, params object?[] arguments)
     {
-        string template = services.GetService<IFlTextProvider>()?.GetText(text) ?? EnglishTextProvider.Instance.GetText(text);
-        return arguments.Length == 0 ? template : string.Format(CultureInfo.CurrentUICulture, template, arguments);
+        string? hosted = services.GetService<IFlTextProvider>()?.GetText(text);
+        if (arguments.Length == 0)
+        {
+            return hosted ?? EnglishTextProvider.Instance.GetText(text);
+        }
+
+        if (hosted is not null)
+        {
+            try
+            {
+                return string.Format(CultureInfo.CurrentUICulture, hosted, arguments);
+            }
+            catch (FormatException)
+            {
+                // A translation with a stray brace or a place the key has no argument for falls back to English.
+            }
+        }
+
+        return string.Format(CultureInfo.CurrentUICulture, EnglishTextProvider.Instance.GetText(text), arguments);
     }
 
     // For a text whose argument is drawn as markup of its own. The text is formatted as every other one, so escaped

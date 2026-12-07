@@ -2,7 +2,7 @@ namespace FluentCMS.Components;
 
 public enum FlNavigationMatch
 {
-    All,
-    Prefix,
-    None,
+    All = 0,
+    Prefix = 1,
+    None = 2,
 }

@@ -10,7 +10,7 @@ namespace FluentCMS.Components;
 public sealed partial class FlMenu
 {
     [Parameter] public string? Label { get; set; }
-    [Parameter] public FlMenuAlign Align { get; set; } = FlMenuAlign.Start;
+    [Parameter] public FlAlign Align { get; set; } = FlAlign.Start;
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
@@ -21,7 +21,7 @@ public sealed partial class FlMenu
 
     internal string Id { get; private set; } = "";
 
-    private string CssClass => FlFieldBinding.WithHostClass(Align == FlMenuAlign.End ? "fl-menu fl-menu--end" : "fl-menu", AdditionalAttributes);
+    private string CssClass => FlFieldBinding.WithHostClass(Align == FlAlign.End ? "fl-menu fl-menu--end" : "fl-menu", AdditionalAttributes);
 
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes);
 
