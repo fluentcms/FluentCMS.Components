@@ -19,6 +19,7 @@ public sealed partial class FlPagination
     [Parameter] public string? Label { get; set; }
     [Parameter] public bool ShowRange { get; set; } = true;
     [Parameter] public bool ShowPages { get; set; } = true;
+    [Parameter] public bool ShowPageCount { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -40,6 +41,8 @@ public sealed partial class FlPagination
 
     private string Range => TotalItems == 0 ? Services.GetText(FlText.PaginationEmpty)
         : Services.GetText(FlText.PaginationRange, FirstItem, LastItem, TotalItems);
+
+    private string? PageOf => ShowPageCount && PageCount > 0 ? Services.GetText(FlText.PaginationPageOf, CurrentPage, PageCount) : null;
 
     protected override void OnParametersSet()
     {

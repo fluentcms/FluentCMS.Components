@@ -1,1 +1,6 @@
 #nullable enable
+FluentCMS.Components.FlField.Group.get -> bool
+FluentCMS.Components.FlField.Group.set -> void
+FluentCMS.Components.FlPagination.ShowPageCount.get -> bool
+FluentCMS.Components.FlPagination.ShowPageCount.set -> void
+FluentCMS.Components.FlText.PaginationPageOf = 82 -> FluentCMS.Components.FlText

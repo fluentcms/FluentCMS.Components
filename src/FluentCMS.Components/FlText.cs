@@ -85,4 +85,5 @@ public enum FlText
     CopyRefused = 79,
     ShowValue = 80,
     ValueHidden = 81,
+    PaginationPageOf = 82,
 }

@@ -56,6 +56,7 @@ The total, the page and each destination are 64-bit numbers. The page shown is p
 | `PageSizeForm, PageSizeName` | `string?, string` | `null, size` | Associate the select with a real caller form. Supply the submit button and preserve any query settings the list needs. |
 | `PageSizeChanged` | `EventCallback<int>` | | Request a size in place instead of submitting a form. The caller decides which page to show with the new size. |
 | `ShowRange, ShowPages` | `bool, bool` | `true, true` | Hide the range or show only previous and next. The total is still known. |
+| `ShowPageCount` | `bool` | `false` | Adds “Page 2 of 13” after the range, or in its place when the range is hidden. Nothing is added while there are no items. |
 | `Label, AdditionalAttributes` | `string?, dictionary` | | Name the landmark when several pagers share a page. Other attributes, including an ID and extra classes, go on the nav. |
 
 ## Keyboard and ARIA
@@ -66,7 +67,7 @@ The total, the page and each destination are 64-bit numbers. The page shown is p
 
 - **Element.** A named `nav`. Pages have native links or buttons. An ellipsis is not actionable.
 - **Layout.** At narrow widths only previous, current and next remain visible. At wider widths the number window takes at most seven places.
-- **State.** The caller keeps the page and size. The range is announced when it changes in place. The pager does not load records.
+- **State.** The caller keeps the page and size. The range, and the page count with it, is announced when it changes in place. The pager does not load records.
 - **Limits.** Any total from 0 to Int64.MaxValue with any page size from 1 to Int32.MaxValue. No page, item number or destination wraps, and the work does not grow with the total. A cursor or an unknown total uses Load more, not this pager.
 
 ## Throws

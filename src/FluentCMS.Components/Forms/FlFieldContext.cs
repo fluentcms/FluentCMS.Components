@@ -34,7 +34,7 @@ internal sealed class FlFieldContext(FlField owner)
 
     internal bool Required => owner.Required;
 
-    internal bool IsGroup => _controls.Count > 1 || _controls.Any(control => control.GroupRole is not null);
+    internal bool IsGroup => owner.Group || _controls.Count > 1 || _controls.Any(control => control.GroupRole is not null);
 
     internal string? GroupRole => IsGroup ? _controls.Select(control => control.GroupRole).FirstOrDefault(role => role is not null) ?? "group" : null;
 

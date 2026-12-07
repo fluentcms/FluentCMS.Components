@@ -106,3 +106,4 @@ A provider registered with `AddSingleton` after the call wins as well, because t
 | 79 | `CopyRefused` | `Could not copy. Select the value and copy it by hand.` | None |
 | 80 | `ShowValue` | `Show value` | None |
 | 81 | `ValueHidden` | `The value is hidden.` | None |
+| 82 | `PaginationPageOf` | `Page {0:N0} of {1:N0}` | `{0}` the current page, `{1}` the number of pages |

@@ -67,6 +67,25 @@ A one-way value needs its expression too. Without `ValueExpression` the framewor
 <FlTextInput Value="@id" ValueExpression="() => id" ReadOnly aria-label="ID" />
 ```
 
+### A group of controls of your own
+
+`Group` frames controls that are not the library's, such as native check boxes, with the field's label, required mark, error and help. The parts are named after `For`. An `id` and `tabindex="-1"` on the field make it the target of a link in a [summary of the problems](problem-summary.md). The field has no `fieldset`: a group of the library's controls is a `div` with `role="group"` too.
+
+```razor
+<FlField Label="Send the report on" Group For="report-days" id="report-days" tabindex="-1" Required
+         Error="@daysError" Help="At eight in the morning, in the time zone of the site.">
+    <div class="fl-cluster">
+        @foreach (var day in Days)
+        {
+            <div class="fl-checkbox">
+                <input class="fl-checkbox__control" type="checkbox" id="day-@day" name="day" value="@day" />
+                <label class="fl-checkbox__label" for="day-@day">@day</label>
+            </div>
+        }
+    </div>
+</FlField>
+```
+
 ## Parameters
 
 | Parameter | Type | Default | What it does |
@@ -77,6 +96,7 @@ A one-way value needs its expression too. Without `ValueExpression` the framewor
 | `Required` | `bool` | `false` | Shows the mark and makes the control `required`. |
 | `Hint` | `string?` | `null` | Short text at the end of the label row, such as Optional. A counter takes its place. |
 | `Horizontal` | `bool` | `false` | The layout for settings. |
+| `Group` | `bool` | `false` | Makes the field a group even around one control or around controls of your own, which do not report to it. Set `For` too when the controls are your own: the parts are named after it. |
 | `Mark` | `FlIconDefinition?` | `null` | An icon after the text of the label, and after its asterisk. It needs `MarkText`. |
 | `MarkText` | `string?` | `null` | What the mark means, for a screen reader, read after the label: “(a value per locale)”. |
 | `For` | `string?` | `null` | The id of the one control of the field, or of a native control of your own. An `id` on the control does the same and wins when both are set; the label always names the id the control has. A group of controls takes an id on each control instead. |
@@ -90,7 +110,7 @@ A one-way value needs its expression too. Without `ValueExpression` the framewor
 
 ## Spec
 
-- **Element.** A `div`. Around one control its label is a `label for`. Around several, the field has `role="group"` and its label is a `div` with an `id`. The order is label, control, error, help, actions, counter. A mark is an icon in the label with a hidden text after it.
+- **Element.** A `div`. Around one control its label is a `label for`. Around several, or with `Group`, the field has `role="group"` and its label is a `div` with an `id`. The order is label, control, error, help, actions, counter. A mark is an icon in the label with a hidden text after it.
 - **Ids.** The control takes its own `id`, else `For`, else a generated id, checked again on every update so the label, the parts and the control move together. A generated id, such as `fl-name_0dw6s8l`, comes from the model type, the bound member and the label, so every renderer and every render root computes the same one. Controls identical in all three get `_2`, `_3` in render order within one render root; identical controls in different roots, such as a static part and an interactive island, cannot be told apart and need an `id` each. The parts are the control id with `__label`, `__error`, `__help` or `__meta`. Ids of your own must be unique in the document, must not start with `fl-` and must not end with those suffixes.
 - **Classes.** `fl-field`, `--horizontal`; parts `fl-field__label`, `__required`, `__mark`, `__meta` with `--over`, `__error`, `__help`, `__actions`.
 - **Tokens.** Text, subtle text and danger text colours; the space and gap scale; the small and extra-small font sizes and the medium weight.

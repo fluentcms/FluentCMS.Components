@@ -53,6 +53,31 @@ public sealed class FlPaginationTests : IDisposable
     }
 
     [Fact]
+    public void ThePageCountGoesBesideTheRangeOrAloneInTheSameLiveRegion()
+    {
+        var cut = _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, 128).Add(c => c.Page, 2)
+            .Add(c => c.PageHref, Destination).Add(c => c.ShowPageCount, true));
+
+        var range = cut.Find("p.fl-pagination__range[aria-live=polite][aria-atomic=true]");
+        Assert.Equal("11 to 20 of 128 Page 2 of 13", range.TextContent);
+        Assert.Equal("Page 2 of 13", range.QuerySelector(":scope > span + span.fl-pagination__page-of")!.TextContent);
+
+        cut.Render(p => p.Add(c => c.ShowRange, false));
+        Assert.Equal("<span class=\"fl-pagination__page-of\">Page 2 of 13</span>", cut.Find(".fl-pagination__range").InnerHtml);
+
+        cut.Render(p => p.Add(c => c.TotalItems, 0));
+        Assert.Equal("", cut.Find(".fl-pagination__range").TextContent);
+    }
+
+    [Fact]
+    public void WithoutThePageCountTheRangeIsUnchanged()
+    {
+        var cut = _context.Render<FlPagination>(p => p.Add(c => c.TotalItems, 128).Add(c => c.PageHref, Destination));
+        Assert.Equal("1 to 10 of 128", cut.Find(".fl-pagination__range").InnerHtml);
+        Assert.Empty(cut.FindAll(".fl-pagination__page-of"));
+    }
+
+    [Fact]
     public void RangeAndWindowDoNotOverflowAtIntegerLimits()
     {
         _context.Services.AddSingleton<IFlTextProvider, FrenchText>();

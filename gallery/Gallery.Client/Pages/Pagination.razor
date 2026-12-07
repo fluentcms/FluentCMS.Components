@@ -60,6 +60,15 @@
         <Example Code="@LargeExample" />
     </Section>
 
+    <Section Title="Page X of Y" Id="pagination-page-count">
+        <p><code>ShowPageCount</code> adds the page and the number of pages after the range, in the same live region, so a change in place reads both. With the range hidden it stands alone. With no items it adds nothing.</p>
+        <Demo Column>
+            <FlPagination Label="Page count example" Page="2" TotalItems="128" PageHref="DemoUrl" ShowPageCount />
+            <FlPagination Label="Page count alone example" Page="2" TotalItems="128" PageHref="DemoUrl" ShowPageCount ShowRange="false" ShowPages="false" />
+        </Demo>
+        <Example Code="@PageCountExample" />
+    </Section>
+
     <Section Title="Load more" Id="pagination-more">
         <p>A source that pages by cursor, or cannot count its results, has no total for this pager, and the caller should not make one up. Show the rows that are loaded and a button for the next batch. Announce the new count in a status, and leave focus on the button, which stays in place. Without script, a link that carries the cursor loads the next batch as a page. The library has no part in this: the cursor and the loading are the caller's.</p>
         <Example Code="@LoadMoreExample" />
@@ -90,6 +99,7 @@
             <ParameterRow Name="PageSizeForm, PageSizeName" Type="string?, string" Default="null, size">Associate the select with a real caller form. Supply the submit button and preserve any query settings the list needs.</ParameterRow>
             <ParameterRow Name="PageSizeChanged" Type="EventCallback&lt;int&gt;">Request a size in place instead of submitting a form. The caller decides which page to show with the new size.</ParameterRow>
             <ParameterRow Name="ShowRange, ShowPages" Type="bool, bool" Default="true, true">Hide the range or show only previous and next. The total is still known.</ParameterRow>
+            <ParameterRow Name="ShowPageCount" Type="bool" Default="false">Adds “Page 2 of 13” after the range, or in its place when the range is hidden. Nothing is added while there are no items.</ParameterRow>
             <ParameterRow Name="Label, AdditionalAttributes" Type="string?, dictionary">Name the landmark when several pagers share a page. Other attributes, including an ID and extra classes, go on the nav.</ParameterRow>
         </ParameterTable>
     </Section>
@@ -99,7 +109,7 @@
             <SpecRow Name="Element">A named <code>nav</code>. Pages have native links or buttons. An ellipsis is not actionable.</SpecRow>
             <SpecRow Name="Keyboard">Tab and Enter on links; Tab, Enter or Space on buttons. Unavailable steps are not Tab stops. In place, the current button stays focusable but sends no further request. A step that reaches the first or the last page gives focus to the current page, or to the other step where the pager shows no pages.</SpecRow>
             <SpecRow Name="Layout">At narrow widths only previous, current and next remain visible. At wider widths the number window takes at most seven places.</SpecRow>
-            <SpecRow Name="State">The caller keeps the page and size. The range is announced when it changes in place. The pager does not load records.</SpecRow>
+            <SpecRow Name="State">The caller keeps the page and size. The range, and the page count with it, is announced when it changes in place. The pager does not load records.</SpecRow>
             <SpecRow Name="Limits">Any total from 0 to Int64.MaxValue with any page size from 1 to Int32.MaxValue. No page, item number or destination wraps, and the work does not grow with the total. A cursor or an unknown total uses Load more, not this pager.</SpecRow>
         </SpecTable>
     </Section>
@@ -203,6 +213,10 @@
 
     private string LevelUrl(string level, string more = "") => "pagination" + (Context.Settings.Query.Length == 0 ? "?" : Context.Settings.Query + "&")
         + "level=" + level + more + "#pagination-large";
+
+    private const string PageCountExample = """
+        <FlPagination Page="@page" TotalItems="@total" PageHref="@(page => $"/articles?page={page}")" ShowPageCount />
+        """;
 
     private const string LargeExample = """
         <FlTable Label="Audit events" Rows="events" RowId="@(e => e.Id)" Columns="columns" />

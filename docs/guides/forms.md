@@ -401,6 +401,42 @@ When a person chooses formats for their account that differ from their browser a
 
 No library API was added: the recipe is short, each kind has its own pattern and message, and a field that edits in one culture differs from one that edits in another only in the `EditingFormats` it is given.
 
+## Repeated rows of fields
+
+A list of rows that a person adds to and removes from, such as the headers of a webhook, is a pattern of the library's parts, not a component: a list, an `FlField` with `Group` for each row, the fields of the row inside it, and buttons. The rows are the host's list, so adding, removing and what is posted stay the host's.
+
+```razor
+<ol class="fl-stack" role="list" aria-label="Headers">
+    @for (int i = 0; i < _headers.Count; i++)
+    {
+        var header = _headers[i];
+        int number = i + 1;
+        <li @key="header">
+            <FlField Label="@($"Header {number}")" Group For="@($"header-{header.Id}")">
+                <div class="fl-stack">
+                    <FlField Label="Name">
+                        <FlTextInput id="@($"header-{header.Id}-name")" @bind-Value="header.Key" />
+                    </FlField>
+                    <FlField Label="Value">
+                        <FlTextInput id="@($"header-{header.Id}-value")" @bind-Value="header.Value" />
+                    </FlField>
+                    <div class="fl-cluster">
+                        <FlButton Size="FlSize.Small" Icon="FlIcons.Trash2" OnClick="() => Remove(header)">Remove header @number</FlButton>
+                    </div>
+                </div>
+            </FlField>
+        </li>
+    }
+</ol>
+<FlButton Icon="FlIcons.Plus" OnClick="AddAsync">Add a header</FlButton>
+```
+
+- **Each row is a named group**, “Header 2”, so its fields are heard as Name and Value of that header. Each control has an `id` of its own, since the rows share a model type, a member and a label.
+- **A remove button says which row it removes.** “Remove” alone would be the same name in every row.
+- **Focus goes somewhere real.** After adding, move focus to the first control of the new row with `FocusAsync`, once it has rendered; after removing, to the add button or the row that took its place. Focus that is lost with a removed button falls to the page.
+- **Key each row** by the item, not by its index, so a removal does not move the values of the rows after it into other inputs.
+- **Without an interactive mode** the buttons do nothing. A form that posts gives each row its inputs with indexed names (`Headers[0].Name`), and adds or removes a row with a submit button that the server answers with the new list.
+
 ## Moving focus to a control
 
 `FlTextInput`, `FlTextArea`, `FlSelect`, `FlCheckbox`, `FlDateInput`, `FlTimeInput`, `FlNumberInput`, `FlCombobox`, `FlButton`, `FlSwitch`, `FlRadioGroup`, `FlSegmented` and `FlFileDropZone` have `ValueTask<bool> FocusAsync(bool preventScroll = false)`. It focuses the native element a person types into or presses: the input, not its label, its box or its clear and show actions; the input of a number, not its step buttons; the input of an interactive combobox, not its list or its tags; the link of a button with `Href`; the checked radio of a group, else its first enabled one; the file input of a drop zone with no trigger of its own. Hold the component with `@ref`; the application never queries the document for it.
