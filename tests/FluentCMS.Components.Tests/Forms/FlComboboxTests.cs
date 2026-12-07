@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Threading.Channels;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -583,32 +584,34 @@ public sealed class FlComboboxTests : IDisposable
     [Fact]
     public async Task AllowNewWaitsForTheSearchAndIsNotOfferedForAValueItReturns()
     {
-        var answers = new List<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
+        var searches = Channel.CreateUnbounded<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
         var cut = _context.Render<FlCombobox<string[]>>(p => Many(p, []).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels").Add(c => c.Search, (_, _) =>
         {
-            answers.Add(new());
-            return new ValueTask<IReadOnlyList<FlComboboxOption>>(answers[^1].Task);
+            var answer = new TaskCompletionSource<IReadOnlyList<FlComboboxOption>>();
+            searches.Writer.TryWrite(answer);
+            return new ValueTask<IReadOnlyList<FlComboboxOption>>(answer.Task);
         }));
 
         Task typed = cut.Find("input[role=combobox]").InputAsync("pr");
+        var search = await NextSearchAsync(cut, searches);
         Assert.Empty(cut.FindAll("[role=option]"));
         Assert.Equal("Searching…", cut.Find(".fl-combobox__status").TextContent.Trim());
-        answers[0].SetResult([new("priya", "Priya Nair")]);
+        search.SetResult([new("priya", "Priya Nair")]);
         await typed;
         Assert.Equal(["Priya Nair", "Add “pr”"], Labels(cut));
         Assert.True(cut.Find(".fl-combobox__status").HasAttribute("hidden"));
 
         typed = cut.Find("input[role=combobox]").InputAsync("priya");
-        answers[1].SetResult([new("priya", "Priya Nair")]);
+        (await NextSearchAsync(cut, searches)).SetResult([new("priya", "Priya Nair")]);
         await typed;
         Assert.Equal(["Priya Nair"], Labels(cut));
 
         typed = cut.Find("input[role=combobox]").InputAsync("Pia");
-        answers[2].SetResult([]);
+        (await NextSearchAsync(cut, searches)).SetResult([]);
         await typed;
         await cut.Find(".fl-combobox__option--new").ClickAsync(new MouseEventArgs());
         Assert.Equal(["Pia"], _model.Many);
-        Assert.Equal(3, answers.Count);
+        Assert.False(searches.Reader.TryRead(out _));
     }
 
     [Fact]
@@ -643,21 +646,23 @@ public sealed class FlComboboxTests : IDisposable
     [Fact]
     public async Task AllowNewOffersNothingWhileTheSearchForTheLatestTextRuns()
     {
-        var answers = new List<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
+        var searches = Channel.CreateUnbounded<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
         var cut = _context.Render<FlCombobox<string[]>>(p => Many(p, []).Add(c => c.AllowNew, true).AddUnmatched("aria-label", "Labels").Add(c => c.Search, (_, _) =>
         {
-            answers.Add(new());
-            return new ValueTask<IReadOnlyList<FlComboboxOption>>(answers[^1].Task);
+            var answer = new TaskCompletionSource<IReadOnlyList<FlComboboxOption>>();
+            searches.Writer.TryWrite(answer);
+            return new ValueTask<IReadOnlyList<FlComboboxOption>>(answer.Task);
         }));
 
         Task typed = cut.Find("input[role=combobox]").InputAsync("pr");
-        answers[0].SetResult([]);
+        (await NextSearchAsync(cut, searches)).SetResult([]);
         await typed;
         Assert.Equal(["Add “pr”"], Labels(cut));
 
         typed = cut.Find("input[role=combobox]").InputAsync("pri");
+        var search = await NextSearchAsync(cut, searches);
         Assert.Empty(cut.FindAll("[role=option]"));
-        answers[1].SetResult([]);
+        search.SetResult([]);
         await typed;
         Assert.Equal(["Add “pri”"], Labels(cut));
     }
@@ -829,6 +834,16 @@ public sealed class FlComboboxTests : IDisposable
     }
 
     public void Dispose() => _context.Dispose();
+
+    private static async Task<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>> NextSearchAsync(IRenderedComponent<IComponent> cut,
+        Channel<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>> searches)
+    {
+        CancellationToken token = Xunit.TestContext.Current.CancellationToken;
+        var answer = await searches.Reader.ReadAsync(token).AsTask().WaitAsync(TimeSpan.FromSeconds(5), token);
+        // The search is asked before the render that shows it is running, so let the dispatcher finish.
+        await cut.InvokeAsync(() => { });
+        return answer;
+    }
 
     private static string[] Labels(IRenderedComponent<IComponent> cut) =>
         [.. cut.FindAll("[role=option] > .fl-combobox__option-label").Select(label => label.TextContent)];
