@@ -40,6 +40,7 @@ public static class GalleryPages
         new("text-input", "Text input"),
         new("text-area", "Text area"),
         new("number-input", "Number input"),
+        new("slider", "Slider"),
         new("select", "Select"),
         new("combobox", "Combobox"),
         new("file-drop-zone", "File drop zone"),

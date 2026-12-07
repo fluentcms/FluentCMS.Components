@@ -15,7 +15,7 @@ internal static class FormsAccessibility
             IPage page = sample.Page;
             await FormsPage.FocusSettledAsync(page, mode);
             await Expect(page.Locator("html")).ToHaveAttributeAsync("data-fl-density", density);
-            string[] small = await page.Locator("main :is(.fl-input__control, .fl-input__action, .fl-number-input__step, .fl-textarea)").EvaluateAllAsync<string[]>("""
+            string[] small = await page.Locator("main :is(.fl-input__control, .fl-input__action, .fl-number-input__step, .fl-slider__control, .fl-textarea)").EvaluateAllAsync<string[]>("""
                 controls => controls.flatMap(control => {
                   if (getComputedStyle(control).display === 'none') return [];
                   const {width, height} = control.getBoundingClientRect();

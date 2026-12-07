@@ -83,6 +83,7 @@ public static class VisualInventory
         new(VisualGroup.Forms, "text-input", "Text input", Framing.Demos, Static),
         new(VisualGroup.Forms, "text-area", "Text area", Framing.Demos, Static),
         new(VisualGroup.Forms, "number-input", "Number input", Framing.Demos, Static),
+        new(VisualGroup.Forms, "slider", "Slider", Framing.Demos, Static),
         new(VisualGroup.Forms, "select", "Select", Framing.Demos, Static),
         new(VisualGroup.Forms, "combobox", "Combobox", Framing.Demos, StaticAndServer),
         new(VisualGroup.Forms, "file-drop-zone", "File drop zone", Framing.Demos, StaticAndServer),

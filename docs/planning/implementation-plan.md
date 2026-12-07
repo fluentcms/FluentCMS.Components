@@ -150,6 +150,7 @@ The list comes from the screens of the selected design, and the design system (s
 | Forms | `FlTextInput` | `<input>` | Static | C1 |
 | Forms | `FlTextArea` | `<textarea>` | Static | C1 |
 | Forms | `FlNumberInput` | `<input>` | Static | C1 |
+| Forms | `FlSlider` | `<input type="range">` ([#282](https://github.com/fluentcms/FluentCMS.Components/issues/282), built) | Static | C4 |
 | Forms | `FlSelect` | `<select>` | Static | C1 |
 | Forms | `FlCheckbox` | `<input type="checkbox">` | Static | C1 |
 | Forms | `FlRadioGroup` | `<input type="radio">` | Static | C1 |

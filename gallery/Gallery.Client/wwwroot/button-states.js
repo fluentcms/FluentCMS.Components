@@ -54,6 +54,11 @@ const blocks = {
       twin: state => `&[data-force~="${state}"]:where(#file-drop-zone-states .gallery-matrix input)`,
     },
   ],
+  '.fl-slider': {
+    part: '& > .fl-slider__control',
+    pattern: /^&:(hover|active|focus-visible)$/,
+    twin: state => `&[data-force~="${state}"]:where(#slider-matrix .gallery-matrix input)`,
+  },
   '.fl-textarea': {
     pattern: /^&:(hover|focus-visible)$/,
     twin: state => `&[data-force~="${state}"]:where(#textarea-matrix .gallery-matrix textarea)`,
