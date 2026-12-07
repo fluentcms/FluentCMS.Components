@@ -100,6 +100,20 @@
       gap: var(--fl-space-0-5);
     }
 
+    /* Wrap: a value breaks anywhere, and the actions go under the content when both do not fit on one row. */
+    &.fl-sortable-list--wrap > .fl-sortable-list__item {
+      flex-wrap: wrap;
+
+      & > .fl-sortable-list__content {
+        flex: 1 1 12rem;
+        overflow-wrap: anywhere;
+      }
+
+      & > .fl-sortable-list__actions {
+        margin-inline-start: auto;
+      }
+    }
+
     /* An item that opens: its content is a disclosure, whose summary is the header row of the item. The handle and
        the buttons stay on that row when it is open, and a closed item is as high as any other. */
     & > .fl-sortable-list__item:has(> .fl-sortable-list__content > .fl-disclosure) {

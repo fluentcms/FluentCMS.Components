@@ -85,6 +85,18 @@ An item holds whatever `ItemTemplate` renders. An item that opens holds a `FlDis
 </FlSortableList>
 ```
 
+### Long values
+
+Add the class `fl-sortable-list--wrap` where an item holds a long value with no spaces, such as a host name: the value breaks anywhere, and the actions of an item go under it, at the end, when both do not fit on one row.
+
+```razor
+<FlSortableList class="fl-sortable-list--wrap" Label="Host names" @bind-Items="_hosts"
+                ItemId="host => host" ItemLabel="host => host">
+    <ItemTemplate Context="host"><span dir="ltr">@host</span></ItemTemplate>
+    <ItemActions Context="host">…</ItemActions>
+</FlSortableList>
+```
+
 ## Parameters
 
 | Parameter | Type | Default | What it does |

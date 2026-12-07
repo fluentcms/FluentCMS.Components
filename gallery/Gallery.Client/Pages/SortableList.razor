@@ -108,6 +108,19 @@
         <Example Code="@ContentCode" />
     </Section>
 
+    <Section Title="Long values" Id="wrap">
+        <p>Add the class <code>fl-sortable-list--wrap</code> where an item holds a long value with no spaces, such as a host name: the value breaks anywhere, and the actions of an item go under it, at the end, when both do not fit on one row.</p>
+        <Demo Column Narrow>
+            <FlSortableList id="sortable-hosts" class="fl-sortable-list--wrap" Label="Host names" ReadOnly Items="Hosts" ItemId="host => host" ItemLabel="host => host">
+                <ItemTemplate Context="host"><span dir="ltr">@host</span></ItemTemplate>
+                <ItemActions Context="host">
+                    <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small">Make primary<span class="fl-visually-hidden"> @host</span></FlButton>
+                </ItemActions>
+            </FlSortableList>
+        </Demo>
+        <Example Code="@WrapCode" />
+    </Section>
+
     <Section Title="States of the handle" Id="states">
         @* The handle is there where code runs. A prerendered page already has its render mode, so nothing changes at takeover. *@
         @if (RendererInfo.IsInteractive || AssignedRenderMode is not null)
@@ -171,6 +184,14 @@
         }
         """;
 
+    private const string WrapCode = """
+        <FlSortableList class="fl-sortable-list--wrap" Label="Host names" @bind-Items="_hosts"
+                        ItemId="host => host" ItemLabel="host => host">
+            <ItemTemplate Context="host"><span dir="ltr">@host</span></ItemTemplate>
+            <ItemActions Context="host">…</ItemActions>
+        </FlSortableList>
+        """;
+
     private const string ContentCode = """
         <FlSortableList id="blocks" Label="Blocks, in their order" @bind-Items="_blocks"
                         ItemId="block => block.Key" ItemLabel="block => block.Title">
@@ -228,6 +249,7 @@
     ];
     private static readonly string[] Locked = ["Hero", "Body", "Footer"];
     private static readonly string[] Tags = ["Releases", "Product", "Editor", "Guides"];
+    private static readonly string[] Hosts = ["northwind-journal-preview-environment.example.com", "journal.example"];
     private static readonly string[] One = ["Status"];
     private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Disabled"];
 

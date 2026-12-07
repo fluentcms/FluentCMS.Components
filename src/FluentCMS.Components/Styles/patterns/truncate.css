@@ -1,0 +1,15 @@
+/* Cut value: a value kept to one line and cut at its own end (record 0018), outside a table. */
+
+@layer fl.components {
+  .fl-truncate {
+    display: block;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* Firefox puts a single ellipsis at the box's end; a value in the other direction ends at its start. */
+    text-overflow: ellipsis ellipsis;
+    white-space: nowrap;
+    unicode-bidi: plaintext;
+  }
+}

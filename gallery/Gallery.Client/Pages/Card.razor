@@ -79,6 +79,15 @@
                 </FlCard>
             </div>
         </Demo>
+        <p>In a padded card, <code>fl-card__intro</code> is a muted lead with a gap under it, before the content of the body.</p>
+        <Demo Canvas>
+            <div class="gallery-card-medium">
+                <FlCard id="card-intro-padded" Title="Sign-in methods" HeadingLevel="3">
+                    <p class="fl-card__intro">Accounts of other services that can sign you in.</p>
+                    <p>Microsoft, linked on 2 March.</p>
+                </FlCard>
+            </div>
+        </Demo>
         <Example Code="@IntroCode" />
     </Section>
 
@@ -218,6 +227,11 @@
         <FlCard Title="Sessions" Flush>
             <p class="fl-card__intro">Devices that signed in to your account.</p>
             <ul>…</ul>
+        </FlCard>
+
+        <FlCard Title="Sign-in methods">
+            <p class="fl-card__intro">Accounts of other services that can sign you in.</p>
+            <p>…</p>
         </FlCard>
         """;
 
