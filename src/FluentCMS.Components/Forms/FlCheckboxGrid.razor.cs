@@ -14,6 +14,7 @@ public sealed partial class FlCheckboxGrid
     [Parameter] public bool Disabled { get; set; }
     [Parameter] public IReadOnlyList<FlCheckboxGridCell> Cells { get; set; } = [];
     [Parameter] public RenderFragment<FlCheckboxGridCell>? CellAction { get; set; }
+    [Parameter] public string? CornerValue { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
@@ -38,7 +39,11 @@ public sealed partial class FlCheckboxGrid
 
     private string TableClass => FlFieldBinding.WithValidationClass(FlFieldBinding.WithHostClass("fl-table fl-checkbox-grid", AdditionalAttributes), EditContext, FieldIdentifier);
 
-    private static string? Join(string? first, string? second) => first is null ? second : second is null ? first : first + " " + second;
+    private static string? Join(params string?[] ids) => string.Join(' ', ids.OfType<string>()) is { Length: > 0 } joined ? joined : null;
+
+    private static string? Own(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static bool Ticks(FlCheckboxGridCell cell) => cell.Text is null && (cell.Locked is null || cell.Tickable);
 
     protected override void OnParametersSet()
     {
@@ -63,6 +68,9 @@ public sealed partial class FlCheckboxGrid
             {
                 Note = string.IsNullOrWhiteSpace(cell.Note) ? null : cell.Note,
                 Locked = string.IsNullOrWhiteSpace(cell.Locked) ? null : cell.Locked,
+                Tickable = cell.Tickable,
+                Text = string.IsNullOrWhiteSpace(cell.Text) ? null : cell.Text,
+                Invalid = string.IsNullOrWhiteSpace(cell.Invalid) ? null : cell.Invalid,
             };
         }
         for (int row = 0; row < Rows.Count; row++)
@@ -115,12 +123,14 @@ public sealed partial class FlCheckboxGrid
 
     private List<FlCheckboxGridCell> ColumnCells(int column) => [.. Enumerable.Range(0, Rows.Count).Select(row => _cells[row, column])];
 
-    private EventCallback<ChangeEventArgs> BoxHandler(FlCheckboxGridCell cell) => Bound && !Disabled && cell.Locked is null
-        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([cell.Value], args.Value is true))
+    private EventCallback<ChangeEventArgs> BoxHandler(FlCheckboxGridCell cell) => Bound && Ticks(cell) ? ValueHandler(cell.Value) : default;
+
+    private EventCallback<ChangeEventArgs> ValueHandler(string value) => Bound && !Disabled
+        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([value], args.Value is true))
         : default;
 
     private EventCallback<ChangeEventArgs> AllHandler(List<FlCheckboxGridCell> cells) => Bound && !Disabled
-        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([.. cells.Where(cell => cell.Locked is null).Select(cell => cell.Value)], args.Value is true))
+        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([.. cells.Where(Ticks).Select(cell => cell.Value)], args.Value is true))
         : default;
 
     private Task ProposeAsync(string[] values, bool ticked) => _proposals = ProposeInOrderAsync(_proposals, values, ticked);

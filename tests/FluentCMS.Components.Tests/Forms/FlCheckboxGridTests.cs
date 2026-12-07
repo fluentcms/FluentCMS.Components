@@ -179,6 +179,79 @@ public sealed class FlCheckboxGridTests : IDisposable
     }
 
     [Fact]
+    public async Task ARowAColumnAndTheCornerCanHoldAValueOfTheirOwn()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var proposals = new List<IReadOnlyList<string>>();
+        var cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)
+            .Add(c => c.Rows, [new("articles", "Articles") { Value = "articles:*" }, Types[1]])
+            .Add(c => c.Columns, [new("read", "Read") { Value = "*:read" }, Actions[1]])
+            .Add(c => c.CornerValue, "*:*").AddUnmatched("name", "grants")
+            .Add(c => c.Value, ["articles:*"]).Add(c => c.ValueChanged, proposals.Add));
+
+        var row = cut.Find("input[value='articles:*']");
+        Assert.True(row.HasAttribute("checked"));
+        Assert.Equal("grants", row.GetAttribute("name"));
+        Assert.Equal("All in Articles", row.GetAttribute("aria-label"));
+        Assert.True(row.HasAttribute("data-fl-grid-box"));
+        Assert.False(row.HasAttribute("data-fl-grid-column"));
+        Assert.False(row.ParentElement!.HasAttribute("hidden"));
+        Assert.False(cut.Find("input[value='articles:read']").HasAttribute("checked"));
+        Assert.Equal("All in Read", cut.Find("input[value='*:read']").GetAttribute("aria-label"));
+        Assert.Equal("All in Roles", cut.Find("thead th:first-child input[value='*:*']").GetAttribute("aria-label"));
+        Assert.Equal("Type", cut.Find("thead th:first-child").TextContent.Trim());
+
+        // The other row and column keep the boxes that tick all.
+        Assert.Equal(2, cut.FindAll("input[data-fl-grid-all]").Count);
+
+        await row.ChangeAsync(new ChangeEventArgs { Value = false });
+        Assert.Empty(proposals[0]);
+        await cut.Find("input[value='*:*']").ChangeAsync(new ChangeEventArgs { Value = true });
+        Assert.Equal(["*:*", "articles:*"], proposals[1].Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task ACellCanShowTextInPlaceOfItsBoxAndALockCanStayTickable()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var proposals = new List<IReadOnlyList<string>>();
+        var cut = Render(p => p.Add(c => c.Value, ["pages:read"]).Add(c => c.ValueChanged, proposals.Add)
+            .Add(c => c.CellAction, cell => b => b.AddMarkupContent(0, $"<button type=\"button\">Limits of {cell.Value}</button>")),
+            [new("articles", "read") { Text = "2 grants" }, new("pages", "read") { Locked = "You do not hold this permission", Tickable = true }]);
+
+        Assert.Empty(cut.FindAll("input[value='articles:read']"));
+        var text = cut.Find(".fl-checkbox-grid__text");
+        Assert.Equal("2 grants", text.TextContent);
+        Assert.Equal("Limits of articles:read", text.ParentElement!.QuerySelector(".fl-checkbox-grid__action")!.TextContent);
+
+        var locked = cut.Find("input[value='pages:read']");
+        Assert.False(locked.HasAttribute("aria-disabled"));
+        Assert.Equal("You do not hold this permission", cut.Find("#" + locked.GetAttribute("aria-describedby")).TextContent);
+        Assert.Single(locked.ParentElement!.ParentElement!.QuerySelectorAll("svg.fl-checkbox-grid__lock"));
+        Assert.Single(locked.ParentElement!.ParentElement!.QuerySelectorAll(".fl-checkbox-grid__action"));
+
+        // The text cell counts for neither its row nor its column; the tickable lock counts like any box.
+        Assert.True(cut.Find("input[aria-label='All in Read']").HasAttribute("checked"));
+        await locked.ChangeAsync(new ChangeEventArgs { Value = false });
+        Assert.Empty(proposals[0]);
+        await cut.Find("input[aria-label='All in Articles']").ChangeAsync(new ChangeEventArgs { Value = true });
+        Assert.Equal(["articles:delete", "articles:edit", "pages:read"], proposals[1].Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ACellMarkedInvalidHasAriaInvalidAndItsReason()
+    {
+        var cut = Render(_ => { }, [new("articles", "edit") { Note = "Given by a pattern", Invalid = "The server refused this grant" }]);
+
+        var box = cut.Find("input[value='articles:edit']");
+        Assert.Equal("true", box.GetAttribute("aria-invalid"));
+        var ids = box.GetAttribute("aria-describedby")!.Split(' ');
+        Assert.Equal(["Given by a pattern", "The server refused this grant"], ids.Select(id => cut.Find("#" + id).TextContent));
+        Assert.Single(box.ParentElement!.ParentElement!.QuerySelectorAll("svg.fl-checkbox-grid__invalid[aria-hidden=true]"));
+        Assert.Null(cut.Find("input[value='articles:read']").GetAttribute("aria-invalid"));
+    }
+
+    [Fact]
     public void AnIdFromTheHostIsTheStemOfItsParts()
     {
         var cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)
@@ -211,11 +284,11 @@ public sealed class FlCheckboxGridTests : IDisposable
             .Add(c => c.Rows, Types)));
     }
 
-    private IRenderedComponent<FlCheckboxGrid> Render(Action<ComponentParameterCollectionBuilder<FlCheckboxGrid>> more) =>
+    private IRenderedComponent<FlCheckboxGrid> Render(Action<ComponentParameterCollectionBuilder<FlCheckboxGrid>> more, FlCheckboxGridCell[]? cells = null) =>
         _context.Render<FlCheckboxGrid>(p =>
         {
             p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted).Add(c => c.Rows, Types).Add(c => c.Columns, Actions)
-                .Add(c => c.Cells, Marks).AddUnmatched("id", "roles");
+                .Add(c => c.Cells, cells ?? Marks).AddUnmatched("id", "roles");
             more(p);
         });
 
