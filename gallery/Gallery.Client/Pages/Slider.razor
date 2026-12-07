@@ -79,6 +79,7 @@
             <ParameterRow Name="ValueText" Type="string?" Default="null">The <code>aria-valuetext</code>: the value as words, such as "40 per cent".</ParameterRow>
             <ParameterRow Name="ReadOnly" Type="bool" Default="false">The value cannot change and is still posted; the range is disabled, and a hidden input carries the value.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">Not focusable and not posted.</ParameterRow>
+            <ParameterRow Name="FocusAsync(bool preventScroll = false)" Type="ValueTask&lt;bool&gt;">Method. Moves focus to the range input. It answers <code>false</code> where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null"><code>class</code> goes on the wrapper; the rest on the input. A <code>name</code> of your own, in any case, replaces the one from the expression.</ParameterRow>
         </ParameterTable>
     </Section>

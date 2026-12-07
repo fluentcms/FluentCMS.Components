@@ -101,6 +101,7 @@ Search is a pattern, not a component of its own: a `search` input in a form with
 | `AdvisoryMaxLength` | `int?` | `null` | A limit the field's counter counts against without enforcing it, so a longer paste stays whole. Not larger than `MaxLength`. See [Updating while typing](field.md). |
 | `Actions` | `RenderFragment?` | `null` | Buttons of the host, in the box after the value and its own actions. Each takes the class `fl-input__action` and a name of its own; a toggle carries `aria-pressed`. They stay where scripting is off and on a read-only input. |
 | `UpdateOnInput` | `bool` | `false` | Sends the value to .NET on every input event instead of on change. An unfinished composition is held back until it ends. |
+| `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the input, not its label or its actions. It answers `false` where nothing took focus: the page is not interactive, or the input is disabled, or the element is gone. It never runs by itself. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | `class` goes on the box. Other attributes, such as `name`, `placeholder`, `autocomplete` and `aria-label`, go on the input; a `name` of your own replaces the one from the expression. |
 
 ## Keyboard and ARIA

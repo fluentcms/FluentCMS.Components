@@ -132,6 +132,12 @@
             <ParameterRow Name="SelectionLabel" Type="Func<TRow, string>?">Names each row's checkbox outright, in place of “Select” and the row's label. Either it or <code>RowLabel</code> is needed for a selection.</ParameterRow>
             <ParameterRow Name="SelectionTitle" Type="string?">A hidden title for the header of the selection column, in place of the checkbox of the whole page.</ParameterRow>
             <ParameterRow Name="SelectedIds, SelectedIdsChanged" Type="IDs, callback">The full caller-owned selection. The header only changes the IDs on this page.</ParameterRow>
+            <ParameterRow Name="FlColumn.Key, Title, Cell" Type="string, string, RenderFragment&lt;TRow&gt;">Set in the constructor. The key is unique in the table and names the column in <code>Sort</code>; the title is the header text; the cell draws the value of a row.</ParameterRow>
+            <ParameterRow Name="FlColumn.Sortable" Type="bool" Default="false">The header offers sorting by this column, with a link from <code>SortHref</code>.</ParameterRow>
+            <ParameterRow Name="FlColumn.Numeric" Type="bool" Default="false">Align the column and its header to the end.</ParameterRow>
+            <ParameterRow Name="FlColumn.RowHeader" Type="bool" Default="false">The cell is the header of its row for a screen reader. Use it on the column that names the row.</ParameterRow>
+            <ParameterRow Name="FlColumn.Actions" Type="bool" Default="false">A column of the buttons and links of the row.</ParameterRow>
+            <ParameterRow Name="FlSortKey.Key, Descending" Type="string, bool">Set in the constructor. One entry of <code>Sort</code>: the <code>Key</code> of a sortable column, and whether it is ordered from high to low (<code>false</code>: low to high).</ParameterRow>
             <ParameterRow Name="FlColumn.Choice" Type="bool">A column whose cells hold the control that chooses the row, a radio or a checkbox of the host: as narrow as the control, with its title hidden, and a row whose control is checked takes the colour of a selected row. Not a row header or a column of actions.</ParameterRow>
             <ParameterRow Name="Loading, EmptyContent, Flush" Type="bool, fragment, bool">Show skeleton rows, set a custom empty message or a failed read, or omit the frame inside a card. <code>Loading</code> wins over <code>EmptyContent</code>.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="Dictionary">Other attributes such as an ID go on the table.</ParameterRow>
