@@ -1,6 +1,6 @@
 # API review before 1.0.0
 
-The review of the public API that C-58 ([#297](https://github.com/fluentcms/FluentCMS.Components/issues/297)) asks for, measured against section 3 of the [implementation plan](implementation-plan.md#3-what-opinionated-and-minimal-mean) and for consistency across components. It is a report only: nothing here has been renamed, `PublicAPI.Unshipped.txt` has not moved to `PublicAPI.Shipped.txt`, and package validation is still off. The owner decided on every finding on 7 December 2026; the decisions follow the summary.
+The review of the public API that C-58 ([#297](https://github.com/fluentcms/FluentCMS.Components/issues/297)) asks for, measured against section 3 of the [implementation plan](implementation-plan.md#3-what-opinionated-and-minimal-mean) and for consistency across components. The owner decided on every finding on 7 December 2026; the decisions follow the summary. They are applied (issues [#302](https://github.com/fluentcms/FluentCMS.Components/issues/302) to [#309](https://github.com/fluentcms/FluentCMS.Components/issues/309)) and published in `0.1.0-preview.6`. The API is now in `PublicAPI.Shipped.txt`, and package validation compares each pack with `0.1.0-preview.6`.
 
 Base: `main` at `aee2bab`. The source is `src/FluentCMS.Components/PublicAPI.Unshipped.txt`; `PublicAPI.Shipped.txt` holds only `#nullable enable`.
 
@@ -23,7 +23,7 @@ Weights: **Must** means fix before the freeze, because it locks in an accidental
 
 ## Decisions of the owner, 7 December 2026
 
-**None of this is applied yet.** The decisions below are the work to do before the freeze. After the changes are made, moving the API to `PublicAPI.Shipped.txt` and turning package validation on still wait for the owner.
+**All of this is applied**, in issues [#302](https://github.com/fluentcms/FluentCMS.Components/issues/302) to [#309](https://github.com/fluentcms/FluentCMS.Components/issues/309), and released in `0.1.0-preview.6`. The API was then moved to `PublicAPI.Shipped.txt` and package validation turned on ([#297](https://github.com/fluentcms/FluentCMS.Components/issues/297)). The findings below describe the API as it was at `aee2bab`, before the changes.
 
 1. **Tones.** Rename `FlBadgeTone` to `FlTone` (row 2 accepted). Keep `FlTabStatus` as its own enum (row 11 declined): a tab status has only four meanings, and a separate enum means a tab cannot be given Neutral, Info or Pending at compile time.
 2. **`FlCheckboxGrid`** becomes an `InputBase<IReadOnlyList<string>>` that binds `Value` in place of `Checked` (row 8 accepted). [Record 0020](../decisions/0020-checkbox-grid.md) is amended when it is done.

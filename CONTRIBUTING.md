@@ -30,7 +30,7 @@ Packages are restored from nuget.org only (`nuget.config`). The library requires
 
 ## Public API
 
-When adding a public type or member to the library, add its signature to `src/FluentCMS.Components/PublicAPI.Unshipped.txt`, in sorted order. Include nullable annotations: `string` and `string?` are different contracts. `dotnet build` reports `RS0016` as an error if a public symbol is missing. Keep `PublicAPI.Shipped.txt` for released signatures; do not edit it to make a new member pass.
+When adding a public type or member to the library, add its signature to `src/FluentCMS.Components/PublicAPI.Unshipped.txt`, in sorted order. Include nullable annotations: `string` and `string?` are different contracts. `dotnet build` reports `RS0016` as an error if a public symbol is missing. `PublicAPI.Shipped.txt` holds the API frozen after the review before `1.0.0` ([api-review.md](docs/planning/api-review.md)); do not edit it to make a change pass. Removing or changing a shipped member is a breaking change: the build reports `RS0017`, and `dotnet pack` runs package validation, which fails on a break against the version named by `PackageValidationBaselineVersion` in the project file.
 
 For a component change, follow [Implementing a Blazor component](docs/guides/implementing-a-blazor-component.md). It uses the merged `FlButton` to connect its markup and API to the gallery, tests and package checks. The visual and CSS rules remain in the design recipe below.
 
@@ -294,6 +294,7 @@ A version is published by a maintainer's tag, never by a merge: a version on nug
 3. The **Publish** workflow checks that the tag is on `main` and that CI passed on its commit. It then builds, runs the component tests, packs at that version, checks the size budget, and installs the package into a new application (`.github/scripts/check-package.sh`), which must serve a page with `FlButton`, the stylesheet and the script.
 4. The push to nuget.org waits in the `release` environment, and signs in with trusted publishing: no key is stored. The package goes with its symbols.
 5. A version with no preview part, such as `v0.1.0`, also gets a GitHub release, with notes made from the pull requests since the release before. Edit them to say what breaks: before `1.0.0` a minor version may.
+6. Once nuget.org lists the version, raise `PackageValidationBaselineVersion` in the project file to it, and move the lines of `PublicAPI.Unshipped.txt` to `PublicAPI.Shipped.txt`, in one pull request.
 
 A tag that is not `v` and a version publishes nothing. To rehearse a release, start the workflow from the Actions tab with the tag it would have: it does everything but the push. A pull request that changes the packaging rehearses one as well.
 
