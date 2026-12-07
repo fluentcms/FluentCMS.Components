@@ -49,7 +49,7 @@ Every component has one of three levels. What a level means is the same in every
 | [Slider](slider.md) | `FlSlider` | Static | A number chosen along a range, where the place in the range matters more than the exact digits, such as a focal point or a volume. |
 | [Select](select.md) | `FlSelect` | Static | Pick one value from a short list. |
 | [Combobox](combobox.md) | `FlCombobox` | Interactive | Search a list and choose one option, or several. |
-| [File drop zone](file-drop-zone.md) | `FlFileDropZone` | Interactive | Takes one file or several, by a drop or through the dialog of the browser, and lists them while the host sends them. |
+| [File drop zone](file-drop-zone.md) | `FlFileDropZone`, `FlFileList` | Interactive | Takes one file or several, by a drop or through the dialog of the browser, and lists them while the host sends them. |
 | [Checkbox, radio and switch](checkbox-radio-switch.md) | `FlCheckbox`, `FlRadioGroup`, `FlSwitch` | Static | Check several independent choices, choose one from a short list, or turn a setting on and off. |
 | [Checkbox grid](checkbox-grid.md) | `FlCheckboxGrid` | Native | A matrix of choices, such as permissions by type and action or notifications by event and channel: a table of checkboxes, with a checkbox on each row and each column that ticks all of it. |
 | [Segmented](segmented.md) | `FlSegmented` | Static | Two to five exclusive choices in one bordered box. |

@@ -2,12 +2,12 @@
 
 Takes one file or several, by a drop or through the dialog of the browser, and lists them while the host sends them. The control is a native file input, so the keyboard does everything a drop does. Without an interactive mode it is the plain file input, which posts with its form.
 
-- **Components:** `FlFileDropZone`
+- **Components:** `FlFileDropZone`, `FlFileList`
 - **Level:** Interactive. It needs an interactive render mode for its full function, and renders a static fallback where there is none.
 
 ## Level and the static fallback
 
-- **Level.** The script of the package sets `data-fl-dragover` on the area while files are held over it, and keeps focus in the zone when a file leaves the list. It gives the files dropped or pasted on an element marked with `data-fl-file-drop` or `data-fl-file-paste` to the input of the zone that the element names, and sets `data-fl-dragover` on that element while files are held over it. It reads, sends and refuses nothing. The files, their checks and their statuses are in .NET, and sending is the host's.
+- **Level.** The script of the package sets `data-fl-dragover` on the area while files are held over it, and keeps focus in the zone when a file leaves the list. It gives the files dropped or pasted on an element marked with `data-fl-file-drop` or `data-fl-file-paste` to the input of the zone that the element names, and sets `data-fl-dragover` on that element while files are held over it. A click in a trigger opens the dialog of its input, and `data-fl-file-drag` on the root of the page, while files are held over it, shows the area of `AreaOnDrag`. It reads, sends and refuses nothing. The files, their checks and their statuses are in .NET, and sending is the host's.
 
 ## Examples
 
@@ -56,6 +56,25 @@ The innermost marked element whose zone takes files wins, so two zones never rec
 <main data-fl-file-drop>…</main>
 ```
 
+### A button in place of the area
+
+A zone with child content draws it in place of its area: the button of the host opens the dialog of the browser, and Tab and Enter reach it as any button. The zone then draws no list. A `FlFileList` lists its files where the host puts it, with the same statuses, progress and actions, bound to the same value. `AreaOnDrag` shows the area over the page while files are held over it, and a drop there goes to the zone; it is off here until Area over the page turns it on, since it takes every drop on the page. A label of the zone, here an `aria-label`, names the plain input of static rendering.
+
+```razor
+<div class="fl-card" data-fl-file-drop="library">
+    <div class="fl-card__header">
+        <h3 class="fl-card__title">Media library</h3>
+        <FlFileDropZone id="library" @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
+                        AreaOnDrag OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel">
+            <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Upload">Upload</FlButton>
+        </FlFileDropZone>
+    </div>
+    <div class="fl-card__body">
+        <FlFileList @bind-Files="_files" OnRetry="Retry" OnRemove="Cancel" />
+    </div>
+</div>
+```
+
 ## Parameters
 
 | Parameter | Type | Default | What it does |
@@ -71,7 +90,17 @@ The innermost marked element whose zone takes files wins, so two zones never rec
 | `OnFilesAdded` | `EventCallback<IReadOnlyList<FlFile>>` | | The files of one choice that were not refused. The host starts to send them here, or leaves them for later. |
 | `OnRetry` | `EventCallback<FlFile>` | | The user asked for a failed file again. A failed file has the action only when this is set. |
 | `OnRemove` | `EventCallback<FlFile>` | | A file left the zone: removed, cancelled while it was sent, or replaced. The host stops sending it. |
+| `ChildContent` | `RenderFragment?` | `null` | A trigger in place of the area, such as a button: a click in it opens the dialog of the browser. The zone then draws no list; place a `FlFileList`. The trigger is the control for the keyboard and for assistive technology, so name it, and disable it with the zone. |
+| `AreaOnDrag` | `bool` | `false` | With a trigger: the area shows over the page while files are held over it, and a drop on it goes to the zone. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | An `id`, a `name` and label and description references go to the input. A host `name` wins; your class goes on the block. |
+
+| Parameter | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `FlFileList.Files / FilesChanged` | `IReadOnlyList<FlFile>?` | `null` | Use `@bind-Files`, on the value the zone is bound to. The list takes a file out when it is removed. |
+| `FlFileList.Disabled` | `bool` | `false` | The actions of the files are off. |
+| `FlFileList.OnRetry` | `EventCallback<FlFile>` | | As on the zone: a failed file has Try again only when this is set. |
+| `FlFileList.OnRemove` | `EventCallback<FlFile>` | | As on the zone: a file left the list. A refused file leaves without it. |
+| `FlFileList.AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the list. An `aria-label` takes the place of its name, Files. |
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -84,12 +113,12 @@ The innermost marked element whose zone takes files wins, so two zones never rec
 
 ## Keyboard and ARIA
 
-- **ARIA and keys.** The control is the native file input, named by the label of its field, with the hint in `aria-describedby`. Tab moves to it; Space or Enter opens the dialog of the browser. The list has a name and `aria-live="polite"`. A file that is being sent has `aria-busy`, and its progress bar is named after it. Each action is a button named after its file: Cancel, Remove, Try again. After a file is removed, focus moves to the file that follows it, or to the input.
+- **ARIA and keys.** The control is the native file input, named by the label of its field, with the hint in `aria-describedby`. Tab moves to it; Space or Enter opens the dialog of the browser. The list has a name and `aria-live="polite"`. A file that is being sent has `aria-busy`, and its progress bar is named after it. Each action is a button named after its file: Cancel, Remove, Try again. After a file is removed, focus moves to the file that follows it, or to the input. With a trigger the input is out of the tab order and hidden from assistive technology, and the button of the host is the control; in a list of its own, focus moves to the last file when none follows.
 
 ## Spec
 
-- **Element.** A block with the area, which holds an icon, a title, a hint and the `input type="file"` that lies over all of it, and a list with one item for each file. The progress of a file is a `FlProgress`, and its actions are icon buttons. In static rendering the block holds the input alone, and the hint under it.
-- **Classes.** fl-file-drop-zone; parts fl-file-drop-zone__area, \_\_icon, \_\_title, \_\_browse, \_\_hint, \_\_input, \_\_list, \_\_file (with --done and --failed), \_\_status, \_\_name, \_\_meta, \_\_error, \_\_progress and \_\_actions. The icon and the title for files held over the area carry --over.
+- **Element.** A block with the area, which holds an icon, a title, a hint and the `input type="file"` that lies over all of it, and a list with one item for each file. The progress of a file is a `FlProgress`, and its actions are icon buttons. In static rendering the block holds the input alone, and the hint under it. With a trigger, the block holds the trigger with the input unseen in it, the hint, and the area for files held over the page; the list is a `FlFileList` of its own.
+- **Classes.** fl-file-drop-zone; parts fl-file-drop-zone__area, \_\_icon, \_\_title, \_\_browse, \_\_hint, \_\_input, \_\_list, \_\_file (with --done and --failed), \_\_status, \_\_name, \_\_meta, \_\_error, \_\_progress and \_\_actions. The icon and the title for files held over the area carry --over. A zone with a trigger has \_\_trigger, and the area over the page \_\_area with --page. `FlFileList` is the \_\_list on its own.
 
 ## Throws
 
@@ -97,8 +126,10 @@ The component, or its service, throws for each of these, and the message says wh
 
 - MaxSize and MaxFiles must be greater than 0, or omitted.
 - A FlFileDropZone takes one file unless Multiple is set, so MaxFiles needs Multiple.
+- AreaOnDrag shows the area of a FlFileDropZone that has a trigger in its place, so it needs ChildContent.
 - The files of a FlFileDropZone must have unique ids.
 - FlFileDropZone takes its files from the browser, not from text. (`NotSupportedException`)
+- The files of a FlFileList must have unique ids.
 
 ## See also
 

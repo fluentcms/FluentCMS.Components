@@ -134,6 +134,36 @@
         <Example Code="@OutsideCode" />
     </Section>
 
+    <Section Title="A button in place of the area" Id="trigger">
+        <p>A zone with child content draws it in place of its area: the button of the host opens the dialog of the browser, and Tab and Enter reach it as any button. The zone then draws no list. A <code>FlFileList</code> lists its files where the host puts it, with the same statuses, progress and actions, bound to the same value. <code>AreaOnDrag</code> shows the area over the page while files are held over it, and a drop there goes to the zone; it is off here until Area over the page turns it on, since it takes every drop on the page. A label of the zone, here an <code>aria-label</code>, names the plain input of static rendering.</p>
+        <p>@(Live
+            ? "Files dropped on the media card go to the zone as well: the card is marked with data-fl-file-drop."
+            : "In static rendering the zone is the plain file input, in the place of the button, and the list shows only what the host says it holds.")</p>
+        <Demo Column>
+            <div class="fl-cluster">
+                <FlButton id="fdz-overlay-toggle" Disabled="@(!RendererInfo.IsInteractive)" Pressed="@_overlay" OnClick="@(() => _overlay = !_overlay)">Area over the page</FlButton>
+            </div>
+            <div class="fl-card" id="fdz-library" data-fl-file-drop="fdz-library-files">
+                <div class="fl-card__header">
+                    <h3 class="fl-card__title">Media library</h3>
+                    <FlFileDropZone id="fdz-library-files" name="library" @bind-Value="_library" Multiple Accept="@AttachmentTypes" MaxSize="Megabyte" MaxFiles="3"
+                                    AreaOnDrag="_overlay" aria-label="Upload" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel">
+                        <FlButton id="fdz-library-browse" Variant="FlButtonVariant.Primary" Icon="FlIcons.Upload">Upload</FlButton>
+                    </FlFileDropZone>
+                </div>
+                <div class="fl-card__body">
+                    <FlFileList id="fdz-library-list" @bind-Files="_library" OnRetry="Retry" OnRemove="Cancel" />
+                    @if (_library.Count == 0)
+                    {
+                        <p>No files yet. Choose Upload, or drop files on this card.</p>
+                    }
+                </div>
+            </div>
+            <p>Bound value: <output id="fdz-library-value">@Describe(_library)</output></p>
+        </Demo>
+        <Example Code="@TriggerCode" />
+    </Section>
+
     <Section Title="Parameters">
         <ParameterTable>
             <ParameterRow Name="Value / ValueChanged / ValueExpression" Type="IReadOnlyList<FlFile>">Use <code>@@bind-Value</code>. The files the zone holds, in the order they came. The zone adds a file for each one the user chooses and takes one out when it is removed; the host changes the status of a file and renders again.</ParameterRow>
@@ -147,7 +177,16 @@
             <ParameterRow Name="OnFilesAdded" Type="EventCallback<IReadOnlyList<FlFile>>">The files of one choice that were not refused. The host starts to send them here, or leaves them for later.</ParameterRow>
             <ParameterRow Name="OnRetry" Type="EventCallback<FlFile>">The user asked for a failed file again. A failed file has the action only when this is set.</ParameterRow>
             <ParameterRow Name="OnRemove" Type="EventCallback<FlFile>">A file left the zone: removed, cancelled while it was sent, or replaced. The host stops sending it.</ParameterRow>
+            <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">A trigger in place of the area, such as a button: a click in it opens the dialog of the browser. The zone then draws no list; place a <code>FlFileList</code>. The trigger is the control for the keyboard and for assistive technology, so name it, and disable it with the zone.</ParameterRow>
+            <ParameterRow Name="AreaOnDrag" Type="bool" Default="false">With a trigger: the area shows over the page while files are held over it, and a drop on it goes to the zone.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">An <code>id</code>, a <code>name</code> and label and description references go to the input. A host <code>name</code> wins; your class goes on the block.</ParameterRow>
+        </ParameterTable>
+        <ParameterTable>
+            <ParameterRow Name="FlFileList.Files / FilesChanged" Type="IReadOnlyList<FlFile>?" Default="null">Use <code>@@bind-Files</code>, on the value the zone is bound to. The list takes a file out when it is removed.</ParameterRow>
+            <ParameterRow Name="FlFileList.Disabled" Type="bool" Default="false">The actions of the files are off.</ParameterRow>
+            <ParameterRow Name="FlFileList.OnRetry" Type="EventCallback<FlFile>">As on the zone: a failed file has Try again only when this is set.</ParameterRow>
+            <ParameterRow Name="FlFileList.OnRemove" Type="EventCallback<FlFile>">As on the zone: a file left the list. A refused file leaves without it.</ParameterRow>
+            <ParameterRow Name="FlFileList.AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the list. An <code>aria-label</code> takes the place of its name, Files.</ParameterRow>
         </ParameterTable>
         <ParameterTable>
             <ParameterRow Name="FlFile.Id" Type="string">Unique in the zone. The zone makes one for a chosen file.</ParameterRow>
@@ -158,10 +197,10 @@
             <ParameterRow Name="FlFile.Error" Type="string?" Default="null">Why the file failed or was refused.</ParameterRow>
         </ParameterTable>
         <SpecTable>
-            <SpecRow Name="Element">A block with the area, which holds an icon, a title, a hint and the <code>input type="file"</code> that lies over all of it, and a list with one item for each file. The progress of a file is a <code>FlProgress</code>, and its actions are icon buttons. In static rendering the block holds the input alone, and the hint under it.</SpecRow>
-            <SpecRow Name="ARIA and keys">The control is the native file input, named by the label of its field, with the hint in <code>aria-describedby</code>. Tab moves to it; Space or Enter opens the dialog of the browser. The list has a name and <code>aria-live="polite"</code>. A file that is being sent has <code>aria-busy</code>, and its progress bar is named after it. Each action is a button named after its file: Cancel, Remove, Try again. After a file is removed, focus moves to the file that follows it, or to the input.</SpecRow>
-            <SpecRow Name="Level">Interactive. The script of the package sets <code>data-fl-dragover</code> on the area while files are held over it, and keeps focus in the zone when a file leaves the list. It gives the files dropped or pasted on an element marked with <code>data-fl-file-drop</code> or <code>data-fl-file-paste</code> to the input of the zone that the element names, and sets <code>data-fl-dragover</code> on that element while files are held over it. It reads, sends and refuses nothing. The files, their checks and their statuses are in .NET, and sending is the host's.</SpecRow>
-            <SpecRow Name="Classes">fl-file-drop-zone; parts fl-file-drop-zone__area, __icon, __title, __browse, __hint, __input, __list, __file (with --done and --failed), __status, __name, __meta, __error, __progress and __actions. The icon and the title for files held over the area carry --over.</SpecRow>
+            <SpecRow Name="Element">A block with the area, which holds an icon, a title, a hint and the <code>input type="file"</code> that lies over all of it, and a list with one item for each file. The progress of a file is a <code>FlProgress</code>, and its actions are icon buttons. In static rendering the block holds the input alone, and the hint under it. With a trigger, the block holds the trigger with the input unseen in it, the hint, and the area for files held over the page; the list is a <code>FlFileList</code> of its own.</SpecRow>
+            <SpecRow Name="ARIA and keys">The control is the native file input, named by the label of its field, with the hint in <code>aria-describedby</code>. Tab moves to it; Space or Enter opens the dialog of the browser. The list has a name and <code>aria-live="polite"</code>. A file that is being sent has <code>aria-busy</code>, and its progress bar is named after it. Each action is a button named after its file: Cancel, Remove, Try again. After a file is removed, focus moves to the file that follows it, or to the input. With a trigger the input is out of the tab order and hidden from assistive technology, and the button of the host is the control; in a list of its own, focus moves to the last file when none follows.</SpecRow>
+            <SpecRow Name="Level">Interactive. The script of the package sets <code>data-fl-dragover</code> on the area while files are held over it, and keeps focus in the zone when a file leaves the list. It gives the files dropped or pasted on an element marked with <code>data-fl-file-drop</code> or <code>data-fl-file-paste</code> to the input of the zone that the element names, and sets <code>data-fl-dragover</code> on that element while files are held over it. A click in a trigger opens the dialog of its input, and <code>data-fl-file-drag</code> on the root of the page, while files are held over it, shows the area of <code>AreaOnDrag</code>. It reads, sends and refuses nothing. The files, their checks and their statuses are in .NET, and sending is the host's.</SpecRow>
+            <SpecRow Name="Classes">fl-file-drop-zone; parts fl-file-drop-zone__area, __icon, __title, __browse, __hint, __input, __list, __file (with --done and --failed), __status, __name, __meta, __error, __progress and __actions. The icon and the title for files held over the area carry --over. A zone with a trigger has __trigger, and the area over the page __area with --page. <code>FlFileList</code> is the __list on its own.</SpecRow>
         </SpecTable>
     </Section>
 </GalleryPage>
@@ -196,6 +235,8 @@
     private string? _caption;
     private bool _outside = true;
     private bool _coverOff;
+    private bool _overlay;
+    private IReadOnlyList<FlFile> _library = [];
     private TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     [CascadingParameter]
@@ -327,6 +368,21 @@
         }
         _sending.Clear();
     }
+
+    private const string TriggerCode = """
+        <div class="fl-card" data-fl-file-drop="library">
+            <div class="fl-card__header">
+                <h3 class="fl-card__title">Media library</h3>
+                <FlFileDropZone id="library" @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
+                                AreaOnDrag OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel">
+                    <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Upload">Upload</FlButton>
+                </FlFileDropZone>
+            </div>
+            <div class="fl-card__body">
+                <FlFileList @bind-Files="_files" OnRetry="Retry" OnRemove="Cancel" />
+            </div>
+        </div>
+        """;
 
     private const string OutsideCode = """
         @* The surface takes drops and pastes for the zone whose id it names, while _on is true. *@
