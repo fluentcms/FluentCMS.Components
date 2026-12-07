@@ -19,7 +19,7 @@ Tick a box, or the box of a row or a column to tick all of it; it is mixed while
 <form method="post" @formname="roles" @onsubmit="Save">
     <AntiforgeryToken />
     <FlCheckboxGrid Label="Permissions of the Editors role" RowTitle="Type" Rows="types" Columns="actions"
-                    Name="grants" @bind-Checked="granted" Cells="marks">
+                    name="grants" @bind-Value="granted" Cells="marks">
         <CellAction>
             <FlButton IconOnly Icon="FlIcons.SlidersHorizontal" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
                       Label="@($"Limits of {context.Row} {context.Column}")" popovertarget="limits" />
@@ -42,12 +42,12 @@ Tick a box, or the box of a row or a column to tick all of it; it is mixed while
 
 ### Notifications
 
-With no binding, the boxes are plain form fields: the browser keeps what is ticked, the script ticks a row or a column, and the form posts each ticked box as `event:channel`.
+With no `ValueChanged`, the boxes are plain form fields: the browser keeps what is ticked, the script ticks a row or a column, and the form posts each ticked box as `event:channel`.
 
 ```razor
 <form method="post" action="/settings/notifications">
     <FlCheckboxGrid Label="Notifications" RowTitle="Event" Rows="events" Columns="channels"
-                    Name="notify" Checked="saved" />
+                    name="notify" Value="saved" ValueExpression="() => saved" />
 </form>
 ```
 
@@ -58,11 +58,11 @@ With no binding, the boxes are plain form fields: the browser keeps what is tick
 | `Label` | `string` | `required` | Names the table and its scroll region. |
 | `RowTitle` | `string` | `required` | The header of the first column, over the names of the rows. |
 | `Rows, Columns` | `IReadOnlyList<FlCheckboxGridItem>` | `required` | A key and a label each. Keys are unique, nonblank and have no colon. |
-| `Name` | `string?` | `null` | The form name of every box. A box posts `row:column`, the keys of its row and column. |
-| `Checked, CheckedChanged` | `IReadOnlyList<string>, callback` | `[]` | The ticked boxes, as `row:column`. With a callback, each change, of a box or of a row or column, proposes the whole new list and the host passes back what it keeps. |
+| `Value / ValueChanged / ValueExpression` | `IReadOnlyList<string>?, callback, expression` | `null` | The ticked boxes, as `row:column`, bound as other inputs bind, with `@bind-Value`. Each change, of a box or of a row or column, proposes the whole new list and the host passes back what it keeps; in an `EditForm` it is then validated as a field. Without `ValueChanged`, the boxes are plain form fields. |
+| `Disabled` | `bool` | `false` | Disables every box, also those of the rows and the columns. A disabled box posts nothing, as in HTML. |
 | `Cells` | `IReadOnlyList<FlCheckboxGridCell>` | `[]` | Marks for some cells: `Note`, hidden text for a dot after the box, and `Locked`, the reason for a lock after a box that does not change. |
 | `CellAction` | `RenderFragment<FlCheckboxGridCell>?` | `null` | A small action beside each ticked box that is not locked, such as an icon button that opens its limits. It keeps its room while the box is not ticked. |
-| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the table. An `id` is the stem of the ids of its parts. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the table. An `id` is the stem of the ids of its parts. A `name` is the form name of every box, and a box posts `row:column`, the keys of its row and column; in an `EditForm` it comes from `ValueExpression`. |
 
 ## Keyboard and ARIA
 
@@ -82,6 +82,7 @@ The component, or its service, throws for each of these, and the message says wh
 - A checkbox grid needs a Label, a RowTitle, and at least one row and one column.
 - The cell '…' names a row or a column the grid does not have.
 - Each row and column of a checkbox grid needs a Label and a unique, nonblank Key with no colon.
+- FlCheckboxGrid takes its value from its boxes, not from text. (`NotSupportedException`)
 
 ## See also
 

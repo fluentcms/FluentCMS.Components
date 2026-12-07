@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Components.Tests.Forms;
@@ -9,6 +10,7 @@ public sealed class FlCheckboxGridTests : IDisposable
     private readonly BunitContext _context = new();
     private static readonly FlCheckboxGridItem[] Types = [new("articles", "Articles"), new("pages", "Pages")];
     private static readonly FlCheckboxGridItem[] Actions = [new("read", "Read"), new("edit", "Edit"), new("delete", "Delete")];
+    private static readonly Grants Nothing = new();
     private static readonly FlCheckboxGridCell[] Marks =
     [
         new("articles", "read") { Note = "Given by the Readers role" },
@@ -19,7 +21,7 @@ public sealed class FlCheckboxGridTests : IDisposable
     [Fact]
     public void NamesEachBoxByItsRowAndColumnAndPostsItsKeys()
     {
-        var cut = Render(p => p.Add(c => c.Name, "grants").Add(c => c.Checked, ["articles:read", "pages:delete"]));
+        var cut = Render(p => p.AddUnmatched("Name", "grants").Add(c => c.Value, ["articles:read", "pages:delete"]));
 
         Assert.Equal("Roles", cut.Find("[role=region]").GetAttribute("aria-label"));
         Assert.Equal("Roles", cut.Find("caption").TextContent);
@@ -43,7 +45,7 @@ public sealed class FlCheckboxGridTests : IDisposable
     [Fact]
     public void MarksANoteAndALockWithTextForAScreenReader()
     {
-        var cut = Render(p => p.Add(c => c.Checked, ["articles:read"])
+        var cut = Render(p => p.Add(c => c.Value, ["articles:read"])
             .Add(c => c.CellAction, cell => b => b.AddMarkupContent(0, $"<button type=\"button\">Limits of {cell.Value}</button>")));
 
         var noted = cut.Find("input[value='articles:read']");
@@ -71,7 +73,7 @@ public sealed class FlCheckboxGridTests : IDisposable
     public void TheBoxesThatTickAllAreHiddenForTheScriptAndShowTheirStateWithTranslatedNames()
     {
         _context.Services.AddSingleton<IFlTextProvider, GridTexts>();
-        var cut = Render(p => p.Add(c => c.Checked, ["articles:read", "articles:edit", "articles:delete", "pages:read", "pages:delete"]));
+        var cut = Render(p => p.Add(c => c.Value, ["articles:read", "articles:edit", "articles:delete", "pages:read", "pages:delete"]));
 
         var all = cut.FindAll("input[data-fl-grid-all]");
         Assert.Equal(5, all.Count);
@@ -99,7 +101,7 @@ public sealed class FlCheckboxGridTests : IDisposable
     [Fact]
     public void AColumnOfLockedBoxesCannotBeTickedAll()
     {
-        var cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type")
+        var cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)
             .Add(c => c.Rows, [Types[1]]).Add(c => c.Columns, Actions).Add(c => c.Cells, [Marks[1]]));
 
         Assert.True(cut.Find("input[aria-label='All in Delete']").HasAttribute("disabled"));
@@ -112,14 +114,14 @@ public sealed class FlCheckboxGridTests : IDisposable
         _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
         var proposals = new List<IReadOnlyList<string>>();
         IReadOnlyList<string> start = ["pages:delete", "articles:read", "elsewhere:read"];
-        var cut = Render(p => p.Add(c => c.Checked, start).Add(c => c.CheckedChanged, proposals.Add));
+        var cut = Render(p => p.Add(c => c.Value, start).Add(c => c.ValueChanged, proposals.Add));
         string version = cut.Find("table").GetAttribute("data-fl-checkbox-grid")!;
         Assert.Equal("true", cut.Find("input[value='articles:read']").GetAttribute("data-fl-grid-checked"));
         Assert.Equal("false", cut.Find("input[value='articles:edit']").GetAttribute("data-fl-grid-checked"));
 
         await cut.Find("input[value='articles:edit']").ChangeAsync(new ChangeEventArgs { Value = true });
         Assert.Equal(["articles:edit", "articles:read", "elsewhere:read", "pages:delete"], proposals[0].Order(StringComparer.Ordinal));
-        Assert.Same(start, cut.Instance.Checked);
+        Assert.Same(start, cut.Instance.Value);
         Assert.NotEqual(version, cut.Find("table").GetAttribute("data-fl-checkbox-grid"));
 
         await cut.Find("input[aria-label='All in Pages']").ChangeAsync(new ChangeEventArgs { Value = true });
@@ -137,9 +139,49 @@ public sealed class FlCheckboxGridTests : IDisposable
     }
 
     [Fact]
+    public void DisabledDisablesEveryBoxAndProposesNothing()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var proposals = new List<IReadOnlyList<string>>();
+        IReadOnlyList<string> start = ["articles:read"];
+        var cut = Render(p => p.Add(c => c.Value, start).Add(c => c.ValueChanged, proposals.Add)
+            .Add(c => c.Disabled, true));
+
+        Assert.All(cut.FindAll("input"), input => Assert.True(input.HasAttribute("disabled")));
+        Assert.False(cut.Find("input[value='pages:delete']").HasAttribute("aria-disabled"));
+        Assert.Throws<MissingEventHandlerException>(() => cut.Find("input[value='articles:edit']").Change(new ChangeEventArgs { Value = true }));
+        Assert.Throws<MissingEventHandlerException>(() => cut.Find("input[aria-label='All in Pages']").Change(new ChangeEventArgs { Value = true }));
+        Assert.Empty(proposals);
+    }
+
+    [Fact]
+    public async Task ItTakesPartInTheValidationOfItsForm()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var model = new Grants();
+        var edit = new EditContext(model);
+        var messages = new ValidationMessageStore(edit);
+        var field = FieldIdentifier.Create(() => model.Granted);
+        var changed = new List<FieldIdentifier>();
+        edit.OnFieldChanged += (_, args) => changed.Add(args.FieldIdentifier);
+        var cut = _context.Render<CascadingValue<EditContext>>(p => p.Add(c => c.Value, edit).AddChildContent<FlCheckboxGrid>(grid => grid
+            .Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.Rows, Types).Add(c => c.Columns, Actions)
+            .Add(c => c.Value, model.Granted).Add(c => c.ValueChanged, value => model.Granted = value).Add(c => c.ValueExpression, () => model.Granted)));
+
+        await cut.Find("input[value='pages:read']").ChangeAsync(new ChangeEventArgs { Value = true });
+        Assert.Equal(["pages:read"], model.Granted);
+        Assert.Equal([field], changed);
+
+        messages.Add(field, "Grant at least one edit.");
+        await cut.InvokeAsync(edit.NotifyValidationStateChanged);
+        Assert.Equal("true", cut.Find("input[value='articles:edit']").GetAttribute("aria-invalid"));
+        Assert.Contains("invalid", cut.Find("table").ClassName, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnIdFromTheHostIsTheStemOfItsParts()
     {
-        var cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type")
+        var cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)
             .Add(c => c.Rows, Types).Add(c => c.Columns, Actions).AddUnmatched("class", "mine").AddUnmatched("data-test", "x"));
         string id = cut.Find("table").Id!;
         Assert.StartsWith("fl-checkbox-grid-roles_", id, StringComparison.Ordinal);
@@ -163,21 +205,26 @@ public sealed class FlCheckboxGridTests : IDisposable
     [Fact]
     public void RejectsACellOutsideTheGridAndAGridWithNoColumns()
     {
-        Assert.Throws<InvalidOperationException>(() => _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type")
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)
             .Add(c => c.Rows, Types).Add(c => c.Columns, Actions).Add(c => c.Cells, [new("media", "read") { Note = "?" }])));
-        Assert.Throws<InvalidOperationException>(() => _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type")
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)
             .Add(c => c.Rows, Types)));
     }
 
     private IRenderedComponent<FlCheckboxGrid> Render(Action<ComponentParameterCollectionBuilder<FlCheckboxGrid>> more) =>
         _context.Render<FlCheckboxGrid>(p =>
         {
-            p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.Rows, Types).Add(c => c.Columns, Actions)
+            p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted).Add(c => c.Rows, Types).Add(c => c.Columns, Actions)
                 .Add(c => c.Cells, Marks).AddUnmatched("id", "roles");
             more(p);
         });
 
     public void Dispose() => _context.Dispose();
+
+    private sealed class Grants
+    {
+        public IReadOnlyList<string> Granted { get; set; } = [];
+    }
 
     private sealed class GridTexts : IFlTextProvider
     {

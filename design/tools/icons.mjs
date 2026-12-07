@@ -16,24 +16,24 @@ const LUCIDE = 'lucide-static@1.81.0';
 const FLUENT = '@fluentui/svg-icons@1.1.347';
 
 const lucide = `
-activity arrow-down arrow-left arrow-right arrow-up arrow-up-down arrow-up-right
+activity arrow-down arrow-left arrow-right arrow-up arrow-up-down
 bell bold book-open bot box
-calendar check chevron-down chevron-left chevron-right chevron-up chevrons-left chevrons-right chevrons-up-down
+calendar check chevron-down chevron-left chevron-right chevron-up chevrons-up-down
 circle circle-alert circle-check circle-question-mark circle-x clock code columns-3 command copy
-database download
+download
 ellipsis ellipsis-vertical external-link eye eye-off
 file file-text folder folder-open funnel
 globe grip-vertical
-hash heading history house
+heading history house
 image images info italic
 key-round
-languages layers layout-dashboard layout-grid link list list-ordered loader-circle lock lock-open log-out
+languages layers layout-dashboard layout-grid link list loader-circle lock lock-open log-out
 mail maximize-2 menu message-square minus monitor moon
 panel-left panel-right paperclip pencil plug plus
 quote
 redo-2 refresh-cw rows-3
 save search send server settings shield sliders-horizontal smartphone sparkles star sun
-tag terminal timer trash-2 trending-down trending-up triangle-alert type
+tag timer trash-2 trending-down trending-up triangle-alert
 undo-2 upload user user-check users
 x zap
 `.trim().split(/\s+/);
