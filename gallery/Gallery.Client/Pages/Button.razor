@@ -160,6 +160,7 @@
             <ParameterRow Name="Block" Type="bool" Default="false">Fill the width of the container.</ParameterRow>
             <ParameterRow Name="OnClick" Type="EventCallback<MouseEventArgs>" Default="None">Run a callback in an interactive mode.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">The visible label. Required unless the button is icon only.</ParameterRow>
+            <ParameterRow Name="FocusAsync(bool preventScroll = false)" Type="ValueTask&lt;bool&gt;">Method. Moves focus to the native button, or the link of a button with <code>Href</code>. It answers <code>false</code> where nothing took focus: the page is not interactive, or the button is disabled, or the element is gone. It never runs by itself.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the native element. Your classes are added to its own; its action and ARIA state cannot be overridden.</ParameterRow>
         </ParameterTable>
     </Section>

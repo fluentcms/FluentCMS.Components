@@ -64,6 +64,7 @@ An icon that points along the reading direction, such as an arrow or the side of
 | `Block` | `bool` | `false` | Fill the width of the container. |
 | `OnClick` | `EventCallback<MouseEventArgs>` | `None` | Run a callback in an interactive mode. |
 | `ChildContent` | `RenderFragment?` | `null` | The visible label. Required unless the button is icon only. |
+| `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the native button, or the link of a button with `Href`. It answers `false` where nothing took focus: the page is not interactive, or the button is disabled, or the element is gone. It never runs by itself. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the native element. Your classes are added to its own; its action and ARIA state cannot be overridden. |
 
 ## Keyboard and ARIA

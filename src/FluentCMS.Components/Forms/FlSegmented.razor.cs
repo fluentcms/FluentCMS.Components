@@ -28,6 +28,7 @@ public sealed partial class FlSegmented : IFlFieldControl
     private readonly FlFieldBinding _binding;
     private FlSegmentedOption? _firstEnabled;
     private bool _checkedMarker;
+    private readonly Dictionary<string, ElementReference> _elements = [];
 
     public FlSegmented() => _binding = new FlFieldBinding(this);
 
@@ -83,6 +84,13 @@ public sealed partial class FlSegmented : IFlFieldControl
         return option.Count is { } count ? $"{name} {count}" : name;
     }
 
+    public ValueTask<bool> FocusAsync(bool preventScroll = false)
+    {
+        FlSegmentedOption? target = Options.FirstOrDefault(option => option.Value == Value && !Disabled && !option.Disabled) ?? _firstEnabled;
+        ElementReference? element = target is not null && _elements.TryGetValue(target.Value, out ElementReference found) ? found : null;
+        return FlFocus.FocusAsync(RendererInfo.IsInteractive, element is not null, element, preventScroll);
+    }
+
     protected override void OnParametersSet()
     {
         AdditionalAttributes = FlFieldBinding.WithCanonicalName(AdditionalAttributes);
@@ -127,6 +135,7 @@ public sealed partial class FlSegmented : IFlFieldControl
         builder.AddAttribute(9, "checked", Value == option.Value ? MarkChecked() : null);
         builder.AddAttribute(10, "onchange", EventCallback.Factory.CreateBinder<string?>(this, value => CurrentValueAsString = value, CurrentValueAsString));
         builder.SetUpdatesAttributeName("checked");
+        builder.AddElementReferenceCapture(11, element => _elements[option.Value] = element);
         builder.CloseElement();
     };
 

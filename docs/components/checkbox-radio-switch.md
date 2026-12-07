@@ -50,6 +50,7 @@ Save the signup and notification settings. The signup choice is required. Check 
 | `Required` | `bool` | `false` | Switch only. Draws the required mark after the label and sets `aria-required`. The switch may still be off. Needs the `Label` of the switch. |
 | `Mark / MarkText` | `FlIconDefinition? / string?` | `null` | Switch only. An icon after the label and its required mark, and what it means for a screen reader, read after the label: “(a value per locale)”. Needs the `Label` of the switch. |
 | `Options / Horizontal` | `IReadOnlyList<FlRadioOption> / bool` | | Radio group only. Supply choices in order, and optionally lay them out in a wrapping row. |
+| `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the checkbox or the switch. A radio group takes it to the checked radio, else to the first enabled one. It answers `false` where nothing took focus: the page is not interactive, or the control or group is disabled, or the element is gone. It never runs by itself. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | | Use `name` to set the form name. A radio group's `aria-describedby` is kept on the element with the group role, and `required` marks an enabled choice as required even inside a field. |
 
 ## Keyboard and ARIA

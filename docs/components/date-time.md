@@ -51,6 +51,7 @@ Set a period with two labelled inputs and two form names. Save uses the browser'
 | `Step` | `int?` | `null` | Time input only: positive seconds. The browser uses one minute when omitted. |
 | `Size` | `FlSize` | `Medium` | Small, Medium or Large. |
 | `ReadOnly / Disabled` | `bool` | `false` | Read-only values submit normally; disabled controls do not submit. |
+| `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the input of the date or time (`FlDateInput` and `FlTimeInput`). It answers `false` where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | | Your id or name goes to the input. Give it a field label or a label of its own. |
 
 ## Keyboard and ARIA

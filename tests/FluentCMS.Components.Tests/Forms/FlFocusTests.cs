@@ -21,6 +21,10 @@ public sealed class FlFocusTests : IDisposable
         { "area", "textarea" },
         { "select", "select" },
         { "checkbox", "input[type=checkbox]" },
+        { "switch", "input[role=switch]" },
+        { "radio", "input[type=radio]" },
+        { "segmented", "input[type=radio]" },
+        { "drop", "input[type=file]" },
         { "date", "input[type=date]" },
         { "time", "input[type=time]" },
         { "number", "input[type=number]" },
@@ -66,6 +70,25 @@ public sealed class FlFocusTests : IDisposable
     }
 
     [Fact]
+    public async Task AGroupFocusesTheCheckedOptionElseTheFirstEnabledOne()
+    {
+        Interactive();
+        foreach (string kind in new[] { "radio", "segmented" })
+        {
+            _model.Text = "b";
+            var cut = _context.Render(Control(kind, disabled: false));
+            Assert.True(await FocusAsync(cut, kind));
+            var target = Assert.IsType<ElementReference>(_context.JSInterop.Invocations.Last(i => i.Identifier == Focus).Arguments[0]);
+            Assert.Equal(cut.Find("input[value=b]").GetAttribute("blazor:elementReference"), target.Id);
+            _model.Text = null;
+            cut = _context.Render(Control(kind, disabled: false));
+            Assert.True(await FocusAsync(cut, kind));
+            target = Assert.IsType<ElementReference>(_context.JSInterop.Invocations.Last(i => i.Identifier == Focus).Arguments[0]);
+            Assert.Equal(cut.Find("input[value=a]").GetAttribute("blazor:elementReference"), target.Id);
+        }
+    }
+
+    [Fact]
     public async Task ABusyButtonKeepsItsFocus()
     {
         Interactive();
@@ -101,6 +124,10 @@ public sealed class FlFocusTests : IDisposable
         "area" => cut.FindComponent<FlTextArea>().Instance.FocusAsync(preventScroll).AsTask(),
         "select" => cut.FindComponent<FlSelect>().Instance.FocusAsync(preventScroll).AsTask(),
         "checkbox" => cut.FindComponent<FlCheckbox>().Instance.FocusAsync(preventScroll).AsTask(),
+        "switch" => cut.FindComponent<FlSwitch>().Instance.FocusAsync(preventScroll).AsTask(),
+        "radio" => cut.FindComponent<FlRadioGroup>().Instance.FocusAsync(preventScroll).AsTask(),
+        "segmented" => cut.FindComponent<FlSegmented>().Instance.FocusAsync(preventScroll).AsTask(),
+        "drop" => cut.FindComponent<FlFileDropZone>().Instance.FocusAsync(preventScroll).AsTask(),
         "date" => cut.FindComponent<FlDateInput<DateOnly?>>().Instance.FocusAsync(preventScroll).AsTask(),
         "time" => cut.FindComponent<FlTimeInput<TimeOnly?>>().Instance.FocusAsync(preventScroll).AsTask(),
         "number" => cut.FindComponent<FlNumberInput<int>>().Instance.FocusAsync(preventScroll).AsTask(),
@@ -119,6 +146,16 @@ public sealed class FlFocusTests : IDisposable
                     ("Options", new FlSelectOption[] { new("a", "A"), new("b", "B") }));
                 break;
             case "checkbox": Input<FlCheckbox, bool>(builder, () => _model.Flag, disabled, ("Label", "Flag")); break;
+            case "switch": Input<FlSwitch, bool>(builder, () => _model.Flag, disabled, ("Label", "Flag")); break;
+            case "radio":
+                Input<FlRadioGroup, string?>(builder, () => _model.Text, disabled,
+                    ("Options", new FlRadioOption[] { new("a", "A"), new("b", "B") }));
+                break;
+            case "segmented":
+                Input<FlSegmented, string?>(builder, () => _model.Text, disabled,
+                    ("Options", new FlSegmentedOption[] { new("a", "A"), new("b", "B") }));
+                break;
+            case "drop": Input<FlFileDropZone, IReadOnlyList<FlFile>>(builder, () => _model.Files, disabled); break;
             case "date": Input<FlDateInput<DateOnly?>, DateOnly?>(builder, () => _model.Date, disabled); break;
             case "time": Input<FlTimeInput<TimeOnly?>, TimeOnly?>(builder, () => _model.Time, disabled); break;
             case "number": Input<FlNumberInput<int>, int>(builder, () => _model.Number, disabled); break;
@@ -162,5 +199,6 @@ public sealed class FlFocusTests : IDisposable
         public TimeOnly? Time { get; set; }
         public int Number { get; set; }
         public string Choice { get; set; } = "";
+        public IReadOnlyList<FlFile> Files { get; set; } = [];
     }
 }

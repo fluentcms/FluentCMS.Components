@@ -92,6 +92,7 @@ A zone with child content draws it in place of its area: the button of the host 
 | `OnRemove` | `EventCallback<FlFile>` | | A file left the zone: removed, cancelled while it was sent, or replaced. The host stops sending it. |
 | `ChildContent` | `RenderFragment?` | `null` | A trigger in place of the area, such as a button: a click in it opens the dialog of the browser. The zone then draws no list; place a `FlFileList`. The trigger is the control for the keyboard and for assistive technology, so name it, and disable it with the zone. |
 | `AreaOnDrag` | `bool` | `false` | With a trigger: the area shows over the page while files are held over it, and a drop on it goes to the zone. |
+| `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the file input of the zone. With `ChildContent` the input is out of the tab order and it answers `false`: focus the button of the host. It answers `false` where nothing took focus: the page is not interactive, or the zone is disabled, or the element is gone. It never runs by itself. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | An `id`, a `name` and label and description references go to the input. A host `name` wins; your class goes on the block. |
 
 | Parameter | Type | Default | What it does |
@@ -110,6 +111,7 @@ A zone with child content draws it in place of its area: the button of the host 
 | `FlFile.Status` | `FlFileStatus` | `Added` | Added, Sending, Done, Failed or Rejected. The host sets the first four; the zone sets Rejected. |
 | `FlFile.Progress` | `double?` | `null` | From 0 to 1 while the file is sent, or null when the end is not known. |
 | `FlFile.Error` | `string?` | `null` | Why the file failed or was refused. |
+| `FlFile (any property)` | `class` | | A file is a class the host changes in place. A change to it, such as `Status`, `Progress` or `Error`, is seen at the next render of the zone, so the host calls `StateHasChanged` after it sets one. |
 
 ## Keyboard and ARIA
 

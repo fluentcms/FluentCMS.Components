@@ -403,7 +403,7 @@ No library API was added: the recipe is short, each kind has its own pattern and
 
 ## Moving focus to a control
 
-`FlTextInput`, `FlTextArea`, `FlSelect`, `FlCheckbox`, `FlDateInput`, `FlTimeInput`, `FlNumberInput`, `FlCombobox` and `FlButton` have `ValueTask<bool> FocusAsync(bool preventScroll = false)`. It focuses the native element a person types into or presses: the input, not its label, its box or its clear and show actions; the input of a number, not its step buttons; the input of an interactive combobox, not its list or its tags; the link of a button with `Href`. Hold the component with `@ref`; the application never queries the document for it.
+`FlTextInput`, `FlTextArea`, `FlSelect`, `FlCheckbox`, `FlDateInput`, `FlTimeInput`, `FlNumberInput`, `FlCombobox`, `FlButton`, `FlSwitch`, `FlRadioGroup`, `FlSegmented` and `FlFileDropZone` have `ValueTask<bool> FocusAsync(bool preventScroll = false)`. It focuses the native element a person types into or presses: the input, not its label, its box or its clear and show actions; the input of a number, not its step buttons; the input of an interactive combobox, not its list or its tags; the link of a button with `Href`; the checked radio of a group, else its first enabled one; the file input of a drop zone with no trigger of its own. Hold the component with `@ref`; the application never queries the document for it.
 
 The host decides when, which control and what to do when it cannot. A common case is a server error for a field on another tab:
 
