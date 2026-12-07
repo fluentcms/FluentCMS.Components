@@ -16,7 +16,7 @@ A message that stays in the page until it is no longer true, or until it is clos
 Neutral, info, success, warning, danger and pending: the soft fill of the tone, its border, and its text colour for the icon and the words. These alerts are part of the page when it loads, so they are content of the page, not updates.
 
 ```razor
-<FlAlert Tone="FlBadgeTone.Warning">The workspace has 48 of its 50 members.</FlAlert>
+<FlAlert Tone="FlTone.Warning">The workspace has 48 of its 50 members.</FlAlert>
 ```
 
 ### Parts
@@ -24,7 +24,7 @@ Neutral, info, success, warning, danger and pending: the soft fill of the tone, 
 An icon, a title, a text and actions as small buttons. Each part but the words is optional. The text is a block, so a paragraph or two may go in it.
 
 ```razor
-<FlAlert Tone="FlBadgeTone.Warning" Title="The plan reaches its limit">
+<FlAlert Tone="FlTone.Warning" Title="The plan reaches its limit">
     <ChildContent>A new member cannot be invited once the limit is reached.</ChildContent>
     <Actions><FlButton Size="FlSize.Small" Href="/plans">See the plans</FlButton></Actions>
 </FlAlert>
@@ -40,19 +40,19 @@ A message that arrives later is an update, and a live region reports changes to 
 
 ```razor
 @* In the page from the start: content, found where it stands. *@
-<FlAlert Tone="FlBadgeTone.Danger" Assertive Title="The changes were not saved">The connection was lost.</FlAlert>
+<FlAlert Tone="FlTone.Danger" Assertive Title="The changes were not saved">The connection was lost.</FlAlert>
 
 @* Updates: the region is in the page before any message and holds the current one; the alert inside has no role of its own. *@
 <div role="status">
     @foreach (var message in saved)
     {
-        <FlAlert @key="message.Id" Announce="false" Tone="FlBadgeTone.Success">@message.Text</FlAlert>
+        <FlAlert @key="message.Id" Announce="false" Tone="FlTone.Success">@message.Text</FlAlert>
     }
 </div>
 <div role="alert">
     @foreach (var message in failures)
     {
-        <FlAlert @key="message.Id" Announce="false" Tone="FlBadgeTone.Danger">@message.Text</FlAlert>
+        <FlAlert @key="message.Id" Announce="false" Tone="FlTone.Danger">@message.Text</FlAlert>
     }
 </div>
 ```
@@ -61,7 +61,7 @@ A message that arrives later is an update, and a live region reports changes to 
 
 | Parameter | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `Tone` | `FlBadgeTone` | `Neutral` | Neutral, Info, Success, Warning, Danger or Pending. Accent is rejected. |
+| `Tone` | `FlTone` | `Neutral` | Neutral, Info, Success, Warning, Danger or Pending. Accent is rejected. |
 | `Title` | `string?` | `null` | The first line, in a heavier weight. With an `id` on the alert, the title is its name through `aria-labelledby`, with the id `…-title`. |
 | `ChildContent` | `RenderFragment?` | `null` | The text, in a block. An alert needs a title or a text. |
 | `Actions` | `RenderFragment?` | `null` | Small buttons or links under the text. |

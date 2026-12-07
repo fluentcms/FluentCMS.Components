@@ -183,7 +183,7 @@ A toast is raised from code and drawn by one `FlToastRegion` for the application
 @code {
     private void Save()
     {
-        Toasts.Show(new FlToastMessage { Title = "Project saved", Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = "Project saved", Tone = FlTone.Success });
     }
 }
 ```

@@ -4,7 +4,7 @@ namespace FluentCMS.Components;
 
 public sealed partial class FlBadge
 {
-    [Parameter] public FlBadgeTone Tone { get; set; } = FlBadgeTone.Neutral;
+    [Parameter] public FlTone Tone { get; set; } = FlTone.Neutral;
     [Parameter] public bool Dot { get; set; }
     [Parameter] public FlIconDefinition? Icon { get; set; }
     [Parameter] public bool Square { get; set; }
@@ -20,12 +20,12 @@ public sealed partial class FlBadge
         {
             string classes = Tone switch
             {
-                FlBadgeTone.Accent => "fl-badge fl-badge--accent",
-                FlBadgeTone.Success => "fl-badge fl-badge--success",
-                FlBadgeTone.Warning => "fl-badge fl-badge--warning",
-                FlBadgeTone.Danger => "fl-badge fl-badge--danger",
-                FlBadgeTone.Info => "fl-badge fl-badge--info",
-                FlBadgeTone.Pending => "fl-badge fl-badge--pending",
+                FlTone.Accent => "fl-badge fl-badge--accent",
+                FlTone.Success => "fl-badge fl-badge--success",
+                FlTone.Warning => "fl-badge fl-badge--warning",
+                FlTone.Danger => "fl-badge fl-badge--danger",
+                FlTone.Info => "fl-badge fl-badge--info",
+                FlTone.Pending => "fl-badge fl-badge--pending",
                 _ => "fl-badge",
             };
             if (Dot)

@@ -70,7 +70,7 @@
             <span class="fl-avatar__text" aria-hidden="true"><span>@AccountName</span><small>Editor</small></span>
             <span class="fl-visually-hidden">@AccountName, Editor. Open the account menu</span>
         </FlButton>
-        <FlMenu id="shell-account-menu" Label="Account" Align="FlMenuAlign.End">
+        <FlMenu id="shell-account-menu" Label="Account" Align="FlAlign.End">
             <FlMenuItem Href="@Context.Href("")" Icon="FlIcons.LogOut" Description="Leaves the sample for the start page">Sign out</FlMenuItem>
         </FlMenu>
     </HeaderEnd>
@@ -154,7 +154,7 @@
             </HeaderStart>
             <HeaderEnd>
                 <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.User" Label="Account" popovertarget="app-account" aria-haspopup="menu" />
-                <FlMenu id="app-account" Label="Account" Align="FlMenuAlign.End">
+                <FlMenu id="app-account" Label="Account" Align="FlAlign.End">
                     <FlMenuItem Href="/sign-out" Icon="FlIcons.LogOut">Sign out</FlMenuItem>
                 </FlMenu>
             </HeaderEnd>

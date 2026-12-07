@@ -41,7 +41,7 @@ public sealed class FlToastRegionTests : IDisposable
         _context.Services.AddFluentCmsComponents();
         _context.Renderer.SetRendererInfo(new RendererInfo("Static", false));
         // A page that raises a toast while it is prerendered: its scope ends with the request.
-        _context.Services.GetRequiredService<IFlToastService>().Show(new() { Title = "Not loaded", Tone = FlBadgeTone.Danger });
+        _context.Services.GetRequiredService<IFlToastService>().Show(new() { Title = "Not loaded", Tone = FlTone.Danger });
 
         var cut = _context.Render<FlToastRegion>(p => p.SetAssignedRenderMode(RenderMode.InteractiveServer));
 
@@ -151,9 +151,9 @@ public sealed class FlToastRegionTests : IDisposable
         var cut = _context.Render<FlToastRegion>();
 
         toasts.Show(new() { Title = "Link copied" });
-        toasts.Show(new() { Title = "Not saved", Tone = FlBadgeTone.Danger });
-        toasts.Show(new() { Title = "Project saved", Tone = FlBadgeTone.Success });
-        toasts.Show(new() { Title = "Not sent", Tone = FlBadgeTone.Danger });
+        toasts.Show(new() { Title = "Not saved", Tone = FlTone.Danger });
+        toasts.Show(new() { Title = "Project saved", Tone = FlTone.Success });
+        toasts.Show(new() { Title = "Not sent", Tone = FlTone.Danger });
 
         cut.WaitForAssertion(() =>
         {
@@ -165,12 +165,12 @@ public sealed class FlToastRegionTests : IDisposable
     }
 
     [Theory]
-    [InlineData(FlBadgeTone.Neutral, "fl-toast", false)]
-    [InlineData(FlBadgeTone.Info, "fl-toast fl-toast--info", true)]
-    [InlineData(FlBadgeTone.Success, "fl-toast fl-toast--success", true)]
-    [InlineData(FlBadgeTone.Warning, "fl-toast fl-toast--warning", true)]
-    [InlineData(FlBadgeTone.Danger, "fl-toast fl-toast--danger", true)]
-    public void EveryToneSetsItsClassAndADecorativeIconExceptTheNeutralOne(FlBadgeTone tone, string classes, bool icon)
+    [InlineData(FlTone.Neutral, "fl-toast", false)]
+    [InlineData(FlTone.Info, "fl-toast fl-toast--info", true)]
+    [InlineData(FlTone.Success, "fl-toast fl-toast--success", true)]
+    [InlineData(FlTone.Warning, "fl-toast fl-toast--warning", true)]
+    [InlineData(FlTone.Danger, "fl-toast fl-toast--danger", true)]
+    public void EveryToneSetsItsClassAndADecorativeIconExceptTheNeutralOne(FlTone tone, string classes, bool icon)
     {
         IFlToastService toasts = Interactive();
         var cut = _context.Render<FlToastRegion>();
@@ -215,7 +215,7 @@ public sealed class FlToastRegionTests : IDisposable
 
         toasts.Show(new()
         {
-            Title = "A new version is ready", Text = "Reload the page to use it.", Tone = FlBadgeTone.Info,
+            Title = "A new version is ready", Text = "Reload the page to use it.", Tone = FlTone.Info,
             ActionLabel = "Reload", OnAction = Callback(() => { }), Dismissible = false,
         });
 
@@ -249,7 +249,7 @@ public sealed class FlToastRegionTests : IDisposable
         IFlToastService toasts = Interactive();
         var cut = _context.Render<FlToastRegion>();
         int retried = 0;
-        toasts.Show(new() { Title = "Not saved", Tone = FlBadgeTone.Danger, ActionLabel = "Try again", OnAction = Callback(() => retried++) });
+        toasts.Show(new() { Title = "Not saved", Tone = FlTone.Danger, ActionLabel = "Try again", OnAction = Callback(() => retried++) });
 
         cut.WaitForElement(".fl-toast__close").Click();
 
@@ -263,7 +263,7 @@ public sealed class FlToastRegionTests : IDisposable
         IFlToastService toasts = Interactive();
         var cut = _context.Render<FlToastRegion>();
         toasts.Show(new() { Title = "Project saved" });
-        toasts.Show(new() { Title = "Not saved", Tone = FlBadgeTone.Danger });
+        toasts.Show(new() { Title = "Not saved", Tone = FlTone.Danger });
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fl-toast").Count));
 
         _clock.Advance(TimeSpan.FromSeconds(5));
@@ -297,7 +297,7 @@ public sealed class FlToastRegionTests : IDisposable
     {
         IFlToastService toasts = Interactive();
         var cut = _context.Render<FlToastRegion>();
-        toasts.Show(new() { Title = "Not saved", Tone = FlBadgeTone.Danger });
+        toasts.Show(new() { Title = "Not saved", Tone = FlTone.Danger });
 
         IElement toast = cut.WaitForElement(".fl-toast");
 
@@ -312,7 +312,7 @@ public sealed class FlToastRegionTests : IDisposable
         var first = _context.Render<FlToastRegion>();
         var second = _context.Render<FlToastRegion>();
         toasts.Show(new() { Title = "Project saved" });
-        toasts.Show(new() { Title = "Not saved", Tone = FlBadgeTone.Danger });
+        toasts.Show(new() { Title = "Not saved", Tone = FlTone.Danger });
 
         first.WaitForAssertion(() => Assert.Equal(2, first.FindAll(".fl-toast").Count));
         Assert.Empty(second.FindAll(".fl-toast"));
@@ -333,7 +333,7 @@ public sealed class FlToastRegionTests : IDisposable
         IFlToastService toasts = Interactive();
         var cut = _context.Render<FlToastRegion>();
 
-        toasts.Show(new() { Title = "Project saved", Tone = FlBadgeTone.Success });
+        toasts.Show(new() { Title = "Project saved", Tone = FlTone.Success });
         Assert.True(toasts.Announce("Import half done"));
         Assert.True(toasts.Announce("Import stopped", assertive: true));
 

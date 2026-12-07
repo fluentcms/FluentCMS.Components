@@ -38,7 +38,7 @@ To look at them side by side, this button raises every tone and every shape, eac
     {
         Title = "The changes were not saved",
         Text = "The connection was lost. What you typed is still in the form.",
-        Tone = FlBadgeTone.Danger,
+        Tone = FlTone.Danger,
     });
 }
 ```
@@ -68,7 +68,7 @@ A modal dialog makes the page behind it inert, and that would include the toasts
     private void Save()
     {
         _open = false;
-        Toasts.Show(new FlToastMessage { Title = "Team saved", Tone = FlBadgeTone.Success });
+        Toasts.Show(new FlToastMessage { Title = "Team saved", Tone = FlTone.Success });
     }
 }
 ```
@@ -102,7 +102,7 @@ builder.Services.AddFluentCmsComponents();
 | --- | --- | --- | --- |
 | `Title` | `string` | `required` | What happened, in a few words. |
 | `Text` | `string?` | `null` | A second line. With it the action goes under the text. |
-| `Tone` | `FlBadgeTone` | `Neutral` | `Neutral`, `Info`, `Success`, `Warning` or `Danger`. `Danger` is an error: it is read at once and stays until it is dismissed. |
+| `Tone` | `FlTone` | `Neutral` | `Neutral`, `Info`, `Success`, `Warning` or `Danger`. `Danger` is an error: it is read at once and stays until it is dismissed. |
 | `ActionLabel` | `string?` | `null` | The words of the one action, such as Undo. It goes with `OnAction`. |
 | `OnAction` | `EventCallback` | `None` | What the action runs. It is called once at most, and the toast leaves when it is pressed. Make it with `EventCallback.Factory.Create(this, Undo)`, so that your component renders again afterwards. |
 | `Duration` | `TimeSpan?` | `null` | How long the toast stays: five seconds by default, and `Timeout.InfiniteTimeSpan` for one that stays until it is closed. An error takes none, and a timer counts 49 days at most. |

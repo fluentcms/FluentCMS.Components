@@ -27,7 +27,7 @@ The start of the header then shows at every width. Put the brand there in a link
     </HeaderStart>
     <HeaderEnd>
         <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.User" Label="Account" popovertarget="app-account" aria-haspopup="menu" />
-        <FlMenu id="app-account" Label="Account" Align="FlMenuAlign.End">
+        <FlMenu id="app-account" Label="Account" Align="FlAlign.End">
             <FlMenuItem Href="/sign-out" Icon="FlIcons.LogOut">Sign out</FlMenuItem>
         </FlMenu>
     </HeaderEnd>

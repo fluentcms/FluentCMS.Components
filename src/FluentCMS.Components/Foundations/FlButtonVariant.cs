@@ -2,7 +2,7 @@ namespace FluentCMS.Components;
 
 public enum FlButtonVariant
 {
-    Secondary,
-    Primary,
-    Subtle,
+    Secondary = 0,
+    Primary = 1,
+    Subtle = 2,
 }

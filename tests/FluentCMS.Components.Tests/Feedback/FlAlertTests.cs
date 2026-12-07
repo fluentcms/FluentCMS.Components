@@ -13,7 +13,7 @@ public sealed class FlAlertTests : IDisposable
     [Fact]
     public void ARoutineAlertIsAStatusWithADecorativeToneIconAndOneTextBlock()
     {
-        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Tone, FlBadgeTone.Warning).AddChildContent("The workspace has 48 of its 50 members."));
+        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Tone, FlTone.Warning).AddChildContent("The workspace has 48 of its 50 members."));
 
         var alert = cut.Find("div.fl-alert.fl-alert--warning");
         Assert.Equal("status", alert.GetAttribute("role"));
@@ -23,13 +23,13 @@ public sealed class FlAlertTests : IDisposable
     }
 
     [Theory]
-    [InlineData(FlBadgeTone.Neutral, "fl-alert")]
-    [InlineData(FlBadgeTone.Info, "fl-alert fl-alert--info")]
-    [InlineData(FlBadgeTone.Success, "fl-alert fl-alert--success")]
-    [InlineData(FlBadgeTone.Warning, "fl-alert fl-alert--warning")]
-    [InlineData(FlBadgeTone.Danger, "fl-alert fl-alert--danger")]
-    [InlineData(FlBadgeTone.Pending, "fl-alert fl-alert--pending")]
-    public void EveryToneSetsOnlyItsClass(FlBadgeTone tone, string classes)
+    [InlineData(FlTone.Neutral, "fl-alert")]
+    [InlineData(FlTone.Info, "fl-alert fl-alert--info")]
+    [InlineData(FlTone.Success, "fl-alert fl-alert--success")]
+    [InlineData(FlTone.Warning, "fl-alert fl-alert--warning")]
+    [InlineData(FlTone.Danger, "fl-alert fl-alert--danger")]
+    [InlineData(FlTone.Pending, "fl-alert fl-alert--pending")]
+    public void EveryToneSetsOnlyItsClass(FlTone tone, string classes)
     {
         var cut = _context.Render<FlAlert>(p => p.Add(a => a.Tone, tone).AddChildContent("Text"));
 
@@ -39,7 +39,7 @@ public sealed class FlAlertTests : IDisposable
     [Fact]
     public void AnUrgentAlertIsAnAlertAndNeverBothRoles()
     {
-        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Tone, FlBadgeTone.Danger).Add(a => a.Assertive, true)
+        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Tone, FlTone.Danger).Add(a => a.Assertive, true)
             .Add(a => a.Title, "The changes were not saved").AddChildContent("The connection was lost."));
 
         Assert.Equal("alert", cut.Find(".fl-alert").GetAttribute("role"));
@@ -49,7 +49,7 @@ public sealed class FlAlertTests : IDisposable
     [Fact]
     public void ContentThatTheHostPutsInsideIsNotWrappedInAnotherLiveRegion()
     {
-        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Tone, FlBadgeTone.Success)
+        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Tone, FlTone.Success)
             .AddChildContent("<p>Saved.</p><p>Two items changed.</p>"));
 
         Assert.Equal(["status"], cut.FindAll("[role]").Select(e => e.GetAttribute("role")!));
@@ -61,7 +61,7 @@ public sealed class FlAlertTests : IDisposable
     public void ToneIconsFollowTheDesignAndCanBeReplacedOrOmitted()
     {
         string Drawn(FlIconDefinition icon) => _context.Render<FlIcon>(p => p.Add(i => i.Icon, icon)).Find("svg").InnerHtml;
-        Assert.Equal(Drawn(FlIcons.CircleAlert), _context.Render<FlAlert>(p => p.Add(a => a.Tone, FlBadgeTone.Danger).AddChildContent("x")).Find("svg").InnerHtml);
+        Assert.Equal(Drawn(FlIcons.CircleAlert), _context.Render<FlAlert>(p => p.Add(a => a.Tone, FlTone.Danger).AddChildContent("x")).Find("svg").InnerHtml);
         Assert.Equal(Drawn(FlIcons.Clock), _context.Render<FlAlert>(p => p.Add(a => a.Icon, FlIcons.Clock).AddChildContent("x")).Find("svg").InnerHtml);
         Assert.Equal(Drawn(FlIcons.Info), _context.Render<FlAlert>(p => p.AddChildContent("x")).Find("svg").InnerHtml);
         Assert.Empty(_context.Render<FlAlert>(p => p.Add(a => a.NoIcon, true).AddChildContent("x")).FindAll("svg"));
@@ -174,7 +174,7 @@ public sealed class FlAlertTests : IDisposable
         {
             switch (scenario)
             {
-                case "accent": p.Add(a => a.Tone, FlBadgeTone.Accent).AddChildContent("x"); break;
+                case "accent": p.Add(a => a.Tone, FlTone.Accent).AddChildContent("x"); break;
                 case "empty": break;
                 case "blank-title": p.Add(a => a.Title, " ").AddChildContent("x"); break;
                 case "icon-and-no-icon": p.Add(a => a.Icon, FlIcons.Info).Add(a => a.NoIcon, true).AddChildContent("x"); break;
@@ -220,7 +220,7 @@ public sealed class FlAlertTests : IDisposable
     [Fact]
     public void AnAlertThatDoesNotAnnounceIsPlainContentForAHostsLiveRegionAndHasNoRoleOfItsOwn()
     {
-        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Announce, false).Add(a => a.Tone, FlBadgeTone.Success).Add(a => a.Title, "Saved").AddChildContent("x"));
+        var cut = _context.Render<FlAlert>(p => p.Add(a => a.Announce, false).Add(a => a.Tone, FlTone.Success).Add(a => a.Title, "Saved").AddChildContent("x"));
 
         Assert.False(cut.Find(".fl-alert").HasAttribute("role"));
         Assert.Empty(cut.FindAll("[role], [aria-live]"));

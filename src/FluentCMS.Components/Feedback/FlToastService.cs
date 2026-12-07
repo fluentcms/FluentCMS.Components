@@ -58,8 +58,8 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
                 return 0;
             }
 
-            bool stays = message.Tone == FlBadgeTone.Danger || message.Duration == Timeout.InfiniteTimeSpan;
-            entry = new FlToastEntry(++_lastId, message, stays ? null : message.Duration ?? DefaultDuration, message.Tone == FlBadgeTone.Danger);
+            bool stays = message.Tone == FlTone.Danger || message.Duration == Timeout.InfiniteTimeSpan;
+            entry = new FlToastEntry(++_lastId, message, stays ? null : message.Duration ?? DefaultDuration, message.Tone == FlTone.Danger);
             _toasts.Add(entry);
             Start(entry);
         }
@@ -283,7 +283,7 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
         {
             throw new ArgumentException("Text must contain text; omit it for a toast of one line.", nameof(message));
         }
-        if (message.Tone is FlBadgeTone.Accent or FlBadgeTone.Pending)
+        if (message.Tone is FlTone.Accent or FlTone.Pending)
         {
             throw new ArgumentException("A toast has no Accent or Pending tone; use Neutral, Info, Success, Warning or Danger.", nameof(message));
         }
@@ -301,11 +301,11 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
         {
             throw new ArgumentException("Duration is longer than a timer can count; use Timeout.InfiniteTimeSpan for a toast that stays.", nameof(message));
         }
-        if (message.Tone == FlBadgeTone.Danger && message.Duration is not null && !endless)
+        if (message.Tone == FlTone.Danger && message.Duration is not null && !endless)
         {
             throw new ArgumentException("An error stays until it is dismissed; it takes no Duration.", nameof(message));
         }
-        if (!message.Dismissible && (endless || message.Tone == FlBadgeTone.Danger))
+        if (!message.Dismissible && (endless || message.Tone == FlTone.Danger))
         {
             throw new ArgumentException("A toast that stays needs its close button; leave Dismissible set.", nameof(message));
         }

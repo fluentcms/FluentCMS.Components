@@ -1,5 +1,8 @@
 #nullable enable
 FluentCMS.Components.DisclosureEvents.EventHandlers
+FluentCMS.Components.FlAlign
+FluentCMS.Components.FlAlign.End = 1 -> FluentCMS.Components.FlAlign
+FluentCMS.Components.FlAlign.Start = 0 -> FluentCMS.Components.FlAlign
 FluentCMS.Components.FlAlert
 FluentCMS.Components.FlAlert.Actions.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Components.FlAlert.Actions.set -> void
@@ -26,7 +29,7 @@ FluentCMS.Components.FlAlert.OnDismiss.get -> Microsoft.AspNetCore.Components.Ev
 FluentCMS.Components.FlAlert.OnDismiss.set -> void
 FluentCMS.Components.FlAlert.Title.get -> string?
 FluentCMS.Components.FlAlert.Title.set -> void
-FluentCMS.Components.FlAlert.Tone.get -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlAlert.Tone.get -> FluentCMS.Components.FlTone
 FluentCMS.Components.FlAlert.Tone.set -> void
 FluentCMS.Components.FlAppShell
 FluentCMS.Components.FlAppShell.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
@@ -81,16 +84,8 @@ FluentCMS.Components.FlBadge.Icon.get -> FluentCMS.Components.FlIconDefinition?
 FluentCMS.Components.FlBadge.Icon.set -> void
 FluentCMS.Components.FlBadge.Square.get -> bool
 FluentCMS.Components.FlBadge.Square.set -> void
-FluentCMS.Components.FlBadge.Tone.get -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlBadge.Tone.get -> FluentCMS.Components.FlTone
 FluentCMS.Components.FlBadge.Tone.set -> void
-FluentCMS.Components.FlBadgeTone
-FluentCMS.Components.FlBadgeTone.Accent = 1 -> FluentCMS.Components.FlBadgeTone
-FluentCMS.Components.FlBadgeTone.Danger = 4 -> FluentCMS.Components.FlBadgeTone
-FluentCMS.Components.FlBadgeTone.Info = 5 -> FluentCMS.Components.FlBadgeTone
-FluentCMS.Components.FlBadgeTone.Neutral = 0 -> FluentCMS.Components.FlBadgeTone
-FluentCMS.Components.FlBadgeTone.Pending = 6 -> FluentCMS.Components.FlBadgeTone
-FluentCMS.Components.FlBadgeTone.Success = 2 -> FluentCMS.Components.FlBadgeTone
-FluentCMS.Components.FlBadgeTone.Warning = 3 -> FluentCMS.Components.FlBadgeTone
 FluentCMS.Components.FlBreadcrumb
 FluentCMS.Components.FlBreadcrumb.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlBreadcrumb.AdditionalAttributes.set -> void
@@ -532,16 +527,13 @@ FluentCMS.Components.FlIcons
 FluentCMS.Components.FlMenu
 FluentCMS.Components.FlMenu.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlMenu.AdditionalAttributes.set -> void
-FluentCMS.Components.FlMenu.Align.get -> FluentCMS.Components.FlMenuAlign
+FluentCMS.Components.FlMenu.Align.get -> FluentCMS.Components.FlAlign
 FluentCMS.Components.FlMenu.Align.set -> void
 FluentCMS.Components.FlMenu.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Components.FlMenu.ChildContent.set -> void
 FluentCMS.Components.FlMenu.FlMenu() -> void
 FluentCMS.Components.FlMenu.Label.get -> string?
 FluentCMS.Components.FlMenu.Label.set -> void
-FluentCMS.Components.FlMenuAlign
-FluentCMS.Components.FlMenuAlign.End = 1 -> FluentCMS.Components.FlMenuAlign
-FluentCMS.Components.FlMenuAlign.Start = 0 -> FluentCMS.Components.FlMenuAlign
 FluentCMS.Components.FlMenuGroup
 FluentCMS.Components.FlMenuGroup.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlMenuGroup.AdditionalAttributes.set -> void
@@ -704,7 +696,7 @@ FluentCMS.Components.FlPopover.Actions.get -> Microsoft.AspNetCore.Components.Re
 FluentCMS.Components.FlPopover.Actions.set -> void
 FluentCMS.Components.FlPopover.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlPopover.AdditionalAttributes.set -> void
-FluentCMS.Components.FlPopover.Align.get -> FluentCMS.Components.FlPopoverAlign
+FluentCMS.Components.FlPopover.Align.get -> FluentCMS.Components.FlAlign
 FluentCMS.Components.FlPopover.Align.set -> void
 FluentCMS.Components.FlPopover.ChildContent.get -> Microsoft.AspNetCore.Components.RenderFragment?
 FluentCMS.Components.FlPopover.ChildContent.set -> void
@@ -719,9 +711,6 @@ FluentCMS.Components.FlPopover.OpenChanged.get -> Microsoft.AspNetCore.Component
 FluentCMS.Components.FlPopover.OpenChanged.set -> void
 FluentCMS.Components.FlPopover.Title.get -> string?
 FluentCMS.Components.FlPopover.Title.set -> void
-FluentCMS.Components.FlPopoverAlign
-FluentCMS.Components.FlPopoverAlign.End = 1 -> FluentCMS.Components.FlPopoverAlign
-FluentCMS.Components.FlPopoverAlign.Start = 0 -> FluentCMS.Components.FlPopoverAlign
 FluentCMS.Components.FlProblem
 FluentCMS.Components.FlProblem.FlProblem(string! text) -> void
 FluentCMS.Components.FlProblem.For.get -> string?
@@ -749,7 +738,7 @@ FluentCMS.Components.FlProgress.ShowValue.get -> bool
 FluentCMS.Components.FlProgress.ShowValue.set -> void
 FluentCMS.Components.FlProgress.Size.get -> FluentCMS.Components.FlSize
 FluentCMS.Components.FlProgress.Size.set -> void
-FluentCMS.Components.FlProgress.Tone.get -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlProgress.Tone.get -> FluentCMS.Components.FlTone
 FluentCMS.Components.FlProgress.Tone.set -> void
 FluentCMS.Components.FlProgress.Value.get -> double?
 FluentCMS.Components.FlProgress.Value.set -> void
@@ -1199,7 +1188,7 @@ FluentCMS.Components.FlToastMessage.Text.get -> string?
 FluentCMS.Components.FlToastMessage.Text.init -> void
 FluentCMS.Components.FlToastMessage.Title.get -> string!
 FluentCMS.Components.FlToastMessage.Title.init -> void
-FluentCMS.Components.FlToastMessage.Tone.get -> FluentCMS.Components.FlBadgeTone
+FluentCMS.Components.FlToastMessage.Tone.get -> FluentCMS.Components.FlTone
 FluentCMS.Components.FlToastMessage.Tone.init -> void
 FluentCMS.Components.FlToastPosition
 FluentCMS.Components.FlToastPosition.BottomEnd = 0 -> FluentCMS.Components.FlToastPosition
@@ -1215,6 +1204,14 @@ FluentCMS.Components.FlToastRegion.Label.get -> string?
 FluentCMS.Components.FlToastRegion.Label.set -> void
 FluentCMS.Components.FlToastRegion.Position.get -> FluentCMS.Components.FlToastPosition
 FluentCMS.Components.FlToastRegion.Position.set -> void
+FluentCMS.Components.FlTone
+FluentCMS.Components.FlTone.Accent = 1 -> FluentCMS.Components.FlTone
+FluentCMS.Components.FlTone.Danger = 4 -> FluentCMS.Components.FlTone
+FluentCMS.Components.FlTone.Info = 5 -> FluentCMS.Components.FlTone
+FluentCMS.Components.FlTone.Neutral = 0 -> FluentCMS.Components.FlTone
+FluentCMS.Components.FlTone.Pending = 6 -> FluentCMS.Components.FlTone
+FluentCMS.Components.FlTone.Success = 2 -> FluentCMS.Components.FlTone
+FluentCMS.Components.FlTone.Warning = 3 -> FluentCMS.Components.FlTone
 FluentCMS.Components.FlTooltip
 FluentCMS.Components.FlTooltip.AdditionalAttributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object!>?
 FluentCMS.Components.FlTooltip.AdditionalAttributes.set -> void
