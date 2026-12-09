@@ -150,4 +150,52 @@ public sealed class CheckboxGridTests(GalleryFixture gallery)
         await Expect(refused).ToHaveAttributeAsync("aria-invalid", "true");
         await Expect(refused).ToHaveAccessibleDescriptionAsync("The server refused this grant");
     }
+
+    [Theory]
+    [ModeData]
+    public async Task AHeadBoxCarriesTheMarksOfACellAndABoxTickedAloneLetsItsRowClearAgain(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "checkbox-grid");
+        IPage page = sample.Page;
+        ILocator grid = page.GetByRole(AriaRole.Table, new() { Name = "Permissions of the Publishers role", Exact = true });
+        ILocator Box(string name) => grid.GetByRole(AriaRole.Checkbox, new() { Name = name, Exact = true });
+        KeyboardDriver keys = page.Keys();
+
+        await Expect(Box("All in Media")).ToBeVisibleAsync();
+        await Expect(Box("All in Articles")).ToHaveAccessibleDescriptionAsync("Given by the Editors role");
+        await Expect(Box("All in Pages")).ToHaveAccessibleDescriptionAsync("You do not hold this permission");
+        ILocator corner = Box("All in Permissions of the Publishers role");
+        await Expect(corner).ToHaveAttributeAsync("aria-invalid", "true");
+        await Expect(corner).ToHaveAccessibleDescriptionAsync("The server refused this grant");
+        await Expect(grid.Locator("thead").GetByText("2 grants", new() { Exact = true })).ToBeVisibleAsync();
+        await Expect(grid.Locator("thead svg.fl-checkbox-grid__lock")).ToHaveCountAsync(2);
+
+        // The action of a ticked head box follows it in the tab order.
+        await Box("All in Articles").FocusAsync();
+        await keys.TabAsync();
+        await keys.AssertFocusNameAsync("Limits of articles:*");
+
+        // A tickable lock in a header is a Tab stop and ticks.
+        await Box("All in Pages").FocusAsync();
+        await keys.PressAsync("Space");
+        await Expect(Box("All in Pages")).Not.ToBeCheckedAsync();
+
+        // Media Delete is ticked alone: the box of Media is full with Read alone and clears it, leaving Delete as it is.
+        ILocator media = Box("All in Media");
+        await Expect(media).ToBeCheckedAsync();
+        await Expect(media).ToHaveJSPropertyAsync("indeterminate", false);
+        await media.FocusAsync();
+        await keys.PressAsync("Space");
+        await Expect(Box("Media Read")).Not.ToBeCheckedAsync();
+        await Expect(Box("Media Delete")).ToBeCheckedAsync();
+        await Expect(media).Not.ToBeCheckedAsync();
+        await keys.PressAsync("Space");
+        await Expect(Box("Media Read")).ToBeCheckedAsync();
+        await Expect(Box("Media Delete")).ToHaveAccessibleDescriptionAsync("You do not hold this permission");
+        await Box("Media Delete").FocusAsync();
+        await keys.PressAsync("Space");
+        await Expect(Box("Media Delete")).Not.ToBeCheckedAsync();
+        await Expect(media).ToBeCheckedAsync();
+        await Expect(Box("All in Delete")).ToHaveJSPropertyAsync("indeterminate", false);
+    }
 }

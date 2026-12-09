@@ -25,6 +25,9 @@ public sealed partial class FlCheckboxGrid
 
     private readonly HashSet<string> _checked = new(StringComparer.Ordinal);
     private FlCheckboxGridCell[,] _cells = new FlCheckboxGridCell[0, 0];
+    private FlCheckboxGridCell?[] _rowHeads = [];
+    private FlCheckboxGridCell?[] _columnHeads = [];
+    private FlCheckboxGridCell? _corner;
     private string _id = "";
     private string? _stem;
     private string? _reserved;
@@ -43,7 +46,9 @@ public sealed partial class FlCheckboxGrid
 
     private static string? Own(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
-    private static bool Ticks(FlCheckboxGridCell cell) => cell.Text is null && (cell.Locked is null || cell.Tickable);
+    private static bool Usable(FlCheckboxGridCell cell) => cell.Text is null && (cell.Locked is null || cell.Tickable);
+
+    private static bool Ticks(FlCheckboxGridCell cell) => Usable(cell) && !cell.Alone;
 
     protected override void OnParametersSet()
     {
@@ -58,20 +63,22 @@ public sealed partial class FlCheckboxGrid
         var rows = Rows.Select((item, index) => (item.Key, index)).ToDictionary(pair => pair.Key, pair => pair.index, StringComparer.Ordinal);
         var columns = Columns.Select((item, index) => (item.Key, index)).ToDictionary(pair => pair.Key, pair => pair.index, StringComparer.Ordinal);
         _cells = new FlCheckboxGridCell[Rows.Count, Columns.Count];
+        _rowHeads = [.. Rows.Select(item => Head(item.Key, "", Own(item.Value)))];
+        _columnHeads = [.. Columns.Select(item => Head("", item.Key, Own(item.Value)))];
+        _corner = Head("", "", Own(CornerValue));
         foreach (FlCheckboxGridCell cell in Cells)
         {
+            // An empty key, which no row or column has, names the box of its own of a row, a column or the corner.
+            if (cell.Row.Length == 0 || cell.Column.Length == 0)
+            {
+                SetHead(cell, rows, columns);
+                continue;
+            }
             if (!rows.TryGetValue(cell.Row, out int row) || !columns.TryGetValue(cell.Column, out int column))
             {
                 throw new InvalidOperationException($"The cell '{cell.Value}' names a row or a column the grid does not have.");
             }
-            _cells[row, column] = new(cell.Row, cell.Column)
-            {
-                Note = string.IsNullOrWhiteSpace(cell.Note) ? null : cell.Note,
-                Locked = string.IsNullOrWhiteSpace(cell.Locked) ? null : cell.Locked,
-                Tickable = cell.Tickable,
-                Text = string.IsNullOrWhiteSpace(cell.Text) ? null : cell.Text,
-                Invalid = string.IsNullOrWhiteSpace(cell.Invalid) ? null : cell.Invalid,
-            };
+            _cells[row, column] = Copy(cell, null);
         }
         for (int row = 0; row < Rows.Count; row++)
         {
@@ -86,6 +93,42 @@ public sealed partial class FlCheckboxGrid
         _version++;
         SetId();
     }
+
+    private void SetHead(FlCheckboxGridCell cell, Dictionary<string, int> rows, Dictionary<string, int> columns)
+    {
+        FlCheckboxGridCell? head = null;
+        if (cell.Column.Length > 0 && cell.Row.Length == 0 && columns.TryGetValue(cell.Column, out int column))
+        {
+            head = _columnHeads[column] = Mark(_columnHeads[column]);
+        }
+        else if (cell.Row.Length > 0 && rows.TryGetValue(cell.Row, out int row))
+        {
+            head = _rowHeads[row] = Mark(_rowHeads[row]);
+        }
+        else if (cell.Row.Length == 0 && cell.Column.Length == 0)
+        {
+            head = _corner = Mark(_corner);
+        }
+        if (head is null)
+        {
+            throw new InvalidOperationException($"The cell '{cell.Value}' names a row, a column or the corner that has no value of its own.");
+        }
+
+        FlCheckboxGridCell? Mark(FlCheckboxGridCell? own) => own is null ? null : Copy(cell, own.Own);
+    }
+
+    private static FlCheckboxGridCell? Head(string row, string column, string? own) => own is null ? null : new(row, column) { Own = own };
+
+    private static FlCheckboxGridCell Copy(FlCheckboxGridCell cell, string? own) => new(cell.Row, cell.Column)
+    {
+        Note = string.IsNullOrWhiteSpace(cell.Note) ? null : cell.Note,
+        Locked = string.IsNullOrWhiteSpace(cell.Locked) ? null : cell.Locked,
+        Tickable = cell.Tickable,
+        Text = string.IsNullOrWhiteSpace(cell.Text) ? null : cell.Text,
+        Invalid = string.IsNullOrWhiteSpace(cell.Invalid) ? null : cell.Invalid,
+        Alone = cell.Alone,
+        Own = own,
+    };
 
     private static void Validate(IReadOnlyList<FlCheckboxGridItem> items)
     {
@@ -123,7 +166,7 @@ public sealed partial class FlCheckboxGrid
 
     private List<FlCheckboxGridCell> ColumnCells(int column) => [.. Enumerable.Range(0, Rows.Count).Select(row => _cells[row, column])];
 
-    private EventCallback<ChangeEventArgs> BoxHandler(FlCheckboxGridCell cell) => Bound && Ticks(cell) ? ValueHandler(cell.Value) : default;
+    private EventCallback<ChangeEventArgs> BoxHandler(FlCheckboxGridCell cell) => Bound && Usable(cell) ? ValueHandler(cell.Value) : default;
 
     private EventCallback<ChangeEventArgs> ValueHandler(string value) => Bound && !Disabled
         ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([value], args.Value is true))

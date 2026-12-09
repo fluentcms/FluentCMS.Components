@@ -83,13 +83,13 @@ function onTableChange({ target }) {
   syncTableSelection(table);
 }
 
-// A checkbox grid: a box of a row or a column ticks all the boxes of it that are not locked, and shows whether they
-// all, some or none are ticked. Without script these stay hidden and each box is ticked alone.
+// A checkbox grid: a box of a row or a column ticks all the boxes of it that are not locked or ticked alone, and shows
+// whether they all, some or none are ticked. Without script these stay hidden and each box is ticked alone.
 function gridMembers(table, all) {
   const boxes = all.getAttribute('data-fl-grid-all') === 'column'
     ? table.querySelectorAll(`:scope > tbody > tr > td ${gridBox}[data-fl-grid-column="${CSS.escape(all.getAttribute('data-fl-grid-column'))}"]`)
     : all.closest('tr').querySelectorAll(`:scope > td ${gridBox}`);
-  return [...boxes].filter(box => box.getAttribute('aria-disabled') !== 'true');
+  return [...boxes].filter(box => box.getAttribute('aria-disabled') !== 'true' && !box.hasAttribute('data-fl-grid-alone'));
 }
 
 function syncGrid(table, reconcile = false) {
