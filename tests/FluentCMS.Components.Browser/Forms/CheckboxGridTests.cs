@@ -168,7 +168,16 @@ public sealed class CheckboxGridTests(GalleryFixture gallery)
         await Expect(corner).ToHaveAttributeAsync("aria-invalid", "true");
         await Expect(corner).ToHaveAccessibleDescriptionAsync("The server refused this grant");
         await Expect(grid.Locator("thead").GetByText("2 grants", new() { Exact = true })).ToBeVisibleAsync();
-        await Expect(grid.Locator("th svg.fl-checkbox-grid__lock")).ToHaveCountAsync(2);
+        await Expect(grid.Locator("th svg.fl-checkbox-grid__lock")).ToHaveCountAsync(3);
+
+        // A locked head box that is not tickable stays a Tab stop, says why, and does not change.
+        await grid.GetByRole(AriaRole.Button, new() { Name = "Limits of *:read", Exact = true }).FocusAsync();
+        await keys.TabAsync();
+        ILocator owner = Box("All in Edit");
+        await Expect(owner).ToBeFocusedAsync();
+        await Expect(owner).ToHaveAccessibleDescriptionAsync("Only an owner can grant this");
+        await keys.PressAsync("Space");
+        await Expect(owner).Not.ToBeCheckedAsync();
 
         // The action of a ticked head box follows it in the tab order.
         await Box("All in Articles").FocusAsync();

@@ -300,6 +300,23 @@ public sealed class FlCheckboxGridTests : IDisposable
     }
 
     [Fact]
+    public void AHostLeavesTheActionOutOfAHeadBoxByRenderingNothingForIt()
+    {
+        var cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)
+            .Add(c => c.Rows, [new("articles", "Articles") { Value = "articles:*" }]).Add(c => c.Columns, Actions).Add(c => c.Value, ["articles:*", "articles:read"])
+            .Add(c => c.CellAction, cell => b =>
+            {
+                if (cell.Column.Length > 0)
+                {
+                    b.AddMarkupContent(0, $"<button type=\"button\">Limits of {cell.Value}</button>");
+                }
+            }));
+
+        Assert.Empty(cut.Find("input[value='articles:*']").ParentElement!.ParentElement!.QuerySelector(".fl-checkbox-grid__action")!.ChildNodes);
+        Assert.Equal("Limits of articles:read", cut.Find("input[value='articles:read']").ParentElement!.ParentElement!.QuerySelector(".fl-checkbox-grid__action")!.TextContent);
+    }
+
+    [Fact]
     public void ACellWithTextShowsItsNoteLockAndInvalidMark()
     {
         var cut = Render(_ => { }, [new("articles", "read") { Text = "2 grants", Note = "Given by *", Locked = "You do not hold this permission", Invalid = "The server refused this grant" }]);
