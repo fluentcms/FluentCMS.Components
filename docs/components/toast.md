@@ -86,6 +86,15 @@ builder.Services.AddFluentCmsComponents();
 <FlToastRegion Position="FlToastPosition.BottomEnd" />
 ```
 
+### Limit
+
+Errors stay until they are closed, so a run of failures stacks them without an end. `Limit` is the most toasts the region draws at once. When one more comes, the oldest leaves, whatever its tone, and its action is not run: the newest is the one a reader has just heard of. A toast that was drawn was read when it came. One that leaves before it was ever drawn, because several came in one moment, still has its words read in its list, unseen, as an announcement. By default there is no limit.
+
+```razor
+@* At most three toasts: the oldest leaves when a fourth comes. *@
+<FlToastRegion Limit="3" />
+```
+
 ## Parameters
 
 `FlToastRegion`:
@@ -94,6 +103,7 @@ builder.Services.AddFluentCmsComponents();
 | --- | --- | --- | --- |
 | `Position` | `FlToastPosition` | `BottomEnd` | The corner of the view: `BottomEnd`, `BottomStart`, `TopEnd` or `TopStart`. The newest toast is the one nearest to the corner, and the errors lie beyond the others. |
 | `Label` | `string?` | `null` | The name of the region. By default the text of `FlText.ToastRegionNotifications`. |
+| `Limit` | `int?` | `null` | The most toasts drawn at once, 1 or more. One more makes the oldest leave without its action; one that was never drawn is still read. Announcements do not count. With none, every toast is drawn. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the region. Your classes are added to its own. The role, the name, `popover` and the live attributes are the component's. |
 
 `FlToastMessage`, which `IFlToastService.Show` takes:
@@ -108,7 +118,7 @@ builder.Services.AddFluentCmsComponents();
 | `Duration` | `TimeSpan?` | `null` | How long the toast stays: five seconds by default, until it is closed when it has an action, and `Timeout.InfiniteTimeSpan` for one that stays until it is closed. An error takes none, and a timer counts 49 days at most. |
 | `Dismissible` | `bool` | `true` | Whether the toast has a close button. A toast that stays always has one. |
 
-`IFlToastService` has three methods. `long Show(FlToastMessage)` raises the toast and returns its number; a message that contradicts itself throws an `ArgumentException`, and after the scope has ended it does nothing and returns 0. `bool Dismiss(long)` takes a toast away before its time without running its action, and returns false when the toast has left already. `bool Announce(string, bool assertive = false)` puts the words, unseen, in the polite or the assertive list of the region, with no toast, for five seconds; it returns false, and adds nothing, where no region is drawn. Decision record 0012 has the rules.
+`IFlToastService` has three methods. `long Show(FlToastMessage)` raises the toast and returns its number; a message that contradicts itself throws an `ArgumentException`, and after the scope has ended it does nothing and returns 0. `bool Dismiss(long)` takes a toast away before its time without running its action, and returns false when the toast has left already. `bool Announce(string, bool assertive = false)` puts the words, unseen, in the polite or the assertive list of the region, with no toast, for five seconds; it returns false, and adds nothing, where no region is drawn. Decision record 0012 has the rules, and decision record 0022 those of `Limit`.
 
 ## Keyboard and ARIA
 
@@ -130,6 +140,7 @@ The component, or its service, throws for each of these, and the message says wh
 
 - FlToastRegion draws the toasts of the service that AddFluentCmsComponents() registers. Call it where the services of the application are set up.
 - FlToastRegion draws the toasts of the library's own IFlToastService. Another implementation is registered, so it has nothing to draw: render your own region for that service, or register none.
+- Limit must be 1 or more; omit it to draw every toast.
 - An announcement needs words. (`ArgumentException`)
 - A toast needs a Title: it says what happened. (`ArgumentException`)
 - Text must contain text; omit it for a toast of one line. (`ArgumentException`)

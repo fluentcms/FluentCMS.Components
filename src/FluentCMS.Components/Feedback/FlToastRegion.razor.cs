@@ -13,6 +13,7 @@ public sealed partial class FlToastRegion
 {
     [Parameter] public FlToastPosition Position { get; set; } = FlToastPosition.BottomEnd;
     [Parameter] public string? Label { get; set; }
+    [Parameter] public int? Limit { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -61,6 +62,16 @@ public sealed partial class FlToastRegion
         };
         _service.Attach(this);
         _service.Changed += OnChanged;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Limit < 1)
+        {
+            throw new InvalidOperationException("Limit must be 1 or more; omit it to draw every toast.");
+        }
+
+        _service?.Limit(this, Limit);
     }
 
     void IDisposable.Dispose()

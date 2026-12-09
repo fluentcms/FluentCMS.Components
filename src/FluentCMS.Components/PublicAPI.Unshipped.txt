@@ -1,1 +1,3 @@
 #nullable enable
+FluentCMS.Components.FlToastRegion.Limit.get -> int?
+FluentCMS.Components.FlToastRegion.Limit.set -> void

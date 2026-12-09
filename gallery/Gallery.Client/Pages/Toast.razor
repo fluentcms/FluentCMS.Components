@@ -62,6 +62,15 @@
         <Example Code="@RegionCode" />
     </Section>
 
+    <Section Title="Limit" Id="limit">
+        <p>Errors stay until they are closed, so a run of failures stacks them without an end. <code>Limit</code> is the most toasts the region draws at once. When one more comes, the oldest leaves, whatever its tone, and its action is not run: the newest is the one a reader has just heard of. A toast that was drawn was read when it came. One that leaves before it was ever drawn, because several came in one moment, still has its words read in its list, unseen, as an announcement. By default there is no limit.</p>
+        <Demo>
+            <FlButton id="toast-limit" Disabled="@Idle" Pressed="@(_limit is not null)" OnClick="@(() => _limit = _limit is null ? 3 : null)">At most three toasts</FlButton>
+            <FlButton id="toast-burst" Disabled="@Idle" OnClick="@FailFive">Fail five saves at once</FlButton>
+        </Demo>
+        <Example Code="@LimitCode" />
+    </Section>
+
     <Section Title="Announce without a toast" Id="announce">
         <p>Each result has one owner of what is read. A toast owns its words: raise it, and say nothing else. A result that needs no toast, such as a step of a long task, goes through <code>Announce</code>, which puts the words, unseen, in the same live region as the toasts: polite by default, assertive when asked. So there is one pair of live regions on the page, and nothing is read twice. The page still shows the step in its own words, which are no live region. <code>Announce</code> returns false where no region is there to read it, as in a static page or with the region taken off the page above; the host then shows the words in the page.</p>
         <Demo>
@@ -108,6 +117,7 @@
         <ParameterTable>
             <ParameterRow Name="Position" Type="FlToastPosition" Default="BottomEnd">The corner of the view: <code>BottomEnd</code>, <code>BottomStart</code>, <code>TopEnd</code> or <code>TopStart</code>. The newest toast is the one nearest to the corner, and the errors lie beyond the others.</ParameterRow>
             <ParameterRow Name="Label" Type="string?" Default="null">The name of the region. By default the text of <code>FlText.ToastRegionNotifications</code>.</ParameterRow>
+            <ParameterRow Name="Limit" Type="int?" Default="null">The most toasts drawn at once, 1 or more. One more makes the oldest leave without its action; one that was never drawn is still read. Announcements do not count. With none, every toast is drawn.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary&lt;string, object&gt;?" Default="null">Other attributes go on the region. Your classes are added to its own. The role, the name, <code>popover</code> and the live attributes are the component's.</ParameterRow>
         </ParameterTable>
         <p><code>FlToastMessage</code>, which <code>IFlToastService.Show</code> takes:</p>
@@ -120,7 +130,7 @@
             <ParameterRow Name="Duration" Type="TimeSpan?" Default="null">How long the toast stays: five seconds by default, until it is closed when it has an action, and <code>Timeout.InfiniteTimeSpan</code> for one that stays until it is closed. An error takes none, and a timer counts 49 days at most.</ParameterRow>
             <ParameterRow Name="Dismissible" Type="bool" Default="true">Whether the toast has a close button. A toast that stays always has one.</ParameterRow>
         </ParameterTable>
-        <p><code>IFlToastService</code> has three methods. <code>long Show(FlToastMessage)</code> raises the toast and returns its number; a message that contradicts itself throws an <code>ArgumentException</code>, and after the scope has ended it does nothing and returns 0. <code>bool Dismiss(long)</code> takes a toast away before its time without running its action, and returns false when the toast has left already. <code>bool Announce(string, bool assertive = false)</code> puts the words, unseen, in the polite or the assertive list of the region, with no toast, for five seconds; it returns false, and adds nothing, where no region is drawn. Decision record 0012 has the rules.</p>
+        <p><code>IFlToastService</code> has three methods. <code>long Show(FlToastMessage)</code> raises the toast and returns its number; a message that contradicts itself throws an <code>ArgumentException</code>, and after the scope has ended it does nothing and returns 0. <code>bool Dismiss(long)</code> takes a toast away before its time without running its action, and returns false when the toast has left already. <code>bool Announce(string, bool assertive = false)</code> puts the words, unseen, in the polite or the assertive list of the region, with no toast, for five seconds; it returns false, and adds nothing, where no region is drawn. Decision record 0012 has the rules, and decision record 0022 those of <code>Limit</code>.</p>
     </Section>
 
     <Section Title="Spec">
@@ -140,7 +150,7 @@
 
 @if (_region)
 {
-    <FlToastRegion id="toast-region" Position="_position" />
+    <FlToastRegion id="toast-region" Position="_position" Limit="_limit" />
 }
 
 @code {
@@ -153,6 +163,7 @@
     ];
 
     private FlToastPosition _position;
+    private int? _limit;
     private bool _region = true;
     private bool _dialogOpen;
     private bool _saved;
@@ -213,6 +224,14 @@
         });
         Show(new() { Title = "Saved without the image", Text = "The image is larger than 20 MB.", Tone = FlTone.Warning, Duration = stays });
         Fail();
+    }
+
+    private void FailFive()
+    {
+        for (int page = 1; page <= 5; page++)
+        {
+            Show(new() { Title = $"Page {page} was not saved", Tone = FlTone.Danger });
+        }
     }
 
     private void RemoveMember()
@@ -292,6 +311,11 @@
                 Tone = FlTone.Danger,
             });
         }
+        """;
+
+    private const string LimitCode = """
+        @* At most three toasts: the oldest leaves when a fourth comes. *@
+        <FlToastRegion Limit="3" />
         """;
 
     private const string ModalCode = """

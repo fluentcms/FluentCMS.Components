@@ -17,7 +17,7 @@ public sealed class ToastAnnouncementTests(GalleryFixture gallery)
     private const string Saved = "Page saved";
     private const string Failed = "The page was not published";
 
-    private sealed class Insertion
+    internal sealed class Insertion
     {
         public string Live { get; set; } = "";
         public string Text { get; set; } = "";
@@ -33,7 +33,7 @@ public sealed class ToastAnnouncementTests(GalleryFixture gallery)
     // Records each node that a render puts into a live region of the page, once: a node whose ancestor came in the
     // same batch is part of that insertion. A region that the script moves is no live region itself, so a move is
     // not counted here; whether a screen reader reads a moved region again is case 6 of decision record 0008.
-    private static async Task RecordAsync(IPage page) => await page.EvaluateAsync("""
+    internal static async Task RecordAsync(IPage page) => await page.EvaluateAsync("""
         () => {
             window.flInserted = [];
             const live = '[aria-live]:not([aria-live=off]), [role=status], [role=alert], [role=log]';
@@ -53,7 +53,7 @@ public sealed class ToastAnnouncementTests(GalleryFixture gallery)
         }
         """);
 
-    private static async Task<Insertion[]> InsertedAsync(IPage page) =>
+    internal static async Task<Insertion[]> InsertedAsync(IPage page) =>
         await page.EvaluateAsync<Insertion[]>("() => window.flInserted");
 
     // Each insertion as its politeness and the title it starts with: a toast also holds its second line.

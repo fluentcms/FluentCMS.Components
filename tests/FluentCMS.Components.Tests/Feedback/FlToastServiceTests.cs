@@ -399,6 +399,77 @@ public sealed class FlToastServiceTests
         Assert.Empty(service.Snapshot());
     }
 
+    [Fact]
+    public void WithALimitTheOldestToastLeavesWithoutItsActionAndAnnouncementsDoNotCount()
+    {
+        FlToastService service = Service();
+        object region = new();
+        service.Attach(region);
+        service.Limit(region, 2);
+        int undone = 0;
+        long first = service.Show(WithAction(() => undone++));
+        service.Show(Failed);
+        service.Announce("Import half done");
+        foreach (FlToastEntry entry in service.Snapshot())
+        {
+            entry.Drawn = true;
+        }
+
+        service.Show(Saved);
+
+        Assert.Equal(["The changes were not saved", "Import half done", "Project saved"], Titles(service));
+        Assert.False(service.Dismiss(first));
+        Assert.Equal(0, undone);
+        Assert.Equal(2, _clock.Running);
+    }
+
+    [Fact]
+    public void AToastThatTheLimitTakesAwayBeforeItWasDrawnLeavesItsWordsInItsList()
+    {
+        FlToastService service = Service();
+        object region = new();
+        service.Attach(region);
+        service.Limit(region, 1);
+
+        service.Show(new() { Title = "Not saved", Text = "The connection was lost.", Tone = FlTone.Danger });
+        service.Show(new() { Title = "Not sent!", Text = "Try later.", Tone = FlTone.Danger });
+        service.Show(new() { Title = "Project saved", Duration = Timeout.InfiniteTimeSpan });
+
+        FlToastEntry[] entries = service.Snapshot();
+        Assert.Equal(["Not saved. The connection was lost.", "Not sent! Try later.", "Project saved"], Titles(service));
+        Assert.Equal([true, true, false], entries.Select(entry => entry.Announcement));
+        Assert.Equal([true, true, false], entries.Select(entry => entry.Assertive));
+
+        _clock.Advance(FlToastService.AnnouncementLifetime);
+        Assert.Equal(["Project saved"], Titles(service));
+    }
+
+    [Fact]
+    public void ALowerLimitTrimsAtOnceAndTheLimitOfAWaitingRegionHoldsOnceItDraws()
+    {
+        FlToastService service = Service();
+        object first = new();
+        object second = new();
+        service.Attach(first);
+        service.Attach(second);
+        service.Limit(second, 1);
+        service.Show(Failed);
+        service.Show(Saved);
+        service.Show(new() { Title = "Link copied" });
+        int changes = 0;
+        service.Changed += () => changes++;
+
+        Assert.Equal(3, service.Snapshot().Length);
+
+        service.Limit(first, 2);
+        Assert.Equal(1, changes);
+        Assert.Equal(["Project saved", "Link copied"], service.Snapshot().Where(entry => !entry.Announcement).Select(entry => entry.Message.Title));
+
+        service.Limit(first, null);
+        service.Detach(first);
+        Assert.Equal(["Link copied"], service.Snapshot().Where(entry => !entry.Announcement).Select(entry => entry.Message.Title));
+    }
+
     private sealed class HostService : IFlToastService
     {
         public long Show(FlToastMessage message) => 0;

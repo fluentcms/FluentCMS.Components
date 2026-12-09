@@ -25,6 +25,7 @@
                             continue;
                         }
 
+                        toast.Drawn = true;
                         <div class="@ToastClass(toast.Message.Tone)" @key="toast.Id"
                              @onpointerenter="@Pointer(toast, true)" @onpointerleave="@Pointer(toast, false)"
                              @onfocusin="@Focus(toast, true)" @onfocusout="@Focus(toast, false)">
