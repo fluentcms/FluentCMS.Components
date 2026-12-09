@@ -168,7 +168,7 @@ public sealed class CheckboxGridTests(GalleryFixture gallery)
         await Expect(corner).ToHaveAttributeAsync("aria-invalid", "true");
         await Expect(corner).ToHaveAccessibleDescriptionAsync("The server refused this grant");
         await Expect(grid.Locator("thead").GetByText("2 grants", new() { Exact = true })).ToBeVisibleAsync();
-        await Expect(grid.Locator("thead svg.fl-checkbox-grid__lock")).ToHaveCountAsync(2);
+        await Expect(grid.Locator("th svg.fl-checkbox-grid__lock")).ToHaveCountAsync(2);
 
         // The action of a ticked head box follows it in the tab order.
         await Box("All in Articles").FocusAsync();
