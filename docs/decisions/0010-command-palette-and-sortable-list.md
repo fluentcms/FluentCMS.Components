@@ -46,3 +46,13 @@ Both are Interactive components: their full function needs code that runs. The o
 - While an item is dragged the list is one row longer, since the item keeps its room and the place takes a row. The place is then the row under the pointer, and a drop lands where the place is.
 - The proof is in `tests/FluentCMS.Components.Browser/Overlays/CommandPalette*.cs` and `Data/SortableList*.cs`, in static SSR, interactive server and WebAssembly, and in `FlCommandPaletteTests` and `FlSortableListTests`. The four reference screens use both: `Screens/ScreenPaletteTests.cs`, `ColumnOrderTests.cs` and `BlockOrderTests.cs` read the order from the rendered table, the address and the draft of an entry.
 - Not run: a touch device, where the handle has `touch-action: none` and a finger should drag as a mouse does; a screen reader, for what is said of the active result and of each move; and real Safari, which record 0006 already owes.
+
+## Update: the move buttons on a narrow row (issue 326)
+
+At 320 pixels the handle and the two buttons left the content of an item, such as the summary and the fields of a block, too little of the row. The issue offered two ways: one button that opens the moves as a menu, or the buttons on a line of their own under the content.
+
+- **A line of their own, with the class `fl-sortable-list--wrap`.** The class that already put the actions of an item under a long value does it for any row that is too narrow: when the content and the actions do not both fit, the actions go under the content, at the end, and the content takes the width of the row less the handle. It is a rule of the stylesheet, so it holds where no code runs, and the list adds no parameter.
+- **Not a menu.** Its button would still take room on the row, so the content would not get the row less the handle. A move would also take two presses where it took one, and the script would have to find focus again after a move inside a menu that closed.
+- **The order of Tab does not change.** The buttons were already after the content in the document, and they still are: an item that opens is followed by its fields, then by its buttons, on the screen as for Tab. Their names and the keys of the handle are the same.
+- **Opt-in.** A list without the class keeps the buttons on the row, so a host chooses the narrow layout and nothing changes for a host that does not.
+- **The cost.** An item whose actions wrap is a line taller, and on an open block the buttons are under its body instead of beside its summary. The handle stays on the row of the summary.

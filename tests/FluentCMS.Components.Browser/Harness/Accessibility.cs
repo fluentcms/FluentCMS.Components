@@ -51,12 +51,23 @@ public static class Accessibility
         }
     }
 
+    // The same check for one part of an open page.
+    public static async Task AssertNoViolationsAsync(ILocator part)
+    {
+        List<string> violations = Lines(await part.RunAxe());
+        if (violations.Count > 0)
+        {
+            Assert.Fail(Describe(violations));
+        }
+    }
+
     private static string Describe(List<string> lines) =>
         string.Join(Environment.NewLine, ["axe-core found violations.", .. lines]);
 
-    private static async Task<List<string>> ViolationsAsync(IPage page)
+    private static async Task<List<string>> ViolationsAsync(IPage page) => Lines(await page.RunAxe());
+
+    private static List<string> Lines(AxeResult result)
     {
-        AxeResult result = await page.RunAxe();
         List<string> lines = [];
         foreach (AxeResultItem violation in result.Violations)
         {
