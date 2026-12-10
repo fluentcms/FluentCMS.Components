@@ -20,6 +20,9 @@ internal sealed class FlToastEntry(long id, FlToastMessage message, TimeSpan? du
 
     // Words for the live regions alone, with no toast drawn (Announce).
     internal bool Announcement { get; } = announcement;
+    // Set by the region while it renders the toast, so a toast that the limit takes away before it was ever drawn
+    // still has its words read.
+    internal bool Drawn { get; set; }
     internal FlToastHold Holds { get; set; }
     internal ITimer? Timer { get; set; }
     internal object? Run { get; set; }
@@ -40,6 +43,7 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
     private readonly Lock _gate = new();
     private readonly List<FlToastEntry> _toasts = [];
     private readonly List<object> _regions = [];
+    private readonly Dictionary<object, int> _limits = [];
     private long _lastId;
     private bool _disposed;
 
@@ -64,6 +68,7 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
             entry = new FlToastEntry(++_lastId, message, stays ? null : message.Duration ?? DefaultDuration, message.Tone == FlTone.Danger);
             _toasts.Add(entry);
             Start(entry);
+            Trim();
         }
 
         Changed?.Invoke();
@@ -176,8 +181,10 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
         {
             shown = IsFirst(region);
             _regions.Remove(region);
+            _limits.Remove(region);
             if (shown)
             {
+                Trim();
                 foreach (FlToastEntry entry in _toasts)
                 {
                     if (entry.Holds != FlToastHold.None)
@@ -190,6 +197,30 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
         }
 
         if (shown)
+        {
+            Changed?.Invoke();
+        }
+    }
+
+    // The limit of the region that draws the toasts holds; that of a region that waits holds once it takes over.
+    internal void Limit(object region, int? limit)
+    {
+        bool trimmed;
+        lock (_gate)
+        {
+            if (limit is { } most)
+            {
+                _limits[region] = most;
+            }
+            else
+            {
+                _limits.Remove(region);
+            }
+
+            trimmed = IsFirst(region) && Trim();
+        }
+
+        if (trimmed)
         {
             Changed?.Invoke();
         }
@@ -224,12 +255,49 @@ internal sealed class FlToastService(TimeProvider time) : IFlToastService, IDisp
 
             _toasts.Clear();
             _regions.Clear();
+            _limits.Clear();
         }
 
         Changed = null;
     }
 
     private bool IsFirst(object region) => _regions.Count > 0 && ReferenceEquals(_regions[0], region);
+
+    // The oldest toast leaves while there are more than the limit, whatever its tone, and its action is not run: the
+    // newest is the one a reader has just heard of. One that was drawn was read when it came. One that the limit takes
+    // away before any render drew it leaves its words in its live list, as an announcement does.
+    private bool Trim()
+    {
+        if (_regions.Count == 0 || !_limits.TryGetValue(_regions[0], out int limit))
+        {
+            return false;
+        }
+
+        bool trimmed = false;
+        while (_toasts.Count(entry => !entry.Announcement) > limit)
+        {
+            int index = _toasts.FindIndex(entry => !entry.Announcement);
+            FlToastEntry oldest = _toasts[index];
+            Remove(oldest);
+            if (!oldest.Drawn)
+            {
+                FlToastEntry announcement = new(++_lastId, new FlToastMessage { Title = Words(oldest.Message) }, AnnouncementLifetime, oldest.Assertive, announcement: true);
+                _toasts.Insert(index, announcement);
+                Start(announcement);
+            }
+
+            trimmed = true;
+        }
+
+        return trimmed;
+    }
+
+    private static string Words(FlToastMessage message) => message.Text switch
+    {
+        null => message.Title,
+        { } text when char.IsPunctuation(message.Title[^1]) => $"{message.Title} {text}",
+        { } text => $"{message.Title}. {text}",
+    };
 
     private FlToastEntry? Find(long id) => _toasts.Find(entry => entry.Id == id && !entry.Announcement);
 

@@ -23,7 +23,7 @@ internal static class ReferencePages
         new("drawer", "drawer", ["FlDrawer"]),
         new("popover", "popover", ["FlPopover"]),
         new("tooltip", "tooltip", ["FlTooltip"]),
-        new("toast", "toast", ["FlToastRegion"], Sources: ["FlToastService"]),
+        new("toast", "toast", ["FlToastRegion"], Sources: ["FlToastService"], Examples: 4),
         new("command-palette", "command-palette", ["FlCommandPalette"]),
         new("empty-state", "empty-state", ["FlEmptyState"], Examples: 5),
         new("progress", "progress", ["FlProgress"]),

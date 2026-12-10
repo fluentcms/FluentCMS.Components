@@ -400,6 +400,77 @@ public sealed class FlToastRegionTests : IDisposable
         Assert.Empty(second.FindAll(".fl-toast-region__list > *"));
     }
 
+    [Fact]
+    public void WithALimitTheRegionNeverDrawsMoreAndTheOldestLeaves()
+    {
+        IFlToastService toasts = Interactive();
+        var cut = _context.Render<FlToastRegion>(p => p.Add(r => r.Limit, 2));
+
+        toasts.Show(new() { Title = "Not saved", Tone = FlTone.Danger });
+        toasts.Show(new() { Title = "Link copied" });
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".fl-toast").Count));
+        toasts.Show(new() { Title = "Project saved", Tone = FlTone.Success });
+
+        cut.WaitForAssertion(() => Assert.Equal(["Link copied", "Project saved"], Titles(cut.Find(".fl-toast-region"))));
+        // The error was drawn, and so read, when it came: it leaves with nothing to read in its place.
+        Assert.Empty(cut.FindAll(".fl-toast-region__announcement"));
+    }
+
+    [Fact]
+    public void ToastsBeyondTheLimitThatWereNeverDrawnAreStillReadInTheirList()
+    {
+        IFlToastService toasts = Interactive();
+        // One event raises three toasts, and the region renders once after it.
+        var cut = _context.Render(builder =>
+        {
+            builder.OpenElement(0, "button");
+            builder.AddAttribute(1, "onclick", Callback(() =>
+            {
+                toasts.Show(new() { Title = "Not saved", Tone = FlTone.Danger });
+                toasts.Show(new() { Title = "Not sent", Tone = FlTone.Danger });
+                toasts.Show(new() { Title = "Not published", Tone = FlTone.Danger });
+            }));
+            builder.CloseElement();
+            builder.OpenComponent<FlToastRegion>(2);
+            builder.AddComponentParameter(3, nameof(FlToastRegion.Limit), (int?)1);
+            builder.CloseComponent();
+        });
+
+        cut.Find("button").Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(["Not published"], Titles(cut.Find(".fl-toast-region"))));
+        IElement assertive = cut.Find("[aria-live=assertive]");
+        Assert.Equal(["Not saved", "Not sent"], assertive.QuerySelectorAll(".fl-toast-region__announcement").Select(element => element.TextContent));
+        Assert.Equal(3, assertive.ChildElementCount);
+    }
+
+    [Fact]
+    public void ALowerLimitTakesTheOldestAwayAndNoneDrawsEveryToast()
+    {
+        IFlToastService toasts = Interactive();
+        var cut = _context.Render<FlToastRegion>();
+        toasts.Show(new() { Title = "Link copied" });
+        toasts.Show(new() { Title = "Project saved" });
+        toasts.Show(new() { Title = "Page saved" });
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fl-toast").Count));
+
+        cut.Render(p => p.Add(r => r.Limit, 2));
+
+        cut.WaitForAssertion(() => Assert.Equal(["Project saved", "Page saved"], Titles(cut.Find(".fl-toast-region"))));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void ALimitUnderOneIsRefused(int limit)
+    {
+        Interactive();
+
+        var error = Assert.Throws<InvalidOperationException>(() => _context.Render<FlToastRegion>(p => p.Add(r => r.Limit, limit)));
+
+        Assert.Equal("Limit must be 1 or more; omit it to draw every toast.", error.Message);
+    }
+
     public void Dispose() => _context.Dispose();
 
     private sealed class HostService : IFlToastService

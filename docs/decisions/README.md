@@ -25,5 +25,6 @@ A decision record is a short document that says what was decided, why, and what 
 | [0019](0019-escape-where-closedby-is-missing.md) | Escape on a dialog that requires an action, where `closedby` is missing | Accepted |
 | [0020](0020-checkbox-grid.md) | A grid of checkboxes with a row and a column that tick all | Accepted |
 | [0021](0021-a-zone-without-its-area.md) | A file drop zone without its area, and a list of files on its own | Accepted |
+| [0022](0022-a-limit-on-the-toasts-shown.md) | A limit on the toasts shown at once | Accepted |
 
 A new record takes the next number. The [implementation plan](../planning/implementation-plan.md) is the larger context.
