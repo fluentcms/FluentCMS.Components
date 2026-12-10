@@ -53,6 +53,45 @@ public sealed class SortableListAccessibilityTests(GalleryFixture gallery)
         Assert.True(problems.Length == 0, string.Join("; ", problems));
     }
 
+    // The blocks wrap: at 320 pixels the buttons leave the row of the summary, and the content takes the row less the
+    // handle, in both directions.
+    [Theory]
+    [ModeData(RenderMode.Server)]
+    public async Task AtThreeHundredTwentyTheButtonsOfAWrappingListGoUnderTheContentWhichTakesTheRowLessTheHandle(RenderMode mode)
+    {
+        foreach (string direction in new[] { "ltr", "rtl" })
+        {
+            await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list", new GalleryOptions { Width = 320, Height = 640, Direction = direction });
+            IPage page = sample.Page;
+            ILocator items = page.Locator("#sortable-blocks > .fl-sortable-list__item");
+            await Expect(items).ToHaveCountAsync(3);
+            string[] problems = await items.EvaluateAllAsync<string[]>("""
+                els => els.flatMap((el, i) => {
+                  const style = getComputedStyle(el);
+                  const rtl = style.direction === 'rtl';
+                  const item = el.getBoundingClientRect();
+                  const handle = el.querySelector(':scope > .fl-sortable-list__handle').getBoundingClientRect();
+                  const content = el.querySelector(':scope > .fl-sortable-list__content').getBoundingClientRect();
+                  const actions = el.querySelector(':scope > .fl-sortable-list__actions').getBoundingClientRect();
+                  const gap = parseFloat(style.columnGap);
+                  const end = rtl ? item.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft)
+                                  : item.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+                  const start = rtl ? handle.left - gap : handle.right + gap;
+                  const width = Math.abs(end - start);
+                  const found = [];
+                  if (Math.abs(content.width - width) > 1) found.push(`content ${content.width} of ${width}`);
+                  if (actions.top < content.bottom - 1) found.push('actions beside the content');
+                  if (actions.left < item.left || actions.right > item.right) found.push('actions outside the item');
+                  return found.map(problem => `item ${i}: ${problem}`);
+                })
+                """);
+            Assert.True(problems.Length == 0, $"{direction}: {string.Join("; ", problems)}");
+            await Wcag.AssertNoHorizontalScrollAsync(page);
+            await Wcag.AssertTargetSizesAsync(page);
+            await Accessibility.AssertNoViolationsAsync(page.Locator("#content"));
+        }
+    }
+
     // A lifted item and the place of a drop are states that last while an item is held, so they are scanned held.
     [Theory]
     [ModeData(RenderMode.Server)]
