@@ -410,6 +410,29 @@ public sealed class FlSortableListTests : IDisposable
         Assert.Equal(marks, group.Select(button => button.GetAttribute("data-fl-sortable-move")));
     }
 
+    // The narrow layout is the stylesheet's alone: with the wrap class the buttons keep their names and stay after the
+    // content, which is the order of Tab when they go under it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AWrappingListRendersTheSameItemsWithTheButtonsAfterTheContent(bool interactive)
+    {
+        if (interactive)
+        {
+            Interactive();
+        }
+        else
+        {
+            Static();
+        }
+        var cut = Render(p => p.Add(c => c.Name, "move").AddUnmatched("class", "fl-sortable-list--wrap"));
+
+        Assert.Equal("fl-sortable-list fl-sortable-list--wrap", cut.Find("ol").ClassName);
+        string[] parts = interactive ? ["fl-sortable-list__handle", "fl-sortable-list__content", "fl-sortable-list__actions"] : ["fl-sortable-list__content", "fl-sortable-list__actions"];
+        Assert.All(cut.FindAll("ol > li"), item => Assert.Equal(parts, item.Children.Select(child => child.ClassName)));
+        Assert.Equal(["Move Status up", "Move Status down"], cut.FindAll("ol > li:nth-child(2) > .fl-sortable-list__actions > button").Select(button => button.GetAttribute("aria-label")));
+    }
+
     // A read-only list shows the items in their order, drawn as before, with the host's actions and nothing that moves
     // them: no handle, no move buttons, no help and no status. It needs no id, and a request to move changes nothing.
     [Theory]

@@ -361,6 +361,37 @@ public sealed class SortableListTests(GalleryFixture gallery)
         }
     }
 
+    // At 320 pixels the buttons of a block are on a line under it, and still the next stops for Tab after its content.
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task OnANarrowRowTheButtonsUnderTheContentAreReachedAndPressedWithTheKeys(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "sortable-list", new GalleryOptions { Width = 320, Height = 640 });
+        IPage page = await ReadyAsync(sample, mode);
+        KeyboardDriver keys = page.Keys();
+        const string blocks = "#sortable-blocks";
+        ILocator down = Move(page, blocks, "Hero", "down");
+        var summary = await page.Locator("#sortable-block-hero summary").BoundingBoxAsync();
+        Assert.True((await down.BoundingBoxAsync())!.Y >= summary!.Y + summary.Height - 1, "The buttons of a narrow block are on the row of its summary.");
+
+        await Handle(page, blocks, "Hero").FocusAsync();
+        await keys.PressAsync("Tab");
+        await keys.AssertFocusNameAsync("Hero");
+        // Move Hero up is disabled at the start of the list, so Tab passes it.
+        await keys.PressAsync("Tab");
+        await keys.AssertFocusNameAsync("Move Hero down");
+        await keys.PressAsync("Enter");
+        await Expect(page.Locator("#sortable-blocks-order")).ToHaveTextAsync("Quote, Hero, Gallery");
+        await WaitForOrderAsync(page, blocks, "quote,hero,gallery");
+        await keys.AssertFocusNameAsync("Move Hero down");
+        await keys.PressAsync("Shift+Tab");
+        await keys.AssertFocusNameAsync("Move Hero up");
+        await keys.PressAsync("Space");
+        await Expect(page.Locator("#sortable-blocks-order")).ToHaveTextAsync("Hero, Quote, Gallery");
+        await Expect(page.Locator("#sortable-blocks-status")).ToHaveTextAsync("Hero, place 1 of 3");
+        await keys.AssertFocusNameAsync("Move Hero down");
+    }
+
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task AnItemKeepsItsContentWhenItMovesAndTheKeysOfItsContentAreNotTheHandles(RenderMode mode)

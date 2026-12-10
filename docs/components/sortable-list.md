@@ -71,10 +71,10 @@ Give the list a `Name` and put it in a form of the page. Where no code runs the 
 
 ### Items with content
 
-An item holds whatever `ItemTemplate` renders. An item that opens holds a `FlDisclosure`: its summary is the header row of the item, and the handle and the two buttons stay on that row when it is open instead of moving to the middle of a tall item. A closed item is as high as any other. Here each block of an entry is a disclosure: its summary opens the block with no script, and the keys of the handle and of the two buttons are theirs alone. A block stays open when it moves, since an item keeps its identity.
+An item holds whatever `ItemTemplate` renders. An item that opens holds a `FlDisclosure`: its summary is the header row of the item, and the handle and the two buttons stay on that row when it is open instead of moving to the middle of a tall item. A closed item is as high as any other. Here each block of an entry is a disclosure: its summary opens the block with no script, and the keys of the handle and of the two buttons are theirs alone. A block stays open when it moves, since an item keeps its identity. This list has the class `fl-sortable-list--wrap` of the next section, so on a narrow row its buttons leave the row of the summary and the block keeps the whole row but the handle.
 
 ```razor
-<FlSortableList id="blocks" Label="Blocks, in their order" @bind-Items="_blocks"
+<FlSortableList id="blocks" class="fl-sortable-list--wrap" Label="Blocks, in their order" @bind-Items="_blocks"
                 ItemId="block => block.Key" ItemLabel="block => block.Title">
     <ItemTemplate Context="block">
         <FlDisclosure>
@@ -85,9 +85,9 @@ An item holds whatever `ItemTemplate` renders. An item that opens holds a `FlDis
 </FlSortableList>
 ```
 
-### Long values
+### Narrow rows and long values
 
-Add the class `fl-sortable-list--wrap` where an item holds a long value with no spaces, such as a host name: the value breaks anywhere, and the actions of an item go under it, at the end, when both do not fit on one row.
+Add the class `fl-sortable-list--wrap` where a row may be narrow, as at 320 pixels, or an item holds a long value with no spaces, such as a host name. When the content and the actions of an item do not fit on one row, the move buttons and the host's actions go on a line of their own under the content, at the end, and the content takes the width of the row less the handle; a long value breaks anywhere. The buttons keep their names and their place after the content in the order of Tab, so every move is still a key away. On a wide row nothing changes.
 
 ```razor
 <FlSortableList class="fl-sortable-list--wrap" Label="Host names" @bind-Items="_hosts"
@@ -122,7 +122,7 @@ Add the class `fl-sortable-list--wrap` where an item holds a long value with no 
 ## Spec
 
 - **Element.** An `ol` of `li`: the order is the content. The handle is a `button`, and move up and move down are icon buttons. While a pointer drags an item, an empty `li` with `aria-hidden` marks the place it would drop at. A hidden sentence describes the keys of the handle, and a `status` says each move. When the content of an item is a disclosure, the handle and the buttons line up with its summary, and the summary takes the height of a row.
-- **Classes.** fl-sortable-list; parts fl-sortable-list__item, \_\_handle, \_\_content, \_\_actions and \_\_place. The move buttons are fl-button, and the actions of the host follow them in \_\_actions.
+- **Classes.** fl-sortable-list; parts fl-sortable-list__item, \_\_handle, \_\_content, \_\_actions and \_\_place. The move buttons are fl-button, and the actions of the host follow them in \_\_actions. The modifier fl-sortable-list--wrap puts \_\_actions on a line under the content when both do not fit on one row.
 
 ## Throws
 
