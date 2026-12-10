@@ -8,9 +8,9 @@
         <thead>
             <tr>
                 <th scope="col">
-                    @if (Own(CornerValue) is { } corner)
+                    @if (_corner is { } corner)
                     {
-                        <span class="fl-checkbox-grid__head">@OwnBox(corner, Label)<span>@RowTitle</span></span>
+                        <span class="fl-checkbox-grid__head">@Box(corner, "corner", null, Label, null)<span>@RowTitle</span></span>
                     }
                     else
                     {
@@ -21,7 +21,7 @@
                 {
                     int column = c;
                     <th @key="Columns[column].Key" scope="col">
-                        @Head(Columns[column].Label, $"{_id}__c{column}", "column", column, ColumnCells(column), Own(Columns[column].Value))
+                        @Head(Columns[column].Label, $"c{column}", "column", column, ColumnCells(column), _columnHeads[column])
                     </th>
                 }
             </tr>
@@ -32,53 +32,13 @@
                 int row = r;
                 <tr @key="Rows[row].Key">
                     <th scope="row">
-                        @Head(Rows[row].Label, $"{_id}__r{row}", "row", null, RowCells(row), Own(Rows[row].Value))
+                        @Head(Rows[row].Label, $"r{row}", "row", null, RowCells(row), _rowHeads[row])
                     </th>
                     @for (int c = 0; c < Columns.Count; c++)
                     {
                         FlCheckboxGridCell cell = _cells[row, c];
-                        string labelledBy = $"{_id}__r{row} {_id}__c{c}";
-                        string? noteId = cell.Note is null ? null : $"{_id}__n{row}-{c}";
-                        string? lockId = cell.Locked is null ? null : $"{_id}__l{row}-{c}";
-                        string? invalidId = cell.Invalid is null ? null : $"{_id}__i{row}-{c}";
-                        bool fixedLock = cell.Locked is not null && !cell.Tickable;
-                        bool isChecked = _checked.Contains(cell.Value);
                         <td @key="cell.Column">
-                            <span class="fl-checkbox-grid__cell">
-                                @if (cell.Text is not null)
-                                {
-                                    <span class="fl-checkbox-grid__text">@cell.Text</span>
-                                }
-                                else
-                                {
-                                    <span class="fl-checkbox">
-                                        <input class="fl-checkbox__control" type="checkbox" name="@NameAttribute" value="@cell.Value" checked="@isChecked" disabled="@Disabled"
-                                               data-fl-grid-box="" data-fl-grid-column="@c" data-fl-grid-checked="@(Bound ? isChecked ? "true" : "false" : null)"
-                                               aria-labelledby="@labelledBy" aria-describedby="@Join(noteId, lockId, invalidId)"
-                                               aria-disabled="@(fixedLock && !Disabled ? "true" : null)" aria-invalid="@(invalidId is null ? AriaInvalid : "true")"
-                                               @onchange="BoxHandler(cell)" />
-                                    </span>
-                                    @if (noteId is not null)
-                                    {
-                                        <span class="fl-checkbox-grid__note" aria-hidden="true"></span>
-                                        <span class="fl-visually-hidden" id="@noteId">@cell.Note</span>
-                                    }
-                                    @if (lockId is not null)
-                                    {
-                                        <FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" class="fl-checkbox-grid__lock" />
-                                        <span class="fl-visually-hidden" id="@lockId">@cell.Locked</span>
-                                    }
-                                    @if (invalidId is not null)
-                                    {
-                                        <FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" class="fl-checkbox-grid__invalid" />
-                                        <span class="fl-visually-hidden" id="@invalidId">@cell.Invalid</span>
-                                    }
-                                }
-                                @if (CellAction is not null && !fixedLock)
-                                {
-                                    <span class="fl-checkbox-grid__action">@CellAction(cell)</span>
-                                }
-                            </span>
+                            @Box(cell, $"{row}-{c}", $"{_id}__r{row} {_id}__c{c}", null, c)
                         </td>
                     }
                 </tr>
@@ -88,10 +48,10 @@
 </div>
 
 @code {
-    private RenderFragment Head(string label, string id, string axis, int? column, List<FlCheckboxGridCell> cells, string? value) => @<span class="fl-checkbox-grid__head">
-        @if (value is not null)
+    private RenderFragment Head(string label, string part, string axis, int? column, List<FlCheckboxGridCell> cells, FlCheckboxGridCell? own) => @<span class="fl-checkbox-grid__head">
+        @if (own is not null)
         {
-            @OwnBox(value, label)
+            @Box(own, part, null, label, null)
         }
         else
         {
@@ -104,17 +64,53 @@
                        @onchange="AllHandler(cells)" />
             </span>
         }
-        <span id="@id">@label</span>
+        <span id="@($"{_id}__{part}")">@label</span>
     </span>;
 
-    // A head box with a value of its own posts that value and ticks nothing else.
-    private RenderFragment OwnBox(string value, string label) => @<span class="fl-checkbox">
+    // A cell, or the box of its own of a row, a column or the corner, with its marks. A box in a header has a value of
+    // its own and ticks nothing else; it is named "All in …" and has no column, so the script leaves it out of every tick-all.
+    private RenderFragment Box(FlCheckboxGridCell cell, string suffix, string? labelledBy, string? label, int? column) => @<span class="fl-checkbox-grid__cell">
         @{
-            bool isChecked = _checked.Contains(value);
+            string? noteId = cell.Note is null ? null : $"{_id}__n{suffix}";
+            string? lockId = cell.Locked is null ? null : $"{_id}__l{suffix}";
+            string? invalidId = cell.Invalid is null ? null : $"{_id}__i{suffix}";
+            bool fixedLock = cell.Locked is not null && !cell.Tickable;
+            bool isChecked = _checked.Contains(cell.Value);
         }
-        <input class="fl-checkbox__control" type="checkbox" name="@NameAttribute" value="@value" checked="@isChecked" disabled="@Disabled"
-               data-fl-grid-box="" data-fl-grid-checked="@(Bound ? isChecked ? "true" : "false" : null)"
-               aria-label="@Services.GetText(FlText.CheckboxGridAll, label)" aria-invalid="@AriaInvalid"
-               @onchange="ValueHandler(value)" />
+        @if (cell.Text is not null)
+        {
+            <span class="fl-checkbox-grid__text">@cell.Text</span>
+        }
+        else
+        {
+            <span class="fl-checkbox">
+                <input class="fl-checkbox__control" type="checkbox" name="@NameAttribute" value="@cell.Value" checked="@isChecked" disabled="@Disabled"
+                       data-fl-grid-box="" data-fl-grid-column="@column" data-fl-grid-alone="@(cell.Alone && column is not null ? "" : null)"
+                       data-fl-grid-checked="@(Bound ? isChecked ? "true" : "false" : null)"
+                       aria-labelledby="@labelledBy" aria-label="@(label is null ? null : Services.GetText(FlText.CheckboxGridAll, label))"
+                       aria-describedby="@Join(noteId, lockId, invalidId)"
+                       aria-disabled="@(fixedLock && !Disabled ? "true" : null)" aria-invalid="@(invalidId is null ? AriaInvalid : "true")"
+                       @onchange="BoxHandler(cell)" />
+            </span>
+        }
+        @if (noteId is not null)
+        {
+            <span class="fl-checkbox-grid__note" aria-hidden="true"></span>
+            <span class="fl-visually-hidden" id="@noteId">@cell.Note</span>
+        }
+        @if (lockId is not null)
+        {
+            <FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" class="fl-checkbox-grid__lock" />
+            <span class="fl-visually-hidden" id="@lockId">@cell.Locked</span>
+        }
+        @if (invalidId is not null)
+        {
+            <FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Small" class="fl-checkbox-grid__invalid" />
+            <span class="fl-visually-hidden" id="@invalidId">@cell.Invalid</span>
+        }
+        @if (CellAction is not null && !fixedLock)
+        {
+            <span class="fl-checkbox-grid__action">@CellAction(cell)</span>
+        }
     </span>;
 }

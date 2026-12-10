@@ -81,8 +81,8 @@ A row, a column or the corner can hold a value of its own, a pattern such as `ar
 | `CornerValue` | `string?` | `null` | The value of a box in the corner, such as a pattern for the whole grid. Without it the corner has no box. |
 | `Value / ValueChanged / ValueExpression` | `IReadOnlyList<string>?, callback, expression` | `null` | The ticked boxes, as `row:column`, bound as other inputs bind, with `@bind-Value`. Each change, of a box or of a row or column, proposes the whole new list and the host passes back what it keeps; in an `EditForm` it is then validated as a field. Without `ValueChanged`, the boxes are plain form fields. |
 | `Disabled` | `bool` | `false` | Disables every box, also those of the rows and the columns. A disabled box posts nothing, as in HTML. |
-| `Cells` | `IReadOnlyList<FlCheckboxGridCell>` | `[]` | Marks for some cells: `Note`, hidden text for a dot after the box, and `Locked`, the reason for a lock after a box that does not change, or that stays tickable with `Tickable`; `Invalid`, the reason a box is marked invalid; `Text`, shown in place of the box. |
-| `CellAction` | `RenderFragment<FlCheckboxGridCell>?` | `null` | A small action beside each ticked box that is not locked, such as an icon button that opens its limits. It keeps its room while the box is not ticked. |
+| `Cells` | `IReadOnlyList<FlCheckboxGridCell>` | `[]` | Marks for some cells: `Note`, hidden text for a dot after the box, and `Locked`, the reason for a lock after a box that does not change, or that stays tickable with `Tickable`; `Invalid`, the reason a box is marked invalid; `Text`, shown in place of the box, with the other marks beside it; `Alone`, a box that is ticked one by one and left out of the tick-all of its row and its column. A cell with an empty column key gives the marks of the box of its own of a row, one with an empty row key those of a column, and one with two empty keys those of the corner. |
+| `CellAction` | `RenderFragment<FlCheckboxGridCell>?` | `null` | A small action beside each ticked box that is not locked, also a box of its own in a header, such as an icon button that opens its limits. It keeps its room while the box is not ticked. For a box of its own, the `Value` of its cell is that value; to leave the action out there, render nothing for a cell with an empty key. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Other attributes go on the table. An `id` is the stem of the ids of its parts. A `name` is the form name of every box, and a box posts `row:column`, the keys of its row and column; in an `EditForm` it comes from `ValueExpression`. |
 
 ## Keyboard and ARIA
@@ -92,7 +92,7 @@ A row, a column or the corner can hold a value of its own, a pattern such as `ar
 ## Spec
 
 - **Markup.** A table in a named scroll region with a hidden caption, the look of `fl-table`. Row and column headers are `th` with a scope. Each box is a native checkbox named by its row and its column with `aria-labelledby`, “Articles Edit”; a note and a lock reason are its description.
-- **Own values.** A box with a value of its own, of a row, a column or the corner, is named “All in …” and posts like the other boxes; the script leaves it out of every tick-all. A cell with text has no box and counts for no tick-all. A tickable lock is a box like the others, with the lock and its reason as its description. An invalid cell has `aria-invalid` and its reason in its description.
+- **Own values.** A box with a value of its own, of a row, a column or the corner, is named “All in …” and posts like the other boxes; the script leaves it out of every tick-all. It takes the marks of a cell, which are its description as for a cell. A cell with text has no box and counts for no tick-all; its marks follow the text, with their reasons as hidden text. A tickable lock is a box like the others, with the lock and its reason as its description. An invalid cell has `aria-invalid` and its reason in its description. A box ticked alone is a box like the others that no tick-all counts or ticks.
 - **Not included.** Arrow keys between cells, a box that ticks the whole grid, and templates in place of a box.
 - **Classes.** `fl-checkbox-grid` with `fl-table`; parts `fl-checkbox-grid__head`, `__cell`, `__note`, `__lock`, `__invalid`, `__text` and `__action`.
 - **Tokens.** Those of the table and the checkbox, and `--fl-checkbox-grid-mark`, the size of the dot.
@@ -103,6 +103,7 @@ The component, or its service, throws for each of these, and the message says wh
 
 - A checkbox grid needs a Label, a RowTitle, and at least one row and one column.
 - The cell '…' names a row or a column the grid does not have.
+- The cell '…' names a row, a column or the corner that has no value of its own.
 - Each row and column of a checkbox grid needs a Label and a unique, nonblank Key with no colon.
 - FlCheckboxGrid takes its value from its boxes, not from text. (`NotSupportedException`)
 

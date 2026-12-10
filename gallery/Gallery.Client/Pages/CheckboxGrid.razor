@@ -49,6 +49,20 @@
         <Example Code="@PatternsCode" />
     </Section>
 
+    <Section Title="Marks of a pattern and boxes ticked alone" Id="checkbox-grid-heads">
+        <p>A box of its own in a header takes the marks of a cell, given in <code>Cells</code> with an empty key for the other axis: a dot, a lock, an invalid mark, text in place of the box, and the action. A text cell shows its dot, lock and invalid mark beside the text. A box marked <code>Alone</code> is ticked one by one: the box of its row and its column leaves it out, so it can still clear them. Here Media, Delete is ticked alone, and the box of Media ticks Read only.</p>
+        <Demo Canvas Column>
+            <FlCheckboxGrid id="checkbox-grid-heads-grid" Label="Permissions of the Publishers role" RowTitle="Type" Rows="HeadTypes" Columns="HeadActions"
+                            CornerValue="*:*" name="heads" Value="Headed" ValueExpression="() => Headed" Cells="HeadMarks">
+                <CellAction>
+                    <FlButton IconOnly Icon="FlIcons.SlidersHorizontal" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
+                              Label="@($"Limits of {context.Value}")" popovertarget="checkbox-grid-limits" aria-haspopup="dialog" />
+                </CellAction>
+            </FlCheckboxGrid>
+        </Demo>
+        <Example Code="@HeadsCode" />
+    </Section>
+
     <Section Title="Parameters">
         <ParameterTable>
             <ParameterRow Name="Label" Type="string" Default="required">Names the table and its scroll region.</ParameterRow>
@@ -57,8 +71,8 @@
             <ParameterRow Name="CornerValue" Type="string?" Default="null">The value of a box in the corner, such as a pattern for the whole grid. Without it the corner has no box.</ParameterRow>
             <ParameterRow Name="Value / ValueChanged / ValueExpression" Type="IReadOnlyList<string>?, callback, expression" Default="null">The ticked boxes, as <code>row:column</code>, bound as other inputs bind, with <code>@@bind-Value</code>. Each change, of a box or of a row or column, proposes the whole new list and the host passes back what it keeps; in an <code>EditForm</code> it is then validated as a field. Without <code>ValueChanged</code>, the boxes are plain form fields.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">Disables every box, also those of the rows and the columns. A disabled box posts nothing, as in HTML.</ParameterRow>
-            <ParameterRow Name="Cells" Type="IReadOnlyList<FlCheckboxGridCell>" Default="[]">Marks for some cells: <code>Note</code>, hidden text for a dot after the box, and <code>Locked</code>, the reason for a lock after a box that does not change, or that stays tickable with <code>Tickable</code>; <code>Invalid</code>, the reason a box is marked invalid; <code>Text</code>, shown in place of the box.</ParameterRow>
-            <ParameterRow Name="CellAction" Type="RenderFragment<FlCheckboxGridCell>?" Default="null">A small action beside each ticked box that is not locked, such as an icon button that opens its limits. It keeps its room while the box is not ticked.</ParameterRow>
+            <ParameterRow Name="Cells" Type="IReadOnlyList<FlCheckboxGridCell>" Default="[]">Marks for some cells: <code>Note</code>, hidden text for a dot after the box, and <code>Locked</code>, the reason for a lock after a box that does not change, or that stays tickable with <code>Tickable</code>; <code>Invalid</code>, the reason a box is marked invalid; <code>Text</code>, shown in place of the box, with the other marks beside it; <code>Alone</code>, a box that is ticked one by one and left out of the tick-all of its row and its column. A cell with an empty column key gives the marks of the box of its own of a row, one with an empty row key those of a column, and one with two empty keys those of the corner.</ParameterRow>
+            <ParameterRow Name="CellAction" Type="RenderFragment<FlCheckboxGridCell>?" Default="null">A small action beside each ticked box that is not locked, also a box of its own in a header, such as an icon button that opens its limits. It keeps its room while the box is not ticked. For a box of its own, the <code>Value</code> of its cell is that value; to leave the action out there, render nothing for a cell with an empty key.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Other attributes go on the table. An <code>id</code> is the stem of the ids of its parts. A <code>name</code> is the form name of every box, and a box posts <code>row:column</code>, the keys of its row and column; in an <code>EditForm</code> it comes from <code>ValueExpression</code>.</ParameterRow>
         </ParameterTable>
     </Section>
@@ -68,7 +82,7 @@
             <SpecRow Name="Markup">A table in a named scroll region with a hidden caption, the look of <code>fl-table</code>. Row and column headers are <code>th</code> with a scope. Each box is a native checkbox named by its row and its column with <code>aria-labelledby</code>, “Articles Edit”; a note and a lock reason are its description.</SpecRow>
             <SpecRow Name="Keys">Tab moves through the boxes of a row, then the next row; Space ticks the box in focus, also the box of a row or a column. A locked box takes focus and Space does nothing. No arrow keys: each box is a checkbox of its own, not a cell of a grid widget.</SpecRow>
             <SpecRow Name="Level">Native. Each box posts in a plain form with no script. The script ticks a row or a column and shows its mixed state; without script the boxes of rows and columns stay hidden, and each box is ticked alone. A host must still refuse a locked box on the server, since a page with no script cannot stop it from changing.</SpecRow>
-            <SpecRow Name="Own values">A box with a value of its own, of a row, a column or the corner, is named “All in …” and posts like the other boxes; the script leaves it out of every tick-all. A cell with text has no box and counts for no tick-all. A tickable lock is a box like the others, with the lock and its reason as its description. An invalid cell has <code>aria-invalid</code> and its reason in its description.</SpecRow>
+            <SpecRow Name="Own values">A box with a value of its own, of a row, a column or the corner, is named “All in …” and posts like the other boxes; the script leaves it out of every tick-all. It takes the marks of a cell, which are its description as for a cell. A cell with text has no box and counts for no tick-all; its marks follow the text, with their reasons as hidden text. A tickable lock is a box like the others, with the lock and its reason as its description. An invalid cell has <code>aria-invalid</code> and its reason in its description. A box ticked alone is a box like the others that no tick-all counts or ticks.</SpecRow>
             <SpecRow Name="Not included">Arrow keys between cells, a box that ticks the whole grid, and templates in place of a box.</SpecRow>
             <SpecRow Name="Classes"><code>fl-checkbox-grid</code> with <code>fl-table</code>; parts <code>fl-checkbox-grid__head</code>, <code>__cell</code>, <code>__note</code>, <code>__lock</code>, <code>__invalid</code>, <code>__text</code> and <code>__action</code>.</SpecRow>
             <SpecRow Name="Tokens">Those of the table and the checkbox, and <code>--fl-checkbox-grid-mark</code>, the size of the dot.</SpecRow>
@@ -108,6 +122,25 @@
         new("pages", "edit") { Text = "2 grants" },
     ];
     private readonly IReadOnlyList<string> Patterned = ["articles:*", "articles:delete", "pages:read"];
+    private static readonly FlCheckboxGridItem[] HeadTypes =
+    [
+        new("articles", "Articles") { Value = "articles:*" }, new("pages", "Pages") { Value = "pages:*" }, new("media", "Media"),
+    ];
+    private static readonly FlCheckboxGridItem[] HeadActions =
+    [
+        new("read", "Read") { Value = "*:read" }, new("edit", "Edit") { Value = "*:edit" }, new("delete", "Delete"),
+    ];
+    private static readonly FlCheckboxGridCell[] HeadMarks =
+    [
+        new("", "") { Invalid = "The server refused this grant" },
+        new("articles", "") { Note = "Given by the Editors role" },
+        new("pages", "") { Locked = "You do not hold this permission", Tickable = true },
+        new("", "read") { Text = "2 grants", Locked = "You do not hold this permission", Tickable = true },
+        new("", "edit") { Locked = "Only an owner can grant this" },
+        new("media", "edit") { Text = "2 grants", Locked = "You do not hold this permission" },
+        new("media", "delete") { Locked = "You do not hold this permission", Tickable = true, Alone = true },
+    ];
+    private readonly IReadOnlyList<string> Headed = ["articles:*", "pages:*", "media:read", "media:delete"];
 
     [SupplyParameterFromForm(FormName = "checkbox-grid", Name = "grants")] private string[]? Posted { get; set; }
 
@@ -162,6 +195,28 @@
                 new("articles", "delete") { Locked = "You do not hold this permission", Tickable = true },
                 new("pages", "read") { Invalid = "The server refused this grant" },
                 new("pages", "edit") { Text = "2 grants" },
+            ];
+        }
+        """;
+
+    private const string HeadsCode = """
+        <FlCheckboxGrid Label="Permissions of the Publishers role" RowTitle="Type" Rows="types" Columns="actions"
+                        CornerValue="*:*" name="grants" @bind-Value="granted" Cells="marks">
+            <CellAction>
+                <FlButton IconOnly Icon="FlIcons.SlidersHorizontal" Variant="FlButtonVariant.Subtle" Size="FlSize.Small"
+                          Label="@($"Limits of {context.Value}")" popovertarget="limits" />
+            </CellAction>
+        </FlCheckboxGrid>
+
+        @code {
+            private readonly FlCheckboxGridItem[] types = [new("articles", "Articles") { Value = "articles:*" }, new("media", "Media")];
+            private readonly FlCheckboxGridItem[] actions = [new("read", "Read") { Value = "*:read" }, new("edit", "Edit"), new("delete", "Delete")];
+            private readonly FlCheckboxGridCell[] marks =
+            [
+                new("articles", "") { Note = "Given by the Editors role" },
+                new("", "read") { Text = "2 grants", Locked = "You do not hold this permission", Tickable = true },
+                new("", "") { Invalid = "The server refused this grant" },
+                new("media", "delete") { Locked = "You do not hold this permission", Tickable = true, Alone = true },
             ];
         }
         """;
