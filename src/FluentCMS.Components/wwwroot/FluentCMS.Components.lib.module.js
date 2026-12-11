@@ -638,8 +638,9 @@ function onReset(event) {
         const owner = control.matches?.(gridBox) && control.closest(grid);
         if (owner) (grids ??= new Set()).add(owner);
       }
-      for (const table of tables ?? []) syncTableSelection(table);
-      for (const table of grids ?? []) syncGrid(table);
+      // .NET hears of no reset: a bound selection goes back to what it holds.
+      for (const table of tables ?? []) syncTableSelection(table, table.hasAttribute(tableSelection));
+      for (const table of grids ?? []) syncGrid(table, true);
     }
   }, 0);
 }
