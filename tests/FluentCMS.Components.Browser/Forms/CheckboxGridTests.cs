@@ -91,6 +91,53 @@ public sealed class CheckboxGridTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData]
+    public async Task NativeResetOfABoundGridShowsTheBoxesTheHostHolds(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "checkbox-grid");
+        IPage page = sample.Page;
+        ILocator grid = page.GetByRole(AriaRole.Table, new() { Name = Grid, Exact = true });
+        ILocator Box(string name) => grid.GetByRole(AriaRole.Checkbox, new() { Name = name, Exact = true });
+        const string Held = "articles:create, articles:edit, articles:read, comments:edit, pages:publish, pages:read";
+        const string Posted = "articles:read,articles:create,articles:edit,pages:read,pages:publish";
+        bool interactive = mode != RenderMode.Static;
+
+        await Expect(Box("All in Comments")).ToBeVisibleAsync();
+        await Box("Comments Edit").CheckAsync();
+        await Expect(Box("All in Comments")).ToHaveJSPropertyAsync("indeterminate", true);
+        if (interactive)
+        {
+            await Expect(page.Locator("#checkbox-grid-checked")).ToHaveTextAsync(Held);
+        }
+
+        ILocator form = page.Locator("#checkbox-grid-roles").Locator("xpath=ancestor::form");
+        foreach (bool cancel in new[] { true, false })
+        {
+            await form.EvaluateAsync("""
+                async (form, cancel) => {
+                  if (cancel) form.addEventListener('reset', event => event.preventDefault(), { once: true });
+                  form.reset();
+                  await new Promise(resolve => setTimeout(resolve, 0));
+                }
+                """, cancel);
+            // A cancelled reset changes nothing; the host keeps a bound grid, and a static one goes back to what it rendered.
+            bool kept = cancel || interactive;
+            await Expect(Box("Comments Edit")).ToBeCheckedAsync(new() { Checked = kept });
+            await Expect(Box("All in Comments")).ToHaveJSPropertyAsync("indeterminate", kept);
+            await Expect(Box("All in Edit")).ToHaveJSPropertyAsync("indeterminate", true);
+            Assert.Equal(kept ? $"{Posted},comments:edit" : Posted,
+                await form.EvaluateAsync<string>("form => String(new FormData(form).getAll('grants'))"));
+            Assert.Equal(interactive || !cancel, await grid.EvaluateAsync<bool>("""
+                grid => [...grid.querySelectorAll('[data-fl-grid-checked]')].every(box => box.checked === (box.getAttribute('data-fl-grid-checked') === 'true'))
+                """));
+            if (interactive)
+            {
+                await Expect(page.Locator("#checkbox-grid-checked")).ToHaveTextAsync(Held);
+            }
+        }
+    }
+
+    [Theory]
     [ModeData(RenderMode.Static)]
     public async Task WithNoScriptEachBoxPostsAndTheBoxesThatTickAllStayHidden(RenderMode mode)
     {

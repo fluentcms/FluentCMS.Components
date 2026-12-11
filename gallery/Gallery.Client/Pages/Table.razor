@@ -131,7 +131,7 @@
             <ParameterRow Name="SelectionName, RowLabel" Type="string?, Func">A form-field name enables native row checkboxes; a function names each item. Only checked row IDs are posted.</ParameterRow>
             <ParameterRow Name="SelectionLabel" Type="Func<TRow, string>?">Names each row's checkbox outright, in place of “Select” and the row's label. Either it or <code>RowLabel</code> is needed for a selection.</ParameterRow>
             <ParameterRow Name="SelectionTitle" Type="string?">A hidden title for the header of the selection column, in place of the checkbox of the whole page.</ParameterRow>
-            <ParameterRow Name="SelectedIds, SelectedIdsChanged" Type="IDs, callback">The full caller-owned selection. The header only changes the IDs on this page.</ParameterRow>
+            <ParameterRow Name="SelectedIds, SelectedIdsChanged" Type="IDs, callback">The full caller-owned selection. The header only changes the IDs on this page. A form reset leaves the selection the host holds.</ParameterRow>
             <ParameterRow Name="FlColumn.Key, Title, Cell" Type="string, string, RenderFragment&lt;TRow&gt;">Set in the constructor. The key is unique in the table and names the column in <code>Sort</code>; the title is the header text; the cell draws the value of a row.</ParameterRow>
             <ParameterRow Name="FlColumn.Sortable" Type="bool" Default="false">The header offers sorting by this column, with a link from <code>SortHref</code>.</ParameterRow>
             <ParameterRow Name="FlColumn.Numeric" Type="bool" Default="false">Align the column and its header to the end.</ParameterRow>

@@ -135,6 +135,38 @@ public sealed class TableTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task NativeResetOfABoundTableKeepsTheSelectionTheHostHolds(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
+        IPage page = sample.Page;
+        ILocator table = page.Locator("#table-reviews");
+        ILocator header = table.Locator("thead input[type=checkbox]");
+        await table.GetByRole(AriaRole.Checkbox, new() { Name = "Select Archive retention review" }).CheckAsync();
+        await Expect(page.Locator("#table-selection")).ToHaveTextAsync("rv-17, rv-42, rv-off-page");
+
+        ILocator form = page.Locator("#reviews form");
+        foreach (bool cancel in new[] { true, false })
+        {
+            await form.EvaluateAsync("""
+                async (form, cancel) => {
+                  if (cancel) form.addEventListener('reset', event => event.preventDefault(), { once: true });
+                  form.reset();
+                  await new Promise(resolve => setTimeout(resolve, 0));
+                }
+                """, cancel);
+            await Expect(table.Locator("input[data-fl-table-check]:checked")).ToHaveCountAsync(2);
+            Assert.Equal("rv-42,rv-17|rv-42,rv-17", await form.EvaluateAsync<string>("""
+                form => [...form.querySelectorAll('[data-fl-table-checked="true"]')].map(box => box.value) + '|'
+                  + new FormData(form).getAll('selected')
+                """));
+            await Expect(header).Not.ToBeCheckedAsync();
+            await Expect(header).ToHaveJSPropertyAsync("indeterminate", true);
+            await Expect(page.Locator("#table-selection")).ToHaveTextAsync("rv-17, rv-42, rv-off-page");
+        }
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task HostAppliesOrderedSortAndCanRejectBothSortAndSelection(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "table");
