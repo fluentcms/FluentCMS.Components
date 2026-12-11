@@ -2,6 +2,7 @@ using System.Text.Json;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Components.Tests.Data;
@@ -278,6 +279,52 @@ public sealed class FlSortableListTests : IDisposable
     }
 
     [Fact]
+    public async Task AMoveMadeWhileTheHostSavesAnotherWaitsForItsAnswerAndIsTakenFromTheOrderItAccepted()
+    {
+        Interactive();
+        var cut = _context.Render<SavingHost>();
+        SavingHost host = cut.Instance;
+        var list = cut.FindComponent<FlSortableList<Column>>();
+        List<string> shown = [];
+        cut.OnMarkupUpdated += (_, _) => shown.Add(Order(list));
+
+        Task first = Button(list, "project", up: false).ClickAsync(new());
+        Assert.Equal("status,project,owner,budget", Order(list));
+        Task second = Button(list, "owner", up: true).ClickAsync(new());
+        Assert.Equal(1, host.Started);
+        Assert.Equal("status,project,owner,budget", Order(list));
+        Assert.Empty(host.Moves);
+
+        host.Gate.SetResult();
+        await Task.WhenAll(first, second);
+
+        Assert.Equal("status,owner,project,budget", string.Join(',', host.Items.Select(item => item.Key)));
+        Assert.Equal("status,owner,project,budget", Order(list));
+        Assert.Equal(["project:0>1", "owner:2>1"], host.Moves);
+        Assert.Equal(2, host.Started);
+        Assert.DoesNotContain("project,status,owner,budget", shown);
+        Assert.Equal("Owner, place 2 of 4", Status(list));
+    }
+
+    [Fact]
+    public async Task AHostThatKeepsItsListRefusesAMoveWhenItAnswersAndNotBefore()
+    {
+        Interactive();
+        var cut = _context.Render<SavingHost>(p => p.Add(c => c.Keeps, true));
+        SavingHost host = cut.Instance;
+        var list = cut.FindComponent<FlSortableList<Column>>();
+
+        Task move = Button(list, "project", up: false).ClickAsync(new());
+        cut.Render();
+        Assert.Equal("status,project,owner,budget", Order(list));
+
+        host.Gate.SetResult();
+        await move;
+        Assert.Equal("project,status,owner,budget", Order(list));
+        Assert.Equal(["project:0>1"], host.Moves);
+    }
+
+    [Fact]
     public async Task ButtonsAloneHaveNoHandleAndADisabledListMovesNothing()
     {
         Interactive();
@@ -533,6 +580,41 @@ public sealed class FlSortableListTests : IDisposable
     }
 
     public void Dispose() => _context.Dispose();
+
+    // A host that saves an order before it takes it, and renders the list while it waits, as any component does.
+    private sealed class SavingHost : ComponentBase
+    {
+        [Parameter] public bool Keeps { get; set; }
+
+        public TaskCompletionSource Gate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public IReadOnlyList<Column> Items { get; private set; } = Columns;
+        public List<string> Moves { get; } = [];
+        public int Started { get; private set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<FlSortableList<Column>>(0);
+            builder.AddComponentParameter(1, nameof(FlSortableList<Column>.Label), "Order of the columns");
+            builder.AddComponentParameter(2, nameof(FlSortableList<Column>.Items), Items);
+            builder.AddComponentParameter(3, nameof(FlSortableList<Column>.ItemId), (Func<Column, string>)(column => column.Key));
+            builder.AddComponentParameter(4, nameof(FlSortableList<Column>.ItemLabel), (Func<Column, string>)(column => column.Title));
+            builder.AddComponentParameter(5, nameof(FlSortableList<Column>.ItemsChanged), EventCallback.Factory.Create<IReadOnlyList<Column>>(this, SaveAsync));
+            builder.AddComponentParameter(6, nameof(FlSortableList<Column>.OnReorder),
+                EventCallback.Factory.Create<FlSortableMove>(this, move => Moves.Add($"{move.ItemId}:{move.OldIndex}>{move.NewIndex}")));
+            builder.AddAttribute(7, "id", "columns");
+            builder.CloseComponent();
+        }
+
+        private async Task SaveAsync(IReadOnlyList<Column> items)
+        {
+            Started++;
+            await Gate.Task;
+            if (!Keeps)
+            {
+                Items = items;
+            }
+        }
+    }
 
     private sealed class French : IFlTextProvider
     {
