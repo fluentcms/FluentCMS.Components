@@ -135,7 +135,14 @@ dotnet publish gallery/Gallery.Client -c Release -o artifacts/gallery
 
 `artifacts/gallery/wwwroot` is then a static site that runs the gallery in WebAssembly alone, from `index.html`. The client tells the two cases apart by the base of the address: under the host it ends with a mode, such as `/wasm/`. So the static site must not be served from a folder named `static`, `server` or `wasm`.
 
-The gallery is not online yet. The **Gallery** workflow builds this site on every pull request and push to `main`, and deploys nothing. To put it on GitHub Pages, a maintainer turns Pages on with GitHub Actions as its source and sets the repository variable `GALLERY_ON_PAGES` to `true`; each push to `main` then deploys it, to `https://fluentcms.github.io/FluentCMS.Components/`. GitHub Pages serves it under the name of the repository, so the workflow sets the `<base>` of `index.html` to `/FluentCMS.Components/`, and copies the document to `404.html`, which GitHub Pages answers every address that is no file with: that is how the address of a page opens the application. So a link from one page of the gallery to another is relative, never one that starts with `/`.
+The gallery is online at <https://components.fluentcms.com>, served by a Cloudflare Worker that has static assets and no script ([decision record 0023](docs/decisions/0023-gallery-on-a-cloudflare-worker.md)). `gallery/wrangler.jsonc` describes it: the folder of the site, the custom domain, and `single-page-application` for an address that is no file, which answers `index.html` with 200, so the address of every page opens the application. The site is at the root of its domain, so `index.html` keeps `<base href="/" />`. A link from one page of the gallery to another is still relative, never one that starts with `/`, so that the site also works from a folder.
+
+The **Gallery** workflow builds the site on every pull request and deploys nothing. A push to `main`, or a manual run on `main`, builds it and deploys it with a pinned version of Wrangler. Only the deploy job runs in the repository's `gallery` environment, which may deploy from `main` alone and holds two secrets that no other job sees:
+
+- `CLOUDFLARE_API_TOKEN`: an API token of the Cloudflare account that holds the `fluentcms.com` zone, with two permissions and nothing else: **Account · Workers Scripts · Edit** for that account, and **Zone · Workers Routes · Edit** for the `fluentcms.com` zone. The first deploy creates the Worker and attaches the domain; Cloudflare then creates the DNS record and the certificate itself.
+- `CLOUDFLARE_ACCOUNT_ID`: the ID of that account.
+
+A maintainer sets these up once. When the token is replaced, only the secret changes. The `workers.dev` address and the preview addresses of the Worker are off, so the gallery has one address.
 
 ## The script
 
