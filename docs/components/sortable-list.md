@@ -15,7 +15,7 @@ Items that a user puts in order: one list, on one level. Every item has two butt
 
 The buttons move an item by one place and keep focus; the first item cannot move up and the last cannot move down, and focus then goes to the other button. On the handle, Space or Enter lifts the item, Arrow up and Arrow down move it, Space or Enter drops it and Escape puts it back where it was. Focus on another control, as after Tab, or a press elsewhere drops it where it is. A pointer drags the handle: the item follows it, and a dashed place shows where it would drop. Every move is said by a status.
 
-The host hears of a move once, when it is done: `ItemsChanged` with the list in its new order, then `OnReorder` with the id of the item, the index it had and the index it has now, both counted from zero. A lift is provisional. An item that is carried over three places and dropped is one move; one that is dropped where it was, or put back with Escape, is none.
+The host hears of a move once, when it is done: `ItemsChanged` with the list in its new order, then `OnReorder` with the id of the item, the index it had and the index it has now, both counted from zero. A lift is provisional. An item that is carried over three places and dropped is one move; one that is dropped where it was, or put back with Escape, is none. Moves are told one at a time: a host that saves before it takes an order can await the save in `ItemsChanged`, and the list shows the new order meanwhile. A move made before the host answers waits for that answer and is taken from the order the host then holds.
 
 ```razor
 <FlSortableList id="columns" Label="Order of the columns" @bind-Items="_columns"
