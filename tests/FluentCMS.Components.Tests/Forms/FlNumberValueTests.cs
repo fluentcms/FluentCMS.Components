@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 
 namespace FluentCMS.Components.Tests.Forms;
@@ -28,15 +29,37 @@ public sealed class FlNumberValueTests
         }
     }
 
-    [Fact]
-    public void ReadsWhatTheFrameworkReads()
+    [Theory]
+    [InlineData("4")]
+    [InlineData(" 4 ")]
+    [InlineData("-4")]
+    [InlineData("5-")]
+    [InlineData("1.0")]
+    [InlineData("1.5")]
+    [InlineData("1,234")]
+    [InlineData("1,234.5")]
+    [InlineData("1,5")]
+    [InlineData("1e3")]
+    [InlineData("1e400")]
+    [InlineData("40000")]
+    [InlineData("9000000000")]
+    [InlineData("79228162514264337593543950336")]
+    [InlineData("NaN")]
+    [InlineData("Infinity")]
+    [InlineData("abc")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void ReadsWhatTheFrameworkReads(string? text)
     {
-        Assert.True(FlNumberValue.TryParse(" 4 ", out int padded));
-        Assert.Equal(4, padded);
-        Assert.True(FlNumberValue.TryParse("1e3", out double exponent));
-        Assert.Equal(1000, exponent);
-        Assert.True(FlNumberValue.TryParse("1,234.5", out decimal grouped));
-        Assert.Equal(1234.5m, grouped);
+        SameAsTheFramework<int>(text);
+        SameAsTheFramework<long>(text);
+        SameAsTheFramework<short>(text);
+        SameAsTheFramework<float>(text);
+        SameAsTheFramework<double>(text);
+        SameAsTheFramework<decimal>(text);
+        SameAsTheFramework<int?>(text);
+        SameAsTheFramework<double?>(text);
+        SameAsTheFramework<decimal?>(text);
     }
 
     [Fact]
@@ -57,10 +80,8 @@ public sealed class FlNumberValueTests
         Assert.False(FlNumberValue.TryParse("1.5", out int _));
         Assert.False(FlNumberValue.TryParse("1.5", out long? _));
         Assert.False(FlNumberValue.TryParse("40000", out short _));
-        Assert.False(FlNumberValue.TryParse("1,5", out double _));
         Assert.False(FlNumberValue.TryParse("NaN", out double _));
         Assert.False(FlNumberValue.TryParse("Infinity", out float _));
-        Assert.False(FlNumberValue.TryParse("1e400", out double _));
         Assert.False(FlNumberValue.TryParse("1", out string? _));
     }
 
@@ -72,6 +93,13 @@ public sealed class FlNumberValueTests
     {
         Assert.Equal(typeof(InputBase<>), component.BaseType!.GetGenericTypeDefinition());
         Assert.Empty(component.GetGenericArguments()[0].GetCustomAttributes(typeof(DynamicallyAccessedMembersAttribute), false));
+    }
+
+    private static void SameAsTheFramework<T>(string? text)
+    {
+        bool expected = BindConverter.TryConvertTo(text, CultureInfo.InvariantCulture, out T? framework);
+        Assert.Equal(expected, FlNumberValue.TryParse(text, out T? parsed));
+        Assert.Equal(framework, parsed);
     }
 
     private static void RoundTrip<T>(T value, string text)

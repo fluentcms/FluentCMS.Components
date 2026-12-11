@@ -5,3 +5,5 @@ FluentCMS.Components.FlCheckboxGridCell.Alone.get -> bool
 FluentCMS.Components.FlCheckboxGridCell.Alone.init -> void
 FluentCMS.Components.FlNumberInput<TValue>.ParsingErrorMessage.get -> string!
 FluentCMS.Components.FlNumberInput<TValue>.ParsingErrorMessage.set -> void
+FluentCMS.Components.FlSlider<TValue>.ParsingErrorMessage.get -> string!
+FluentCMS.Components.FlSlider<TValue>.ParsingErrorMessage.set -> void

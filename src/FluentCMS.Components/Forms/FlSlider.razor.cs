@@ -15,6 +15,7 @@ public sealed partial class FlSlider<TValue> : IFlFieldControl
     [Parameter] public string? ValueText { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string ParsingErrorMessage { get; set; } = "The {0} field must be a number.";
 
     [CascadingParameter] private FlFieldContext? Field { get; set; }
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -56,7 +57,7 @@ public sealed partial class FlSlider<TValue> : IFlFieldControl
 
     public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Locked, _element, preventScroll);
 
-    // A range never holds text that is not a number; the message is the one the framework's InputNumber gives.
+    // A range never holds text that is not a number; the message is formatted as the framework's InputNumber formats it.
     protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out TValue result,
         [NotNullWhen(false)] out string? validationErrorMessage)
     {
@@ -65,7 +66,7 @@ public sealed partial class FlSlider<TValue> : IFlFieldControl
             validationErrorMessage = null;
             return true;
         }
-        validationErrorMessage = string.Format(CultureInfo.InvariantCulture, "The {0} field must be a number.", DisplayName ?? FieldIdentifier.FieldName);
+        validationErrorMessage = string.Format(CultureInfo.InvariantCulture, ParsingErrorMessage, DisplayName ?? FieldIdentifier.FieldName);
         return false;
     }
 

@@ -4,7 +4,7 @@ using System.Globalization;
 namespace FluentCMS.Components;
 
 // The wire format of a number input and a range: invariant, as the framework's InputNumber reads and writes it.
-// Each type is named here, so that a trimmed app keeps neither every member of TValue nor a type converter.
+// It reads with NumberStyles.Number for every type, as BindConverter does. Each type is named here, so that a trimmed app keeps neither every member of TValue nor a type converter.
 internal static class FlNumberValue
 {
     internal static string? Format<T>(T? value) => value switch
@@ -32,23 +32,23 @@ internal static class FlNumberValue
         object? parsed = null;
         if (type == typeof(int))
         {
-            parsed = int.TryParse(text, NumberStyles.Integer, culture, out int number) ? number : null;
+            parsed = int.TryParse(text, NumberStyles.Number, culture, out int number) ? number : null;
         }
         else if (type == typeof(long))
         {
-            parsed = long.TryParse(text, NumberStyles.Integer, culture, out long number) ? number : null;
+            parsed = long.TryParse(text, NumberStyles.Number, culture, out long number) ? number : null;
         }
         else if (type == typeof(short))
         {
-            parsed = short.TryParse(text, NumberStyles.Integer, culture, out short number) ? number : null;
+            parsed = short.TryParse(text, NumberStyles.Number, culture, out short number) ? number : null;
         }
         else if (type == typeof(float))
         {
-            parsed = float.TryParse(text, NumberStyles.Float, culture, out float number) && float.IsFinite(number) ? number : null;
+            parsed = float.TryParse(text, NumberStyles.Number, culture, out float number) && float.IsFinite(number) ? number : null;
         }
         else if (type == typeof(double))
         {
-            parsed = double.TryParse(text, NumberStyles.Float, culture, out double number) && double.IsFinite(number) ? number : null;
+            parsed = double.TryParse(text, NumberStyles.Number, culture, out double number) && double.IsFinite(number) ? number : null;
         }
         else if (type == typeof(decimal))
         {
