@@ -142,7 +142,7 @@ Where the page is prerendered, the alert is inserted again when the page becomes
 | `SelectionName, RowLabel` | `string?, Func` | | A form-field name enables native row checkboxes; a function names each item. Only checked row IDs are posted. |
 | `SelectionLabel` | `Func<TRow, string>?` | | Names each row's checkbox outright, in place of “Select” and the row's label. Either it or `RowLabel` is needed for a selection. |
 | `SelectionTitle` | `string?` | | A hidden title for the header of the selection column, in place of the checkbox of the whole page. |
-| `SelectedIds, SelectedIdsChanged` | `IDs, callback` | | The full caller-owned selection. The header only changes the IDs on this page. |
+| `SelectedIds, SelectedIdsChanged` | `IDs, callback` | | The full caller-owned selection. The header only changes the IDs on this page. A form reset leaves the selection the host holds. |
 | `FlColumn.Key, Title, Cell` | `string, string, RenderFragment<TRow>` | | Set in the constructor. The key is unique in the table and names the column in `Sort`; the title is the header text; the cell draws the value of a row. |
 | `FlColumn.Sortable` | `bool` | `false` | The header offers sorting by this column, with a link from `SortHref`. |
 | `FlColumn.Numeric` | `bool` | `false` | Align the column and its header to the end. |
