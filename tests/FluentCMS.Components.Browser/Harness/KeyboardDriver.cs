@@ -73,6 +73,18 @@ public sealed class KeyboardDriver(IPage page)
 
     public async Task TypeAsync(string text) => await page.Keyboard.TypeAsync(text);
 
+    // The text, the keys and the click on the element with the given id go out in one task, so all of them reach the
+    // focused input before .NET can answer the text.
+    public async Task TypeBeforeTheAnswerAsync(string text, string[] keys, string click = "") => await page.EvaluateAsync("""
+        ([text, keys, click]) => {
+          const input = document.activeElement;
+          input.value = text;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          for (const key of keys) input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+          document.getElementById(click)?.click();
+        }
+        """, new object[] { text, keys, click });
+
     // The element that has focus; fails when focus is on no element, which is on the page itself.
     public async Task<FocusInfo> FocusAsync() =>
         await ReadFocusAsync() ?? throw Fail("Focus is on no element.");
