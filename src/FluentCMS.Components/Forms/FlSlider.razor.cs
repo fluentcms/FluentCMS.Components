@@ -61,13 +61,10 @@ public sealed partial class FlSlider<TValue> : IFlFieldControl
     protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out TValue result,
         [NotNullWhen(false)] out string? validationErrorMessage)
     {
-        if (FlNumberValue.TryParse(value, out result))
-        {
-            validationErrorMessage = null;
-            return true;
-        }
-        validationErrorMessage = string.Format(CultureInfo.InvariantCulture, ParsingErrorMessage, DisplayName ?? FieldIdentifier.FieldName);
-        return false;
+        validationErrorMessage = FlNumberValue.TryParse(value, out result)
+            ? null
+            : string.Format(CultureInfo.InvariantCulture, ParsingErrorMessage, DisplayName ?? FieldIdentifier.FieldName);
+        return validationErrorMessage is null;
     }
 
     protected override string? FormatValueAsString(TValue? value) => FlNumberValue.Format(value);
