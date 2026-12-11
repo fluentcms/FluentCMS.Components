@@ -23,7 +23,7 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <!-- Pack fails on a breaking change against the last published version. Raise the baseline with each release. -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>0.1.0-preview.7</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.1.0-preview.8</PackageValidationBaselineVersion>
     <!-- A pack that is not a release (0.0.0-dev, or 0.0.0-rehearsal.N in publish.yml) is below any baseline; the API is still compared. -->
     <NoWarn Condition="$(Version.StartsWith('0.0.0-'))">$(NoWarn);CP0003</NoWarn>
   </PropertyGroup>
