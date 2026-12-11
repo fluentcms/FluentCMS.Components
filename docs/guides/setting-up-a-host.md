@@ -8,7 +8,7 @@ The guide for someone who adds a component to the library itself is [Implementin
 
 ## What you need
 
-- The [.NET 10 SDK](https://dotnet.microsoft.com/download). The library targets `net10.0`, and its only package dependency is `Microsoft.AspNetCore.Components.Web` 10.0.0 or later.
+- The [.NET 10 SDK](https://dotnet.microsoft.com/download). The library targets `net10.0`, and its only package dependency is `Microsoft.AspNetCore.Components.Web` 10.0.16 or later.
 - An application that renders Razor components. The steps below start from the empty Blazor Web App template, with or without a `.Client` project: `dotnet new blazor --empty`, and `--interactivity Auto` for the `.Client` project. [What the template brings](#what-the-template-brings) says why the empty one.
 - A browser from the supported set: **the last two releases of Chrome, Edge, Firefox and Safari**. The library leans on recent features of HTML and CSS and carries no polyfill for them. An older browser loses the commands that open and close a dialog (`command` and `commandfor`), the dismissal of a dialog by a press outside it (`closedby`) and the placement of every menu, popover and tooltip (anchor positioning), all at once, and the script does not step in. [Decision record 0003](../decisions/0003-script-policy.md) holds the list of features and what was seen in each engine.
 

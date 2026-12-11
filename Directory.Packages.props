@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <AspNetCorePatchVersion>10.0.15</AspNetCorePatchVersion>
+    <AspNetCorePatchVersion>10.0.16</AspNetCorePatchVersion>
   </PropertyGroup>
 
   <ItemGroup>
