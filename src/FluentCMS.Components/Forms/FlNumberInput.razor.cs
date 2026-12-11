@@ -5,10 +5,14 @@ using Microsoft.AspNetCore.Components.Forms;
 
 namespace FluentCMS.Components;
 
-// The framework's InputNumber owns parsing, invariant formatting and the supported types (int, long, short,
-// float, double, decimal and their nullable forms); this adds the box, the field and the library's parsing error.
-public sealed partial class FlNumberInput<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue> : IFlFieldControl
+// The types, the invariant wire format and ParsingErrorMessage are those of the framework's InputNumber (int, long,
+// short, float, double, decimal and their nullable forms). It does not derive from it: InputNumber keeps every member
+// of TValue and a type converter in a trimmed app.
+public sealed partial class FlNumberInput<TValue> : IFlFieldControl
 {
+    private const string DefaultParsingErrorMessage = "The {0} field must be a number.";
+
+    [Parameter] public string ParsingErrorMessage { get; set; } = DefaultParsingErrorMessage;
     [Parameter] public decimal? Min { get; set; }
     [Parameter] public decimal? Max { get; set; }
     [Parameter] public decimal? Step { get; set; }
@@ -26,9 +30,6 @@ public sealed partial class FlNumberInput<[DynamicallyAccessedMembers(Dynamicall
     private static readonly Type Underlying = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
     private static readonly bool Integral = Underlying == typeof(int) || Underlying == typeof(long) || Underlying == typeof(short);
     private static readonly bool Supported = Integral || Underlying == typeof(float) || Underlying == typeof(double) || Underlying == typeof(decimal);
-
-    // The framework's default message; a ParsingErrorMessage the host sets is kept as the framework formats it.
-    private static readonly string FrameworkParsingErrorMessage = new InputNumber<int>().ParsingErrorMessage;
 
     // class goes on the box; the rest of the host's attributes go on the native input.
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
@@ -91,18 +92,23 @@ public sealed partial class FlNumberInput<[DynamicallyAccessedMembers(Dynamicall
     protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out TValue result,
         [NotNullWhen(false)] out string? validationErrorMessage)
     {
-        if (base.TryParseValueFromString(value, out result, out validationErrorMessage))
+        if (FlNumberValue.TryParse(value, out result))
         {
+            validationErrorMessage = null;
             return true;
         }
-        if (string.Equals(ParsingErrorMessage, FrameworkParsingErrorMessage, StringComparison.Ordinal))
-        {
-            validationErrorMessage = Services.GetText(FlText.NumberInputInvalid, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName);
-        }
+        // A ParsingErrorMessage the host sets is formatted as the framework's InputNumber formats it.
+        validationErrorMessage = string.Equals(ParsingErrorMessage, DefaultParsingErrorMessage, StringComparison.Ordinal)
+            ? Services.GetText(FlText.NumberInputInvalid, DisplayName ?? Field?.Label ?? FieldIdentifier.FieldName)
+            : string.Format(CultureInfo.InvariantCulture, ParsingErrorMessage, DisplayName ?? FieldIdentifier.FieldName);
         return false;
     }
 
-    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, Element, preventScroll);
+    protected override string? FormatValueAsString(TValue? value) => FlNumberValue.Format(value);
+
+    private ElementReference _element;
+
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled, _element, preventScroll);
 
     protected override void OnParametersSet()
     {

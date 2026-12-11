@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Components.Forms;
 
 namespace FluentCMS.Components;
 
-// A native range input in every render mode. The framework's InputNumber owns parsing and invariant formatting; a
-// range always holds a value, so only the numeric types that cannot be null are taken.
-public sealed partial class FlSlider<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue> : IFlFieldControl
+// A native range input in every render mode, with the invariant wire format of FlNumberInput. A range always holds a
+// value, so only the numeric types that cannot be null are taken.
+public sealed partial class FlSlider<TValue> : IFlFieldControl
 {
     [Parameter] public decimal Min { get; set; }
     [Parameter] public decimal Max { get; set; } = 100;
@@ -15,6 +15,7 @@ public sealed partial class FlSlider<[DynamicallyAccessedMembers(DynamicallyAcce
     [Parameter] public string? ValueText { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string ParsingErrorMessage { get; set; } = "The {0} field must be a number.";
 
     [CascadingParameter] private FlFieldContext? Field { get; set; }
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -52,7 +53,21 @@ public sealed partial class FlSlider<[DynamicallyAccessedMembers(DynamicallyAcce
 
     private static string Format(decimal value) => value.ToString(CultureInfo.InvariantCulture);
 
-    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Locked, Element, preventScroll);
+    private ElementReference _element;
+
+    public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Locked, _element, preventScroll);
+
+    // A range never holds text that is not a number; the message is formatted as the framework's InputNumber formats it.
+    protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out TValue result,
+        [NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        validationErrorMessage = FlNumberValue.TryParse(value, out result)
+            ? null
+            : string.Format(CultureInfo.InvariantCulture, ParsingErrorMessage, DisplayName ?? FieldIdentifier.FieldName);
+        return validationErrorMessage is null;
+    }
+
+    protected override string? FormatValueAsString(TValue? value) => FlNumberValue.Format(value);
 
     protected override void OnParametersSet()
     {
