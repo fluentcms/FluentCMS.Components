@@ -24,7 +24,7 @@
             <p>Order: <output id="sortable-columns-order">@string.Join(", ", _columns.Select(column => column.Title))</output></p>
             <p>Last move: <output id="sortable-columns-move">@(_last is null ? "(none)" : $"{_last.ItemId} from {_last.OldIndex} to {_last.NewIndex}")</output> · Moves heard: <output id="sortable-columns-count">@_moves</output></p>
         </Demo>
-        <p>The host hears of a move once, when it is done: <code>ItemsChanged</code> with the list in its new order, then <code>OnReorder</code> with the id of the item, the index it had and the index it has now, both counted from zero. A lift is provisional. An item that is carried over three places and dropped is one move; one that is dropped where it was, or put back with Escape, is none. Moves are told one at a time: a host that saves before it takes an order can await the save in <code>ItemsChanged</code>, and the list shows the new order meanwhile. A move made before the host answers waits for that answer and is taken from the order the host then holds.</p>
+        <p>The host hears of a move once, when it is done: <code>ItemsChanged</code> with the list in its new order, then <code>OnReorder</code> with the id of the item, the index it had and the index it has now, both counted from zero. A lift is provisional. An item that is carried over three places and dropped is one move; one that is dropped where it was, or put back with Escape, is none.</p>
         <Example Code="@OrderCode" />
     </Section>
 
@@ -150,7 +150,7 @@
         <ParameterTable>
             <ParameterRow Name="id" Type="attribute" Default="Required">The hidden help and the status of the list take their ids from it. A read-only list needs none.</ParameterRow>
             <ParameterRow Name="Label" Type="string" Default="Required">The name of the list.</ParameterRow>
-            <ParameterRow Name="Items / ItemsChanged" Type="IReadOnlyList<TItem>" Default="Required">The items in their order. Use <code>@@bind-Items</code>: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one.</ParameterRow>
+            <ParameterRow Name="Items / ItemsChanged" Type="IReadOnlyList<TItem>" Default="Required">The items in their order. Use <code>@@bind-Items</code>: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one. Moves are told one at a time: <code>ItemsChanged</code> may await a save, and the list shows the new order meanwhile. A move made before the host answers waits for that answer and is taken from the order the host then holds.</ParameterRow>
             <ParameterRow Name="ItemId" Type="Func<TItem, string>" Default="Required">The identity of an item: unique, not empty, and the same after a move.</ParameterRow>
             <ParameterRow Name="ItemLabel" Type="Func<TItem, string>" Default="Required">The name of an item, for its buttons and for the status. It is also the content of the item when there is no template.</ParameterRow>
             <ParameterRow Name="ItemTemplate" Type="RenderFragment<TItem>?" Default="null">The content of an item. A <code>FlDisclosure</code> makes an item that opens, with its summary as the header row.</ParameterRow>

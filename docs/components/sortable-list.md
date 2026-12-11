@@ -15,7 +15,7 @@ Items that a user puts in order: one list, on one level. Every item has two butt
 
 The buttons move an item by one place and keep focus; the first item cannot move up and the last cannot move down, and focus then goes to the other button. On the handle, Space or Enter lifts the item, Arrow up and Arrow down move it, Space or Enter drops it and Escape puts it back where it was. Focus on another control, as after Tab, or a press elsewhere drops it where it is. A pointer drags the handle: the item follows it, and a dashed place shows where it would drop. Every move is said by a status.
 
-The host hears of a move once, when it is done: `ItemsChanged` with the list in its new order, then `OnReorder` with the id of the item, the index it had and the index it has now, both counted from zero. A lift is provisional. An item that is carried over three places and dropped is one move; one that is dropped where it was, or put back with Escape, is none. Moves are told one at a time: a host that saves before it takes an order can await the save in `ItemsChanged`, and the list shows the new order meanwhile. A move made before the host answers waits for that answer and is taken from the order the host then holds.
+The host hears of a move once, when it is done: `ItemsChanged` with the list in its new order, then `OnReorder` with the id of the item, the index it had and the index it has now, both counted from zero. A lift is provisional. An item that is carried over three places and dropped is one move; one that is dropped where it was, or put back with Escape, is none.
 
 ```razor
 <FlSortableList id="columns" Label="Order of the columns" @bind-Items="_columns"
@@ -103,7 +103,7 @@ Add the class `fl-sortable-list--wrap` where a row may be narrow, as at 320 pixe
 | --- | --- | --- | --- |
 | `id` | `attribute` | `Required` | The hidden help and the status of the list take their ids from it. A read-only list needs none. |
 | `Label` | `string` | `Required` | The name of the list. |
-| `Items / ItemsChanged` | `IReadOnlyList<TItem>` | `Required` | The items in their order. Use `@bind-Items`: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one. |
+| `Items / ItemsChanged` | `IReadOnlyList<TItem>` | `Required` | The items in their order. Use `@bind-Items`: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one. Moves are told one at a time: `ItemsChanged` may await a save, and the list shows the new order meanwhile. A move made before the host answers waits for that answer and is taken from the order the host then holds. |
 | `ItemId` | `Func<TItem, string>` | `Required` | The identity of an item: unique, not empty, and the same after a move. |
 | `ItemLabel` | `Func<TItem, string>` | `Required` | The name of an item, for its buttons and for the status. It is also the content of the item when there is no template. |
 | `ItemTemplate` | `RenderFragment<TItem>?` | `null` | The content of an item. A `FlDisclosure` makes an item that opens, with its summary as the header row. |
