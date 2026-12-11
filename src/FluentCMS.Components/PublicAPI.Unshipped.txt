@@ -3,3 +3,5 @@ FluentCMS.Components.FlToastRegion.Limit.get -> int?
 FluentCMS.Components.FlToastRegion.Limit.set -> void
 FluentCMS.Components.FlCheckboxGridCell.Alone.get -> bool
 FluentCMS.Components.FlCheckboxGridCell.Alone.init -> void
+FluentCMS.Components.FlNumberInput<TValue>.ParsingErrorMessage.get -> string!
+FluentCMS.Components.FlNumberInput<TValue>.ParsingErrorMessage.set -> void

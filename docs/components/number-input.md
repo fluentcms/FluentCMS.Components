@@ -53,7 +53,7 @@ This `EditForm` posts as an ordinary form in static mode. The browser shows a nu
 | `AlignEnd` | `bool` | `false` | The digits at the end. |
 | `ReadOnly` | `bool` | `false` | Focusable and posted, but not editable; the steps are off. |
 | `Disabled` | `bool` | `false` | Not focusable and not posted. |
-| `ParsingErrorMessage` | `string` | `The {0} field must be a number.` | From the framework's `InputNumber`: the message for text that is not a number. |
+| `ParsingErrorMessage` | `string` | `The {0} field must be a number.` | As on the framework's `InputNumber`: the message for text that is not a number. |
 | `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the input, not its step buttons. It answers `false` where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | `class` goes on the box; the rest on the input. A `name` of your own, in any case, replaces the one from the expression. |
 

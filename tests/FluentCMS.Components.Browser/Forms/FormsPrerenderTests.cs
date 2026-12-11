@@ -105,7 +105,7 @@ public sealed class FormsPrerenderTests(GalleryFixture gallery)
                 control.removeAttribute('checked');
                 control.setAttribute('data-live-checked', String(live[i].checked));
               }
-              // FlNumberInput fills InputNumber.Element, which Blazor marks with a _bl_ attribute once interactive.
+              // FlNumberInput captures its input, which Blazor marks with a _bl_ attribute once interactive.
               if (control.matches('.fl-number-input__control')) {
                 for (const attr of [...control.attributes]) if (attr.name.startsWith('_bl_')) control.removeAttribute(attr.name);
               }
