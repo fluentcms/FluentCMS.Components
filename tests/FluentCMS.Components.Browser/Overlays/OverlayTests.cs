@@ -566,6 +566,50 @@ public sealed class OverlayTests(GalleryFixture gallery)
         Assert.True(await Overlay.IsModalAsync(dialog));
     }
 
+    // The destination keeps the open dialog as a dialog of the host, with another class and ID. A dialog that the host
+    // opened modally, and that the destination renders open, is the host's and stays open.
+    [Theory]
+    [ModeData(RenderMode.Static)]
+    public async Task AnEnhancedNavigationThatKeepsAnOpenDialogAsADialogOfTheHostLeavesThePageUsable(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "overlays");
+        IPage page = await OpenAsync(sample);
+        KeyboardDriver keys = page.Keys();
+        ILocator host = page.Locator("#host-dialog");
+        ILocator hostModal = page.Locator("#host-modal");
+        await WatchEnhancedLoadAsync(page);
+        const string hostModalMarkup = """<dialog id="host-modal" aria-label="Host"><button>Close</button></dialog>""";
+        bool changed = false;
+        await page.RouteAsync(new Regex(@"/overlays(\?.*)?$"), async route =>
+        {
+            IAPIResponse response = await route.FetchAsync();
+            string body = (await response.TextAsync()).Replace("""<dialog class="fl-dialog" id="overlay-dialog" """, """<dialog class="host-dialog" id="host-dialog" """);
+            changed = body.Contains("id=\"host-dialog\"");
+            body = body.Replace("</body>", hostModalMarkup.Replace("<dialog ", "<dialog open ") + "</body>");
+            await route.FulfillAsync(new() { Response = response, Body = body });
+        });
+
+        await PressOnAsync(page, Invite);
+        await Expect(page.Locator(Dialog)).ToBeVisibleAsync();
+        await page.Locator(Dialog).EvaluateAsync("el => { window.retainedDialog = el; }");
+        await page.EvaluateAsync("html => { document.body.insertAdjacentHTML('beforeend', html); document.querySelector('#host-modal').showModal(); }", hostModalMarkup);
+        Assert.True(await Overlay.IsModalAsync(hostModal));
+        await page.GetByRole(AriaRole.Group, new() { Name = "Density" }).GetByRole(AriaRole.Link, new() { Name = "Compact" }).EvaluateAsync("el => el.click()");
+        await page.WaitForFunctionAsync("() => window.sawEnhancedLoad");
+        Assert.True(changed, "The response of the server held no dialog to change.");
+
+        Assert.True(await host.EvaluateAsync<bool>("el => el === window.retainedDialog"));
+        Assert.False(await Overlay.IsModalAsync(host));
+        Assert.False(await Overlay.IsOpenAsync(host));
+        Assert.True(await Overlay.IsOpenAsync(hostModal));
+        Assert.True(await Overlay.IsModalAsync(hostModal));
+
+        await hostModal.EvaluateAsync("el => el.close()");
+        Assert.Equal(0, await page.Locator(":modal").CountAsync());
+        await page.Locator(Notes).ClickAsync();
+        await keys.AssertFocusAsync(Notes);
+    }
+
     // The server's response is changed on its way, since no page of the gallery renders an overlay open.
     [Theory]
     [ModeData(RenderMode.Static)]

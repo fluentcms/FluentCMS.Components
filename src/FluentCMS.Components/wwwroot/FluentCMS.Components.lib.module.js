@@ -374,7 +374,10 @@ function syncOverlaysAfterEnhancedLoad() {
     request.open = modelIsOpen(target.getAttribute(overlayState));
     if (isOpen(target) !== request.open) setOpen(target, request.open);
   }
-  for (const dialog of document.querySelectorAll(`:is(${overlayDialog}):modal:not([open])`)) {
+  for (const dialog of [...document.querySelectorAll(`${overlayDialog}:modal`), ...openOverlays.keys()]) {
+    if (!dialog.matches(overlay)) openOverlays.delete(dialog);
+    else if (dialog.open) continue;
+    if (!dialog.matches(':modal')) continue;
     dialog.setAttribute('open', '');
     dialog.close();
   }
