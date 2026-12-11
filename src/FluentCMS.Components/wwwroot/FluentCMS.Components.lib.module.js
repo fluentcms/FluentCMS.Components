@@ -782,6 +782,17 @@ function revealControl(control) {
   }
 }
 
+// A refused submit fires invalid on each invalid control, in order, and then the browser focuses the first it can. One in
+// a hidden panel or a closed details it cannot, so the first is revealed while the events fire, before the browser looks.
+let invalidRevealed = false;
+
+function onInvalid({ target }) {
+  if (invalidRevealed || !(target instanceof Element)) return;
+  invalidRevealed = true;
+  setTimeout(() => (invalidRevealed = false), 0);
+  revealControl(target);
+}
+
 // In the capture phase, before Blazor's listener on the document follows the link.
 function onProblemLink(event) {
   const link = event.target.closest?.(problemLink);
@@ -2117,6 +2128,7 @@ function start() {
   document.addEventListener('click', onTabClick, true);
   document.addEventListener('keydown', onTabKey);
   document.addEventListener('click', onProblemLink, true);
+  document.addEventListener('invalid', onInvalid, true);
   document.addEventListener('click', onTreeClick, true);
   document.addEventListener('keydown', onTreeKey);
   document.addEventListener('focusin', onTreeFocusIn);
