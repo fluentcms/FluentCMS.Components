@@ -26,7 +26,7 @@ The build treats every warning as an error and runs the trim and AOT analyzers, 
 
 The build also joins the stylesheet files under `src/FluentCMS.Components/Styles/` into `wwwroot/fluentcms-components.css`. That file is generated and not committed: edit the source files, never the joined one.
 
-Packages are restored from nuget.org only (`nuget.config`). The library requires `Microsoft.AspNetCore.Components.Web` 10.0.0 or later so it does not force a host onto a newer patch. The gallery and tests use the current patch recorded in `Directory.Packages.props`. The library's own release version comes from the tag.
+Packages are restored from nuget.org only (`nuget.config`). The library requires the oldest patch of `Microsoft.AspNetCore.Components.Web` with no known security advisory, now 10.0.16, so it does not force a host onto a newer patch than it must. The gallery and tests use the current patch recorded in `Directory.Packages.props`. The library's own release version comes from the tag.
 
 ## Public API
 

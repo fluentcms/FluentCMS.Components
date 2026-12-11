@@ -35,7 +35,7 @@ FluentCMS Components is an opinionated, minimal Blazor component library. It is 
 | D16 | The package targets `net10.0` only, as FluentCMS. A second target is added when someone asks for it. |
 | D17 | A preview is published on a maintainer's tag (`v0.3.0-preview.2`) and never on a merge, since a version on nuget.org can be unlisted but never deleted. The local source switch of section 9.3 covers daily work. |
 | D18 | The gallery is hosted on GitHub Pages of this repository, as the WebAssembly build. The other two render modes run in CI and locally. Putting it online was postponed on 2 December 2026: the site is built and not deployed, and no preview waits for it. |
-| D19 | The package requires `Microsoft.AspNetCore.Components.Web` 10.0.0, so that a host on any 10.0 patch is not pushed to a newer one. The gallery and the tests run on the newest patch. |
+| D19 | The package requires the oldest patch of `Microsoft.AspNetCore.Components.Web` with no known security advisory, so that a host is not pushed to a newer one than it must be. That is 10.0.16, which fixes GHSA-rqwp-67g9-2w53. The gallery and the tests run on the newest patch. |
 
 ### 2.2 Open, with a recommendation
 
