@@ -37,7 +37,11 @@ public sealed partial class FlSortableList<TItem>
     private static readonly object PlaceKey = new();
 
     private List<Entry> _entries = [];
+    private List<Entry> _held = [];
     private string[] _seen = [];
+    private Task _proposals = Task.CompletedTask;
+    private bool _proposing;
+    private bool _answered;
     private string _id = "";
     private string _status = "";
     private string? _lifted;
@@ -95,14 +99,28 @@ public sealed partial class FlSortableList<TItem>
         }
 
         // A bound list shows the order its host holds, so a host that keeps its list refuses a move. With no binding
-        // the list keeps the order its user made until the host passes another one.
+        // the list keeps the order its user made until the host passes another one. While the host is still answering
+        // a move, it renders with the order it held before, so the move stays on screen until the host answers it.
         bool changed = !order.AsSpan().SequenceEqual(_seen);
-        _entries = ItemsChanged.HasDelegate || changed ? [.. order.Select(key => given[key])] : [.. _entries.Select(entry => given[entry.Id])];
+        List<Entry> held = [.. order.Select(key => given[key])];
+        _answered |= _proposing;
+        Show((ItemsChanged.HasDelegate && !_proposing) || changed ? held : [.. _entries.Select(entry => given[entry.Id])]);
+        _held = held;
         _seen = order;
-        if (_lifted is not null && (changed || Disabled || !HasHandle || IndexOf(_lifted) != _origin))
+        if (Disabled || !HasHandle)
         {
             _lifted = null;
         }
+    }
+
+    // A lift ends when the order on screen changes under it.
+    private void Show(List<Entry> entries)
+    {
+        if (_lifted is not null && !entries.Select(entry => entry.Id).SequenceEqual(_entries.Select(entry => entry.Id), StringComparer.Ordinal))
+        {
+            _lifted = null;
+        }
+        _entries = entries;
     }
 
     private int IndexOf(string id) => _entries.FindIndex(entry => entry.Id == id);
@@ -125,19 +143,19 @@ public sealed partial class FlSortableList<TItem>
 
     private Task OnHandleAsync(string id) => _lifted == id ? DropAsync() : LiftAsync(id, pointer: false);
 
-    private async Task LiftAsync(string id, bool pointer)
+    private Task LiftAsync(string id, bool pointer)
     {
         // An item that is still lifted is put down where it is first.
-        await DropAsync();
+        Task drop = DropAsync();
         int index = IndexOf(id);
-        if (index < 0 || Disabled || !HasHandle)
+        if (index >= 0 && !Disabled && HasHandle)
         {
-            return;
+            _lifted = id;
+            _origin = _target = index;
+            _pointer = pointer;
+            Say(FlText.SortableLifted, _entries[index], index);
         }
-        _lifted = id;
-        _origin = _target = index;
-        _pointer = pointer;
-        Say(FlText.SortableLifted, _entries[index], index);
+        return drop;
     }
 
     private void MoveLifted(string id, int to)
@@ -164,7 +182,7 @@ public sealed partial class FlSortableList<TItem>
         int to = _target;
         _lifted = null;
         Say(FlText.SortableDropped, _entries[from], to);
-        return from == to ? Task.CompletedTask : CommitAsync(id, from, to);
+        return from == to ? Task.CompletedTask : ProposeAsync(id, _ => to, announce: false);
     }
 
     private void Cancel(string id)
@@ -176,24 +194,51 @@ public sealed partial class FlSortableList<TItem>
         }
     }
 
-    private async Task MoveByAsync(string id, int by)
+    private Task MoveByAsync(string id, int by) => Task.WhenAll(DropAsync(), ProposeAsync(id, from => from + by, announce: true));
+
+    // Moves are made one after another. Each takes the places of its item from the order the host answered to the
+    // move before it, so a move made while the host still saves another is neither lost nor told out of turn.
+    private Task ProposeAsync(string id, Func<int, int> place, bool announce) =>
+        _proposals = ProposeInOrderAsync(_proposals, () => CommitAsync(id, place, announce));
+
+    private static async Task ProposeInOrderAsync(Task previous, Func<Task> propose)
     {
-        await DropAsync();
-        int from = IndexOf(id);
-        int to = from + by;
-        if (Disabled || ReadOnly || from < 0 || to < 0 || to >= _entries.Count)
-        {
-            return;
-        }
-        Say(FlText.SortableMoved, _entries[from], to);
-        await CommitAsync(id, from, to);
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        await propose();
     }
 
     // The one place where the host hears of a move: once, with the place the item had and the one it has now.
-    private async Task CommitAsync(string id, int from, int to)
+    private async Task CommitAsync(string id, Func<int, int> place, bool announce)
     {
-        _entries = Moved(from, to);
-        await ItemsChanged.InvokeAsync([.. _entries.Select(entry => entry.Item)]);
+        int from = IndexOf(id);
+        int to = from < 0 ? -1 : place(from);
+        if (Disabled || ReadOnly || to < 0 || to >= _entries.Count || to == from)
+        {
+            return;
+        }
+        if (announce)
+        {
+            Say(FlText.SortableMoved, _entries[from], to);
+        }
+        Show(Moved(from, to));
+        if (ItemsChanged.HasDelegate)
+        {
+            _proposing = true;
+            _answered = false;
+            try
+            {
+                await ItemsChanged.InvokeAsync([.. _entries.Select(entry => entry.Item)]);
+            }
+            finally
+            {
+                _proposing = false;
+            }
+            // A host that rendered the list while it answered has passed the order it holds now.
+            if (_answered)
+            {
+                Show(_held);
+            }
+        }
         await OnReorder.InvokeAsync(new FlSortableMove(id, from, to));
     }
 

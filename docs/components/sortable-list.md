@@ -103,7 +103,7 @@ Add the class `fl-sortable-list--wrap` where a row may be narrow, as at 320 pixe
 | --- | --- | --- | --- |
 | `id` | `attribute` | `Required` | The hidden help and the status of the list take their ids from it. A read-only list needs none. |
 | `Label` | `string` | `Required` | The name of the list. |
-| `Items / ItemsChanged` | `IReadOnlyList<TItem>` | `Required` | The items in their order. Use `@bind-Items`: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one. |
+| `Items / ItemsChanged` | `IReadOnlyList<TItem>` | `Required` | The items in their order. Use `@bind-Items`: the list then shows what the host holds, and a host that keeps its list refuses a move. With no binding the list keeps the order its user made until the host passes another one. Moves are told one at a time: `ItemsChanged` may await a save, and the list shows the new order meanwhile. A move made before the host answers waits for that answer and is taken from the order the host then holds. |
 | `ItemId` | `Func<TItem, string>` | `Required` | The identity of an item: unique, not empty, and the same after a move. |
 | `ItemLabel` | `Func<TItem, string>` | `Required` | The name of an item, for its buttons and for the status. It is also the content of the item when there is no template. |
 | `ItemTemplate` | `RenderFragment<TItem>?` | `null` | The content of an item. A `FlDisclosure` makes an item that opens, with its summary as the header row. |
