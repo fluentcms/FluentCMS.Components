@@ -367,14 +367,18 @@ function noteRemovedOpeners(parent, removedNodes) {
 // An enhanced navigation writes the server's attributes over a dialog it keeps, and so takes away the open attribute
 // that the browser set. That leaves the dialog out of sight and the page behind it inert, in every engine. An overlay
 // with a state of .NET is brought to the state in the markup, and keeps the number of its last report, so that a live
-// component still tells its next toggle from an old one. Any other dialog is closed, as a new document would have it.
+// component still tells its next toggle from an old one. Any other dialog is closed, as a new document would have it,
+// and so is one of the package that the navigation kept with the classes of the host.
 function syncOverlaysAfterEnhancedLoad() {
   for (const target of document.querySelectorAll(controlledOverlay)) {
     const request = openRequest(target);
     request.open = modelIsOpen(target.getAttribute(overlayState));
     if (isOpen(target) !== request.open) setOpen(target, request.open);
   }
-  for (const dialog of document.querySelectorAll(`:is(${overlayDialog}):modal:not([open])`)) {
+  for (const dialog of [...document.querySelectorAll(`${overlayDialog}:modal`), ...openOverlays.keys()]) {
+    if (!dialog.matches(overlay)) openOverlays.delete(dialog);
+    else if (dialog.open) continue;
+    if (!dialog.matches(':modal')) continue;
     dialog.setAttribute('open', '');
     dialog.close();
   }
