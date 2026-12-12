@@ -43,7 +43,7 @@ The keys at the end of a row are shown for a host that has such shortcuts. The p
 
 ### Results from a search
 
-With `Search`, the results for a typed text come from the host; `Items` are what the palette offers before anything is typed. While the host answers, the palette says that it is searching, and a text with no result is said back. This sample answers a text of one letter slowly and ignores cancellation, so type `p` `r` quickly: the answer for “p” arrives last and is dropped. A search of the latest text that throws, or returns results that cannot be told apart, has failed: the palette says so, the next text searches again, and `OnSearchError` gives the host the exception, to log or to show as it chooses. This palette has no shortcut, and its state is bound: the second button opens it from .NET.
+With `Search`, the results for a typed text come from the host; `Items` are what the palette offers before anything is typed. While the host answers, the palette says that it is searching, and a text with no result is said back. This sample answers a text of one letter slowly and ignores cancellation, so type `p` `r` quickly: the answer for “p” arrives last and is dropped. This palette has no shortcut, and its state is bound: the second button opens it from .NET.
 
 ```razor
 <FlCommandPalette id="find" Label="Search the articles" Shortcut="@null" Items="_suggested" Search="FindAsync"
@@ -80,7 +80,7 @@ Filtering the results is .NET's, so where no code runs there is nothing to filte
 | `id` | `attribute` | `Required` | The buttons that open the palette name it with `commandfor`, and its input, its list and its options take their ids from it. |
 | `Items` | `IReadOnlyList<FlCommandPaletteItem>` | `empty` | What the palette offers before anything is typed. Without `Search` the typed text filters their labels. |
 | `Search` | `Func<string, CancellationToken, ValueTask<IReadOnlyList<FlCommandPaletteItem>>>?` | `null` | Returns the results for a typed text. Only the answer to the latest text is shown; the token is cancelled when a newer text replaces it. It is not called for an empty text. What it throws for the latest text is a failed search. |
-| `OnSearchError` | `EventCallback<Exception>` | `None` | A search of the latest text that failed: it threw, or returned results that cannot be told apart. The palette says that the search failed until the text changes. The failure of a search that a newer text replaced is not reported. |
+| `OnSearchError` | `EventCallback<Exception>` | `None` | A search of the latest text that failed: it threw, or returned results that cannot be told apart. The palette says that the search failed, and the next text searches again; what more to do with the exception, such as a log entry, is the host's. The failure of a search that a newer text replaced is not reported. |
 | `OnRun` | `EventCallback<FlCommandPaletteItem>` | `None` | Called once for the result that was chosen, after the palette has closed. A result with an `Href` is also followed by the browser. |
 | `Open / OpenChanged` | `bool` | `false` | Use `@bind-Open` to open or close the palette from .NET. A button that opens it stays an invoker. |
 | `Shortcut` | `string?` | `Control+K` | The keys that open the palette and close it again, written as `aria-keyshortcuts` writes them; several are separated by spaces. Control also stands for the Command key of a Mac. `null` gives the palette no shortcut. One palette on a page has a given shortcut. |

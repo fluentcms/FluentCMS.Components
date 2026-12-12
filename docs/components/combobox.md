@@ -104,7 +104,7 @@ In static rendering this is a text input whose value posts under the name, with 
 
 ### Search
 
-With `Search`, the list for a typed text comes from the host. `Options` are what the list offers before anything is typed, and what the static form offers. This sample answers a text of one letter slowly and ignores cancellation, so type `p` `r` quickly: the answer for “p” arrives last and is dropped. A search of the latest text that throws, or returns options that cannot be told apart, has failed: the list says so, the next text searches again, and `OnSearchError` gives the host the exception. What more to do with it, such as a log entry, is the host's.
+With `Search`, the list for a typed text comes from the host. `Options` are what the list offers before anything is typed, and what the static form offers. This sample answers a text of one letter slowly and ignores cancellation, so type `p` `r` quickly: the answer for “p” arrives last and is dropped.
 
 ```razor
 <FlCombobox Options="Suggested" Search="FindAsync" @bind-Value="_reviewer" aria-label="Reviewer" />
@@ -127,7 +127,7 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 | `Value / ValueChanged / ValueExpression` | `TValue` | | Use `@bind-Value`. A `string` is one choice; `string[]`, `List<string>` or an interface of it, such as `IReadOnlyList<string>`, is several. The values are option values. |
 | `Options` | `IReadOnlyList<FlComboboxOption>` | `empty` | The choices: a unique nonempty `Value`, a `Label`, and optional `Note`, `Group` and `Disabled`. Consecutive options of one group are listed under its name. They are also the choices of the static form. |
 | `Search` | `Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>>?` | `null` | Returns the options for a typed text. Without it the text filters the labels of `Options`. Only the answer to the latest text is shown; the token is cancelled when a newer text replaces it. What it throws for the latest text is a failed search. |
-| `OnSearchError` | `EventCallback<Exception>` | `none` | A search of the latest text that failed: it threw, or returned options that cannot be told apart. The list says that the search failed until the text changes. The failure of a search that a newer text replaced is not reported. |
+| `OnSearchError` | `EventCallback<Exception>` | `none` | A search of the latest text that failed: it threw, or returned options that cannot be told apart. The list says that the search failed, and the next text searches again; what more to do with the exception, such as a log entry, is the host's. The failure of a search that a newer text replaced is not reported. |
 | `Placeholder` | `string?` | `null` | Shown in the empty input. In the static select it is the text of the empty choice. |
 | `EmptyText` | `string?` | `No option matches.` | What the list says when it has no option. With `AllowNew` and no `Options` the list says it before anything is typed, so a host may say there what to type. |
 | `LoadingText` | `string?` | `Searching…` | What the list says while a search is running. |
