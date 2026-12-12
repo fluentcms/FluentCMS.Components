@@ -12,60 +12,61 @@
             <p class="fl-file-drop-zone__hint" id="@HelpId">@Help</p>
         }
     }
-    else if (ChildContent is not null)
-    {
-        @* The trigger is the host's button; a click in it opens the dialog of the input, which no one sees. *@
-        <span class="fl-file-drop-zone__trigger">
-            @ChildContent
-            @foreach (int generation in Generations)
-            {
-                <InputFile @key="generation" @ref="_input" OnChange="OnChosenAsync" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
-            }
-        </span>
-        @if (!string.IsNullOrWhiteSpace(Help))
-        {
-            <p class="fl-file-drop-zone__hint" id="@HelpId">@Help</p>
-        }
-        @if (AreaOnDrag)
-        {
-            <div class="fl-file-drop-zone__area fl-file-drop-zone__area--page" aria-hidden="true">
-                <FlIcon Icon="FlIcons.Download" Size="FlSize.Large" class="fl-file-drop-zone__icon" />
-                <p class="fl-file-drop-zone__title">@Services.GetText(Multiple ? FlText.FileDropOver : FlText.FileDropOverOne)</p>
-            </div>
-        }
-    }
     else
     {
-        <div class="fl-file-drop-zone__area">
-            <FlIcon Icon="FlIcons.Upload" Size="FlSize.Large" class="fl-file-drop-zone__icon" />
-            <FlIcon Icon="FlIcons.Download" Size="FlSize.Large" class="fl-file-drop-zone__icon fl-file-drop-zone__icon--over" />
-            @if (Title is not null)
+        @* The area and the trigger are one element, so the retired inputs in it outlive a change of ChildContent.
+           With a trigger, a click in it opens the dialog of the input, which no one sees. *@
+        <div class="@(ChildContent is null ? "fl-file-drop-zone__area" : "fl-file-drop-zone__trigger")">
+            @if (ChildContent is not null)
             {
-                <p class="fl-file-drop-zone__title">@Title</p>
+                @ChildContent
             }
             else
             {
-                string browse = Services.GetText(FlText.FileBrowse);
-                (string before, string after, bool placed) = Services.GetTextAround(Multiple ? FlText.FileDrop : FlText.FileDropOne, browse);
-                if (placed)
+                <FlIcon Icon="FlIcons.Upload" Size="FlSize.Large" class="fl-file-drop-zone__icon" />
+                <FlIcon Icon="FlIcons.Download" Size="FlSize.Large" class="fl-file-drop-zone__icon fl-file-drop-zone__icon--over" />
+                @if (Title is not null)
                 {
-                    <p class="fl-file-drop-zone__title">@before<span class="fl-file-drop-zone__browse">@browse</span>@after</p>
+                    <p class="fl-file-drop-zone__title">@Title</p>
                 }
                 else
                 {
-                    <p class="fl-file-drop-zone__title">@before</p>
+                    string browse = Services.GetText(FlText.FileBrowse);
+                    (string before, string after, bool placed) = Services.GetTextAround(Multiple ? FlText.FileDrop : FlText.FileDropOne, browse);
+                    if (placed)
+                    {
+                        <p class="fl-file-drop-zone__title">@before<span class="fl-file-drop-zone__browse">@browse</span>@after</p>
+                    }
+                    else
+                    {
+                        <p class="fl-file-drop-zone__title">@before</p>
+                    }
                 }
-            }
-            <p class="fl-file-drop-zone__title fl-file-drop-zone__title--over">@Services.GetText(Multiple ? FlText.FileDropOver : FlText.FileDropOverOne)</p>
-            @if (!string.IsNullOrWhiteSpace(Help))
-            {
-                <p class="fl-file-drop-zone__hint" id="@HelpId">@Help</p>
+                <p class="fl-file-drop-zone__title fl-file-drop-zone__title--over">@Services.GetText(Multiple ? FlText.FileDropOver : FlText.FileDropOverOne)</p>
+                @if (!string.IsNullOrWhiteSpace(Help))
+                {
+                    <p class="fl-file-drop-zone__hint" id="@HelpId">@Help</p>
+                }
             }
             @foreach (int generation in Generations)
             {
                 <InputFile @key="generation" @ref="_input" OnChange="OnChosenAsync" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
             }
         </div>
+        @if (ChildContent is not null)
+        {
+            @if (!string.IsNullOrWhiteSpace(Help))
+            {
+                <p class="fl-file-drop-zone__hint" id="@HelpId">@Help</p>
+            }
+            @if (AreaOnDrag)
+            {
+                <div class="fl-file-drop-zone__area fl-file-drop-zone__area--page" aria-hidden="true">
+                    <FlIcon Icon="FlIcons.Download" Size="FlSize.Large" class="fl-file-drop-zone__icon" />
+                    <p class="fl-file-drop-zone__title">@Services.GetText(Multiple ? FlText.FileDropOver : FlText.FileDropOverOne)</p>
+                </div>
+            }
+        }
     }
     @if (ChildContent is null)
     {

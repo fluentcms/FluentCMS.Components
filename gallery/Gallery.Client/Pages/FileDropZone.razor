@@ -174,7 +174,7 @@
             <ParameterRow Name="Title" Type="string?" Default="Drop files here, or browse">The words in the area.</ParameterRow>
             <ParameterRow Name="Help" Type="string?" Default="null">What the zone takes, under the title, and part of the description of the input.</ParameterRow>
             <ParameterRow Name="Disabled" Type="bool" Default="false">The input and the actions of the files are off, and the input is not posted.</ParameterRow>
-            <ParameterRow Name="OnFilesAdded" Type="EventCallback<IReadOnlyList<FlFile>>">The files of one choice that were not refused. The host starts to send them here, or leaves them for later.</ParameterRow>
+            <ParameterRow Name="OnFilesAdded" Type="EventCallback<IReadOnlyList<FlFile>>">The files of one choice that were not refused. The host starts to send them here, or leaves them for later. A file the host does not hold once its handlers for the choice are done can no longer be read.</ParameterRow>
             <ParameterRow Name="OnRetry" Type="EventCallback<FlFile>">The user asked for a failed file again. A failed file has the action only when this is set.</ParameterRow>
             <ParameterRow Name="OnRemove" Type="EventCallback<FlFile>">A file left the zone: removed, cancelled while it was sent, or replaced. The host stops sending it.</ParameterRow>
             <ParameterRow Name="ChildContent" Type="RenderFragment?" Default="null">A trigger in place of the area, such as a button: a click in it opens the dialog of the browser. The zone then draws no list; place a <code>FlFileList</code>. The trigger is the control for the keyboard and for assistive technology, so name it, and disable it with the zone.</ParameterRow>

@@ -1744,7 +1744,7 @@ function onTriggerClick({ target }) {
   const trigger = target.closest?.(dropTrigger);
   if (!trigger || target.matches('input[type=file]')) return;
   const input = takingInput(trigger.querySelector(':scope > input.fl-file-drop-zone__input:not([hidden])'));
-  input?.click();
+  if (input) input.click();
 }
 
 const takesText = element => element.isContentEditable || element.localName === 'textarea'
