@@ -152,6 +152,16 @@ public sealed class FlNativeChoiceTests : IDisposable
     }
 
     [Fact]
+    public void AHostFormReachesEveryRadio()
+    {
+        var cut = _context.Render<FlRadioGroup>(p => Bind(p).AddUnmatched("name", "signup_mode").AddUnmatched("aria-label", "Who can sign up")
+            .AddUnmatched("form", "elsewhere"));
+
+        Assert.NotEmpty(cut.FindAll("input[type=radio]"));
+        Assert.All(cut.FindAll("input[type=radio]"), radio => Assert.Equal("elsewhere", radio.GetAttribute("form")));
+    }
+
+    [Fact]
     public async Task RadiosHaveOneNativeNameAndKeepIdsByValueWhenTheHostReorders()
     {
         _settings.Signup = "invited";

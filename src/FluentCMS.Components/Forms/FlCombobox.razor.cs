@@ -15,6 +15,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
 {
     [Parameter] public IReadOnlyList<FlComboboxOption> Options { get; set; } = [];
     [Parameter] public Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>>? Search { get; set; }
+    [Parameter] public EventCallback<Exception> OnSearchError { get; set; }
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public string? EmptyText { get; set; }
     [Parameter] public string? LoadingText { get; set; }
@@ -57,6 +58,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private int _typed;
     private bool _editing;
     private bool _loading;
+    private bool _failed;
 
     public FlCombobox()
     {
@@ -89,6 +91,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private object? StandaloneAttribute(string name) => Field is null ? FlFieldBinding.HostValue(AdditionalAttributes, name) : null;
 
     private IEnumerable<KeyValuePair<string, object>>? ControlAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes);
+    private string? FormOwner => FlFieldBinding.FormOwner(AdditionalAttributes);
     private IEnumerable<KeyValuePair<string, object>>? GroupAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedGroupAttributes);
     private bool IsRequired => _binding.IsRequired(AdditionalAttributes);
     private string? AriaInvalid => _binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes);
@@ -140,7 +143,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private string? NewValue(IReadOnlyList<FlComboboxOption> listed)
     {
         string text = _query.Trim();
-        if (!AllowNew || !Multiple || !CanChange || _loading || _answered != _query || text.Length == 0 || _options.ContainsKey(text)
+        if (!AllowNew || !Multiple || !CanChange || _loading || _failed || _answered != _query || text.Length == 0 || _options.ContainsKey(text)
             || Options.Any(option => option.Label == text) || _values.Any(value => value == text || OptionOf(value).Label == text))
         {
             return null;
@@ -150,6 +153,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
 
     private string? StatusText(int listed) => _loading
         ? LoadingText ?? Services.GetText(FlText.ComboboxSearching)
+        : _failed ? Services.GetText(FlText.ComboboxSearchFailed)
         : listed == 0 ? EmptyText ?? Services.GetText(FlText.ComboboxEmpty) : null;
 
     private string OptionId(FlComboboxOption option) => $"{_binding.Id}__option-{Hex(option.Value)}";
@@ -261,6 +265,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     {
         _query = query;
         _ticket++;
+        _failed = false;
         CancelSearch();
         if (Search is null || query.Trim().Length == 0)
         {
@@ -273,12 +278,15 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     }
 
     // A result is shown only while its ticket is the newest one, so a slow answer to an older text never replaces
-    // the answer to the latest one, whether or not the host's search observes the cancellation.
+    // the answer to the latest one, whether or not the host's search observes the cancellation. A search of the latest
+    // text that fails shows that it failed, and the next text searches again.
+    [SuppressMessage("Design", "CA1031", Justification = "Whatever the host's search throws is a failed search, which the list shows and the host hears of.")]
     private async Task SearchAsync(string query)
     {
         int ticket = _ticket;
         CancellationTokenSource cancel = _cancel = new();
         _loading = true;
+        Exception? error = null;
         try
         {
             IReadOnlyList<FlComboboxOption> results = await Search!(query.Trim(), cancel.Token);
@@ -291,9 +299,16 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
             _results = results;
             _answered = query;
         }
-        catch (Exception) when (ticket != _ticket)
+        catch (Exception exception)
         {
             // A search that a newer text replaced may end in a cancellation or in whatever its client makes of one.
+            if (ticket == _ticket)
+            {
+                error = exception;
+                _results = [];
+                _answered = query;
+                _failed = true;
+            }
         }
         finally
         {
@@ -301,6 +316,11 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
             {
                 _loading = false;
             }
+        }
+        if (error is not null)
+        {
+            StateHasChanged();
+            await OnSearchError.InvokeAsync(error);
         }
     }
 

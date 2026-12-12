@@ -126,7 +126,8 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 | --- | --- | --- | --- |
 | `Value / ValueChanged / ValueExpression` | `TValue` | | Use `@bind-Value`. A `string` is one choice; `string[]`, `List<string>` or an interface of it, such as `IReadOnlyList<string>`, is several. The values are option values. |
 | `Options` | `IReadOnlyList<FlComboboxOption>` | `empty` | The choices: a unique nonempty `Value`, a `Label`, and optional `Note`, `Group` and `Disabled`. Consecutive options of one group are listed under its name. They are also the choices of the static form. |
-| `Search` | `Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>>?` | `null` | Returns the options for a typed text. Without it the text filters the labels of `Options`. Only the answer to the latest text is shown; the token is cancelled when a newer text replaces it. |
+| `Search` | `Func<string, CancellationToken, ValueTask<IReadOnlyList<FlComboboxOption>>>?` | `null` | Returns the options for a typed text. Without it the text filters the labels of `Options`. Only the answer to the latest text is shown; the token is cancelled when a newer text replaces it. What it throws for the latest text is a failed search. |
+| `OnSearchError` | `EventCallback<Exception>` | `none` | A search of the latest text that failed: it threw, or returned options that cannot be told apart. The list says that the search failed, and the next text searches again; what more to do with the exception, such as a log entry, is the host's. The failure of a search that a newer text replaced is not reported. |
 | `Placeholder` | `string?` | `null` | Shown in the empty input. In the static select it is the text of the empty choice. |
 | `EmptyText` | `string?` | `No option matches.` | What the list says when it has no option. With `AllowNew` and no `Options` the list says it before anything is typed, so a host may say there what to type. |
 | `LoadingText` | `string?` | `Searching…` | What the list says while a search is running. |
@@ -136,7 +137,7 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 | `ReadOnly` | `bool` | `false` | The value is shown and posted, and cannot be changed. |
 | `Disabled` | `bool` | `false` | The value is shown, and is not posted. |
 | `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the input of the combobox. It answers `false` where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself. |
-| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | An `id`, a `name`, and label and description references go to the input, the select or the group of checkboxes. A host `name` wins; your class goes on the box. Outside a field, give an `id` or an `aria-label`. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | An `id`, a `name`, and label and description references go to the input, the select or the group of checkboxes. A host `name` wins; your class goes on the box. Outside a field, give an `id` or an `aria-label`. A `form` goes on every input that posts the value, the hidden ones too. |
 
 ## Keyboard and ARIA
 

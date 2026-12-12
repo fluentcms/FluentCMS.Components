@@ -255,6 +255,16 @@ public sealed class FlSegmentedTests : IDisposable
 
     public void Dispose() => _context.Dispose();
 
+    [Fact]
+    public void AHostFormReachesEveryRadio()
+    {
+        var cut = _context.Render<FlSegmented>(p => Bind(p, () => _model.Period, _ => { }).Add(s => s.Options, Periods)
+            .AddUnmatched("aria-label", "Period").AddUnmatched("form", "elsewhere"));
+
+        Assert.NotEmpty(cut.FindAll("input[type=radio]"));
+        Assert.All(cut.FindAll("input[type=radio]"), radio => Assert.Equal("elsewhere", radio.GetAttribute("form")));
+    }
+
     private static ComponentParameterCollectionBuilder<FlSegmented> Bind(ComponentParameterCollectionBuilder<FlSegmented> p,
         Expression<Func<string?>> expression, Action<string?> changed) =>
         p.Add(s => s.Value, expression.Compile()()).Add(s => s.ValueChanged, changed).Add(s => s.ValueExpression, expression);

@@ -285,27 +285,40 @@ public sealed class FlComboboxTests : IDisposable
     }
 
     [Fact]
-    public async Task AFailureOfASearchThatANewerTextReplacedIsNotRaised()
+    public async Task AFailedSearchOfTheLatestTextIsShownAndReportedAndTheNextTextSearchesAgain()
     {
         var answers = new List<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
+        var errors = new List<Exception>();
         var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.Search, (_, _) =>
         {
             answers.Add(new());
             return new ValueTask<IReadOnlyList<FlComboboxOption>>(answers[^1].Task);
-        }).AddUnmatched("aria-label", "Owner"));
+        }).Add(c => c.OnSearchError, (Exception error) => errors.Add(error)).AddUnmatched("aria-label", "Owner"));
 
+        // A search that a newer text replaced fails unheard.
         Task first = cut.Find("input[role=combobox]").InputAsync("p");
         Task second = cut.Find("input[role=combobox]").InputAsync("pr");
         answers[0].SetException(new InvalidOperationException("The call was cancelled by its client."));
         await first;
-        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+        Assert.Empty(errors);
         Assert.Equal("true", cut.Find("[role=listbox]").GetAttribute("aria-busy"));
 
-        // The failure of the search for the latest text is the host's to see.
-        answers[1].SetException(new InvalidOperationException("The directory is down."));
+        // The search of the latest text fails once: the list says so, the host hears of it, and nothing is left unhandled.
+        var failure = new InvalidOperationException("The directory is down.");
+        answers[1].SetException(failure);
         await second;
-        Exception error = await _context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
-        Assert.Contains("down", error.Message, StringComparison.Ordinal);
+        Assert.Same(failure, Assert.Single(errors));
+        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+        Assert.Null(cut.Find("[role=listbox]").GetAttribute("aria-busy"));
+        Assert.Empty(cut.FindAll("[role=option]"));
+        Assert.Equal("Could not search. Change the text to try again.", cut.Find("[role=status]").TextContent.Trim());
+
+        Task third = cut.Find("input[role=combobox]").InputAsync("pri");
+        answers[2].SetResult([new("priya", "Priya Shah")]);
+        await third;
+        Assert.Equal(["Priya Shah"], Labels(cut));
+        Assert.True(cut.Find("[role=status]").HasAttribute("hidden"));
+        Assert.Single(errors);
     }
 
     [Fact]
@@ -322,6 +335,36 @@ public sealed class FlComboboxTests : IDisposable
         Assert.Equal(["Jonas Weber", "gone", "Ada Lindqvist"], cut.FindAll(".fl-combobox__tag-label").Select(label => label.TextContent));
         Assert.Equal(["Design"], Labels(cut));
         Assert.Equal(["jonas", "gone", "ada"], cut.FindAll("input[type=hidden]").Select(hidden => hidden.GetAttribute("value")));
+    }
+
+    // Form ownership is per control, so a host's form reaches every input that posts a value, and the visible control too.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void AHostFormReachesEveryInputThatPostsTheValue(bool interactive, bool readOnly)
+    {
+        _context.Renderer.SetRendererInfo(interactive ? new RendererInfo("Server", true) : new RendererInfo("Static", false));
+        _model.One = "jonas";
+        _model.Many = ["ada", "design"];
+        var one = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.ReadOnly, readOnly).AddUnmatched("aria-label", "Owner")
+            .AddUnmatched("name", "owner").AddUnmatched("form", "elsewhere"));
+        var many = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.ReadOnly, readOnly).AddUnmatched("aria-label", "Teams")
+            .AddUnmatched("name", "teams").AddUnmatched("form", "elsewhere"));
+
+        Assert.Equal("elsewhere", one.Find(interactive ? "input[role=combobox]" : "select").GetAttribute("form"));
+        Assert.Equal(["jonas"], Posted(one, "owner"));
+        Assert.Equal(["ada", "design"], Posted(many, "teams"));
+        Assert.All(one.FindAll("[name]").Concat(many.FindAll("[name]")), control => Assert.Equal("elsewhere", control.GetAttribute("form")));
+
+        one.Render(p => p.Add(c => c.Disabled, true));
+        Assert.Empty(Posted(one, "owner"));
+
+        static string?[] Posted(IRenderedComponent<IComponent> cut, string name) =>
+            [.. cut.FindAll($"[name={name}]").Where(control => !control.HasAttribute("disabled") && (control.GetAttribute("type") != "checkbox" || control.HasAttribute("checked")))
+                .SelectMany(control => control.LocalName == "select" ? control.QuerySelectorAll("option[selected]") : (IEnumerable<IElement>)[control])
+                .Select(control => control.GetAttribute("value"))];
     }
 
     [Fact]

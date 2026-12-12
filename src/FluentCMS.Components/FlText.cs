@@ -86,6 +86,8 @@ public enum FlText
     ShowValue = 80,
     ValueHidden = 81,
     PaginationPageOf = 82,
-    FileOneMoreNotAdded = 83,
-    FileMoreNotAdded = 84,
+    ComboboxSearchFailed = 83,
+    CommandPaletteSearchFailed = 84,
+    FileOneMoreNotAdded = 85,
+    FileMoreNotAdded = 86,
 }

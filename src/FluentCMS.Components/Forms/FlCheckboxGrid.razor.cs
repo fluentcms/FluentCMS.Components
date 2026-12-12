@@ -38,6 +38,7 @@ public sealed partial class FlCheckboxGrid
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
     private string? AriaInvalid => EditContext?.GetValidationMessages(FieldIdentifier).Any() == true ? "true" : null;
     private string Version => Bound ? _version.ToString(CultureInfo.InvariantCulture) : "";
+    private string? FormOwner => FlFieldBinding.FormOwner(AdditionalAttributes);
     private IEnumerable<KeyValuePair<string, object>>? HostAttributes => AdditionalAttributes?.Where(attribute => !Owned.Contains(attribute.Key));
 
     private string TableClass => FlFieldBinding.WithValidationClass(FlFieldBinding.WithHostClass("fl-table fl-checkbox-grid", AdditionalAttributes), EditContext, FieldIdentifier);

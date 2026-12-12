@@ -45,6 +45,7 @@ public sealed partial class FlTable<TRow>
     private IReadOnlyList<FlSortKey>? _builtSort;
     private Task _proposals = Task.CompletedTask;
     private int _selectionVersion;
+    private bool _disposed;
     private bool Selectable => !string.IsNullOrWhiteSpace(SelectionName);
     private bool AllVisibleSelected => !Busy && _rows.Count > 0 && _rows.All(row => _selection.Contains(row.Id));
     private string? SelectionVersion => SelectedIdsChanged.HasDelegate ? _selectionVersion.ToString(CultureInfo.InvariantCulture) : null;
@@ -184,10 +185,14 @@ public sealed partial class FlTable<TRow>
 
     // A proposal is built from what the caller made of the one before it. A caller that is still handling that one has
     // not passed its answer back, so the next proposal waits for it. A failed one has reported that to its own event.
-    private static async Task ProposeInOrderAsync(Task previous, Func<Task> propose)
+    // One still waiting when the table goes is dropped: its caller may be gone too.
+    private async Task ProposeInOrderAsync(Task previous, Func<Task> propose)
     {
         await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-        await propose();
+        if (!_disposed)
+        {
+            await propose();
+        }
     }
 
     private async Task UpdateSelectionAsync(string[] ids, bool selected)
@@ -210,4 +215,6 @@ public sealed partial class FlTable<TRow>
         // Even a rejection must tell the initializer to restore the authoritative controls.
         _selectionVersion++;
     }
+
+    void IDisposable.Dispose() => _disposed = true;
 }

@@ -1,5 +1,17 @@
 #nullable enable
+FluentCMS.Components.FlCombobox<TValue>.OnSearchError.get -> Microsoft.AspNetCore.Components.EventCallback<System.Exception!>
+FluentCMS.Components.FlCombobox<TValue>.OnSearchError.set -> void
+FluentCMS.Components.FlCommandPalette.OnSearchError.get -> Microsoft.AspNetCore.Components.EventCallback<System.Exception!>
+FluentCMS.Components.FlCommandPalette.OnSearchError.set -> void
 FluentCMS.Components.FlFileDropZone.MaxBatch.get -> int
 FluentCMS.Components.FlFileDropZone.MaxBatch.set -> void
-FluentCMS.Components.FlText.FileMoreNotAdded = 84 -> FluentCMS.Components.FlText
-FluentCMS.Components.FlText.FileOneMoreNotAdded = 83 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ComboboxSearchFailed = 83 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteSearchFailed = 84 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileMoreNotAdded = 86 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileOneMoreNotAdded = 85 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlTree.OnLoadError.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlTreeLoadError!>
+FluentCMS.Components.FlTree.OnLoadError.set -> void
+FluentCMS.Components.FlTreeLoadError
+FluentCMS.Components.FlTreeLoadError.Exception.get -> System.Exception!
+FluentCMS.Components.FlTreeLoadError.FlTreeLoadError(FluentCMS.Components.FlTreeItem! item, System.Exception! exception) -> void
+FluentCMS.Components.FlTreeLoadError.Item.get -> FluentCMS.Components.FlTreeItem!
