@@ -107,3 +107,5 @@ A provider registered with `AddSingleton` after the call wins as well, because t
 | 80 | `ShowValue` | `Show value` | None |
 | 81 | `ValueHidden` | `The value is hidden.` | None |
 | 82 | `PaginationPageOf` | `Page {0:N0} of {1:N0}` | `{0}` the current page, `{1}` the number of pages |
+| 83 | `FileOneMoreNotAdded` | `1 more file was not added.` | None |
+| 84 | `FileMoreNotAdded` | `{0:N0} more files were not added.` | `{0}` the number of files beyond `MaxBatch` |

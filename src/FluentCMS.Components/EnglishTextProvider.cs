@@ -63,6 +63,8 @@ internal sealed class EnglishTextProvider : IFlTextProvider
         FlText.FileTooLarge => "Larger than {0}.",
         FlText.FileTooMany => "Too many: the limit is {0:N0}.",
         FlText.FileTypeRejected => "This type of file is not accepted.",
+        FlText.FileOneMoreNotAdded => "1 more file was not added.",
+        FlText.FileMoreNotAdded => "{0:N0} more files were not added.",
         FlText.CommandPalette => "Command palette",
         FlText.CommandPaletteSearch => "Search or run a command",
         FlText.CommandPaletteResults => "Results",

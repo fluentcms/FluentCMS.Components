@@ -1,1 +1,5 @@
 #nullable enable
+FluentCMS.Components.FlFileDropZone.MaxBatch.get -> int
+FluentCMS.Components.FlFileDropZone.MaxBatch.set -> void
+FluentCMS.Components.FlText.FileMoreNotAdded = 84 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileOneMoreNotAdded = 83 -> FluentCMS.Components.FlText
