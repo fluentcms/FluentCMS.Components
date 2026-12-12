@@ -45,8 +45,10 @@ public sealed class TabsPrerenderTests(GalleryFixture gallery)
                     const comments = [];
                     while (walker.nextNode()) if (walker.currentNode.data === '!') comments.push(walker.currentNode);
                     comments.forEach(node => node.remove());
+                    // A control's name comes from the server's form mapping, which WebAssembly has not.
+                    const mapped = (node, a) => a.name === 'name' && node.matches('input, select, textarea');
                     for (const node of [copy, ...copy.querySelectorAll('*')]) {
-                      const keep = [...node.attributes].filter(a => !(scriptOwned.includes(a.name) && node.matches('.fl-tabs[data-fl-tabs] > *, .fl-tabs[data-fl-tabs] > nav > a'))).map(a => [a.name, a.value]).sort();
+                      const keep = [...node.attributes].filter(a => !mapped(node, a) && !(scriptOwned.includes(a.name) && node.matches('.fl-tabs[data-fl-tabs] > *, .fl-tabs[data-fl-tabs] > nav > a'))).map(a => [a.name, a.value]).sort();
                       for (const a of [...node.attributes]) node.removeAttribute(a.name);
                       for (const [name, value] of keep) node.setAttribute(name, value);
                     }
