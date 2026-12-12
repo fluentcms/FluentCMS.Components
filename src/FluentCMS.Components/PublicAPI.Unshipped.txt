@@ -9,6 +9,10 @@ FluentCMS.Components.FlText.ComboboxSearchFailed = 83 -> FluentCMS.Components.Fl
 FluentCMS.Components.FlText.CommandPaletteSearchFailed = 84 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileMoreNotAdded = 86 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileOneMoreNotAdded = 85 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlTree.MaxDepth.get -> int
+FluentCMS.Components.FlTree.MaxDepth.set -> void
+FluentCMS.Components.FlTree.MaxItems.get -> int
+FluentCMS.Components.FlTree.MaxItems.set -> void
 FluentCMS.Components.FlTree.OnLoadError.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlTreeLoadError!>
 FluentCMS.Components.FlTree.OnLoadError.set -> void
 FluentCMS.Components.FlTreeLoadError

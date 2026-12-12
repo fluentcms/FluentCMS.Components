@@ -21,6 +21,8 @@ public sealed partial class FlTree
     [Parameter] public string? Current { get; set; }
     [Parameter] public Func<FlTreeItem, CancellationToken, Task<IReadOnlyList<FlTreeItem>>>? LoadChildren { get; set; }
     [Parameter] public EventCallback<FlTreeLoadError> OnLoadError { get; set; }
+    [Parameter] public int MaxDepth { get; set; } = 64;
+    [Parameter] public int MaxItems { get; set; } = 10_000;
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -67,7 +69,7 @@ public sealed partial class FlTree
     }
 
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, FlTreeItem> _index = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (FlTreeItem Item, int Level)> _index = new(StringComparer.Ordinal);
     private readonly Dictionary<string, BranchLoad> _loads = new(StringComparer.Ordinal);
     private readonly List<FlTreeItem> _unloaded = [];
     private string[] _seenExpanded = [];
@@ -155,30 +157,49 @@ public sealed partial class FlTree
             }
             _loads.Clear();
             _builtItems = Items;
-            Index();
+            _index.Clear();
+            Merge(Items, 1);
         }
         Prune();
     }
 
-    private void Index()
+    // Adds items and every descendant they list to the index, or nothing when one of them cannot be held. The walk keeps
+    // its own stack, so the depth of a hierarchy costs no call stack; the limits keep the renders, which recurse, bounded.
+    private void Merge(IReadOnlyList<FlTreeItem> items, int level)
     {
-        _index.Clear();
-        Add(Items);
-
-        void Add(IReadOnlyList<FlTreeItem> items)
+        var found = new Dictionary<string, (FlTreeItem Item, int Level)>(StringComparer.Ordinal);
+        var pending = new Stack<(IReadOnlyList<FlTreeItem> Items, int Level)>();
+        pending.Push((items, level));
+        while (pending.TryPop(out (IReadOnlyList<FlTreeItem> Items, int Level) next))
         {
-            foreach (FlTreeItem item in items)
+            foreach (FlTreeItem item in next.Items)
             {
-                if (item is null || string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Text) || !_index.TryAdd(item.Id, item))
+                if (item is null || string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Text)
+                    || _index.ContainsKey(item.Id) || !found.TryAdd(item.Id, (item, next.Level)))
                 {
                     throw new InvalidOperationException(
                         $"Each item of a tree needs a nonblank Text and an Id that no other item of the tree has; check '{item?.Id}'.");
                 }
+                if (next.Level > MaxDepth)
+                {
+                    throw new InvalidOperationException(
+                        $"'{item.Id}' is deeper than the MaxDepth of the tree, {MaxDepth} levels.");
+                }
+                if (_index.Count + found.Count > MaxItems)
+                {
+                    throw new InvalidOperationException(
+                        $"'{item.Id}' is one more than the MaxItems of the tree, {MaxItems} items, loaded ones included.");
+                }
                 if (ChildrenOf(item) is { } children)
                 {
-                    Add(children);
+                    pending.Push((children, next.Level + 1));
                 }
             }
+        }
+
+        foreach (KeyValuePair<string, (FlTreeItem Item, int Level)> entry in found)
+        {
+            _index.Add(entry.Key, entry.Value);
         }
     }
 
@@ -272,17 +293,16 @@ public sealed partial class FlTree
         load.Finish();
         if (children is not null)
         {
-            load.Children = children;
+            // Only the new items are checked, against those the tree holds. Children the tree cannot hold are data,
+            // not parameters: none of them is kept, and the branch fails and can be tried again.
             try
             {
-                Index();
+                Merge(children, _index[item.Id].Level + 1);
+                load.Children = children;
             }
             catch (InvalidOperationException exception)
             {
-                // Children the tree cannot hold are data, not parameters: the branch fails and can be tried again.
-                load.Children = null;
                 error = exception;
-                Index();
             }
         }
         if (error is not null)
@@ -330,11 +350,12 @@ public sealed partial class FlTree
     // The script says what is wanted, not "toggle", so a request that arrives twice changes nothing the second time.
     private Task AnswerAsync(string action, string id)
     {
-        if (!_index.TryGetValue(id, out FlTreeItem? item))
+        if (!_index.TryGetValue(id, out (FlTreeItem Item, int Level) indexed))
         {
             return Task.CompletedTask;
         }
 
+        FlTreeItem item = indexed.Item;
         switch (action)
         {
             case "expand" when CanOpen(item) && !_expanded.Contains(id):

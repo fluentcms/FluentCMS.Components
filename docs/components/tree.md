@@ -106,6 +106,8 @@ An item with an `Href` is a destination: its row is a link, a press or Enter fol
 | `Current` | `string?` | `null` | The id of the item for the page in view. It gets `aria-current="page"`. |
 | `LoadChildren` | `Func<FlTreeItem, CancellationToken, Task<IReadOnlyList<FlTreeItem>>>?` | `null` | Returns the children of a branch that loads, when it opens. The token is cancelled when the load is given up. What it throws, and children the tree cannot hold, are a failed load, which the branch shows with a row that tries again. Without it such a branch has no toggle. |
 | `OnLoadError` | `EventCallback<FlTreeLoadError>` | `none` | A load that failed, while its branch still waits for it: the item and the exception. A load that was given up is not reported. |
+| `MaxDepth` | `int` | `64` | The most levels the tree holds. Items deeper than that are refused, and loaded ones fail their branch. |
+| `MaxItems` | `int` | `10000` | The most items the tree holds, loaded children included. Items past that are refused, and loaded ones fail their branch. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the list. |
 
 ### FlTreeItem
@@ -136,6 +138,11 @@ An item with an `Href` is a destination: its row is a link, a press or Enter fol
 - **Element.** A `ul class="fl-tree" role="tree"`. An item is a `li class="fl-tree__item" role="treeitem"` around its row, a `span class="fl-tree__row"` or, with an address, an `a`, and the `ul class="fl-tree__group" role="group"` of its children. The toggle is a `span` in the row: a target for the pointer, hidden from a screen reader. Static: the same lists with no roles and no toggles.
 - **Ownership.** .NET renders every role and state, and holds the branches, what is open, what is selected and what is loading. The script owns `tabindex` and focus: it moves focus with the keys at once, and asks .NET for each change of state with one event that names what is wanted, so a key pressed twice before the answer never toggles back. A row that is a link is followed by the browser.
 - **Focus.** When a render takes away the item that has focus, because its branch closed or the items were refreshed, focus goes to the nearest item above it that is still there, and to the same item when a refresh made it again. Focus that the user put elsewhere is left alone.
+- **Limits.**
+  - The tree holds at most `MaxDepth` levels, counted from 1 for the first level, and `MaxItems` items, loaded children included: 64 and 10,000 unless the host sets them. It checks every item it is given, open or closed, and its renders go one level deeper for each level.
+  - Items past a limit are a mistake in the parameters, and the tree throws. Loaded children past a limit are a failed load: none of them is kept, the branch offers to try again, and `OnLoadError` hears of it.
+  - The check walks the tree without recursion and stops at the first item past a limit, however deep the hierarchy. A load checks only its own children against the ids the tree holds; another instance of `Items` checks the whole tree again.
+  - A host that shows a hierarchy it does not control, such as an imported or user-edited one, should still bound its depth and size before it reaches the tree, and load a large one a branch at a time. Raise the limits only for data the host trusts.
 - **Classes.** `fl-tree`; parts `fl-tree__item`, `__row`, `__toggle`, `__label`, `__count`, `__group`.
 - **Tokens.** The item height and the smallest target; the text, muted and subtle text, border, hover, pressed, accent soft and its hover, accent text and disabled text; the focus ring inside the row. Own: `--fl-tree-row-padding`.
 
@@ -145,6 +152,8 @@ The component, or its service, throws for each of these, and the message says wh
 
 - A tree needs a Label, which is its name, and its Items.
 - Each item of a tree needs a nonblank Text and an Id that no other item of the tree has; check '…'.
+- '…' is deeper than the MaxDepth of the tree, … levels.
+- '…' is one more than the MaxItems of the tree, … items, loaded ones included.
 
 ## See also
 

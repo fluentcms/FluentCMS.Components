@@ -558,6 +558,152 @@ public sealed class FlTreeTests : IDisposable
         }
     }
 
+    private static IReadOnlyList<FlTreeItem> Chain(int depth, string prefix = "n")
+    {
+        FlTreeItem? item = null;
+        for (int level = depth; level >= 1; level--)
+        {
+            item = new FlTreeItem($"{prefix}{level}", $"Level {level}") { Children = item is null ? null : [item] };
+        }
+        return [item!];
+    }
+
+    [Fact]
+    public void ATreeAsDeepAsItsLimitRendersInEitherFormAndOneLevelDeeperIsRefused()
+    {
+        string[] all = [.. Enumerable.Range(1, 64).Select(level => $"n{level}")];
+        foreach (bool interactive in new[] { false, true })
+        {
+            using var context = new BunitContext();
+            context.Renderer.SetRendererInfo(interactive ? new RendererInfo("Server", true) : new RendererInfo("Static", false));
+
+            var cut = context.Render<FlTree>(p => p.Add(c => c.Label, "Deep").Add(c => c.Items, Chain(64)).Add(c => c.Expanded, all));
+            Assert.Equal(64, cut.FindAll("li.fl-tree__item").Count);
+            if (interactive)
+            {
+                Assert.Equal("64", cut.Find("[data-fl-tree-item=n64]").GetAttribute("aria-level"));
+            }
+
+            string message = Assert.Throws<InvalidOperationException>(() =>
+                context.Render<FlTree>(p => p.Add(c => c.Label, "Deep").Add(c => c.Items, Chain(65)))).Message;
+            Assert.Contains("MaxDepth", message, StringComparison.Ordinal);
+            Assert.Contains("'n65'", message, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void AHierarchyFarPastTheLimitIsRefusedWithoutRecursingThroughIt()
+    {
+        Static();
+        Assert.Contains("MaxDepth", Assert.Throws<InvalidOperationException>(() =>
+            _context.Render<FlTree>(p => p.Add(c => c.Label, "Deep").Add(c => c.Items, Chain(200_000)))).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void LimitsTheHostSetsHoldInEitherForm()
+    {
+        IReadOnlyList<FlTreeItem> Items(int count) => [.. Enumerable.Range(1, count).Select(i => new FlTreeItem($"i{i}", $"Item {i}"))];
+        foreach (bool interactive in new[] { false, true })
+        {
+            using var context = new BunitContext();
+            context.Renderer.SetRendererInfo(interactive ? new RendererInfo("Server", true) : new RendererInfo("Static", false));
+
+            var cut = context.Render<FlTree>(p => p.Add(c => c.Label, "Few").Add(c => c.Items, Items(5)).Add(c => c.MaxItems, 5));
+            Assert.Equal(5, cut.FindAll("li.fl-tree__item").Count);
+            Assert.Contains("MaxItems", Assert.Throws<InvalidOperationException>(() =>
+                context.Render<FlTree>(p => p.Add(c => c.Label, "Few").Add(c => c.Items, Items(6)).Add(c => c.MaxItems, 5))).Message, StringComparison.Ordinal);
+
+            cut = context.Render<FlTree>(p => p.Add(c => c.Label, "Shallow").Add(c => c.Items, Chain(2)).Add(c => c.Expanded, ["n1"]).Add(c => c.MaxDepth, 2));
+            Assert.Equal(2, cut.FindAll("li.fl-tree__item").Count);
+            Assert.Contains("MaxDepth", Assert.Throws<InvalidOperationException>(() =>
+                context.Render<FlTree>(p => p.Add(c => c.Label, "Shallow").Add(c => c.Items, Chain(3)).Add(c => c.MaxDepth, 2))).Message, StringComparison.Ordinal);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                context.Render<FlTree>(p => p.Add(c => c.Label, "None").Add(c => c.Items, Items(1)).Add(c => c.MaxItems, 0)));
+            Assert.Throws<InvalidOperationException>(() =>
+                context.Render<FlTree>(p => p.Add(c => c.Label, "None").Add(c => c.Items, Items(1)).Add(c => c.MaxDepth, 0)));
+        }
+    }
+
+    [Fact]
+    public async Task LoadedItemsPastALimitFailTheBranchAndAnswersWithinItAreKept()
+    {
+        Interactive();
+        var answers = new List<TaskCompletionSource<IReadOnlyList<FlTreeItem>>>();
+        var errors = new List<FlTreeLoadError>();
+        IReadOnlyList<FlTreeItem> items = [new("top", "Top") { Children = [new("shares", "Shares") { Branch = true }] }, new("other", "Other")];
+        var cut = _context.Render<FlTree>(p => p.Add(c => c.Label, "Files").Add(c => c.Items, items).Add(c => c.Expanded, ["top", "shares"])
+            .Add(c => c.MaxDepth, 3).Add(c => c.MaxItems, 5)
+            .Add(c => c.LoadChildren, (_, _) =>
+            {
+                answers.Add(new());
+                return answers[^1].Task;
+            })
+            .Add(c => c.OnLoadError, (FlTreeLoadError error) => errors.Add(error)));
+        cut.WaitForAssertion(() => Assert.Single(answers));
+
+        // Level 3 is the last: a child of a loaded item would be on level 4.
+        answers[0].SetResult([new("deep", "Deep") { Children = [new("deeper", "Deeper")] }]);
+        cut.WaitForAssertion(() => Assert.Single(errors));
+        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+        Assert.Contains("MaxDepth", errors[0].Exception.Message, StringComparison.Ordinal);
+        Assert.NotNull(Item(cut, "shares").QuerySelector("[data-fl-tree-retry=shares]"));
+        Assert.Empty(cut.FindAll("[data-fl-tree-item=deep]"));
+
+        // Three items are held: two more fit, and a third is one too many.
+        await RequestAsync(cut, "retry:shares");
+        cut.WaitForAssertion(() => Assert.Equal(2, answers.Count));
+        answers[1].SetResult([new("a", "A"), new("b", "B"), new("c", "C")]);
+        cut.WaitForAssertion(() => Assert.Equal(2, errors.Count));
+        Assert.Contains("MaxItems", errors[1].Exception.Message, StringComparison.Ordinal);
+        Assert.Empty(cut.FindAll("[data-fl-tree-item=a]"));
+
+        await RequestAsync(cut, "retry:shares");
+        cut.WaitForAssertion(() => Assert.Equal(3, answers.Count));
+        answers[2].SetResult([new("a", "A"), new("b", "B")]);
+        cut.WaitForAssertion(() => Assert.Equal("3", Item(cut, "b").GetAttribute("aria-level")));
+        Assert.Equal(2, errors.Count);
+    }
+
+    [Fact]
+    public async Task ALoadChecksOnlyItsOwnItemsAndLeavesTheRestOfTheTreeUnread()
+    {
+        Interactive();
+        var answers = new Dictionary<string, TaskCompletionSource<IReadOnlyList<FlTreeItem>>>();
+        var closed = new CountingList([new("c1", "C1"), new("c2", "C2") { Children = [new("c3", "C3")] }]);
+        IReadOnlyList<FlTreeItem> items = [new("a", "A") { Branch = true }, new("b", "B") { Branch = true }, new("c", "C") { Children = closed }];
+        var cut = _context.Render<FlTree>(p => p.Add(c => c.Label, "Files").Add(c => c.Items, items)
+            .Add(c => c.LoadChildren, (item, _) =>
+            {
+                answers[item.Id] = new();
+                return answers[item.Id].Task;
+            }));
+
+        await RequestAsync(cut, "expand:a");
+        cut.WaitForAssertion(() => Assert.True(answers.ContainsKey("a")));
+        var loaded = new CountingList([new("a1", "A1"), new("a2", "A2")]);
+        answers["a"].SetResult(loaded);
+        cut.WaitForAssertion(() => Assert.NotNull(Item(cut, "a2")));
+        await RequestAsync(cut, "collapse:a");
+
+        closed.Reads = 0;
+        loaded.Reads = 0;
+        await RequestAsync(cut, "expand:b");
+        cut.WaitForAssertion(() => Assert.True(answers.ContainsKey("b")));
+        var fresh = new CountingList([new("b1", "B1")]);
+        answers["b"].SetResult(fresh);
+        cut.WaitForAssertion(() => Assert.NotNull(Item(cut, "b1")));
+
+        Assert.Equal(0, closed.Reads);
+        Assert.Equal(0, loaded.Reads);
+        Assert.True(fresh.Reads > 0);
+
+        // What was loaded before is still held: the closed branch opens on it with no new load.
+        await RequestAsync(cut, "expand:a");
+        Assert.NotNull(Item(cut, "a1"));
+        Assert.Equal(2, answers.Count);
+    }
+
     public void Dispose() => _context.Dispose();
 
     private sealed class TreeTexts : IFlTextProvider
@@ -572,5 +718,29 @@ public sealed class FlTreeTests : IDisposable
             FlText.Loading => "Chargement",
             _ => null,
         };
+    }
+
+    private sealed class CountingList(IReadOnlyList<FlTreeItem> items) : IReadOnlyList<FlTreeItem>
+    {
+        public int Reads { get; set; }
+
+        public int Count => items.Count;
+
+        public FlTreeItem this[int index]
+        {
+            get
+            {
+                Reads++;
+                return items[index];
+            }
+        }
+
+        public IEnumerator<FlTreeItem> GetEnumerator()
+        {
+            Reads++;
+            return items.GetEnumerator();
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }
