@@ -109,7 +109,7 @@
             <ParameterRow Name="AdvisoryMaxLength" Type="int?" Default="null">A limit the field's counter counts against without enforcing it, so a longer paste stays whole. Not larger than <code>MaxLength</code>. See <PageLink Page="field" Fragment="live">Updating while typing</PageLink>.</ParameterRow>
             <ParameterRow Name="UpdateOnInput" Type="bool" Default="false">Sends the value to .NET on every input event instead of on change. An unfinished composition is held back until it ends.</ParameterRow>
             <ParameterRow Name="FocusAsync(bool preventScroll = false)" Type="ValueTask&lt;bool&gt;">Method. Moves focus to the textarea. It answers <code>false</code> where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself.</ParameterRow>
-            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>textarea</code>; your <code>class</code> joins its own and a <code>name</code> of your own, in any case, replaces the one from the expression.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the <code>textarea</code>; your <code>class</code> joins its own and a <code>name</code> of your own, in any case, replaces the one from the expression. A <code>form</code> names the form the value posts with.</ParameterRow>
         </ParameterTable>
     </Section>
 

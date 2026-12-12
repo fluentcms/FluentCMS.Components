@@ -90,13 +90,13 @@
         {
             if (!Multiple)
             {
-                <input type="hidden" name="@name" value="@(_values.FirstOrDefault() ?? "")" />
+                <input type="hidden" name="@name" value="@(_values.FirstOrDefault() ?? "")" form="@FormOwner" />
             }
             else
             {
                 foreach (string value in _values)
                 {
-                    <input type="hidden" name="@name" value="@value" @key="value" />
+                    <input type="hidden" name="@name" value="@value" form="@FormOwner" @key="value" />
                 }
             }
         }
@@ -153,7 +153,7 @@ else if (!Multiple)
     // A select has no read-only state: it is disabled, and the value it shows is posted beside it.
     @if (ReadOnly && PostedName is { } name)
     {
-        <input type="hidden" name="@name" value="@chosen" />
+        <input type="hidden" name="@name" value="@chosen" form="@FormOwner" />
     }
 }
 else
@@ -190,7 +190,7 @@ else
         {
             foreach (string value in _values)
             {
-                <input type="hidden" name="@name" value="@value" />
+                <input type="hidden" name="@name" value="@value" form="@FormOwner" />
             }
         }
     </div>
@@ -211,7 +211,7 @@ else
     private RenderFragment<FlComboboxOption> Choice => option =>
         @<div class="fl-checkbox">
             <input class="@ControlClass("fl-checkbox__control")" type="checkbox" id="@ChoiceId(option)" name="@(ReadOnly ? null : NameAttribute)" value="@option.Value"
-                   checked="@_values.Contains(option.Value)" disabled="@(!CanChange || option.Disabled && !_values.Contains(option.Value))" aria-invalid="@AriaInvalid" />
+                   form="@FormOwner" checked="@_values.Contains(option.Value)" disabled="@(!CanChange || option.Disabled && !_values.Contains(option.Value))" aria-invalid="@AriaInvalid" />
             <label class="fl-checkbox__label" for="@ChoiceId(option)">@option.Label</label>
         </div>;
 }

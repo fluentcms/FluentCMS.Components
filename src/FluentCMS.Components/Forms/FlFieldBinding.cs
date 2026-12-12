@@ -94,6 +94,9 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
     internal static IEnumerable<KeyValuePair<string, object>>? Except(IReadOnlyDictionary<string, object>? attributes, HashSet<string> owned) =>
         attributes?.Where(attribute => !owned.Contains(attribute.Key));
 
+    // Form ownership is per control, so the host's form goes on every native control that submits a value, not only the one it lands on.
+    internal static string? FormOwner(IReadOnlyDictionary<string, object>? attributes) => HostValue(attributes, "form")?.ToString();
+
     internal static object? HostValue(IReadOnlyDictionary<string, object>? attributes, string name)
     {
         if (attributes is not null)

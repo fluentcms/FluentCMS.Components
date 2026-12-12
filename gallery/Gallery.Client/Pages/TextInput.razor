@@ -159,7 +159,7 @@
             <ParameterRow Name="Actions" Type="RenderFragment?" Default="null">Buttons of the host, in the box after the value and its own actions. Each takes the class <code>fl-input__action</code> and a name of its own; a toggle carries <code>aria-pressed</code>. They stay where scripting is off and on a read-only input.</ParameterRow>
             <ParameterRow Name="UpdateOnInput" Type="bool" Default="false">Sends the value to .NET on every input event instead of on change. An unfinished composition is held back until it ends.</ParameterRow>
             <ParameterRow Name="FocusAsync(bool preventScroll = false)" Type="ValueTask&lt;bool&gt;">Method. Moves focus to the input, not its label or its actions. It answers <code>false</code> where nothing took focus: the page is not interactive, or the input is disabled, or the element is gone. It never runs by itself.</ParameterRow>
-            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null"><code>class</code> goes on the box. Other attributes, such as <code>name</code>, <code>placeholder</code>, <code>autocomplete</code> and <code>aria-label</code>, go on the input; a <code>name</code> of your own replaces the one from the expression.</ParameterRow>
+            <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null"><code>class</code> goes on the box. Other attributes, such as <code>name</code>, <code>placeholder</code>, <code>autocomplete</code> and <code>aria-label</code>, go on the input; a <code>name</code> of your own replaces the one from the expression. A <code>form</code> names the form the value posts with.</ParameterRow>
         </ParameterTable>
     </Section>
 

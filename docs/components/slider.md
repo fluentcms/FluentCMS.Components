@@ -50,7 +50,7 @@ This `EditForm` posts as an ordinary form in static mode: the browser posts the 
 | `Disabled` | `bool` | `false` | Not focusable and not posted. |
 | `ParsingErrorMessage` | `string` | `The {0} field must be a number.` | As on the framework's `InputNumber`: the message for a value that is not a number, which a range does not send. |
 | `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the range input. It answers `false` where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself. |
-| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | `class` goes on the wrapper; the rest on the input. A `name` of your own, in any case, replaces the one from the expression. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | `class` goes on the wrapper; the rest on the input. A `name` of your own, in any case, replaces the one from the expression. A `form` also goes on the hidden input of a read-only value. |
 
 ## Keyboard and ARIA
 

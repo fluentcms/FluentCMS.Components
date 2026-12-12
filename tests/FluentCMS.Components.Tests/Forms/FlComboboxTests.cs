@@ -324,6 +324,36 @@ public sealed class FlComboboxTests : IDisposable
         Assert.Equal(["jonas", "gone", "ada"], cut.FindAll("input[type=hidden]").Select(hidden => hidden.GetAttribute("value")));
     }
 
+    // Form ownership is per control, so a host's form reaches every input that posts a value, and the visible control too.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void AHostFormReachesEveryInputThatPostsTheValue(bool interactive, bool readOnly)
+    {
+        _context.Renderer.SetRendererInfo(interactive ? new RendererInfo("Server", true) : new RendererInfo("Static", false));
+        _model.One = "jonas";
+        _model.Many = ["ada", "design"];
+        var one = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.ReadOnly, readOnly).AddUnmatched("aria-label", "Owner")
+            .AddUnmatched("name", "owner").AddUnmatched("form", "elsewhere"));
+        var many = _context.Render<FlCombobox<string[]>>(p => Many(p).Add(c => c.ReadOnly, readOnly).AddUnmatched("aria-label", "Teams")
+            .AddUnmatched("name", "teams").AddUnmatched("form", "elsewhere"));
+
+        Assert.Equal("elsewhere", one.Find(interactive ? "input[role=combobox]" : "select").GetAttribute("form"));
+        Assert.Equal(["jonas"], Posted(one, "owner"));
+        Assert.Equal(["ada", "design"], Posted(many, "teams"));
+        Assert.All(one.FindAll("[name]").Concat(many.FindAll("[name]")), control => Assert.Equal("elsewhere", control.GetAttribute("form")));
+
+        one.Render(p => p.Add(c => c.Disabled, true));
+        Assert.Empty(Posted(one, "owner"));
+
+        static string?[] Posted(IRenderedComponent<IComponent> cut, string name) =>
+            [.. cut.FindAll($"[name={name}]").Where(control => !control.HasAttribute("disabled") && (control.GetAttribute("type") != "checkbox" || control.HasAttribute("checked")))
+                .SelectMany(control => control.LocalName == "select" ? control.QuerySelectorAll("option[selected]") : (IEnumerable<IElement>)[control])
+                .Select(control => control.GetAttribute("value"))];
+    }
+
     [Fact]
     public void WhilePrerenderingForAnInteractiveModeTheComboboxIsRenderedNotTheFallback()
     {

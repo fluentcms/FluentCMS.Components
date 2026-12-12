@@ -12,6 +12,6 @@
     <output class="fl-slider__value" for="@_binding.Id" aria-hidden="true">@CurrentValueAsString</output>
     @if (ReadOnly && !Disabled && NameAttribute is { } name)
     {
-        <input type="hidden" name="@name" value="@CurrentValueAsString" />
+        <input type="hidden" name="@name" value="@CurrentValueAsString" form="@FlFieldBinding.FormOwner(AdditionalAttributes)" />
     }
 </span>
