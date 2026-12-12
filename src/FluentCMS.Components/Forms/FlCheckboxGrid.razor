@@ -84,7 +84,7 @@
         else
         {
             <span class="fl-checkbox">
-                <input class="fl-checkbox__control" type="checkbox" name="@NameAttribute" value="@cell.Value" checked="@isChecked" disabled="@Disabled"
+                <input class="fl-checkbox__control" type="checkbox" name="@NameAttribute" value="@cell.Value" form="@FormOwner" checked="@isChecked" disabled="@Disabled"
                        data-fl-grid-box="" data-fl-grid-column="@column" data-fl-grid-alone="@(cell.Alone && column is not null ? "" : null)"
                        data-fl-grid-checked="@(Bound ? isChecked ? "true" : "false" : null)"
                        aria-labelledby="@labelledBy" aria-label="@(label is null ? null : Services.GetText(FlText.CheckboxGridAll, label))"

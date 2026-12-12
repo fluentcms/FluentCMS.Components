@@ -83,15 +83,16 @@ public sealed partial class FlRadioGroup : IFlFieldControl
         builder.AddAttribute(3, "id", id);
         builder.AddAttribute(4, "name", Name);
         builder.AddAttribute(5, "value", option.Value);
-        builder.AddAttribute(6, "disabled", Disabled || option.Disabled);
-        builder.AddAttribute(7, "required", Required && ReferenceEquals(option, _firstEnabled));
-        builder.AddAttribute(8, "aria-describedby", descriptionId);
+        builder.AddAttribute(6, "form", FlFieldBinding.FormOwner(AdditionalAttributes));
+        builder.AddAttribute(7, "disabled", Disabled || option.Disabled);
+        builder.AddAttribute(8, "required", Required && ReferenceEquals(option, _firstEnabled));
+        builder.AddAttribute(9, "aria-describedby", descriptionId);
         // The browser unchecks a sibling without firing its change event. As with InputRadio, force
         // the selected radio to be checked again when a host rejects or changes the incoming value.
-        builder.AddAttribute(9, "checked", Value == option.Value ? MarkChecked() : null);
-        builder.AddAttribute(10, "onchange", EventCallback.Factory.CreateBinder<string?>(this, v => CurrentValueAsString = v, CurrentValueAsString));
+        builder.AddAttribute(10, "checked", Value == option.Value ? MarkChecked() : null);
+        builder.AddAttribute(11, "onchange", EventCallback.Factory.CreateBinder<string?>(this, v => CurrentValueAsString = v, CurrentValueAsString));
         builder.SetUpdatesAttributeName("checked");
-        builder.AddElementReferenceCapture(11, element => _elements[option.Value] = element);
+        builder.AddElementReferenceCapture(12, element => _elements[option.Value] = element);
         builder.CloseElement();
     };
 

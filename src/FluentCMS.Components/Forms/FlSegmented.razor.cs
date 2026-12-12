@@ -127,15 +127,16 @@ public sealed partial class FlSegmented : IFlFieldControl
         builder.AddAttribute(3, "id", OptionId(option));
         builder.AddAttribute(4, "name", RadioName);
         builder.AddAttribute(5, "value", option.Value);
-        builder.AddAttribute(6, "aria-label", IconOnly ? IconOnlyName(option) : null);
-        builder.AddAttribute(7, "disabled", Disabled || option.Disabled);
-        builder.AddAttribute(8, "required", Required && ReferenceEquals(option, _firstEnabled));
+        builder.AddAttribute(6, "form", FlFieldBinding.FormOwner(AdditionalAttributes));
+        builder.AddAttribute(7, "aria-label", IconOnly ? IconOnlyName(option) : null);
+        builder.AddAttribute(8, "disabled", Disabled || option.Disabled);
+        builder.AddAttribute(9, "required", Required && ReferenceEquals(option, _firstEnabled));
         // The browser unchecks a sibling without telling .NET. As InputRadio does, give the checked radio a
         // changing value so a host that keeps or changes the selection is written back to the page.
-        builder.AddAttribute(9, "checked", Value == option.Value ? MarkChecked() : null);
-        builder.AddAttribute(10, "onchange", EventCallback.Factory.CreateBinder<string?>(this, value => CurrentValueAsString = value, CurrentValueAsString));
+        builder.AddAttribute(10, "checked", Value == option.Value ? MarkChecked() : null);
+        builder.AddAttribute(11, "onchange", EventCallback.Factory.CreateBinder<string?>(this, value => CurrentValueAsString = value, CurrentValueAsString));
         builder.SetUpdatesAttributeName("checked");
-        builder.AddElementReferenceCapture(11, element => _elements[option.Value] = element);
+        builder.AddElementReferenceCapture(12, element => _elements[option.Value] = element);
         builder.CloseElement();
     };
 

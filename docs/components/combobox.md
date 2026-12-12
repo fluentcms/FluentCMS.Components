@@ -137,7 +137,7 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 | `ReadOnly` | `bool` | `false` | The value is shown and posted, and cannot be changed. |
 | `Disabled` | `bool` | `false` | The value is shown, and is not posted. |
 | `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the input of the combobox. It answers `false` where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself. |
-| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | An `id`, a `name`, and label and description references go to the input, the select or the group of checkboxes. A host `name` wins; your class goes on the box. Outside a field, give an `id` or an `aria-label`. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | An `id`, a `name`, and label and description references go to the input, the select or the group of checkboxes. A host `name` wins; your class goes on the box. Outside a field, give an `id` or an `aria-label`. A `form` goes on every input that posts the value, the hidden ones too. |
 
 ## Keyboard and ARIA
 
