@@ -84,6 +84,7 @@ A zone with child content draws it in place of its area: the button of the host 
 | `Accept` | `string?` | `null` | The `accept` of the input: extensions, media types or a family such as `image/*`, separated by commas. A drop is not filtered by the browser, so the zone refuses a file that does not match: an extension by the end of the name, a media type by the type the browser reports. That type can be another one than the dialog filtered by, or none, so extensions are the more reliable. |
 | `MaxSize` | `long?` | `null` | The largest file, in bytes. A larger one is listed as refused. |
 | `MaxFiles` | `int?` | `null` | How many files the zone holds, with `Multiple`. Further ones are listed as refused; refused files do not count. |
+| `MaxBatch` | `int` | `100` | How many files of one choice the zone looks at, with `Multiple`. The rest get no row and reach no callback; a line under the area counts them: 12 more files were not added. It bounds the work of a choice, such as a folder of photos, and not the files the zone holds, which is `MaxFiles`. It is no limit on what the host is sent: the server caps the number of files and the length of each stream it reads, and on Interactive Server a very large choice still meets the size limit of a SignalR message. |
 | `Title` | `string?` | `Drop files here, or browse` | The words in the area. |
 | `Help` | `string?` | `null` | What the zone takes, under the title, and part of the description of the input. |
 | `Disabled` | `bool` | `false` | The input and the actions of the files are off, and the input is not posted. |
@@ -115,18 +116,19 @@ A zone with child content draws it in place of its area: the button of the host 
 
 ## Keyboard and ARIA
 
-- **ARIA and keys.** The control is the native file input, named by the label of its field, with the hint in `aria-describedby`. Tab moves to it; Space or Enter opens the dialog of the browser. The list has a name and `aria-live="polite"`. A file that is being sent has `aria-busy`, and its progress bar is named after it. Each action is a button named after its file: Cancel, Remove, Try again. After a file is removed, focus moves to the file that follows it, or to the input. With a trigger the input is out of the tab order and hidden from assistive technology, and the button of the host is the control; in a list of its own, focus moves to the last file when none follows.
+- **ARIA and keys.** The control is the native file input, named by the label of its field, with the hint in `aria-describedby`. Tab moves to it; Space or Enter opens the dialog of the browser. The list has a name and `aria-live="polite"`, and the count of the files beyond `MaxBatch` has `role="status"`. A file that is being sent has `aria-busy`, and its progress bar is named after it. Each action is a button named after its file: Cancel, Remove, Try again. After a file is removed, focus moves to the file that follows it, or to the input. With a trigger the input is out of the tab order and hidden from assistive technology, and the button of the host is the control; in a list of its own, focus moves to the last file when none follows.
 
 ## Spec
 
 - **Element.** A block with the area, which holds an icon, a title, a hint and the `input type="file"` that lies over all of it, and a list with one item for each file. The progress of a file is a `FlProgress`, and its actions are icon buttons. In static rendering the block holds the input alone, and the hint under it. With a trigger, the block holds the trigger with the input unseen in it, the hint, and the area for files held over the page; the list is a `FlFileList` of its own.
-- **Classes.** fl-file-drop-zone; parts fl-file-drop-zone__area, \_\_icon, \_\_title, \_\_browse, \_\_hint, \_\_input, \_\_list, \_\_file (with --done and --failed), \_\_status, \_\_name, \_\_meta, \_\_error, \_\_progress and \_\_actions. The icon and the title for files held over the area carry --over. A zone with a trigger has \_\_trigger, and the area over the page \_\_area with --page. `FlFileList` is the \_\_list on its own.
+- **Classes.** fl-file-drop-zone; parts fl-file-drop-zone__area, \_\_icon, \_\_title, \_\_browse, \_\_hint, \_\_more, \_\_input, \_\_list, \_\_file (with --done and --failed), \_\_status, \_\_name, \_\_meta, \_\_error, \_\_progress and \_\_actions. The icon and the title for files held over the area carry --over. A zone with a trigger has \_\_trigger, and the area over the page \_\_area with --page. `FlFileList` is the \_\_list on its own.
 
 ## Throws
 
 The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
 
 - MaxSize and MaxFiles must be greater than 0, or omitted.
+- MaxBatch must be greater than 0.
 - A FlFileDropZone takes one file unless Multiple is set, so MaxFiles needs Multiple.
 - AreaOnDrag shows the area of a FlFileDropZone that has a trigger in its place, so it needs ChildContent.
 - The files of a FlFileDropZone must have unique ids.

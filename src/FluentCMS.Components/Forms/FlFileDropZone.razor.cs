@@ -10,13 +10,14 @@ namespace FluentCMS.Components;
 // Sending is the host's: it sets Status, Progress and Error on each file. With no interactive mode the zone is
 // the plain file input, which posts with its form. With ChildContent the zone draws that trigger in place of its area
 // and no list: a click in the trigger opens the dialog, and the host places a FlFileList. The checks of Accept, MaxSize and MaxFiles are a courtesy
-// to the user; a server checks again whatever it is sent.
+// to the user; a server checks again whatever it is sent. MaxBatch bounds the work of one choice, not what the zone holds.
 public sealed partial class FlFileDropZone : IFlFieldControl
 {
     [Parameter] public bool Multiple { get; set; }
     [Parameter] public string? Accept { get; set; }
     [Parameter] public long? MaxSize { get; set; }
     [Parameter] public int? MaxFiles { get; set; }
+    [Parameter] public int MaxBatch { get; set; } = 100;
     [Parameter] public string? Title { get; set; }
     [Parameter] public string? Help { get; set; }
     [Parameter] public bool Disabled { get; set; }
@@ -47,6 +48,8 @@ public sealed partial class FlFileDropZone : IFlFieldControl
     private int _passes;
     // The current generation renders last, so it is the one this keeps.
     private InputFile? _input;
+    // How many files of the last choice were beyond MaxBatch.
+    private int _leftOut;
 
     public FlFileDropZone() => _binding = new FlFieldBinding(this);
 
@@ -66,6 +69,12 @@ public sealed partial class FlFileDropZone : IFlFieldControl
 
     private string RootClass => FlFieldBinding.WithHostClass("fl-file-drop-zone", AdditionalAttributes);
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
+    private string? LeftOutText => _leftOut switch
+    {
+        0 => null,
+        1 => Services.GetText(FlText.FileOneMoreNotAdded),
+        _ => Services.GetText(FlText.FileMoreNotAdded, _leftOut),
+    };
     private string? HelpId => string.IsNullOrWhiteSpace(Help) || _binding.Id is null ? null : $"{_binding.Id}__hint";
 
     public ValueTask<bool> FocusAsync(bool preventScroll = false) => FlFocus.FocusAsync(RendererInfo.IsInteractive, !Disabled && ChildContent is null, _input?.Element, preventScroll);
@@ -115,6 +124,10 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         {
             throw new InvalidOperationException("MaxSize and MaxFiles must be greater than 0, or omitted.");
         }
+        if (MaxBatch <= 0)
+        {
+            throw new InvalidOperationException("MaxBatch must be greater than 0.");
+        }
         if (MaxFiles > 1 && !Multiple)
         {
             throw new InvalidOperationException("A FlFileDropZone takes one file unless Multiple is set, so MaxFiles needs Multiple.");
@@ -161,10 +174,9 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         }
         IReadOnlyList<IBrowserFile> chosen = args.GetMultipleFiles(args.FileCount);
         // A drop can bring several files to an input that takes one; the dialog of the browser would have given one.
-        if (!Multiple)
-        {
-            chosen = [chosen[0]];
-        }
+        // A large choice is cut at MaxBatch, which bounds the rows; the files beyond it are only counted.
+        _leftOut = Multiple ? Math.Max(0, chosen.Count - MaxBatch) : 0;
+        chosen = [.. chosen.Take(Multiple ? MaxBatch : 1)];
 
         List<FlFile> files = [.. Files];
         List<FlFile> added = [];

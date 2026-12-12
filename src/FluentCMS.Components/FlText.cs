@@ -88,4 +88,6 @@ public enum FlText
     PaginationPageOf = 82,
     ComboboxSearchFailed = 83,
     CommandPaletteSearchFailed = 84,
+    FileOneMoreNotAdded = 85,
+    FileMoreNotAdded = 86,
 }

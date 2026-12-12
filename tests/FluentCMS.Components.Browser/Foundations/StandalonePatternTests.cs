@@ -58,6 +58,25 @@ public sealed class StandalonePatternTests(GalleryFixture gallery)
         Assert.True(Math.Abs(v[2] - v[3]) <= 0.5, $"{what}: the card is {v[2]} px high and its content {v[3]} px.");
     }
 
+    // The published site answers an address that is no file with index.html (gallery/wrangler.jsonc), so a nested page opens
+    // by its own address, and its relative links still start from the base.
+    [Fact(Explicit = true)]
+    public async Task PublishedStandaloneOpensANestedPageByItsAddress()
+    {
+        string address = Environment.GetEnvironmentVariable("FLUENTCMS_PUBLISHED_URL")
+            ?? throw new InvalidOperationException("Set FLUENTCMS_PUBLISHED_URL to the served standalone wwwroot.");
+        await using GalleryPage sample = await gallery.OpenBlankAsync("");
+        IPage page = sample.Page;
+        var site = new Uri(address);
+        Assert.True((await page.GotoAsync(new Uri(site, Message).AbsoluteUri))?.Ok);
+        await Expect(page.Locator("#standalone")).ToHaveAttributeAsync("data-interactive", "true");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Your session has ended");
+
+        await page.Locator("#standalone-back").ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Uri(site, "patterns#standalone").AbsoluteUri);
+        await Expect(page.Locator("main h1")).ToHaveTextAsync("CSS patterns");
+    }
+
     [Theory]
     [ModeData(Pages = [Form, Message])]
     public async Task TheColumnIsCentredInTheWindowAtItsMeasure(RenderMode mode, string path)

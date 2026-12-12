@@ -137,7 +137,7 @@ dotnet publish gallery/Gallery.Client -c Release -o artifacts/gallery
 
 The gallery is online at <https://components.fluentcms.com>, served by a Cloudflare Worker that has static assets and no script ([decision record 0023](docs/decisions/0023-gallery-on-a-cloudflare-worker.md)). `gallery/wrangler.jsonc` describes it: the folder of the site, the custom domain, and `single-page-application` for an address that is no file, which answers `index.html` with 200, so the address of every page opens the application. The site is at the root of its domain, so `index.html` keeps `<base href="/" />`. A link from one page of the gallery to another is still relative, never one that starts with `/`, so that the site also works from a folder.
 
-The **Gallery** workflow builds the site on every pull request and deploys nothing. A push to `main`, or a manual run on `main`, builds it and deploys it with a pinned version of Wrangler. Only the deploy job runs in the repository's `gallery` environment, which may deploy from `main` alone and holds two secrets that no other job sees:
+The **Gallery** workflow builds the site on every pull request and deploys nothing. Before it uploads anything, it serves the published files on the runner and runs the `PublishedStandalone` browser tests against them (see **The script**), so a site that fails them is never deployed. A push to `main`, or a manual run on `main`, builds it and deploys it with a pinned version of Wrangler. Only the deploy job runs in the repository's `gallery` environment, which may deploy from `main` alone and holds two secrets that no other job sees:
 
 - `CLOUDFLARE_API_TOKEN`: an API token of the Cloudflare account that holds the `fluentcms.com` zone, with two permissions and nothing else: **Account · Workers Scripts · Edit** for that account, and **Zone · Workers Routes · Edit** for the `fluentcms.com` zone. The first deploy creates the Worker and attaches the domain; Cloudflare then creates the DNS record and the certificate itself.
 - `CLOUDFLARE_ACCOUNT_ID`: the ID of that account.
@@ -176,7 +176,13 @@ If the native event does not carry the data a component needs, register a distin
 
 To add a behaviour, include a real specimen and a browser test of the interaction, both on direct entry and after navigation. Run it in static SSR, interactive server and WebAssembly. For an interactive binding, assert the value received by .NET, not just the value in the input. Verify custom event arguments in a trimmed publish as well.
 
-For the standalone check, publish and serve the gallery as described above under **The static site**. Set `FLUENTCMS_PUBLISHED_URL` to the served site's address, then run `dotnet test --project tests/FluentCMS.Components.Browser --explicit only --filter-method "*PublishedStandalone*" --minimum-expected-tests 1`. These tests require the published site; a normal browser run reports them as explicitly skipped.
+For the standalone check, publish the gallery as described above under **The static site**, and serve the publish as the Worker does, with index.html for an address that is no file:
+
+```powershell
+python .github/scripts/serve_site.py artifacts/gallery/wwwroot --port 5080
+```
+
+Set `FLUENTCMS_PUBLISHED_URL` to `http://127.0.0.1:5080/`, then run the tests one at a time, since in parallel they time out now and then: `dotnet test --project tests/FluentCMS.Components.Browser -c Release --explicit only --filter-method "*PublishedStandalone*" --minimum-expected-tests 1 --parallel none`. Install Chromium for the Release build first, with `bin/Release` in the path of the install script. These tests require the published site; a normal browser run reports them as explicitly skipped. The **Gallery** workflow runs them in the same way before it uploads the site.
 
 ## Tests
 

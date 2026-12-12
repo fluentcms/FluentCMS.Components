@@ -68,6 +68,10 @@
             }
         }
     }
+    @if (LeftOutText is not null)
+    {
+        <p class="fl-file-drop-zone__more" role="status">@LeftOutText</p>
+    }
     @if (ChildContent is null)
     {
         <FlFileList Files="Files" FilesChanged="@((IReadOnlyList<FlFile> files) => CurrentValue = files)" Disabled="Disabled" OnRetry="OnRetry" OnRemove="OnRemove" />

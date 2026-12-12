@@ -159,6 +159,39 @@ public sealed class SiteSettingsTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData(RenderMode.Static)]
+    public async Task NativePostIsLimitedBeforeItIsReadAndTheLogoRuleStays(RenderMode mode)
+    {
+        await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
+        IPage page = await OpenStaticAsync(context, mode);
+
+        // Over the logo rule but under the limit of the post: the page binds it and answers with its own message.
+        await page.Locator("#set-logo").SetInputFilesAsync(new FilePayload { Name = "large.png", MimeType = "image/png", Buffer = new byte[1024 * 1024 + 1024] });
+        NameValueCollection posted = await PostAsync(page, "#settings-save");
+        Assert.Equal($"large.png:{1024 * 1024 + 1024}", posted["file:logo"]);
+        await Expect(page.Locator("#settings-saved-logo")).ToHaveTextAsync("The logo large.png was not accepted: an SVG or PNG file up to 1 MB is needed.");
+
+        // The same post with a valid token, sent outside the browser, which may see the connection end before its answer.
+        // Just under the limit of the post it binds; just over it the read stops early. The token check was the reader, so
+        // it answers that the request is bad.
+        string token = await page.Locator("#settings-form input[name=__RequestVerificationToken]").InputValueAsync();
+        var address = new Uri(gallery.BaseAddress, $"{mode.Segment()}/{Path}");
+        Task<IAPIResponse> PostLogoAsync(int length) => context.APIRequest.PostAsync(address.AbsoluteUri, new()
+        {
+            Multipart = context.APIRequest.CreateFormData()
+                .Append("_handler", "settings-sample")
+                .Append("__RequestVerificationToken", token)
+                .Append("logo", new FilePayload { Name = "logo.png", MimeType = "image/png", Buffer = new byte[length] }),
+        });
+        IAPIResponse under = await PostLogoAsync(1024 * 1024 + 60 * 1024);
+        Assert.Equal(200, under.Status);
+        Assert.Contains("The logo logo.png was not accepted: an SVG or PNG file up to 1 MB is needed.", await under.TextAsync(), StringComparison.Ordinal);
+        IAPIResponse over = await PostLogoAsync(1024 * 1024 + 64 * 1024);
+        Assert.Equal(400, over.Status);
+        Assert.DoesNotContain("settings-form", await over.TextAsync(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Static)]
     public async Task NativeDiscardAndTypedDeleteConfirmationWorkWithoutJavaScript(RenderMode mode)
     {
         await using IBrowserContext context = await gallery.Browser.NewContextAsync(new() { JavaScriptEnabled = false });
