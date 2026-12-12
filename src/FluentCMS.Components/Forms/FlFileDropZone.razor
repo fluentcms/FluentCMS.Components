@@ -50,7 +50,7 @@
             }
             @foreach (int generation in Generations)
             {
-                <InputFile @key="generation" @ref="_input" OnChange="OnChosenAsync" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
+                <InputFile @key="generation" @ref="_input" OnChange="@(args => OnChosenAsync(args, generation))" @attributes="@(generation == _generation ? InputAttributes() : Retired)" />
             }
         </div>
         @if (ChildContent is not null)

@@ -231,6 +231,25 @@ public sealed class FlFileDropZoneTests : IDisposable
         Assert.Equal(2, cut.FindAll("input[type=file]").Count);
     }
 
+    // A change that the server hears after it retired the input belongs to that input, which holds its files.
+    [Fact]
+    public async Task AChoiceOfARetiredInputIsKeptWithThatInput()
+    {
+        var cut = _context.Render<Host>(p => p.Add(h => h.Answer, (held, proposed) => Task.FromResult(proposed)));
+        IRenderedComponent<InputFile> first = cut.FindComponent<InputFile>();
+        await Pick(cut, new Picked("a.txt", 1));
+        InputFile current = cut.FindComponents<InputFile>()[^1].Instance;
+
+        await cut.InvokeAsync(() => first.Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs([new Picked("b.txt", 1)])));
+        Assert.Equal(["a.txt", "b.txt"], cut.Instance.Files.Select(file => file.Name));
+        Assert.Equal([first.Instance, current], cut.FindComponents<InputFile>().Select(input => input.Instance));
+
+        cut.Find("button[aria-label='Remove a.txt']").Click();
+        Assert.Equal([first.Instance, current], cut.FindComponents<InputFile>().Select(input => input.Instance));
+        cut.Find("button[aria-label='Remove b.txt']").Click();
+        Assert.Same(current, cut.FindComponent<InputFile>().Instance);
+    }
+
     // The area and the trigger are one element, so a change of ChildContent keeps the inputs that hold the files.
     [Fact]
     public async Task AChangeOfChildContentKeepsTheInputsOfTheFilesHeld()
@@ -417,9 +436,12 @@ public sealed class FlFileDropZoneTests : IDisposable
 
         Assert.True(cut.Find("input[type=file]").HasAttribute("disabled"));
         Assert.All(cut.FindAll("li button"), button => Assert.True(button.HasAttribute("disabled")));
+        InputFile input = cut.FindComponent<InputFile>().Instance;
         Choose(cut, File("late.txt", 1));
         Assert.Equal("failed.png", Assert.Single(_model.Files).Name);
         Assert.Empty(_heard);
+        // The input took the files before the zone was disabled in the page, so it gives way all the same.
+        Assert.NotSame(input, cut.FindComponent<InputFile>().Instance);
     }
 
     [Fact]
