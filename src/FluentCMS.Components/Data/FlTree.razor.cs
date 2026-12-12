@@ -20,6 +20,7 @@ public sealed partial class FlTree
     [Parameter] public EventCallback<IReadOnlyList<string>> ExpandedChanged { get; set; }
     [Parameter] public string? Current { get; set; }
     [Parameter] public Func<FlTreeItem, CancellationToken, Task<IReadOnlyList<FlTreeItem>>>? LoadChildren { get; set; }
+    [Parameter] public EventCallback<FlTreeLoadError> OnLoadError { get; set; }
     [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -171,7 +172,7 @@ public sealed partial class FlTree
                 if (item is null || string.IsNullOrWhiteSpace(item.Id) || string.IsNullOrWhiteSpace(item.Text) || !_index.TryAdd(item.Id, item))
                 {
                     throw new InvalidOperationException(
-                        $"Each item of a tree needs a nonblank Text and an Id that no other item of the tree has, loaded children included; check '{item?.Id}'.");
+                        $"Each item of a tree needs a nonblank Text and an Id that no other item of the tree has; check '{item?.Id}'.");
                 }
                 if (ChildrenOf(item) is { } children)
                 {
@@ -251,13 +252,14 @@ public sealed partial class FlTree
     private async Task LoadAsync(Func<FlTreeItem, CancellationToken, Task<IReadOnlyList<FlTreeItem>>> loader, FlTreeItem item, BranchLoad load)
     {
         IReadOnlyList<FlTreeItem>? children = null;
+        Exception? error = null;
         try
         {
             children = await loader(item, load.Token) ?? [];
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            // Shown below as a failed load, unless nobody waits for this one any more.
+            error = exception;
         }
 
         // Only the load its branch waits for may answer. One that was given up, or replaced by another try or by other
@@ -268,30 +270,31 @@ public sealed partial class FlTree
         }
 
         load.Finish();
-        if (children is null)
-        {
-            load.Failed = true;
-            _failed = item;
-        }
-        else
+        if (children is not null)
         {
             load.Children = children;
             try
             {
                 Index();
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException exception)
             {
-                // Items the tree cannot hold are the host's fault to see, and the branch is left as one that failed.
+                // Children the tree cannot hold are data, not parameters: the branch fails and can be tried again.
                 load.Children = null;
-                load.Failed = true;
-                _failed = item;
+                error = exception;
                 Index();
-                StateHasChanged();
-                throw;
             }
         }
+        if (error is not null)
+        {
+            load.Failed = true;
+            _failed = item;
+        }
         StateHasChanged();
+        if (error is not null)
+        {
+            await OnLoadError.InvokeAsync(new FlTreeLoadError(item, error));
+        }
     }
 
     private Task OnRequestAsync(ChangeEventArgs args)
@@ -314,11 +317,14 @@ public sealed partial class FlTree
     }
 
     // A request is answered from what the host made of the one before it, so it waits for that answer. One that failed
-    // has reported that to its own event.
-    private static async Task InOrderAsync(Task previous, Func<Task> answer)
+    // has reported that to its own event. One still waiting when the tree goes is dropped: its host may be gone too.
+    private async Task InOrderAsync(Task previous, Func<Task> answer)
     {
         await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-        await answer();
+        if (!_disposed)
+        {
+            await answer();
+        }
     }
 
     // The script says what is wanted, not "toggle", so a request that arrives twice changes nothing the second time.

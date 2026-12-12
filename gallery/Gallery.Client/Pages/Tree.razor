@@ -29,15 +29,16 @@
     </Section>
 
     <Section Title="Branches that load" Id="loading">
-        <p>A branch with <code>Branch</code> set and no <code>Children</code> asks <code>LoadChildren</code> for them when it opens, and shows a spinner in the place of its toggle until they arrive. One load runs for a branch at a time, however often it is asked for. A branch that is closed gives its load up, and an answer that comes late is dropped. A branch with nothing in it says so. A load that fails leaves a row that tries again; focus goes back to the branch while it does.</p>
+        <p>A branch with <code>Branch</code> set and no <code>Children</code> asks <code>LoadChildren</code> for them when it opens, and shows a spinner in the place of its toggle until they arrive. One load runs for a branch at a time, however often it is asked for. A branch that is closed gives its load up, and an answer that comes late is dropped. A branch with nothing in it says so. A load fails when <code>LoadChildren</code> throws or returns children the tree cannot hold, such as an id it already has: the branch then shows a row that tries again, focus goes back to the branch while it does, and <code>OnLoadError</code> gives the host the item and the exception. The tree draws that row and says in its status region that the load failed; anything more, such as a toast or a log entry, is the host's to add from <code>OnLoadError</code>.</p>
         <Demo Column Narrow>
-            <FlTree id="tree-shares" Label="Shares" Items="Shares" Expanded="SharesOpen" LoadChildren="LoadShareAsync" />
+            <FlTree id="tree-shares" Label="Shares" Items="Shares" Expanded="SharesOpen" LoadChildren="LoadShareAsync" OnLoadError="ReportLoadError" />
         </Demo>
-        <p>Loads started: <output id="tree-loads-started">@_shareLoads</output>. Answered: <output id="tree-loads-answered">@_shareAnswers</output>. Held: <output id="tree-loads-held">@_held.Count</output>.</p>
+        <p>Loads started: <output id="tree-loads-started">@_shareLoads</output>. Answered: <output id="tree-loads-answered">@_shareAnswers</output>. Held: <output id="tree-loads-held">@_held.Count</output>. Last failure: <output id="tree-load-error">@_loadError</output>.</p>
         <div class="fl-cluster">
             <FlButton id="tree-hold" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_hold" OnClick="@(() => _hold = !_hold)">Hold each load</FlButton>
             <FlButton id="tree-release" Disabled="@(!RendererInfo.IsInteractive)" OnClick="Release">Answer the oldest held load</FlButton>
             <FlButton id="tree-fail" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_fail" OnClick="@(() => _fail = !_fail)">Fail each load</FlButton>
+            <FlButton id="tree-duplicate" Disabled="@(!RendererInfo.IsInteractive)" Pressed="_duplicate" OnClick="@(() => _duplicate = !_duplicate)">Answer with an id the tree holds</FlButton>
         </div>
         <p>A held load ignores that it was given up, so its answer comes late; it waits for at most 30 seconds.</p>
         <Example Code="@LoadingCode" />
@@ -101,7 +102,8 @@
             <ParameterRow Name="Expanded" Type="IReadOnlyList<string>" Default="[]">The ids of the open branches. Bind with <code>@@bind-Expanded</code>. An id that the tree does not hold yet is kept.</ParameterRow>
             <ParameterRow Name="ExpandedChanged" Type="EventCallback<IReadOnlyList<string>>" Default="none">The list as it would be with one branch opened or closed. With it the host owns the list and may keep the old one. Without it the tree keeps what the user opened.</ParameterRow>
             <ParameterRow Name="Current" Type="string?" Default="null">The id of the item for the page in view. It gets <code>aria-current="page"</code>.</ParameterRow>
-            <ParameterRow Name="LoadChildren" Type="Func<FlTreeItem, CancellationToken, Task<IReadOnlyList<FlTreeItem>>>?" Default="null">Returns the children of a branch that loads, when it opens. The token is cancelled when the load is given up. What it throws is a failed load. Without it such a branch has no toggle.</ParameterRow>
+            <ParameterRow Name="LoadChildren" Type="Func<FlTreeItem, CancellationToken, Task<IReadOnlyList<FlTreeItem>>>?" Default="null">Returns the children of a branch that loads, when it opens. The token is cancelled when the load is given up. What it throws, and children the tree cannot hold, are a failed load, which the branch shows with a row that tries again. Without it such a branch has no toggle.</ParameterRow>
+            <ParameterRow Name="OnLoadError" Type="EventCallback<FlTreeLoadError>" Default="none">A load that failed, while its branch still waits for it: the item and the exception. A load that was given up is not reported.</ParameterRow>
             <ParameterRow Name="AdditionalAttributes" Type="IReadOnlyDictionary<string, object>?" Default="null">Go on the list.</ParameterRow>
         </ParameterTable>
         <h3>FlTreeItem</h3>
@@ -162,6 +164,8 @@
     private int _shareAnswers;
     private bool _hold;
     private bool _fail;
+    private bool _duplicate;
+    private string _loadError = "none";
     private int _requests;
     private int _archiveLoads;
     private int _shareLoads;
@@ -343,6 +347,10 @@
         {
             throw new InvalidOperationException("The share did not answer.");
         }
+        if (_duplicate)
+        {
+            return [new("notes", "Notes.txt") { Icon = FlIcons.FileText }];
+        }
         return branch.Id == "drafts"
             ? []
             :
@@ -351,6 +359,8 @@
                 new($"{branch.Id}-answer", $"Answer {load}.txt") { Icon = FlIcons.File },
             ];
     }
+
+    private void ReportLoadError(FlTreeLoadError error) => _loadError = $"{error.Item.Text}, {error.Exception.GetType().Name}";
 
     private void Release()
     {
@@ -400,7 +410,7 @@
         """;
 
     private const string LoadingCode = """
-        <FlTree Label="Shares" Items="shares" LoadChildren="LoadAsync" />
+        <FlTree Label="Shares" Items="shares" LoadChildren="LoadAsync" OnLoadError="Report" />
 
         @code {
             private readonly IReadOnlyList<FlTreeItem> shares =
@@ -408,12 +418,16 @@
                 new("archive", "Archive") { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true },
             ];
 
-            // Each id is unique in the whole tree. What this throws is shown as a failed load.
+            // Each id is unique in the whole tree. What this throws, and children with an id the tree already holds,
+            // are a failed load: the branch offers to try again, and OnLoadError hears of it.
             private async Task<IReadOnlyList<FlTreeItem>> LoadAsync(FlTreeItem branch, CancellationToken cancellation)
             {
                 var files = await Files.ListAsync(branch.Id, cancellation);
                 return [.. files.Select(file => new FlTreeItem(file.Id, file.Name))];
             }
+
+            private void Report(FlTreeLoadError error) =>
+                Logger.LogWarning(error.Exception, "The children of {Item} could not be loaded.", error.Item.Id);
         }
         """;
 

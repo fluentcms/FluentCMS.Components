@@ -363,6 +363,50 @@ public sealed class TreeTests(GalleryFixture gallery)
         await Expect(page.Locator("#tree-shares [tabindex='0']")).ToHaveCountAsync(1);
     }
 
+    // On a server circuit an exception that escapes a component ends the circuit, and the row that tries again with it.
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task ChildrenTheTreeCannotHoldFailTheBranchWhichTriesAgainOnTheSameCircuit(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "tree");
+        IPage page = sample.Page;
+        var errors = new List<string>();
+        page.Console += (_, message) =>
+        {
+            if (message.Type == "error")
+            {
+                errors.Add(message.Text);
+            }
+        };
+        KeyboardDriver keys = page.Keys();
+        ILocator status = page.Locator("#tree-shares + [role='status']");
+        ILocator archive = Item(page, "tree-shares", "archive");
+        await Expect(Item(page, "tree-shares", "reports-answer")).ToHaveTextAsync("Answer 1.txt");
+
+        // The answer holds an id that the tree already has.
+        await page.Locator("#tree-duplicate").ClickAsync();
+        await Expect(page.Locator("#tree-duplicate")).ToHaveAttributeAsync("aria-pressed", "true");
+        await archive.FocusAsync();
+        await keys.PressAsync("ArrowRight");
+        ILocator retry = page.Locator("#tree-shares [data-fl-tree-retry='archive']");
+        await Expect(retry).ToHaveAccessibleNameAsync("Could not load. Try again");
+        await Expect(status).ToHaveTextAsync("Archive could not be loaded");
+        await Expect(page.Locator("#tree-load-error")).ToHaveTextAsync("Archive, InvalidOperationException");
+        await Expect(page.Locator("#tree-shares [data-fl-tree-item='notes']")).ToHaveCountAsync(1);
+
+        // The same circuit answers the row that tries again, and the branch loads.
+        await page.Locator("#tree-duplicate").ClickAsync();
+        await Expect(page.Locator("#tree-duplicate")).ToHaveAttributeAsync("aria-pressed", "false");
+        await archive.FocusAsync();
+        await keys.PressAsync("ArrowRight");
+        await Expect(retry).ToBeFocusedAsync();
+        await keys.PressAsync("Enter");
+        await Expect(Item(page, "tree-shares", "archive-summary")).ToHaveTextAsync("Summary.pdf");
+        await Expect(retry).ToHaveCountAsync(0);
+        await Expect(status).ToBeEmptyAsync();
+        Assert.Empty(errors);
+    }
+
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task ATreeOfLinksFollowsEnterAndAPressAndOpensItsBranchInPlace(RenderMode mode)
