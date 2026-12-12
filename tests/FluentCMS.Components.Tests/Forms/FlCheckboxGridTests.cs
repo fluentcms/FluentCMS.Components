@@ -393,6 +393,15 @@ public sealed class FlCheckboxGridTests : IDisposable
             .Add(c => c.Rows, Types)));
     }
 
+    [Fact]
+    public void AHostFormReachesEveryBoxThatPostsAValue()
+    {
+        var cut = Render(p => p.AddUnmatched("name", "grants").AddUnmatched("form", "elsewhere"));
+
+        Assert.NotEmpty(cut.FindAll("input[name=grants]"));
+        Assert.All(cut.FindAll("input[name=grants]"), box => Assert.Equal("elsewhere", box.GetAttribute("form")));
+    }
+
     private IRenderedComponent<FlCheckboxGrid> Render(Action<ComponentParameterCollectionBuilder<FlCheckboxGrid>> more, FlCheckboxGridCell[]? cells = null) =>
         _context.Render<FlCheckboxGrid>(p =>
         {

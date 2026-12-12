@@ -115,6 +115,16 @@ public sealed class FlSliderTests : IDisposable
     }
 
     [Fact]
+    public void AHostFormReachesTheReadOnlyValueThatIsPosted()
+    {
+        var cut = _context.Render<FlSlider<int>>(p => Bind(p, () => _model.Width).Add(s => s.Min, 320).Add(s => s.Max, 1920).Add(s => s.Step, 80)
+            .Add(s => s.ReadOnly, true).AddUnmatched("aria-label", "Width").AddUnmatched("form", "elsewhere"));
+
+        Assert.Equal("elsewhere", cut.Find("input[type=range]").GetAttribute("form"));
+        Assert.Equal("elsewhere", cut.Find("input[type=hidden]").GetAttribute("form"));
+    }
+
+    [Fact]
     public void InAFieldTheLabelAndHelpDescribeTheRangeAndAnErrorMarksIt()
     {
         var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Focal point, across").Add(f => f.Help, "0 is the left edge.")

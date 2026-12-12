@@ -1,0 +1,46 @@
+@page "/form-owner"
+@using FluentCMS.Components
+
+@* For browser tests: every input sits in form A and names form B with form=, so its value belongs to B alone. *@
+<h1>Form owner</h1>
+<form id="form-owner-b"></form>
+<form id="form-owner-a" class="fl-stack">
+    <FlTextInput @bind-Value="_text" name="text" form="form-owner-b" aria-label="Text" />
+    <FlNumberInput @bind-Value="_number" name="number" form="form-owner-b" aria-label="Number" />
+    <FlSelect @bind-Value="_select" Options="SelectOptions" name="select" form="form-owner-b" aria-label="Select" />
+    <FlCheckbox @bind-Value="_checkbox" name="checkbox" form="form-owner-b" Label="Checkbox" />
+    <FlCombobox TValue="string" @bind-Value="_single" Options="Options" name="single" form="form-owner-b" aria-label="Single" />
+    <FlCombobox TValue="string" @bind-Value="_singleReadOnly" Options="Options" name="single-read-only" form="form-owner-b" ReadOnly aria-label="Single, read-only" />
+    <FlCombobox TValue="string[]" @bind-Value="_multiple" Options="Options" name="multiple" form="form-owner-b" aria-label="Multiple" />
+    <FlCombobox TValue="string[]" @bind-Value="_multipleReadOnly" Options="Options" name="multiple-read-only" form="form-owner-b" ReadOnly aria-label="Multiple, read-only" />
+    <FlCombobox TValue="string" @bind-Value="_disabled" Options="Options" name="disabled" form="form-owner-b" Disabled aria-label="Disabled" />
+    <FlSlider TValue="int" @bind-Value="_slider" name="slider" form="form-owner-b" aria-label="Slider" />
+    <FlSlider TValue="int" @bind-Value="_sliderReadOnly" name="slider-read-only" form="form-owner-b" ReadOnly aria-label="Slider, read-only" />
+    <FlRadioGroup @bind-Value="_radio" Options="RadioOptions" name="radio" form="form-owner-b" aria-label="Radio" />
+    <FlSegmented @bind-Value="_segment" Options="SegmentOptions" name="segment" form="form-owner-b" aria-label="Segment" />
+    <FlCheckboxGrid @bind-Value="_grid" Label="Grid" RowTitle="Type" Rows="GridRows" Columns="GridColumns" name="grid" form="form-owner-b" />
+</form>
+
+@code {
+    private static readonly FlComboboxOption[] Options = [new("ada", "Ada"), new("jonas", "Jonas"), new("priya", "Priya")];
+    private static readonly FlSelectOption[] SelectOptions = [new("en", "English"), new("fr", "French")];
+    private static readonly FlRadioOption[] RadioOptions = [new("team", "Team"), new("public", "Public")];
+    private static readonly FlSegmentedOption[] SegmentOptions = [new("one", "One"), new("two", "Two")];
+    private static readonly FlCheckboxGridItem[] GridRows = [new("articles", "Articles")];
+    private static readonly FlCheckboxGridItem[] GridColumns = [new("read", "Read"), new("edit", "Edit")];
+
+    private string? _text = "hello";
+    private int? _number = 7;
+    private string? _select = "fr";
+    private bool _checkbox = true;
+    private string? _single = "ada";
+    private string? _singleReadOnly = "jonas";
+    private string[]? _multiple = ["ada", "priya"];
+    private string[]? _multipleReadOnly = ["jonas", "priya"];
+    private string? _disabled = "ada";
+    private int _slider = 30;
+    private int _sliderReadOnly = 40;
+    private string? _radio = "public";
+    private string? _segment = "two";
+    private IReadOnlyList<string> _grid = ["articles:edit"];
+}

@@ -43,7 +43,7 @@ Save the workspace language. Native validation requires a language before Save; 
 | `Size` | `FlSize` | `Medium` | Small, Medium or Large. |
 | `Disabled` | `bool` | `false` | Disable the whole select. Disabled options are shown but cannot be chosen. |
 | `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the native select. It answers `false` where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself. |
-| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Pass an `id`, `name`, or label and description references to the native select. A host `name` wins in any case; your class goes on the box. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Pass an `id`, `name`, or label and description references to the native select. A host `name` wins in any case; your class goes on the box. A `form` names the form the value posts with. |
 
 ## Keyboard and ARIA
 

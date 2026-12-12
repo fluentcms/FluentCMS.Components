@@ -62,7 +62,7 @@ This `EditForm` posts as an ordinary form in static mode. The lines you type arr
 | `AdvisoryMaxLength` | `int?` | `null` | A limit the field's counter counts against without enforcing it, so a longer paste stays whole. Not larger than `MaxLength`. See [Updating while typing](field.md). |
 | `UpdateOnInput` | `bool` | `false` | Sends the value to .NET on every input event instead of on change. An unfinished composition is held back until it ends. |
 | `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the textarea. It answers `false` where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself. |
-| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the `textarea`; your `class` joins its own and a `name` of your own, in any case, replaces the one from the expression. |
+| `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the `textarea`; your `class` joins its own and a `name` of your own, in any case, replaces the one from the expression. A `form` names the form the value posts with. |
 
 ## Keyboard and ARIA
 

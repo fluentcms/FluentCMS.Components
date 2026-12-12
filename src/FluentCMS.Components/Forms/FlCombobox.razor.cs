@@ -91,6 +91,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private object? StandaloneAttribute(string name) => Field is null ? FlFieldBinding.HostValue(AdditionalAttributes, name) : null;
 
     private IEnumerable<KeyValuePair<string, object>>? ControlAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedAttributes);
+    private string? FormOwner => FlFieldBinding.FormOwner(AdditionalAttributes);
     private IEnumerable<KeyValuePair<string, object>>? GroupAttributes => FlFieldBinding.Except(AdditionalAttributes, OwnedGroupAttributes);
     private bool IsRequired => _binding.IsRequired(AdditionalAttributes);
     private string? AriaInvalid => _binding.AriaInvalid(EditContext, FieldIdentifier, AdditionalAttributes);
