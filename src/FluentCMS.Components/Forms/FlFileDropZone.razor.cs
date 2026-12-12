@@ -43,6 +43,8 @@ public sealed partial class FlFileDropZone : IFlFieldControl
     // one takes its place; a retired input stays in the page, unseen, for as long as the zone holds a file it brought.
     private readonly List<Choice> _choices = [];
     private int _generation;
+    // How many times the host has passed parameters, so a choice can tell whether the host has rendered since it came.
+    private int _passes;
     // The current generation renders last, so it is the one this keeps.
     private InputFile? _input;
 
@@ -127,9 +129,10 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         }
         // A choice leaves once the host has held one of its files and holds none any more. Until the host has passed the
         // list that came of a choice, an older list says nothing about it: a host may store the new one after an await.
+        _passes++;
         _choices.RemoveAll(choice =>
         {
-            bool held = Files.Any(file => file.BrowserFile is { } inBrowser && choice.Files.Contains(inBrowser));
+            bool held = Holds(choice);
             choice.Seen |= held;
             return choice.Seen && !held;
         });
@@ -180,8 +183,12 @@ public sealed partial class FlFileDropZone : IFlFieldControl
             files.Add(file);
         }
 
-        _choices.Add(new Choice(_generation++, chosen));
-        CurrentValue = files;
+        var choice = new Choice(_generation++, chosen, _passes);
+        _choices.Add(choice);
+        // What CurrentValue does, keeping the task of the host, which may store the list after an await.
+        Value = files;
+        Task stored = ValueChanged.InvokeAsync(files);
+        EditContext?.NotifyFieldChanged(FieldIdentifier);
         foreach (FlFile file in replaced.Where(file => file.Status != FlFileStatus.Rejected))
         {
             await OnRemove.InvokeAsync(file);
@@ -190,7 +197,16 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         {
             await OnFilesAdded.InvokeAsync(added);
         }
+        await stored;
+        // The host has answered once its handlers are done. If it rendered since and holds none of the files, it refused
+        // them, filtered them out or stored them as data of its own, and no later list brings them back.
+        if (_passes != choice.Passes && !Holds(choice))
+        {
+            _choices.Remove(choice);
+        }
     }
+
+    private bool Holds(Choice choice) => Files.Any(file => file.BrowserFile is { } inBrowser && choice.Files.Contains(inBrowser));
 
     private string? Rejection(IBrowserFile file, int held)
     {
@@ -227,10 +243,11 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         base.Dispose(disposing);
     }
 
-    private sealed class Choice(int generation, IReadOnlyList<IBrowserFile> files)
+    private sealed class Choice(int generation, IReadOnlyList<IBrowserFile> files, int passes)
     {
         public int Generation { get; } = generation;
         public IReadOnlyList<IBrowserFile> Files { get; } = files;
+        public int Passes { get; } = passes;
         public bool Seen { get; set; }
     }
 }

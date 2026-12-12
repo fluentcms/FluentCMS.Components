@@ -54,6 +54,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private string _query = "";
     private string _answered = "";
     private int _ticket;
+    private int _typed;
     private bool _editing;
     private bool _loading;
 
@@ -247,6 +248,7 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
     private Task OnTextAsync(string? text)
     {
         _text = text ?? "";
+        _typed++;
         _editing = true;
         if (TakesText && CanChange)
         {
@@ -351,9 +353,9 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
         }
     }
 
-    private void Choose(FlComboboxOption option)
+    private void Choose(FlComboboxOption option, int typed)
     {
-        if (!CanChange || option.Disabled)
+        if (!CanChange || option.Disabled || typed != _typed)
         {
             return;
         }
@@ -397,10 +399,13 @@ public sealed partial class FlCombobox<TValue> : IFlFieldControl
         }
     }
 
-    // An option that cannot be chosen has no handler at all, so a click dispatched by script cannot choose it.
-    private EventCallback<MouseEventArgs> ChooseHandler(FlComboboxOption option) => CanChange && !option.Disabled
-        ? EventCallback.Factory.Create<MouseEventArgs>(this, () => Choose(option))
-        : default;
+    // An option that cannot be chosen has no handler at all, so a click dispatched by script cannot choose it. A click
+    // on an option rendered before the latest text was typed chooses nothing: the list it came from answered an older text.
+    private EventCallback<MouseEventArgs> ChooseHandler(FlComboboxOption option)
+    {
+        int typed = _typed;
+        return CanChange && !option.Disabled ? EventCallback.Factory.Create<MouseEventArgs>(this, () => Choose(option, typed)) : default;
+    }
 
     protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out TValue result, [NotNullWhen(false)] out string? validationErrorMessage) =>
         throw new NotSupportedException("FlCombobox sets its value from its options, not from text.");

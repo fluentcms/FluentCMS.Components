@@ -1,7 +1,9 @@
+using System.Linq.Expressions;
 using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FluentCMS.Components.Tests.Forms;
@@ -169,6 +171,85 @@ public sealed class FlFileDropZoneTests : IDisposable
         cut.Render(p => p.Add(z => z.Value, _model.Files));
         Assert.Equal("files", Assert.Single(cut.FindAll("input[type=file]")).Id);
         Assert.NotSame(first, cut.FindComponent<InputFile>().Instance);
+    }
+
+    [Fact]
+    public async Task AHostThatStoresTheListAfterAnAwaitKeepsTheInputOfTheChoice()
+    {
+        var stored = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cut = _context.Render<Host>(p => p.Add(h => h.Answer, async (held, proposed) =>
+        {
+            await stored.Task;
+            return proposed;
+        }));
+
+        Task choice = Pick(cut, new Picked("late.txt", 1));
+        // The host rendered with its old list while it waits: the choice is not decided by that.
+        Assert.Equal(2, cut.FindAll("input[type=file]").Count);
+
+        await cut.InvokeAsync(stored.SetResult);
+        await choice;
+        Assert.Equal(["late.txt"], cut.Instance.Files.Select(file => file.Name));
+        Assert.Equal(2, cut.FindAll("input[type=file]").Count);
+    }
+
+    // A choice whose files the host does not hold once it has answered leaves at once: a host that refuses it, filters out
+    // its refused files or stores the files as data of its own will never hold them, so their input would stay for good.
+    [Theory]
+    [InlineData("refuse")]
+    [InlineData("refuse later")]
+    [InlineData("filter")]
+    [InlineData("store")]
+    public async Task AChoiceTheHostDoesNotHoldLeavesNoInputBehind(string answer)
+    {
+        var cut = _context.Render<Host>(p => p.Add(h => h.Answer, async (held, proposed) => answer switch
+        {
+            "refuse" => held,
+            "refuse later" => await Task.Run(() => held),
+            "filter" => [.. proposed.Where(file => file.Status != FlFileStatus.Rejected)],
+            _ => [.. proposed.Select(file => file.BrowserFile is null ? file : new FlFile(file.Id, file.Name, file.Size) { Status = FlFileStatus.Done })],
+        }));
+
+        foreach (string name in new[] { "a.txt", "b.txt", "c.txt" })
+        {
+            // Larger than MaxSize, for a host that filters out what the zone refused.
+            await Pick(cut, new Picked(name, answer == "filter" ? 11 : 1));
+            Assert.Single(cut.FindAll("input[type=file]"));
+        }
+        Assert.Equal(answer == "store" ? ["a.txt", "b.txt", "c.txt"] : [], cut.Instance.Files.Select(file => file.Name));
+        Assert.Equal(answer == "store" ? 3 : 0, cut.FindAll("li.fl-file-drop-zone__file").Count);
+    }
+
+    [Fact]
+    public async Task AFilteredChoiceKeepsItsInputWhileTheHostHoldsOneOfItsFiles()
+    {
+        var cut = _context.Render<Host>(p => p.Add(h => h.Answer, (held, proposed) =>
+            Task.FromResult<IReadOnlyList<FlFile>>([.. proposed.Where(file => file.Status != FlFileStatus.Rejected)])));
+
+        await Pick(cut, new Picked("kept.txt", 1), new Picked("large.txt", 11));
+        Assert.Equal(["kept.txt"], cut.Instance.Files.Select(file => file.Name));
+        Assert.Equal(2, cut.FindAll("input[type=file]").Count);
+    }
+
+    // The area and the trigger are one element, so a change of ChildContent keeps the inputs that hold the files.
+    [Fact]
+    public async Task AChangeOfChildContentKeepsTheInputsOfTheFilesHeld()
+    {
+        var cut = _context.Render<Host>(p => p.Add(h => h.Answer, (held, proposed) => Task.FromResult(proposed)));
+        await Pick(cut, new Picked("a.txt", 1));
+        await Pick(cut, new Picked("b.txt", 1));
+        IReadOnlyList<InputFile> inputs = [.. cut.FindComponents<InputFile>().Select(input => input.Instance)];
+        Assert.Equal(3, inputs.Count);
+
+        await cut.InvokeAsync(cut.Instance.ToggleTrigger);
+        Assert.Equal(inputs, cut.FindComponents<InputFile>().Select(input => input.Instance));
+        Assert.Equal(3, cut.FindAll("div.fl-file-drop-zone__trigger > input[type=file]").Count);
+        Assert.Empty(cut.FindAll(".fl-file-drop-zone__area"));
+
+        await cut.InvokeAsync(cut.Instance.ToggleTrigger);
+        Assert.Equal(inputs, cut.FindComponents<InputFile>().Select(input => input.Instance));
+        Assert.Equal(3, cut.FindAll("div.fl-file-drop-zone__area > input[type=file]").Count);
+        Assert.Equal(["a.txt", "b.txt"], cut.Instance.Files.Select(file => file.BrowserFile!.Name));
     }
 
     // An element marked with data-fl-file-drop or data-fl-file-paste names the zone by this id, and the script gives the
@@ -469,8 +550,8 @@ public sealed class FlFileDropZoneTests : IDisposable
 
         Assert.Equal("fl-file-drop-zone host-zone", cut.Find("div.fl-file-drop-zone").ClassName);
         Assert.Empty(cut.FindAll(".fl-file-drop-zone__area, .fl-file-drop-zone__list, .fl-file-drop-zone__area--page"));
-        Assert.Single(cut.FindAll("div.fl-file-drop-zone > span.fl-file-drop-zone__trigger > button#upload"));
-        IElement input = Assert.Single(cut.FindAll("span.fl-file-drop-zone__trigger > input.fl-file-drop-zone__input[type=file]"));
+        Assert.Single(cut.FindAll("div.fl-file-drop-zone > div.fl-file-drop-zone__trigger > button#upload"));
+        IElement input = Assert.Single(cut.FindAll("div.fl-file-drop-zone__trigger > input.fl-file-drop-zone__input[type=file]"));
         Assert.Equal("media", input.Id);
         Assert.True(input.HasAttribute("multiple"));
         Assert.Equal("-1", input.GetAttribute("tabindex"));
@@ -483,7 +564,7 @@ public sealed class FlFileDropZoneTests : IDisposable
         Assert.Equal(["added notes.txt"], _heard);
         Assert.Empty(cut.FindAll(".fl-file-drop-zone__list"));
         // The choice retired its input, and a new one takes the place in the trigger.
-        Assert.Equal(2, cut.FindAll("span.fl-file-drop-zone__trigger > input[type=file]").Count);
+        Assert.Equal(2, cut.FindAll("div.fl-file-drop-zone__trigger > input[type=file]").Count);
     }
 
     [Fact]
@@ -569,6 +650,10 @@ public sealed class FlFileDropZoneTests : IDisposable
     private static void ChooseIn(IRenderedComponent<FlField> cut, params InputFileContent[] files) =>
         cut.FindComponents<InputFile>()[^1].UploadFiles(files);
 
+    // The choice as the browser makes it, without waiting for the host to answer it.
+    private static Task Pick(IRenderedComponent<Host> cut, params IBrowserFile[] files) =>
+        cut.InvokeAsync(() => cut.FindComponents<InputFile>()[^1].Instance.OnChange.InvokeAsync(new InputFileChangeEventArgs(files)));
+
     private ComponentParameterCollectionBuilder<FlFileDropZone> Zone(ComponentParameterCollectionBuilder<FlFileDropZone> parameters) =>
         parameters.Add(z => z.Value, _model.Files).Add(z => z.ValueExpression, () => _model.Files).Add(z => z.ValueChanged, files => _model.Files = files);
 
@@ -576,6 +661,47 @@ public sealed class FlFileDropZoneTests : IDisposable
         parameters.Add(z => z.OnFilesAdded, added => _heard.Add($"added {string.Join(", ", added.Select(file => file.Name))}"))
             .Add(z => z.OnRetry, file => _heard.Add($"retry {file.Name}"))
             .Add(z => z.OnRemove, file => _heard.Add($"removed {file.Name}"));
+
+    // A host that is a component, so it renders after each answer as a page does. Its answer to the list the zone proposes
+    // is the list it stores, when it is ready.
+    private sealed class Host : ComponentBase
+    {
+        [Parameter] public Func<IReadOnlyList<FlFile>, IReadOnlyList<FlFile>, Task<IReadOnlyList<FlFile>>> Answer { get; set; } = default!;
+        private bool _trigger;
+
+        public IReadOnlyList<FlFile> Files { get; private set; } = [];
+
+        public void ToggleTrigger()
+        {
+            _trigger = !_trigger;
+            StateHasChanged();
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<FlFileDropZone>(0);
+            builder.AddComponentParameter(1, nameof(FlFileDropZone.Value), Files);
+            builder.AddComponentParameter(2, nameof(FlFileDropZone.ValueChanged),
+                EventCallback.Factory.Create<IReadOnlyList<FlFile>>(this, async proposed => Files = await Answer(Files, proposed)));
+            builder.AddComponentParameter(3, nameof(FlFileDropZone.ValueExpression), (Expression<Func<IReadOnlyList<FlFile>>>)(() => Files));
+            builder.AddComponentParameter(4, nameof(FlFileDropZone.Multiple), true);
+            builder.AddComponentParameter(5, nameof(FlFileDropZone.MaxSize), 10L);
+            builder.AddComponentParameter(6, "aria-label", "Files");
+            builder.AddComponentParameter(7, nameof(FlFileDropZone.ChildContent),
+                _trigger ? (RenderFragment)(trigger => trigger.AddMarkupContent(0, "<button type=\"button\">Upload</button>")) : null);
+            builder.CloseComponent();
+        }
+    }
+
+    private sealed class Picked(string name, long size) : IBrowserFile
+    {
+        public string Name => name;
+        public DateTimeOffset LastModified => default;
+        public long Size => size;
+        public string ContentType => "text/plain";
+
+        public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default) => new MemoryStream(new byte[size]);
+    }
 
     private sealed class Upload
     {
