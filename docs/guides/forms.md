@@ -142,6 +142,8 @@ What each part is for:
 
 The browser checks first. `Required` renders the `required` attribute, and `Min` and `Max` the limits of a number, so a browser refuses to send an empty name or 500 seats before the server hears of it. The host's rule still decides: here the input allows up to 100 and the model allows 12, and a post of 18 comes back with "Choose from 1 to 12 seats." on the Seats field. To let the server answer every case, give a submit button the native `formnovalidate` attribute; `FlButton` passes it through.
 
+A form can spread its fields over the tabs of an `FlTabs`. When the browser refuses a submit, the library's script shows the panel of the first invalid control, and opens a closed `FlDisclosure` around it, before the browser focuses it and shows its message; a bound tab hears the change. Every panel stays in the form, so a post carries the fields of all of them. Do not disable the controls of hidden panels to skip their checks: a disabled control is not posted. The Tabs page of the gallery shows such a form.
+
 By default `DataAnnotationsValidator` does not walk into nested objects: a rule on `Project.Address.City` is not checked at submit. That is the framework's behaviour and not the inputs'. The Form submission page of the gallery shows one way to add the check.
 
 ## A form that posts with no interactive mode

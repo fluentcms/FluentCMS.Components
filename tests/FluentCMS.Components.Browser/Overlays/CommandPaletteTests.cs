@@ -269,6 +269,48 @@ public sealed class CommandPaletteTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task AKeyOrAPressBeforeTheListAnswersTheTextRunsNoResultOfTheOlderText(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "command-palette");
+        IPage page = await ReadyAsync(sample, mode);
+        KeyboardDriver keys = page.Keys();
+        ILocator dialog = page.Locator(Find);
+        ILocator list = dialog.GetByRole(AriaRole.Listbox, new() { IncludeHidden = true });
+        ILocator log = page.Locator("#palette-find-log");
+        ILocator ran = page.Locator("#palette-find-ran");
+        string address = page.Url;
+
+        await page.Locator(FindOpener).FocusAsync();
+        await keys.PressAsync("Enter");
+        await HeardAsync(dialog, 1);
+        await Expect(Options(dialog)).ToHaveCountAsync(4);
+        await Expect(dialog.Locator("[role=option][aria-selected=true]")).ToHaveCountAsync(1);
+
+        // Arrow Up and Enter on the suggestions would follow the last of them.
+        await keys.TypeBeforeTheAnswerAsync("pr", ["ArrowUp", "Enter"]);
+        await Expect(log).ToHaveTextAsync("pr");
+        await Expect(list).ToHaveAttributeAsync("data-fl-query", "pr");
+        await Expect(ran).ToHaveTextAsync("(none)");
+        await Expect(page).ToHaveURLAsync(address);
+        await Expect(dialog).ToBeVisibleAsync();
+        // The arrow key moves once the list answers: up from no result is the last one.
+        Assert.True(await Options(dialog).CountAsync() > 1);
+        ILocator last = Options(dialog).Last;
+        await Expect(last).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(page.Locator("#palette-find-input")).ToHaveAttributeAsync("aria-activedescendant", (await last.GetAttributeAsync("id"))!);
+
+        string stale = (await Options(dialog).First.GetAttributeAsync("id"))!;
+        await keys.TypeBeforeTheAnswerAsync("web", [], stale);
+        await Expect(log).ToHaveTextAsync("pr, web");
+        await Expect(list).ToHaveAttributeAsync("data-fl-query", "web");
+        await Expect(ran).ToHaveTextAsync("(none)");
+        await Expect(page).ToHaveURLAsync(address);
+        await Expect(dialog).ToBeVisibleAsync();
+        await Expect(page.Locator("#palette-find-state")).ToHaveTextAsync("yes");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task TheModelOpensThePaletteAndFocusGoesBackToTheControlThatHadIt(RenderMode mode)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, "command-palette");

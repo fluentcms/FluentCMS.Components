@@ -246,10 +246,11 @@ public sealed partial class FlCommandPalette
     }
 
     // The palette closes before the host hears of the choice, so that focus is back on the page when a command runs.
-    private async Task RunAsync(FlCommandPaletteItem item)
+    private async Task RunAsync(FlCommandPaletteItem item, int ticket)
     {
-        // A second press that was sent before the first one closed the palette runs nothing.
-        if (!_open)
+        // A second press that was sent before the first one closed the palette runs nothing, nor does a press on a
+        // result rendered for an older text.
+        if (!_open || ticket != _ticket)
         {
             return;
         }
@@ -258,9 +259,11 @@ public sealed partial class FlCommandPalette
     }
 
     // An item that cannot run has no handler at all, so a click dispatched by script cannot run it.
-    private EventCallback<MouseEventArgs> RunHandler(FlCommandPaletteItem item) => item.Disabled
-        ? default
-        : EventCallback.Factory.Create<MouseEventArgs>(this, () => RunAsync(item));
+    private EventCallback<MouseEventArgs> RunHandler(FlCommandPaletteItem item)
+    {
+        int ticket = _ticket;
+        return item.Disabled ? default : EventCallback.Factory.Create<MouseEventArgs>(this, () => RunAsync(item, ticket));
+    }
 
     void IDisposable.Dispose()
     {

@@ -1,5 +1,6 @@
 @page "/tabs"
 @using FluentCMS.Components
+@using Microsoft.AspNetCore.Components.Forms
 
 <GalleryPage Title="Tabs" Level="ComponentLevel.Native">
     <Lede>Views of one subject, one shown at a time: the parts of an item, or saved views of a list. The selected tab is in the accent text with a line under it. When each tab is a page of its own, the same row is a list of links.</Lede>
@@ -202,6 +203,34 @@
         </Demo>
     </Section>
 
+    <Section Title="A form across tabs" Id="form">
+        <p>A form can put its fields on several tabs. Every panel stays in the form, so a post carries the fields of all of them, also those of a hidden panel. When the browser refuses a submit, the script shows the panel of the first invalid control, as a press on its tab would, so that the browser can focus it and show its message; a bound tab hears the change. Do not disable the controls of hidden panels to skip their checks: a disabled control is not posted.</p>
+        @if (_profileSaved is not null)
+        {
+            <p class="gallery-note" role="status" id="tabs-form-saved">@_profileSaved</p>
+        }
+        <Demo Column Narrow>
+            <EditForm id="tabs-form" Model="Profile" FormName="tabs-profile" OnSubmit="SaveProfile" class="fl-stack">
+                <FlTabs id="tabs-form-tabs" Label="Profile" @bind-Value="_profileTab">
+                    <FlTab Value="name" Text="Name">
+                        <FlField Label="Display name" Required>
+                            <FlTextInput id="tabs-form-name" @bind-Value="Profile!.Name" />
+                        </FlField>
+                    </FlTab>
+                    <FlTab Value="contact" Text="Contact">
+                        <FlField Label="Email address" Required>
+                            <FlTextInput id="tabs-form-email" @bind-Value="Profile!.Email" Type="FlTextInputType.Email" />
+                        </FlField>
+                    </FlTab>
+                </FlTabs>
+                <div class="fl-cluster">
+                    <FlButton id="tabs-form-save" Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save</FlButton>
+                </div>
+            </EditForm>
+        </Demo>
+        <Example Code="@FormCode" />
+    </Section>
+
     <Section Title="Without a script" Id="no-script">
         <p>The server sends a page that works before the script runs and where it never does. Each tab is a link to its panel, and every panel is in the page under the list, in the order of the tabs. The disabled Billing has neither a link nor a panel. When the script runs, in any render mode, it makes the list a tab list, keeps one panel in view and hides the others. Until then, in a browser that runs scripts, only the selected panel, or the one a link points to, is shown, so the page does not jump.</p>
         <p>Turn scripts off in the browser and open the static mode of this page to see the form without a script.</p>
@@ -239,6 +268,7 @@
             <SpecRow Name="ARIA and keys"><ul><li>The tabs pattern, with automatic activation. The list has a name; a tab has <code>aria-selected</code> and <code>aria-controls</code>; a panel has <code>aria-labelledby</code> and <code>tabindex="0"</code>.</li><li>Roving focus: only the selected tab is in the tab order. Left and Right move to the tab before and after, in the reading direction, and wrap around; Home and End go to the first and the last; Space chooses the tab in focus. The tab that takes focus is selected.</li><li>Tab leaves the list for the panel.</li><li>A disabled tab has <code>aria-disabled="true"</code> and no <code>href</code>, and is passed over. A disabled page also keeps <code>role="link"</code>.</li><li>A tab with a status dot is named by <code>aria-label</code>, with what the dot means at the end, after a comma. A hidden text inside the tab would be read with a space before that comma, since a browser puts one around a box that is out of the line.</li><li>As pages: native links, and <code>aria-current="page"</code> on the current one.</li></ul></SpecRow>
             <SpecRow Name="Order">The host's children are rendered twice, once in the list, where each <code>FlTab</code> draws its tab, and once after it, where each draws its panel, so tabs and panels keep the host's order and keys. Put only <code>FlTab</code> components in a <code>FlTabs</code>.</SpecRow>
             <SpecRow Name="Ownership">The component renders the ids, the links, <code>aria-controls</code>, <code>aria-disabled</code>, the selected panel's <code>data-fl-selected</code> and <code>data-fl-tabs</code>, which counts the presses .NET has answered. The script owns <code>role</code>, <code>aria-selected</code>, <code>tabindex</code>, <code>hidden</code> and the panel's <code>aria-labelledby</code>. It shows a press at once; in an interactive mode, once the host has decided every press, it shows the tab .NET rendered, so a host that refuses a change wins without a race, and focus that is still in the list moves with it. When the tabs become pages, the script takes its roles back.</SpecRow>
+            <SpecRow Name="Forms">A form can spread its fields over the panels. A hidden panel stays in the form, so a post carries its fields. When the browser refuses a submit, the script shows the panel of the first invalid control, as a press on its tab would, before the browser focuses it and shows its message. Do not disable the controls of hidden panels to skip their checks: a disabled control is not posted.</SpecRow>
             <SpecRow Name="Level">Native. The script makes the tabs in static rendering, in the interactive modes and on a plain page. Without a script, the tabs are links to panels that are all in the page. Pages are links and need no script.</SpecRow>
             <SpecRow Name="Classes"><code>fl-tabs</code>; <code>--contained</code>; parts <code>fl-tabs__list</code>, <code>__actions</code>, <code>__tab</code> (with <code>__count</code>, <code>__dot</code> and its tones <code>--success</code>, <code>--warning</code>, <code>--danger</code>), <code>__panel</code>, <code>__inset</code> for the content of a contained panel.</SpecRow>
             <SpecRow Name="Tokens">Row height, inset and gap; the text, muted text, border, hover, pressed, accent, accent soft, accent text, neutral soft and text, the solids of success, warning and danger, and the disabled colours; the focus ring inside the tab. Own: <code>--fl-tabs-height</code>, <code>-inset</code>, <code>-gap</code>, <code>-fg</code>, <code>-fg-hover</code>, <code>-wash</code>, <code>-wash-pressed</code>, <code>-indicator</code>, <code>-count-bg</code>, <code>-count-fg</code>, <code>-dot</code>.</SpecRow>
@@ -248,6 +278,23 @@
 
 @code {
     [CascadingParameter] public GalleryContext Context { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "tabs-profile")]
+    private ProfileForm? Profile { get; set; }
+
+    private string? _profileTab = "name";
+    private string? _profileSaved;
+
+    protected override void OnInitialized() => Profile ??= new ProfileForm();
+
+    private void SaveProfile() => _profileSaved = $"Saved {Profile!.Name}, {Profile.Email}.";
+
+    private sealed class ProfileForm
+    {
+        public string? Name { get; set; }
+
+        public string? Email { get; set; }
+    }
 
     private static readonly string[] States = ["Rest", "Hover", "Focus", "Pressed", "Selected", "Disabled"];
     private static readonly string[] Rows = ["Tab", "Selected", "Icon, count, dot"];
@@ -374,6 +421,24 @@
             <FlTab Value="domains" Text="Domains" Href="settings/domains" />
             <FlTab Value="keys" Text="API keys" Count="3" Href="settings/keys" />
         </FlTabs>
+        """;
+
+    private const string FormCode = """
+        <EditForm Model="profile" FormName="profile" OnSubmit="Save">
+            <FlTabs Label="Profile" @bind-Value="tab">
+                <FlTab Value="name" Text="Name">
+                    <FlField Label="Display name" Required>
+                        <FlTextInput @bind-Value="profile.Name" />
+                    </FlField>
+                </FlTab>
+                <FlTab Value="contact" Text="Contact">
+                    <FlField Label="Email address" Required>
+                        <FlTextInput @bind-Value="profile.Email" Type="FlTextInputType.Email" />
+                    </FlField>
+                </FlTab>
+            </FlTabs>
+            <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit">Save</FlButton>
+        </EditForm>
         """;
 
     private const string BindingCode = """
