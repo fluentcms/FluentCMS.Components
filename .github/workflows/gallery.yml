@@ -1,7 +1,8 @@
 name: Gallery
 
 # The gallery as a static site, in WebAssembly alone (CONTRIBUTING.md, The static site). A pull request builds it, so that
-# a change that breaks the site shows before it merges, and deploys nothing. A push to main, and a manual run on main,
+# a change that breaks the site shows before it merges, and deploys nothing. Before anything is uploaded, the build job serves
+# the published files as the Worker does and runs the PublishedStandalone browser tests against them. A push to main, and a manual run on main,
 # also deploy it to the Cloudflare Worker of gallery/wrangler.jsonc, at https://components.fluentcms.com (decision record
 # 0023). Only the deploy job runs in the gallery environment, which holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 on:
@@ -21,7 +22,7 @@ jobs:
   build:
     name: Build the static site
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -31,6 +32,25 @@ jobs:
       - uses: ./.github/actions/setup-dotnet
       - name: Publish the gallery
         run: dotnet publish gallery/Gallery.Client -c Release -o artifacts/gallery
+      - name: Build browser tests
+        run: dotnet build tests/FluentCMS.Components.Browser -c Release
+      - name: Cache Playwright engine
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-ubuntu-24.04-${{ runner.arch }}-chromium-${{ hashFiles('tests/FluentCMS.Components.Browser/bin/Release/net10.0/.playwright/package/browsers.json') }}
+      # The ubuntu-24.04 image already has the libraries Chromium needs, so it skips the apt step.
+      - name: Install Chromium
+        run: pwsh tests/FluentCMS.Components.Browser/bin/Release/net10.0/playwright.ps1 install chromium
+      # The tests run one at a time: in parallel they timed out now and then. Only the files that pass are uploaded.
+      - name: Test the published site
+        env:
+          FLUENTCMS_PUBLISHED_URL: http://127.0.0.1:5080/
+        run: |
+          python3 .github/scripts/serve_site.py artifacts/gallery/wwwroot --port 5080 > "$RUNNER_TEMP/serve.log" 2>&1 &
+          curl --silent --fail --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null "$FLUENTCMS_PUBLISHED_URL"
+          dotnet test --project tests/FluentCMS.Components.Browser -c Release --no-build --explicit only \
+            --filter-method '*PublishedStandalone*' --minimum-expected-tests 1 --parallel none
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:

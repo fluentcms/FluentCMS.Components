@@ -69,9 +69,15 @@ app.MapPost("/upload-check", (IFormFileCollection files) =>
     return Results.Content(page.ToString(), "text/html; charset=utf-8");
 }).WithMetadata(new RequestSizeLimitAttribute(48 * 1024));
 
+// A page reads a posted form before it binds it, so the size of a post is limited first. The largest form is the static Site
+// settings page, with a logo of up to 1 MiB that the page checks itself; 64 KiB more is room for its fields and the multipart
+// framing. A larger post is refused before it is read to the end.
+const long PagePostLimit = 1024 * 1024 + 64 * 1024;
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddInteractiveWebAssemblyRenderMode()
-    .AddAdditionalAssemblies(typeof(Routes).Assembly);
+    .AddAdditionalAssemblies(typeof(Routes).Assembly)
+    .WithMetadata(new RequestSizeLimitAttribute(PagePostLimit), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = PagePostLimit });
 
 app.Run();
