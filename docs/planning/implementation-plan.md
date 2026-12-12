@@ -1,6 +1,6 @@
 # FluentCMS Components: implementation plan
 
-Status: draft for review, 7 December 2026. Milestones C0 to C4 are done: every component of section 5 is built, and `0.1.0-preview.8` is the current preview. The admin's requests [#310](https://github.com/fluentcms/FluentCMS.Components/issues/310), [#319](https://github.com/fluentcms/FluentCMS.Components/issues/319) and [#332](https://github.com/fluentcms/FluentCMS.Components/issues/332) are done. C5 happens in the FluentCMS repository, and this repository does not record its state; C6 is open: the API review is done, its decisions are applied and the API is shipped (C-58), and the screen reader pass and the Safari pass are not yet done.
+Status: 12 December 2026. Milestones C0 to C4 are done: every component of section 5 is built, and `1.0.0` is the stable version, published on the maintainer's decision of 12 December 2026. The admin's requests [#310](https://github.com/fluentcms/FluentCMS.Components/issues/310), [#319](https://github.com/fluentcms/FluentCMS.Components/issues/319) and [#332](https://github.com/fluentcms/FluentCMS.Components/issues/332) are done. C5 happens in the FluentCMS repository, and this repository does not record its state; of C6, the API review is done, its decisions are applied and the API is shipped (C-58), and `1.0.0` is published (C-59); the screen reader pass and the Safari pass are not yet done and stay open.
 
 FluentCMS Components is an opinionated, minimal Blazor component library. It is the user interface layer of the [FluentCMS](https://github.com/fluentcms/FluentCMS) admin, and it can be used without the CMS. This document says what the library is, how it is built and tested, in which order, and how the FluentCMS admin is rebuilt on it.
 
@@ -262,7 +262,7 @@ The tools are the ones FluentCMS already uses, so contributors meet nothing new.
 
 Two passes are run by hand, since no test covers them: a screen reader pass (NVDA and VoiceOver) of every Native and Interactive component, scripted in `docs/`, and a pass of the overlays in real Safari on macOS and iOS.
 
-Both were postponed on 30 November 2026, out of C3 and C4, which had neither a tester nor Apple hardware. They are gates of C6 and are owed before `1.0.0`: the screen reader pass is [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99), the Safari pass is [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142). No milestone before C6 waits for them, and no preview claims either result. After its first run the screen reader pass is repeated before each minor release.
+Both were postponed on 30 November 2026, out of C3 and C4, which had neither a tester nor Apple hardware. They were gates of C6, owed before `1.0.0`. On 12 December 2026 the maintainer chose to publish `1.0.0` without them; they stay open and are owed after it: the screen reader pass is [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99), the Safari pass is [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142). No milestone before C6 waits for them, and no release claims either result. After its first run the screen reader pass is repeated before each minor release.
 
 ## 8. CI and releases
 
@@ -271,7 +271,7 @@ Both were postponed on 30 November 2026, out of C3 and C4, which had neither a t
 - **Previews**: a tag `v0.3.0-preview.2` publishes that version to nuget.org, and a merge never does (D17).
 - **Releases**: a tag `v0.3.0` publishes the stable version and creates the GitHub release with its notes.
 - **Signing in to nuget.org** uses trusted publishing, as FluentCMS does. The maintainer adds a trusted publishing policy for this repository on nuget.org and the `NUGET_USER` secret of a `release` environment.
-- **Versioning** is semantic. Before `1.0.0` a minor version may break the API, and says so in its notes. The version comes from the tag; no versioning tool is added.
+- **Versioning** is semantic. Before `1.0.0` a minor version could break the API; since `1.0.0` only a major version may. The version comes from the tag; no versioning tool is added.
 - **Working rules** are those of FluentCMS: every change starts from an issue, a branch per issue, a pull request into `main`, short imperative commit titles, decision records in `docs/decisions/`.
 
 ## 9. Rebuilding the FluentCMS admin
@@ -324,7 +324,7 @@ Without the property the build uses the pinned package, so CI and other contribu
 | C3 Overlays and feedback | Overlay base, dialog, drawer, menu, popover, tooltip, split button, toasts, combobox | The entry editor reference screen passes, and the list has its bulk actions and filters |
 | C4 Complete preview | Tree, file drop zone, command palette, sortable list; visual regression tests; the guides | A feature-complete preview is published, with every component documented |
 | C5 The admin rebuilt | Slices S1 to S5 in FluentCMS; the old layer and Fluent UI Blazor removed; the feature branch merged | FluentCMS `main` runs on the library, and a release candidate of the library is published |
-| C6 Stable | API review and freeze, package validation; the screen reader pass and the pass in real Safari (section 7) | Both passes are recorded, and `1.0.0` is published, before FluentCMS `1.0.0` |
+| C6 Stable | API review and freeze, package validation; the screen reader pass and the pass in real Safari (section 7) | `1.0.0` is published before FluentCMS `1.0.0`; both passes are recorded after it (section 7) |
 
 No dates are given. The order is fixed; C1 to C3 can overlap where two people work.
 
@@ -446,7 +446,7 @@ C-47 was postponed to C6.
 | --- | --- |
 | A library designed without its consumer meets the real admin late, and its API has gaps. | The reference screens of section 4.8 are real screens, not samples; a short spike at the end of C2 rebuilds the admin's shell on a throwaway FluentCMS branch; before `1.0.0` the API may still change. |
 | Static SSR makes the behaviour-heavy components slow to build. | Native elements first; the spike, which found the overlays native in every target browser (decision record 0003); the three levels of section 4.4 let a component ship with a documented fallback. |
-| A native feature is missing in one of the target browsers. | The spike names them (interest invokers outside Chromium); the script covers the gap; the nightly run in Firefox and WebKit watches for regressions; real Safari is checked on a Mac in C6, before `1.0.0` (#142). |
+| A native feature is missing in one of the target browsers. | The spike names them (interest invokers outside Chromium); the script covers the gap; the nightly run in Firefox and WebKit watches for regressions; real Safari is checked on a Mac in C6 (#142), which `1.0.0` did not wait for. |
 | The admin's accessibility gets worse than it is today. | The rules of section 5 are tests here; the admin's own accessibility walk and keyboard loop gate every slice; the screen reader pass in C6 and before each minor release after it. |
 | Rebuilding every admin screen is more work than renaming components. | It is the cost of the new design, which needs new markup in any case; the slices keep each step reviewable. |
 | Two repositories slow daily work. | The local source switch of section 9.3; previews by tag. |

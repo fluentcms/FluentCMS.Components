@@ -7,14 +7,14 @@ An opinionated, minimal Blazor component library: native HTML, one stylesheet, o
 - **Accessible by default.** WCAG 2.2 AA, full keyboard use, right-to-left layout, light and dark.
 - **One look**, themed through tokens: accent, radius, density and typeface.
 
-This is a preview. Before `1.0.0` a minor version may change the API, and its notes say so.
+The API is stable since `1.0.0` and follows semantic versioning. A pass with screen readers and one in real Safari on macOS and iOS have not been run yet.
 
 ## Use it
 
 The package targets `net10.0`. Start from `dotnet new blazor --empty`: the full template brings Bootstrap and sample rules that override the library.
 
 ```text
-dotnet add package FluentCMS.Components --prerelease
+dotnet add package FluentCMS.Components
 ```
 
 Link the stylesheet in the `<head>` of `Components/App.razor`, before your own, and put `fl-root` on the `<body>`:

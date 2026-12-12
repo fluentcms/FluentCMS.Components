@@ -14,10 +14,10 @@ The guide for someone who adds a component to the library itself is [Implementin
 
 ## Get the package
 
-The package is [FluentCMS.Components](https://www.nuget.org/packages/FluentCMS.Components) on nuget.org. Until `1.0.0` every version is a preview, so the command names that:
+The package is [FluentCMS.Components](https://www.nuget.org/packages/FluentCMS.Components) on nuget.org:
 
 ```powershell
-dotnet add package FluentCMS.Components --prerelease
+dotnet add package FluentCMS.Components
 ```
 
 A host that needs a change that is not released yet builds the package from a checkout of this repository, in one of two ways.
