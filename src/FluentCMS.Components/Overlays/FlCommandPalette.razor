@@ -6,7 +6,7 @@
 @if (IsLive)
 {
     IReadOnlyList<FlCommandPaletteItem> listed = Listed;
-    bool empty = !_loading && listed.Count == 0 && _query.Trim().Length > 0;
+    bool empty = !_loading && !_failed && listed.Count == 0 && _query.Trim().Length > 0;
     <dialog @attributes="HostAttributes" class="@CssClass" closedby="any" aria-label="@Name" data-fl-shortcut="@ShortcutAttribute"
             data-fl-overlay-open="@State" @onfloverlaytoggle="OnToggleAsync" @onfloverlaytoggle:stopPropagation="@RendererInfo.IsInteractive">
         <div class="fl-command-palette__search">
@@ -40,11 +40,16 @@
                 }
             }
         </div>
-        <p class="fl-command-palette__empty" role="status" hidden="@(!_loading && !empty)">
+        <p class="fl-command-palette__empty" role="status" hidden="@(!_loading && !_failed && !empty)">
             @if (_loading)
             {
                 <FlIcon Icon="FlIcons.LoaderCircle" Size="FlSize.Large" Spin />
                 <strong>@(LoadingText ?? Services.GetText(FlText.CommandPaletteSearching))</strong>
+            }
+            else if (_failed)
+            {
+                <FlIcon Icon="FlIcons.CircleAlert" Size="FlSize.Large" />
+                <strong>@Services.GetText(FlText.CommandPaletteSearchFailed)</strong>
             }
             else if (empty)
             {

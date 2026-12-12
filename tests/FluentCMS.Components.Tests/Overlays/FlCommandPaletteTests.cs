@@ -185,6 +185,38 @@ public sealed class FlCommandPaletteTests : IDisposable
     }
 
     [Fact]
+    public async Task AFailedSearchOfTheLatestTextIsShownAndReportedAndTheNextTextSearchesAgain()
+    {
+        Interactive();
+        var answers = new List<TaskCompletionSource<IReadOnlyList<FlCommandPaletteItem>>>();
+        var errors = new List<Exception>();
+        var cut = _context.Render<FlCommandPalette>(p => p.Add(c => c.Search, (_, _) =>
+        {
+            answers.Add(new());
+            return new ValueTask<IReadOnlyList<FlCommandPaletteItem>>(answers[^1].Task);
+        }).Add(c => c.OnSearchError, (Exception error) => errors.Add(error)).AddUnmatched("id", "cmd"));
+
+        Task first = cut.Find("input").InputAsync("a");
+        var failure = new HttpRequestException("The index is down.");
+        answers[0].SetException(failure);
+        await first;
+        Assert.Same(failure, Assert.Single(errors));
+        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+        var status = cut.Find("[role=status]");
+        Assert.False(status.HasAttribute("hidden"));
+        Assert.Equal("Could not search. Change the text to try again.", status.TextContent.Trim());
+        Assert.Empty(cut.FindAll("[role=option]"));
+        Assert.Null(cut.Find("[role=listbox]").GetAttribute("aria-busy"));
+
+        Task second = cut.Find("input").InputAsync("ab");
+        answers[1].SetResult([new("ab", "Abacus")]);
+        await second;
+        Assert.Equal(["Abacus"], Labels(cut));
+        Assert.True(cut.Find("[role=status]").HasAttribute("hidden"));
+        Assert.Single(errors);
+    }
+
+    [Fact]
     public async Task ChoosingClosesThePaletteEmptiesItAndTellsTheHostOnce()
     {
         Interactive();

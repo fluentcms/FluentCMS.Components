@@ -285,27 +285,40 @@ public sealed class FlComboboxTests : IDisposable
     }
 
     [Fact]
-    public async Task AFailureOfASearchThatANewerTextReplacedIsNotRaised()
+    public async Task AFailedSearchOfTheLatestTextIsShownAndReportedAndTheNextTextSearchesAgain()
     {
         var answers = new List<TaskCompletionSource<IReadOnlyList<FlComboboxOption>>>();
+        var errors = new List<Exception>();
         var cut = _context.Render<FlCombobox<string?>>(p => One(p).Add(c => c.Search, (_, _) =>
         {
             answers.Add(new());
             return new ValueTask<IReadOnlyList<FlComboboxOption>>(answers[^1].Task);
-        }).AddUnmatched("aria-label", "Owner"));
+        }).Add(c => c.OnSearchError, (Exception error) => errors.Add(error)).AddUnmatched("aria-label", "Owner"));
 
+        // A search that a newer text replaced fails unheard.
         Task first = cut.Find("input[role=combobox]").InputAsync("p");
         Task second = cut.Find("input[role=combobox]").InputAsync("pr");
         answers[0].SetException(new InvalidOperationException("The call was cancelled by its client."));
         await first;
-        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+        Assert.Empty(errors);
         Assert.Equal("true", cut.Find("[role=listbox]").GetAttribute("aria-busy"));
 
-        // The failure of the search for the latest text is the host's to see.
-        answers[1].SetException(new InvalidOperationException("The directory is down."));
+        // The search of the latest text fails once: the list says so, the host hears of it, and nothing is left unhandled.
+        var failure = new InvalidOperationException("The directory is down.");
+        answers[1].SetException(failure);
         await second;
-        Exception error = await _context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
-        Assert.Contains("down", error.Message, StringComparison.Ordinal);
+        Assert.Same(failure, Assert.Single(errors));
+        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+        Assert.Null(cut.Find("[role=listbox]").GetAttribute("aria-busy"));
+        Assert.Empty(cut.FindAll("[role=option]"));
+        Assert.Equal("Could not search. Change the text to try again.", cut.Find("[role=status]").TextContent.Trim());
+
+        Task third = cut.Find("input[role=combobox]").InputAsync("pri");
+        answers[2].SetResult([new("priya", "Priya Shah")]);
+        await third;
+        Assert.Equal(["Priya Shah"], Labels(cut));
+        Assert.True(cut.Find("[role=status]").HasAttribute("hidden"));
+        Assert.Single(errors);
     }
 
     [Fact]
