@@ -353,6 +353,46 @@ public sealed class ComboboxTests(GalleryFixture gallery)
 
     [Theory]
     [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task AKeyOrAPressBeforeTheListAnswersTheTextChoosesNoOptionOfTheOlderText(RenderMode mode)
+    {
+        await using GalleryPage sample = await OpenAsync(mode);
+        IPage page = sample.Page;
+        KeyboardDriver keys = page.Keys();
+        ILocator input = page.Locator(Reviewer);
+        ILocator output = page.Locator("#combo-reviewer-value");
+        ILocator log = page.Locator("#combo-search-log");
+
+        await input.FocusAsync();
+        await keys.PressAsync("ArrowDown");
+        await Expect(Options(input)).ToHaveTextAsync(["Ada Lindqvist", "Jonas Weber"]);
+        await AssertActiveAsync(input, "Ada Lindqvist");
+        await Expect(output).ToHaveTextAsync("(none)");
+
+        // Arrow Up and Enter on the list of the empty text would take Jonas.
+        await keys.TypeBeforeTheAnswerAsync("pr", ["ArrowUp", "Enter"]);
+        await Expect(log).ToHaveTextAsync("pr");
+        await Expect(Options(input)).ToHaveTextAsync(["Priya Nair", "Rosa Prieto"]);
+        await Expect(output).ToHaveTextAsync("(none)");
+        await Expect(input).ToHaveValueAsync("pr");
+        // The arrow key moves once the list answers: up from no option is the last one.
+        await AssertActiveAsync(input, "Rosa Prieto");
+        await keys.PressAsync("Enter");
+        await Expect(output).ToHaveTextAsync("rosa");
+        await Expect(input).ToHaveValueAsync("Rosa Prieto");
+
+        await keys.PressAsync("ArrowDown");
+        await Expect(Options(input)).ToHaveTextAsync(["Ada Lindqvist", "Jonas Weber"]);
+        string stale = (await Option(input, "Ada Lindqvist").GetAttributeAsync("id"))!;
+        await keys.TypeBeforeTheAnswerAsync("pr", [], stale);
+        await Expect(log).ToHaveTextAsync("pr, pr");
+        await Expect(Options(input)).ToHaveTextAsync(["Priya Nair", "Rosa Prieto"]);
+        await Expect(input).ToHaveAttributeAsync("aria-expanded", "true");
+        await Expect(output).ToHaveTextAsync("rosa");
+        await Expect(input).ToHaveValueAsync("pr");
+    }
+
+    [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
     public async Task AChosenMemberThatLeavesTheOptionsStaysChosenWithItsLabel(RenderMode mode)
     {
         await using GalleryPage sample = await OpenAsync(mode);
