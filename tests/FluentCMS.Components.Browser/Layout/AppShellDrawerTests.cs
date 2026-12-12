@@ -251,6 +251,45 @@ public sealed class AppShellDrawerTests(GalleryFixture gallery)
         await keys.AssertFocusAsync(Menu);
     }
 
+    // A smaller root text size moves the 48rem breakpoint under a shell whose width stays: 720 px is narrow at 16 px and
+    // wide at 12 px. The drawer must be released as it is when the window grows.
+    [Theory]
+    [ModeData]
+    public async Task ASmallerRootTextSizeThatCrossesTheBreakpointReleasesTheDrawer(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "app-shell", new() { Width = 720, Height = 700 });
+        IPage page = sample.Page;
+        await ScriptLoadedAsync(page);
+        KeyboardDriver keys = page.Keys();
+        ILocator drawer = page.Locator(Drawer);
+        const string ShellWidth = "() => document.querySelector('#shell').clientWidth";
+
+        double width = await page.EvaluateAsync<double>(ShellWidth);
+        Assert.InRange(width, 577, 767);
+        await PressOnAsync(page, Menu);
+        await Expect(drawer).ToBeVisibleAsync();
+        await page.Locator("#shell-nav a:has(.fl-navigation__label:text-is('Card'))").FocusAsync();
+        Assert.True(await Overlay.IsModalAsync(drawer));
+
+        await page.EvaluateAsync("() => { document.documentElement.style.fontSize = '12px'; }");
+
+        await page.WaitForFunctionAsync("() => !document.querySelector('#shell-drawer').open");
+        Assert.Equal(width, await page.EvaluateAsync<double>(ShellWidth));
+        Assert.False(await Overlay.IsModalAsync(drawer));
+        await Overlay.SettledAsync(page);
+        await keys.AssertFocusNameAsync("Card");
+        await Expect(page.Locator(Menu)).ToBeHiddenAsync();
+        await Expect(page.Locator(Close)).ToBeHiddenAsync();
+        Assert.False(await Overlay.IsInertAsync(page.Locator("#shell-search-input")), "The page is inert after the release.");
+
+        // Back to 16 px the shell is narrow again, and the drawer opens as a modal from the menu button.
+        await page.EvaluateAsync("() => { document.documentElement.style.fontSize = ''; }");
+        await Expect(page.Locator(Menu)).ToBeVisibleAsync();
+        await PressOnAsync(page, Menu);
+        Assert.True(await Overlay.IsModalAsync(drawer));
+        await keys.AssertFocusAsync(Close);
+    }
+
     // An overlay that closed gives focus to the nearest thing around its opener that takes it. A shell inside such a
     // region must not lose focus to it when its drawer becomes the sidebar. The attribute is set by script, so static only.
     [Theory]
