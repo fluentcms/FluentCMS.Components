@@ -62,7 +62,7 @@ public sealed partial class FlFileDropZone : IFlFieldControl
     private IReadOnlyList<FlFile> Files => Value ?? [];
     private int Held => Files.Count(file => file.Status != FlFileStatus.Rejected);
 
-    private IEnumerable<int> Generations => [.. _choices.Select(choice => choice.Generation), _generation];
+    private IEnumerable<int> Generations => [.. _choices.Select(choice => choice.Generation).Distinct(), _generation];
 
     private string RootClass => FlFieldBinding.WithHostClass("fl-file-drop-zone", AdditionalAttributes);
     private string? NameAttribute => string.IsNullOrEmpty(NameAttributeValue) ? null : NameAttributeValue;
@@ -142,9 +142,20 @@ public sealed partial class FlFileDropZone : IFlFieldControl
         _binding.Update(Field, FieldIdentifier, AdditionalAttributes, Services, !string.IsNullOrWhiteSpace(ariaLabel) ? ariaLabel : labelledBy);
     }
 
-    private async Task OnChosenAsync(InputFileChangeEventArgs args)
+    // The generation is that of the input that raised the change, which holds the files: a retired input may raise one
+    // that the server hears after it rendered the new input.
+    private async Task OnChosenAsync(InputFileChangeEventArgs args, int generation)
     {
-        if (Disabled || args.FileCount == 0)
+        if (args.FileCount == 0)
+        {
+            return;
+        }
+        // The script treats an input that took files as busy, so it gives way also when the zone takes none of them.
+        if (generation == _generation)
+        {
+            _generation++;
+        }
+        if (Disabled)
         {
             return;
         }
@@ -183,7 +194,7 @@ public sealed partial class FlFileDropZone : IFlFieldControl
             files.Add(file);
         }
 
-        var choice = new Choice(_generation++, chosen, _passes);
+        var choice = new Choice(generation, chosen, _passes);
         _choices.Add(choice);
         // What CurrentValue does, keeping the task of the host, which may store the list after an await.
         Value = files;
