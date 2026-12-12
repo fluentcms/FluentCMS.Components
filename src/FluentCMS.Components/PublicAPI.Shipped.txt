@@ -246,6 +246,8 @@ FluentCMS.Components.FlCombobox<TValue>.FlCombobox() -> void
 FluentCMS.Components.FlCombobox<TValue>.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlCombobox<TValue>.LoadingText.get -> string?
 FluentCMS.Components.FlCombobox<TValue>.LoadingText.set -> void
+FluentCMS.Components.FlCombobox<TValue>.OnSearchError.get -> Microsoft.AspNetCore.Components.EventCallback<System.Exception!>
+FluentCMS.Components.FlCombobox<TValue>.OnSearchError.set -> void
 FluentCMS.Components.FlCombobox<TValue>.Options.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlComboboxOption!>!
 FluentCMS.Components.FlCombobox<TValue>.Options.set -> void
 FluentCMS.Components.FlCombobox<TValue>.Placeholder.get -> string?
@@ -282,6 +284,8 @@ FluentCMS.Components.FlCommandPalette.LoadingText.get -> string?
 FluentCMS.Components.FlCommandPalette.LoadingText.set -> void
 FluentCMS.Components.FlCommandPalette.OnRun.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlCommandPaletteItem!>
 FluentCMS.Components.FlCommandPalette.OnRun.set -> void
+FluentCMS.Components.FlCommandPalette.OnSearchError.get -> Microsoft.AspNetCore.Components.EventCallback<System.Exception!>
+FluentCMS.Components.FlCommandPalette.OnSearchError.set -> void
 FluentCMS.Components.FlCommandPalette.Open.get -> bool
 FluentCMS.Components.FlCommandPalette.Open.set -> void
 FluentCMS.Components.FlCommandPalette.OpenChanged.get -> Microsoft.AspNetCore.Components.EventCallback<bool>
@@ -484,6 +488,8 @@ FluentCMS.Components.FlFileDropZone.FlFileDropZone() -> void
 FluentCMS.Components.FlFileDropZone.FocusAsync(bool preventScroll = false) -> System.Threading.Tasks.ValueTask<bool>
 FluentCMS.Components.FlFileDropZone.Help.get -> string?
 FluentCMS.Components.FlFileDropZone.Help.set -> void
+FluentCMS.Components.FlFileDropZone.MaxBatch.get -> int
+FluentCMS.Components.FlFileDropZone.MaxBatch.set -> void
 FluentCMS.Components.FlFileDropZone.MaxFiles.get -> int?
 FluentCMS.Components.FlFileDropZone.MaxFiles.set -> void
 FluentCMS.Components.FlFileDropZone.MaxSize.get -> long?
@@ -1041,6 +1047,7 @@ FluentCMS.Components.FlText.Close = 0 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxAdd = 74 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxEmpty = 30 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxOptions = 31 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.ComboboxSearchFailed = 83 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxSearching = 32 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.ComboboxShowOptions = 33 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CommandPalette = 56 -> FluentCMS.Components.FlText
@@ -1050,6 +1057,7 @@ FluentCMS.Components.FlText.CommandPaletteMove = 61 -> FluentCMS.Components.FlTe
 FluentCMS.Components.FlText.CommandPaletteResults = 58 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CommandPaletteRun = 62 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CommandPaletteSearch = 57 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.CommandPaletteSearchFailed = 84 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CommandPaletteSearching = 60 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.CommandPaletteSubmit = 64 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.Copied = 78 -> FluentCMS.Components.FlText
@@ -1066,6 +1074,8 @@ FluentCMS.Components.FlText.FileDropOver = 44 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileDropOverOne = 45 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileFailed = 46 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileList = 47 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileMoreNotAdded = 86 -> FluentCMS.Components.FlText
+FluentCMS.Components.FlText.FileOneMoreNotAdded = 85 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileRetry = 48 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileSending = 49 -> FluentCMS.Components.FlText
 FluentCMS.Components.FlText.FileSent = 50 -> FluentCMS.Components.FlText
@@ -1283,6 +1293,12 @@ FluentCMS.Components.FlTree.Label.get -> string!
 FluentCMS.Components.FlTree.Label.set -> void
 FluentCMS.Components.FlTree.LoadChildren.get -> System.Func<FluentCMS.Components.FlTreeItem!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlTreeItem!>!>!>?
 FluentCMS.Components.FlTree.LoadChildren.set -> void
+FluentCMS.Components.FlTree.MaxDepth.get -> int
+FluentCMS.Components.FlTree.MaxDepth.set -> void
+FluentCMS.Components.FlTree.MaxItems.get -> int
+FluentCMS.Components.FlTree.MaxItems.set -> void
+FluentCMS.Components.FlTree.OnLoadError.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlTreeLoadError!>
+FluentCMS.Components.FlTree.OnLoadError.set -> void
 FluentCMS.Components.FlTree.Selected.get -> string?
 FluentCMS.Components.FlTree.Selected.set -> void
 FluentCMS.Components.FlTree.SelectedChanged.get -> Microsoft.AspNetCore.Components.EventCallback<string?>
@@ -1305,6 +1321,10 @@ FluentCMS.Components.FlTreeItem.IconOpen.get -> FluentCMS.Components.FlIconDefin
 FluentCMS.Components.FlTreeItem.IconOpen.init -> void
 FluentCMS.Components.FlTreeItem.Id.get -> string!
 FluentCMS.Components.FlTreeItem.Text.get -> string!
+FluentCMS.Components.FlTreeLoadError
+FluentCMS.Components.FlTreeLoadError.Exception.get -> System.Exception!
+FluentCMS.Components.FlTreeLoadError.FlTreeLoadError(FluentCMS.Components.FlTreeItem! item, System.Exception! exception) -> void
+FluentCMS.Components.FlTreeLoadError.Item.get -> FluentCMS.Components.FlTreeItem!
 FluentCMS.Components.IFlTextProvider
 FluentCMS.Components.IFlTextProvider.GetText(FluentCMS.Components.FlText text) -> string?
 FluentCMS.Components.IFlToastService
