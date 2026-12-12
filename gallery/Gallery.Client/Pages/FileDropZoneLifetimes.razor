@@ -1,0 +1,73 @@
+@page "/file-drop-zone-lifetimes"
+@using FluentCMS.Components
+
+@* For browser tests: a host that answers a choice in each way a host can, and a zone whose trigger comes and goes. *@
+<h1>File drop zone lifetimes</h1>
+<div class="fl-cluster">
+    @foreach (string answer in Answers)
+    {
+        <FlButton id="@($"fdzl-{answer}")" Pressed="@(_answer == answer)" OnClick="@(() => _answer = answer)">@answer</FlButton>
+    }
+    <FlButton id="fdzl-release" OnClick="Release">Release</FlButton>
+    <FlButton id="fdzl-toggle" Pressed="_trigger" OnClick="@(() => _trigger = !_trigger)">Trigger</FlButton>
+    <FlButton id="fdzl-read" OnClick="ReadAsync">Read</FlButton>
+</div>
+<FlFileDropZone id="fdzl-files" Value="_files" ValueChanged="AnswerAsync" ValueExpression="() => _files" Multiple MaxSize="100" aria-label="Files"
+                ChildContent="@(_trigger ? Browse : null)" />
+<p>Answers: <output id="fdzl-answers">@_answers</output></p>
+<p>Bound value: <output id="fdzl-value">@(_files.Count == 0 ? "(none)" : string.Join(", ", _files.Select(file => $"{file.Name} {file.Status}")))</output></p>
+<p>Read: <output id="fdzl-log">@string.Join("; ", _log)</output></p>
+
+@code {
+    private static readonly string[] Answers = ["accept", "refuse", "filter", "store", "late"];
+
+    private readonly List<string> _log = [];
+    private IReadOnlyList<FlFile> _files = [];
+    private string _answer = "accept";
+    private bool _trigger;
+    private int _answers;
+    private TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private RenderFragment Browse => @<button type="button" id="fdzl-browse">Upload</button>;
+
+    private async Task AnswerAsync(IReadOnlyList<FlFile> proposed)
+    {
+        if (_answer == "late")
+        {
+            await _release.Task;
+        }
+        _files = _answer switch
+        {
+            "refuse" => _files,
+            "filter" => [.. proposed.Where(file => file.Status != FlFileStatus.Rejected)],
+            "store" => [.. proposed.Select(file => file.BrowserFile is null ? file : new FlFile(file.Id, file.Name, file.Size) { Status = FlFileStatus.Done })],
+            _ => proposed,
+        };
+        _answers++;
+    }
+
+    private void Release()
+    {
+        _release.TrySetResult();
+        _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private async Task ReadAsync()
+    {
+        _log.Clear();
+        foreach (FlFile file in _files.Where(file => file.BrowserFile is not null))
+        {
+            try
+            {
+                await using Stream stream = file.BrowserFile!.OpenReadStream();
+                using var bytes = new MemoryStream();
+                await stream.CopyToAsync(bytes);
+                _log.Add($"read {file.Name} {bytes.Length} bytes");
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _log.Add($"failed {file.Name}");
+            }
+        }
+    }
+}

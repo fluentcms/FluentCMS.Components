@@ -8,7 +8,7 @@ from zipfile import ZipFile
 # A change that needs more raises its number here, in the pull request that needs it.
 BUDGETS = {
     "stylesheet": 49_000,
-    "initializer": 28_066,
+    "initializer": 28_197,
     "assembly": 161_700,
 }
 

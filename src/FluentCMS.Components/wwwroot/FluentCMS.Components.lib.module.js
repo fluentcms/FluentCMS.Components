@@ -884,7 +884,8 @@ function onComboClick({ target }) {
   const { input, list, popover } = parts;
   const option = target.closest(comboOption);
   if (option) {
-    if (input.readOnly || option.getAttribute('aria-disabled') === 'true') return;
+    // An option of an older text chooses nothing.
+    if (input.readOnly || option.getAttribute('aria-disabled') === 'true' || comboTyped.has(input) && !comboAnswers(parts)) return;
     comboTyped.delete(input);
     if (list.getAttribute('aria-multiselectable') !== 'true') comboOpen(parts, false);
     return;
@@ -931,9 +932,12 @@ function onComboKey(event) {
     case 'ArrowUp': {
       event.preventDefault();
       comboOpen(parts, true);
-      // A key pressed before the list answers the text moves again once it does.
-      if (comboTyped.has(input) && !comboAnswers(parts)) comboTyped.set(input, event.key);
-      else comboTyped.delete(input);
+      // A key pressed before the list answers the text moves once it does.
+      if (comboTyped.has(input) && !comboAnswers(parts)) {
+        comboTyped.set(input, event.key);
+        break;
+      }
+      comboTyped.delete(input);
       const choices = comboChoices(parts.list);
       const at = choices.indexOf(active);
       const next = event.key === 'ArrowDown' ? (at + 1) % choices.length : (at < 0 ? choices.length : at) - 1;
@@ -998,7 +1002,7 @@ const palette = 'dialog.fl-command-palette';
 const paletteInput = 'input.fl-command-palette__input';
 const paletteOption = '.fl-command-palette__option[role="option"]';
 const paletteShortcut = 'data-fl-shortcut';
-const paletteTyped = new WeakSet();
+const paletteTyped = new WeakMap();
 
 function paletteParts(root) {
   const input = root?.querySelector(`:scope > .fl-command-palette__search > ${paletteInput}`);
@@ -1026,8 +1030,10 @@ function syncPalette(root, open = root.open) {
   const id = input.getAttribute('aria-activedescendant');
   const active = id && !paletteTyped.has(input) ? document.getElementById(id) : null;
   const kept = active && list.contains(active) && active.getAttribute('aria-disabled') !== 'true' ? active : null;
+  const choices = [...list.querySelectorAll(`${paletteOption}:not([aria-disabled="true"])`)];
+  const at = paletteTyped.get(input) === 'ArrowUp' ? -1 : 0;
   if (answered) paletteTyped.delete(input);
-  paletteActivate(parts, kept ?? (answered ? list.querySelector(`${paletteOption}:not([aria-disabled="true"])`) : null));
+  paletteActivate(parts, kept ?? (answered ? choices.at(at) : null));
 }
 
 function onPaletteOpening({ target, newState }) {
@@ -1048,11 +1054,17 @@ function onPalettePress(event) {
   if (root && !event.target.closest(paletteInput) && paletteParts(root)) event.preventDefault();
 }
 
+// A result of an older text runs nothing and is not followed.
+function onPaletteClick(event) {
+  const parts = paletteParts(event.target.closest?.(palette));
+  if (parts && paletteTyped.has(parts.input) && event.target.closest(paletteOption)) event.preventDefault();
+}
+
 function onPaletteInput({ target }) {
   if (!target.matches?.(paletteInput)) return;
   const root = target.closest(palette);
   if (!paletteParts(root)) return;
-  paletteTyped.add(target);
+  paletteTyped.set(target, null);
   syncPalette(root);
 }
 
@@ -1095,7 +1107,10 @@ function onPaletteKey(event) {
   const active = parts.list.querySelector(`${paletteOption}[aria-selected="true"]`);
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
-    paletteTyped.delete(input);
+    if (paletteTyped.has(input)) {
+      paletteTyped.set(input, event.key);
+      return;
+    }
     const choices = [...parts.list.querySelectorAll(`${paletteOption}:not([aria-disabled="true"])`)];
     const at = choices.indexOf(active);
     const next = event.key === 'ArrowDown' ? (at + 1) % choices.length : (at < 0 ? choices.length : at) - 1;
@@ -1748,7 +1763,7 @@ function onTriggerClick({ target }) {
   const trigger = target.closest?.(dropTrigger);
   if (!trigger || target.matches('input[type=file]')) return;
   const input = takingInput(trigger.querySelector(':scope > input.fl-file-drop-zone__input:not([hidden])'));
-  input?.click();
+  if (input) input.click();
 }
 
 const takesText = element => element.isContentEditable || element.localName === 'textarea'
@@ -2135,6 +2150,7 @@ function start() {
   document.addEventListener('beforetoggle', onPaletteOpening, true);
   document.addEventListener('toggle', onPaletteToggle, true);
   document.addEventListener('mousedown', onPalettePress);
+  document.addEventListener('click', onPaletteClick, true);
   document.addEventListener('input', onPaletteInput);
   document.addEventListener('keydown', onPaletteShortcut);
   document.addEventListener('keydown', onPaletteKey);

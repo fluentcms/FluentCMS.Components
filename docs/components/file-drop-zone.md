@@ -87,7 +87,7 @@ A zone with child content draws it in place of its area: the button of the host 
 | `Title` | `string?` | `Drop files here, or browse` | The words in the area. |
 | `Help` | `string?` | `null` | What the zone takes, under the title, and part of the description of the input. |
 | `Disabled` | `bool` | `false` | The input and the actions of the files are off, and the input is not posted. |
-| `OnFilesAdded` | `EventCallback<IReadOnlyList<FlFile>>` | | The files of one choice that were not refused. The host starts to send them here, or leaves them for later. |
+| `OnFilesAdded` | `EventCallback<IReadOnlyList<FlFile>>` | | The files of one choice that were not refused. The host starts to send them here, or leaves them for later. A file the host does not hold once its handlers for the choice are done can no longer be read. |
 | `OnRetry` | `EventCallback<FlFile>` | | The user asked for a failed file again. A failed file has the action only when this is set. |
 | `OnRemove` | `EventCallback<FlFile>` | | A file left the zone: removed, cancelled while it was sent, or replaced. The host stops sending it. |
 | `ChildContent` | `RenderFragment?` | `null` | A trigger in place of the area, such as a button: a click in it opens the dialog of the browser. The zone then draws no list; place a `FlFileList`. The trigger is the control for the keyboard and for assistive technology, so name it, and disable it with the zone. |
