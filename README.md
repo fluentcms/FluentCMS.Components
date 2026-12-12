@@ -8,7 +8,7 @@ A small, opinionated Blazor component library built on native HTML: one styleshe
 
 **[Live gallery](https://components.fluentcms.com)** · [Get started](#get-started) · [Components](#components) · [Guides](#guides) · [Contributing](CONTRIBUTING.md)
 
-> **State.** A preview on the way to `1.0.0`. Every planned component is built and the public API has been reviewed and is tracked for compatibility. Two manual passes remain before `1.0.0`: screen readers ([#99](https://github.com/fluentcms/FluentCMS.Components/issues/99)) and real Safari ([#142](https://github.com/fluentcms/FluentCMS.Components/issues/142)). Until then a minor version may change the API, and its notes say so.
+> **State.** Stable since `1.0.0`: every planned component is built, and the public API is reviewed, frozen and checked for compatibility on every build. Two manual passes have not been run yet and are not claimed: screen readers ([#99](https://github.com/fluentcms/FluentCMS.Components/issues/99)) and real Safari on macOS and iOS ([#142](https://github.com/fluentcms/FluentCMS.Components/issues/142)). The automated checks run in Chromium, Firefox and WebKit.
 
 ## Why this library
 
@@ -28,7 +28,7 @@ dotnet new blazor --empty -o MyApp
 ```
 
 ```powershell
-dotnet add package FluentCMS.Components --prerelease
+dotnet add package FluentCMS.Components
 ```
 
 Link the stylesheet in the `<head>` of `Components/App.razor`, before your own, and put `fl-root` on the `<body>`:

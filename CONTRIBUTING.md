@@ -306,7 +306,7 @@ A version is published by a maintainer's tag, never by a merge: a version on nug
 
 3. The **Publish** workflow checks that the tag is on `main` and that CI passed on its commit. It then builds, runs the component tests, packs at that version, checks the size budget, and installs the package into a new application (`.github/scripts/check-package.sh`), which must serve a page with `FlButton`, the stylesheet and the script.
 4. The push to nuget.org waits in the `release` environment, and signs in with trusted publishing: no key is stored. The package goes with its symbols.
-5. A version with no preview part, such as `v0.1.0`, also gets a GitHub release, with notes made from the pull requests since the release before. Edit them to say what breaks: before `1.0.0` a minor version may.
+5. A version with no preview part, such as `v0.1.0`, also gets a GitHub release, with notes made from the pull requests since the release before. Edit them to say what breaks: since `1.0.0` only a major version may.
 6. Once nuget.org lists the version, raise `PackageValidationBaselineVersion` in the project file to it, and move the lines of `PublicAPI.Unshipped.txt` to `PublicAPI.Shipped.txt`, in one pull request.
 
 A tag that is not `v` and a version publishes nothing. To rehearse a release, start the workflow from the Actions tab with the tag it would have: it does everything but the push. A pull request that changes the packaging rehearses one as well.

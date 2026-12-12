@@ -154,8 +154,8 @@ Still open, with the owner of each:
 
 | What | State | Owner |
 | --- | --- | --- |
-| Real Safari on macOS and iOS | Not run. Postponed to C6, before `1.0.0`. | [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) |
-| Screen readers | Not heard. Postponed to C6, before `1.0.0`. | [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99) |
+| Real Safari on macOS and iOS | Not run. `1.0.0` was published without it, by the maintainer's decision of 12 December 2026. | [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) |
+| Screen readers | Not heard. `1.0.0` was published without it, by the maintainer's decision of 12 December 2026. | [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99) |
 | The open design points and the layout rules of a host, above | Done. The layout rules of the page were [replaced by the library](#replaced-by-the-library) in [#170](https://github.com/fluentcms/FluentCMS.Components/issues/170), and the parts in [#171](https://github.com/fluentcms/FluentCMS.Components/issues/171), which built some and declined the rest. | None. |
 | Forced colours and reduced motion as a real system setting | Not checked: the tests and the baselines emulate both. | [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99), with the manual pass |
 | Pictures in Firefox and WebKit | None: the baselines are those of Chromium. The behaviour tests run in both every night. | The nightly workflow |
@@ -177,7 +177,7 @@ Parts of the reference that the components do not draw, each declined by [#171](
 
 ## Outstanding manual gates
 
-Both gates were postponed on 30 November 2026 to milestone C6 and are owed before `1.0.0` ([plan, section 7](../planning/implementation-plan.md#7-testing)). C3 and C4 do not wait for them.
+Both gates were postponed on 30 November 2026 to milestone C6 ([plan, section 7](../planning/implementation-plan.md#7-testing)). C3 and C4 do not wait for them. On 12 December 2026 the maintainer chose to publish `1.0.0` before either was run; both stay open, and no release claims their result.
 
 - **Real Safari.** [Record 0003](../decisions/0003-script-policy.md) and [record 0006](../decisions/0006-overlay-contract.md) owe a pass in real Safari on macOS and on iOS. No Apple hardware was available, so it was **not run**. [#142](https://github.com/fluentcms/FluentCMS.Components/issues/142) lists every case: pointer focus return, the tooltip under touch, the pickers, the on-screen keyboard and placement, overscroll, the handle of a text area, the cases the tooltip and popover work deferred, and the manual cases of records 0006 to 0008. The engineering work of C3 is complete; the gate is open. A run in the WebKit build that Playwright installs on Windows or Linux is not a Safari result.
 - **Screen readers.** What NVDA and VoiceOver say on these screens was not heard. The pass is [#99](https://github.com/fluentcms/FluentCMS.Components/issues/99).
