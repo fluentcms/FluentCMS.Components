@@ -84,3 +84,13 @@ Issue 155 asked for files that are dropped on a wider surface of a page, or past
 The checks are still a courtesy, and the bar of a file is still indeterminate unless the host gives a fraction.
 
 What was tested, and how: the browser tests run in Chromium in the three render modes. A drop is a real drop of files from disk through Chromium's protocol, and a paste with Control+V reads the browser's real clipboard, written with the async clipboard; the other cases dispatch drag and paste events that carry real files, which shows what the script took or left but runs no default action of the browser. The framework starts to listen on a new input after the render that drew it, a round trip later on the server; the script tells that by the mark the framework puts on the input when it starts, which is not a public contract, and a test fails if a later framework drops it. A hand dragging from the desktop, a paste from another program, a touch drag, Firefox, WebKit and real Safari were not tried.
+
+## Update: a bound on one choice
+
+Issue 351 found that `MaxFiles` bounds the files a zone holds and not the files of one choice. The zone read every file of a choice and made a row for each, refused ones too, so a folder of photos gave hundreds of rows to a host that took three.
+
+- **`MaxBatch` bounds a choice.** The zone looks at the first `MaxBatch` files of a choice, 100 by default, and checks and lists them as before. The rest get no row, are in no `ValueChanged` and no `OnFilesAdded`, and do not keep the input of the choice. The zone counts them in one line over the list, "12 more files were not added.", with `role="status"`. The next choice replaces the line, or takes it away.
+- **It is a parameter, not a figure taken from `MaxFiles`.** `MaxFiles` is null by default, so a bound taken from it would leave most zones without one, and a bound as small as `MaxFiles` would hide why the other files of a choice were refused. `MaxFiles` keeps its meaning, and a zone keeps listing refused files up to the bound.
+- Without `Multiple` the zone looks at one file, as before, and counts nothing.
+- **Still no protection.** The framework has already sent the names and sizes of all the files to .NET when the zone hears of the choice, and on Interactive Server a choice whose description passes the receive limit of SignalR breaks the circuit before that. A server still caps the number of files it takes and passes its own limit to `OpenReadStream`.
+- Whether a screen reader reads the line when it appears is not heard yet, as for the list.

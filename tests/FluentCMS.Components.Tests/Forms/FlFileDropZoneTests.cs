@@ -320,6 +320,62 @@ public sealed class FlFileDropZoneTests : IDisposable
     }
 
     [Fact]
+    public void AChoiceFarBeyondMaxBatchMakesBoundedRowsAndCountsTheRest()
+    {
+        int proposals = 0;
+        var cut = _context.Render<FlFileDropZone>(p => Heard(p).Add(z => z.Value, _model.Files).Add(z => z.ValueExpression, () => _model.Files)
+            .Add(z => z.ValueChanged, files => { proposals++; _model.Files = files; }).Add(z => z.Multiple, true).Add(z => z.MaxFiles, 3).AddUnmatched("aria-label", "Files"));
+        Assert.Empty(cut.FindAll(".fl-file-drop-zone__more"));
+
+        Choose(cut, [.. Enumerable.Range(1, 230).Select(index => File($"photo-{index}.txt", 1))]);
+
+        Assert.Equal(100, _model.Files.Count);
+        Assert.Equal(100, cut.FindAll("li.fl-file-drop-zone__file").Count);
+        Assert.Equal(["photo-1.txt", "photo-100.txt"], new[] { _model.Files[0].Name, _model.Files[^1].Name });
+        Assert.Equal(97, _model.Files.Count(file => file.Status == FlFileStatus.Rejected));
+        Assert.Equal(1, proposals);
+        Assert.Equal(["added photo-1.txt, photo-2.txt, photo-3.txt"], _heard);
+        IElement more = cut.Find("div.fl-file-drop-zone > p.fl-file-drop-zone__more");
+        Assert.Equal("status", more.GetAttribute("role"));
+        Assert.Equal("130 more files were not added.", more.TextContent);
+        Assert.Single(cut.FindAll("p.fl-file-drop-zone__more + ul.fl-file-drop-zone__list"));
+    }
+
+    [Fact]
+    public void MaxBatchCountsOneChoiceAndNotTheFilesTheZoneHolds()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.Multiple, true).Add(z => z.MaxBatch, 2).Add(z => z.Accept, ".txt")
+            .AddUnmatched("aria-label", "Files"));
+
+        Choose(cut, File("a.txt", 1), File("b.exe", 1), File("c.txt", 1));
+        Assert.Equal(["a.txt Added", "b.exe Rejected"], _model.Files.Select(file => $"{file.Name} {file.Status}"));
+        Assert.Equal("1 more file was not added.", cut.Find("p.fl-file-drop-zone__more").TextContent);
+
+        // The next choice has its own count, and the files held stay.
+        Choose(cut, File("d.txt", 1), File("e.txt", 1));
+        Assert.Equal(["a.txt", "b.exe", "d.txt", "e.txt"], _model.Files.Select(file => file.Name));
+        Assert.Empty(cut.FindAll("p.fl-file-drop-zone__more"));
+        Assert.Equal(["added a.txt", "added d.txt, e.txt"], _heard);
+
+        // With a trigger the count is drawn by the zone, as the host's list cannot.
+        cut.Render(p => p.Add(z => z.ChildContent, (RenderFragment)(trigger => trigger.AddMarkupContent(0, "<button type=\"button\">Upload</button>"))));
+        Choose(cut, File("f.txt", 1), File("g.txt", 1), File("h.txt", 1), File("i.txt", 1));
+        Assert.Equal("2 more files were not added.", cut.Find("div.fl-file-drop-zone > p.fl-file-drop-zone__more").TextContent);
+        Assert.Equal(6, _model.Files.Count);
+    }
+
+    [Fact]
+    public void OneFileHasNoCountOfTheFilesADropBringsBeyondIt()
+    {
+        var cut = _context.Render<FlFileDropZone>(p => Zone(p).AddUnmatched("aria-label", "Logo"));
+
+        Choose(cut, File("first.png", 1, "image/png"), File("second.png", 1, "image/png"));
+
+        Assert.Equal("first.png", Assert.Single(_model.Files).Name);
+        Assert.Empty(cut.FindAll("p.fl-file-drop-zone__more"));
+    }
+
+    [Fact]
     public void OneFileIsReplacedByANewChoiceAndKeptWhenTheNewOneIsRefused()
     {
         var cut = _context.Render<FlFileDropZone>(p => Heard(Zone(p)).Add(z => z.MaxSize, 100).AddUnmatched("aria-label", "Logo"));
@@ -558,6 +614,7 @@ public sealed class FlFileDropZoneTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.MaxFiles, 2)));
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Multiple, true).Add(z => z.MaxFiles, 0)));
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.MaxSize, 0)));
+        Assert.Throws<InvalidOperationException>(() => _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Multiple, true).Add(z => z.MaxBatch, 0)));
         _model.Files = [new("same", "a.txt", 1), new("same", "b.txt", 1)];
         Assert.Throws<InvalidOperationException>(() => _context.Render<FlFileDropZone>(p => Zone(p).Add(z => z.Multiple, true)));
         Assert.Throws<ArgumentException>(() => new FlFile(" ", "a.txt", 1));
