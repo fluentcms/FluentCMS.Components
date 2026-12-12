@@ -367,14 +367,18 @@ function noteRemovedOpeners(parent, removedNodes) {
 // An enhanced navigation writes the server's attributes over a dialog it keeps, and so takes away the open attribute
 // that the browser set. That leaves the dialog out of sight and the page behind it inert, in every engine. An overlay
 // with a state of .NET is brought to the state in the markup, and keeps the number of its last report, so that a live
-// component still tells its next toggle from an old one. Any other dialog is closed, as a new document would have it.
+// component still tells its next toggle from an old one. Any other dialog is closed, as a new document would have it,
+// and so is one of the package that the navigation kept with the classes of the host.
 function syncOverlaysAfterEnhancedLoad() {
   for (const target of document.querySelectorAll(controlledOverlay)) {
     const request = openRequest(target);
     request.open = modelIsOpen(target.getAttribute(overlayState));
     if (isOpen(target) !== request.open) setOpen(target, request.open);
   }
-  for (const dialog of document.querySelectorAll(`:is(${overlayDialog}):modal:not([open])`)) {
+  for (const dialog of [...document.querySelectorAll(`${overlayDialog}:modal`), ...openOverlays.keys()]) {
+    if (!dialog.matches(overlay)) openOverlays.delete(dialog);
+    else if (dialog.open) continue;
+    if (!dialog.matches(':modal')) continue;
     dialog.setAttribute('open', '');
     dialog.close();
   }
@@ -780,6 +784,17 @@ function revealControl(control) {
     if (part.matches('details')) part.open = true;
     else tabsOf(part.parentElement).find(tab => tab.getAttribute('aria-controls') === part.id)?.click();
   }
+}
+
+// A refused submit fires invalid on each invalid control, in order, and then the browser focuses the first it can. One in
+// a hidden panel or a closed details it cannot, so the first is revealed while the events fire, before the browser looks.
+let invalidRevealed = false;
+
+function onInvalid({ target }) {
+  if (invalidRevealed || !(target instanceof Element)) return;
+  invalidRevealed = true;
+  setTimeout(() => (invalidRevealed = false), 0);
+  revealControl(target);
 }
 
 // In the capture phase, before Blazor's listener on the document follows the link.
@@ -2132,6 +2147,7 @@ function start() {
   document.addEventListener('click', onTabClick, true);
   document.addEventListener('keydown', onTabKey);
   document.addEventListener('click', onProblemLink, true);
+  document.addEventListener('invalid', onInvalid, true);
   document.addEventListener('click', onTreeClick, true);
   document.addEventListener('keydown', onTreeKey);
   document.addEventListener('focusin', onTreeFocusIn);
