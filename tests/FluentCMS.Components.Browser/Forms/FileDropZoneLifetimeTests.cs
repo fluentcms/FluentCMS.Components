@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.Channels;
 using FluentCMS.Components.Browser.Harness;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
@@ -67,6 +68,103 @@ public sealed class FileDropZoneLifetimeTests(GalleryFixture gallery)
         await Expect(page.Locator(".fl-file-drop-zone__area")).ToBeVisibleAsync();
         await page.Locator("#fdzl-read").ClickAsync();
         await Expect(log).ToHaveTextAsync($"read upload-fixture.txt {Fixture.Length} bytes; read more.txt 4 bytes");
+    }
+
+    // On a slow circuit a person may choose again before .NET has rendered the input that takes the place of the one that
+    // took a choice. That input opens no dialog and takes no more files, so the files of the first choice stay readable.
+    [Theory]
+    [ModeData(RenderMode.Server)]
+    public async Task ASecondChoiceBeforeTheNextRenderLeavesTheFirstReadable(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenBlankAsync("");
+        IPage page = sample.Page;
+        var gate = new object();
+        var held = new List<(IWebSocketRoute Browser, byte[] Bytes)>();
+        bool hold = false;
+        await page.RouteWebSocketAsync("**/_blazor?*", browser =>
+        {
+            IWebSocketRoute server = browser.ConnectToServer();
+            server.OnMessage(frame =>
+            {
+                if (frame.Binary is not { } bytes)
+                {
+                    browser.Send(frame.Text!);
+                    return;
+                }
+                lock (gate)
+                {
+                    // Only the renders of .NET wait; the rest of the traffic flows.
+                    if (hold && bytes.AsSpan().IndexOf("JS.RenderBatch"u8) >= 0)
+                    {
+                        held.Add((browser, bytes));
+                    }
+                    else
+                    {
+                        browser.Send(bytes);
+                    }
+                }
+            });
+        });
+        var choosers = Channel.CreateUnbounded<IFileChooser>();
+        page.FileChooser += (_, chooser) => choosers.Writer.TryWrite(chooser);
+
+        Assert.True((await page.GotoAsync(new Uri(gallery.BaseAddress, $"{mode.Segment()}/{Path}").AbsoluteUri))?.Ok);
+        await Expect(page.Locator("main")).ToHaveAttributeAsync("data-interactive", "true", new() { Timeout = 30_000 });
+        await FormsPage.FocusSettledAsync(page, mode);
+        ILocator input = page.Locator(Input);
+        ILocator value = page.Locator("#fdzl-value");
+        ILocator log = page.Locator("#fdzl-log");
+        await InputReadyAsync();
+
+        lock (gate)
+        {
+            hold = true;
+        }
+        await input.ClickAsync();
+        await (await NextChooserAsync()).SetFilesAsync([File("first.txt", Fixture)]);
+        await page.WaitForFunctionAsync("() => document.querySelector('.fl-file-drop-zone__area > input[type=file]').files.length === 1");
+
+        // The input that took the choice is still the one in the page: a click opens nothing and a drop is refused.
+        Assert.True(await input.EvaluateAsync<bool>("input => !input.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))"));
+        await input.ClickAsync();
+        Assert.True(await input.EvaluateAsync<bool>("""
+            input => {
+              const data = new DataTransfer();
+              data.items.add(new File(['x'], 'dropped.txt', { type: 'text/plain' }));
+              return ['dragover', 'drop'].every(type => !input.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data })));
+            }
+            """));
+        // Files that still reach it, as a script gives them, do not take the place of the first choice.
+        await input.SetInputFilesAsync([File("second.txt", "second"u8.ToArray())]);
+
+        lock (gate)
+        {
+            hold = false;
+            foreach ((IWebSocketRoute browser, byte[] bytes) in held)
+            {
+                browser.Send(bytes);
+            }
+            held.Clear();
+        }
+        await Expect(value).ToHaveTextAsync("first.txt Added");
+        await page.Locator("#fdzl-read").ClickAsync();
+        await Expect(log).ToHaveTextAsync($"read first.txt {Fixture.Length} bytes");
+        Assert.False(choosers.Reader.TryRead(out _), "A click on the busy input opened the file dialog.");
+
+        // The new input takes the second choice, and the input of the first is kept until its file is removed.
+        await InputReadyAsync();
+        await input.ClickAsync();
+        await (await NextChooserAsync()).SetFilesAsync([File("second.txt", "second"u8.ToArray())]);
+        await Expect(value).ToHaveTextAsync("first.txt Added, second.txt Added");
+        await page.Locator("button[aria-label='Remove first.txt']").ClickAsync();
+        await Expect(value).ToHaveTextAsync("second.txt Added");
+        await page.Locator("#fdzl-read").ClickAsync();
+        await Expect(log).ToHaveTextAsync("read second.txt 6 bytes");
+
+        Task InputReadyAsync() => page.WaitForFunctionAsync($"() => document.querySelector('{Input}')?._blazorInputFileNextFileId !== undefined");
+
+        Task<IFileChooser> NextChooserAsync() => choosers.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask()
+            .WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
     }
 
     // A trigger whose input is busy, or not yet started by InputFile, opens nothing, and says nothing in the console.

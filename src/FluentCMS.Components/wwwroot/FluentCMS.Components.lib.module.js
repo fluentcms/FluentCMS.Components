@@ -1644,7 +1644,7 @@ function onFileDrag({ type, target, relatedTarget, dataTransfer }) {
   const area = (target.closest ? target : target.parentElement)?.closest(dropArea);
   if (!area) return;
   if (type === 'dragenter' || type === 'dragover') {
-    const takes = dataTransfer?.types.includes('Files') && area.parentElement.querySelector(`${dropInput}:not(:disabled)`);
+    const takes = dataTransfer?.types.includes('Files') && takingInput(area.parentElement.querySelector(`${dropInput}:not(:disabled)`));
     area.toggleAttribute('data-fl-dragover', Boolean(takes));
   } else if (type === 'drop' || !relatedTarget || !area.contains(relatedTarget)) area.removeAttribute('data-fl-dragover');
 }
@@ -1662,14 +1662,31 @@ let fileSurfaceOver = null;
 
 // The active input of the zone, null where no enabled zone has that id, and false while the zone is busy for a moment.
 const activeFileInput = id => takingInput(id ? document.getElementById(id) : null);
+// Inputs of an area or a trigger that took a choice. InputFile empties an input on a click and a form reset empties it
+// too, so its files cannot tell that it is still busy.
+const chosenInputs = new WeakSet();
 
 function takingInput(input) {
   if (!input?.matches('input[type=file]:not(:disabled):not([hidden])') || !input.closest(dropZone)) return null;
   if (!input.closest(`${dropArea}, ${dropTrigger}`)) return input;
   // The input of an area is empty until it takes a choice and then gives way to a new one. Until .NET has rendered that
-  // one, new files here would take the place of the choice that is being read. A new input hears nothing until InputFile
-  // has started on it, after its render: files given before then would be lost and would block the input.
-  return input.files.length || input._blazorInputFileNextFileId === undefined ? false : input;
+  // one, new files here would take the place of the choice that is being read: InputFile forgets the files of a choice
+  // when the input takes new ones. A new input hears nothing until InputFile has started on it, after its render: files
+  // given before then would be lost and would block the input.
+  return chosenInputs.has(input) || input.files.length || input._blazorInputFileNextFileId === undefined ? false : input;
+}
+
+// A busy input opens no dialog. The capture comes before InputFile's own listeners on the input.
+function onFileInputClick(event) {
+  if (takingInput(event.target) === false) event.preventDefault();
+}
+
+// What still reaches a busy input, such as a script that sets its files, does not reach InputFile.
+function onFileInputChange(event) {
+  const input = event.target;
+  if (!input.matches?.('input[type=file]') || !input.closest(`${dropArea}, ${dropTrigger}`) || !input.files.length) return;
+  if (chosenInputs.has(input)) event.stopImmediatePropagation();
+  else chosenInputs.add(input);
 }
 
 function fileSurface(element, mark) {
@@ -1704,6 +1721,11 @@ function onSurfaceDrag(event) {
   const element = target.closest ? target : target.parentElement;
   if (!element || !dataTransfer?.types.includes('Files') || element.closest(`${dropArea}, input[type=file]`)) {
     if (type !== 'dragleave') markSurfaceOver(null);
+    // The browser drops on the input under the pointer, and a busy one takes nothing.
+    if (type !== 'dragleave' && dataTransfer?.types.includes('Files') && takingInput(element) === false) {
+      event.preventDefault();
+      dataTransfer.dropEffect = 'none';
+    }
     return;
   }
   // The area that a zone with a trigger shows over the page takes the files for that zone.
@@ -2158,6 +2180,8 @@ function start() {
     document.addEventListener(type, onPageDrag);
   }
   document.addEventListener('dragend', onPageDrag);
+  window.addEventListener('click', onFileInputClick, true);
+  window.addEventListener('change', onFileInputChange, true);
   document.addEventListener('click', onTriggerClick);
   document.addEventListener('paste', onFilePaste);
   document.addEventListener('focusin', onFileFocusIn);
