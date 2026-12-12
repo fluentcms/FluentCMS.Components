@@ -394,26 +394,97 @@ public sealed class FlTreeTests : IDisposable
     }
 
     [Fact]
-    public async Task LoadedItemsWithAnIdTheTreeHoldsAreRefusedAndTheBranchIsLeftAsFailed()
+    public async Task LoadedItemsWithAnIdTheTreeHoldsFailTheBranchWhichTheHostHearsOfAndCanBeTriedAgain()
     {
         Interactive();
-        var answer = new TaskCompletionSource<IReadOnlyList<FlTreeItem>>();
+        var answers = new List<TaskCompletionSource<IReadOnlyList<FlTreeItem>>>();
+        var errors = new List<FlTreeLoadError>();
         var cut = _context.Render<FlTree>(p => p.Add(c => c.Label, "Files").Add(c => c.Items, Files()).Add(c => c.Expanded, ["projects", "archive"])
-            .Add(c => c.LoadChildren, (_, _) => answer.Task));
+            .Add(c => c.LoadChildren, (_, _) =>
+            {
+                answers.Add(new());
+                return answers[^1].Task;
+            })
+            .Add(c => c.OnLoadError, (FlTreeLoadError error) => errors.Add(error)));
+        cut.WaitForAssertion(() => Assert.Single(answers));
         var archive = Item(cut, "archive");
         var brief = Item(cut, "brief");
         Assert.Equal("true", archive.GetAttribute("aria-busy"));
 
-        answer.SetResult([new("old", "Old.pdf"), new("brief", "Brief again.pdf")]);
-        Exception error = await _context.Renderer.UnhandledException.WaitAsync(TimeSpan.FromSeconds(5), Xunit.TestContext.Current.CancellationToken);
-        Assert.IsType<InvalidOperationException>(error);
-        Assert.Contains("'brief'", error.Message, StringComparison.Ordinal);
+        answers[0].SetResult([new("old", "Old.pdf"), new("brief", "Brief again.pdf")]);
+        cut.WaitForAssertion(() => Assert.Single(errors));
+        Assert.False(_context.Renderer.UnhandledException.IsCompleted);
+        Assert.Equal("archive", errors[0].Item.Id);
+        Assert.Contains("'brief'", Assert.IsType<InvalidOperationException>(errors[0].Exception).Message, StringComparison.Ordinal);
 
         // The tree that is left holds none of the refused items and can be asked again.
         Assert.False(archive.HasAttribute("aria-busy"));
         Assert.NotNull(archive.QuerySelector("[data-fl-tree-retry=archive]"));
         Assert.Null(archive.QuerySelector("[data-fl-tree-item]"));
         Assert.Equal("Brief.pdf", brief.TextContent);
+        Assert.Equal("Archive could not be loaded", cut.Find("[role=status]").TextContent);
+
+        await RequestAsync(cut, "retry:archive");
+        cut.WaitForAssertion(() => Assert.Equal(2, answers.Count));
+        answers[1].SetResult([new("old", "Old.pdf")]);
+        cut.WaitForAssertion(() => Assert.NotNull(Item(cut, "old")));
+        Assert.Single(errors);
+    }
+
+    [Fact]
+    public async Task AFailedLoadReachesTheHostOnceAndOnlyWhileItsBranchWaitsForIt()
+    {
+        Interactive();
+        var answers = new List<TaskCompletionSource<IReadOnlyList<FlTreeItem>>>();
+        var errors = new List<FlTreeLoadError>();
+        var cut = _context.Render<FlTree>(p => p.Add(c => c.Label, "Files").Add(c => c.Items, Files()).Add(c => c.Expanded, ["projects", "archive"])
+            .Add(c => c.LoadChildren, (_, _) =>
+            {
+                answers.Add(new());
+                return answers[^1].Task;
+            })
+            .Add(c => c.OnLoadError, (FlTreeLoadError error) => errors.Add(error)));
+        cut.WaitForAssertion(() => Assert.Single(answers));
+
+        // A load given up by closing its branch fails unheard.
+        await RequestAsync(cut, "collapse:archive");
+        answers[0].SetException(new OperationCanceledException());
+        await cut.InvokeAsync(() => { });
+        Assert.Empty(errors);
+
+        await RequestAsync(cut, "expand:archive");
+        cut.WaitForAssertion(() => Assert.Equal(2, answers.Count));
+        var failure = new HttpRequestException("The store is down.");
+        answers[1].SetException(failure);
+        cut.WaitForAssertion(() => Assert.Single(errors));
+        Assert.Same(failure, errors[0].Exception);
+        Assert.Equal("archive", errors[0].Item.Id);
+        Assert.NotNull(Item(cut, "archive").QuerySelector("[data-fl-tree-retry=archive]"));
+    }
+
+    [Fact]
+    public async Task ARequestStillWaitingWhenTheTreeGoesIsDropped()
+    {
+        Interactive();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = new List<string>();
+        var cut = _context.Render<FlTree>(p => p.Add(c => c.Label, "Files").Add(c => c.Items, Files())
+            .Add(c => c.SelectedChanged, async (string? id) =>
+            {
+                calls.Add("select:" + id);
+                await gate.Task;
+            })
+            .Add(c => c.ExpandedChanged, (IReadOnlyList<string> expanded) => calls.Add("expand:" + string.Join(',', expanded))));
+
+        Task first = RequestAsync(cut, "select:members");
+        Task second = RequestAsync(cut, "expand:projects");
+        Assert.Equal(["select:members"], calls);
+
+        // A request that started may finish; the one that waits behind it never reaches the host that is gone.
+        await _context.DisposeComponentsAsync();
+        gate.SetResult();
+        await Task.WhenAll(first, second);
+        Assert.Equal(["select:members"], calls);
     }
 
     [Fact]

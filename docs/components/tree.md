@@ -38,12 +38,12 @@ Things that hold other things: folders and files, categories, the parts of an or
 
 ### Branches that load
 
-A branch with `Branch` set and no `Children` asks `LoadChildren` for them when it opens, and shows a spinner in the place of its toggle until they arrive. One load runs for a branch at a time, however often it is asked for. A branch that is closed gives its load up, and an answer that comes late is dropped. A branch with nothing in it says so. A load that fails leaves a row that tries again; focus goes back to the branch while it does.
+A branch with `Branch` set and no `Children` asks `LoadChildren` for them when it opens, and shows a spinner in the place of its toggle until they arrive. One load runs for a branch at a time, however often it is asked for. A branch that is closed gives its load up, and an answer that comes late is dropped. A branch with nothing in it says so. A load fails when `LoadChildren` throws or returns children the tree cannot hold, such as an id it already has: the branch then shows a row that tries again, focus goes back to the branch while it does, and `OnLoadError` gives the host the item and the exception. The tree draws that row and says in its status region that the load failed; anything more, such as a toast or a log entry, is the host's to add from `OnLoadError`.
 
 A held load ignores that it was given up, so its answer comes late; it waits for at most 30 seconds.
 
 ```razor
-<FlTree Label="Shares" Items="shares" LoadChildren="LoadAsync" />
+<FlTree Label="Shares" Items="shares" LoadChildren="LoadAsync" OnLoadError="Report" />
 
 @code {
     private readonly IReadOnlyList<FlTreeItem> shares =
@@ -51,12 +51,16 @@ A held load ignores that it was given up, so its answer comes late; it waits for
         new("archive", "Archive") { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true },
     ];
 
-    // Each id is unique in the whole tree. What this throws is shown as a failed load.
+    // Each id is unique in the whole tree. What this throws, and children with an id the tree already holds,
+    // are a failed load: the branch offers to try again, and OnLoadError hears of it.
     private async Task<IReadOnlyList<FlTreeItem>> LoadAsync(FlTreeItem branch, CancellationToken cancellation)
     {
         var files = await Files.ListAsync(branch.Id, cancellation);
         return [.. files.Select(file => new FlTreeItem(file.Id, file.Name))];
     }
+
+    private void Report(FlTreeLoadError error) =>
+        Logger.LogWarning(error.Exception, "The children of {Item} could not be loaded.", error.Item.Id);
 }
 ```
 
@@ -100,7 +104,8 @@ An item with an `Href` is a destination: its row is a link, a press or Enter fol
 | `Expanded` | `IReadOnlyList<string>` | `[]` | The ids of the open branches. Bind with `@bind-Expanded`. An id that the tree does not hold yet is kept. |
 | `ExpandedChanged` | `EventCallback<IReadOnlyList<string>>` | `none` | The list as it would be with one branch opened or closed. With it the host owns the list and may keep the old one. Without it the tree keeps what the user opened. |
 | `Current` | `string?` | `null` | The id of the item for the page in view. It gets `aria-current="page"`. |
-| `LoadChildren` | `Func<FlTreeItem, CancellationToken, Task<IReadOnlyList<FlTreeItem>>>?` | `null` | Returns the children of a branch that loads, when it opens. The token is cancelled when the load is given up. What it throws is a failed load. Without it such a branch has no toggle. |
+| `LoadChildren` | `Func<FlTreeItem, CancellationToken, Task<IReadOnlyList<FlTreeItem>>>?` | `null` | Returns the children of a branch that loads, when it opens. The token is cancelled when the load is given up. What it throws, and children the tree cannot hold, are a failed load, which the branch shows with a row that tries again. Without it such a branch has no toggle. |
+| `OnLoadError` | `EventCallback<FlTreeLoadError>` | `none` | A load that failed, while its branch still waits for it: the item and the exception. A load that was given up is not reported. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | Go on the list. |
 
 ### FlTreeItem
@@ -139,7 +144,7 @@ An item with an `Href` is a destination: its row is a link, a press or Enter fol
 The component, or its service, throws for each of these, and the message says what to change. The type is `InvalidOperationException` unless it is named.
 
 - A tree needs a Label, which is its name, and its Items.
-- Each item of a tree needs a nonblank Text and an Id that no other item of the tree has, loaded children included; check '…'.
+- Each item of a tree needs a nonblank Text and an Id that no other item of the tree has; check '…'.
 
 ## See also
 

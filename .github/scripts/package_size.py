@@ -9,7 +9,7 @@ from zipfile import ZipFile
 BUDGETS = {
     "stylesheet": 49_000,
     "initializer": 28_112,
-    "assembly": 161_700,
+    "assembly": 162_100,
 }
 
 

@@ -207,6 +207,32 @@ public sealed class FlTableTests : IDisposable
     }
 
     [Fact]
+    public async Task AProposalStillWaitingWhenTheTableGoesIsDropped()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = new List<string>();
+        var cut = _context.Render<FlTable<Row>>(p => Core(p)
+            .Add(c => c.SelectedIdsChanged, async (IReadOnlyList<string> ids) =>
+            {
+                calls.Add("select:" + string.Join(',', ids));
+                await gate.Task;
+            })
+            .Add(c => c.SortChanged, (IReadOnlyList<FlSortKey> sort) => calls.Add("sort:" + string.Join(',', sort.Select(key => key.Key)))));
+
+        Task first = cut.Find("input[value=item-2]").ChangeAsync(true);
+        Task second = cut.Find("thead th:not(.fl-table__num) a").ClickAsync(new MouseEventArgs());
+        Task third = cut.Find("input[value=item-1]").ChangeAsync(true);
+        Assert.Equal(["select:item-2"], calls);
+
+        // A proposal that started may finish; the ones that wait behind it never reach the caller that is gone.
+        await _context.DisposeComponentsAsync();
+        gate.SetResult();
+        await Task.WhenAll(first, second, third);
+        Assert.Equal(["select:item-2"], calls);
+    }
+
+    [Fact]
     public void RowsAndSelectionAreReadAgainOnlyWhenTheCallerPassesOtherInstances()
     {
         int idsRead = 0;

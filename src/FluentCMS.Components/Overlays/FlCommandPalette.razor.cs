@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -13,6 +14,7 @@ public sealed partial class FlCommandPalette
 {
     [Parameter] public IReadOnlyList<FlCommandPaletteItem> Items { get; set; } = [];
     [Parameter] public Func<string, CancellationToken, ValueTask<IReadOnlyList<FlCommandPaletteItem>>>? Search { get; set; }
+    [Parameter] public EventCallback<Exception> OnSearchError { get; set; }
     [Parameter] public EventCallback<FlCommandPaletteItem> OnRun { get; set; }
     [Parameter] public bool Open { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
@@ -44,6 +46,7 @@ public sealed partial class FlCommandPalette
     private string _answeredText = "";
     private int _ticket;
     private bool _loading;
+    private bool _failed;
     private bool _open;
     private bool _openParameter;
     private long _received;
@@ -154,6 +157,7 @@ public sealed partial class FlCommandPalette
     {
         _query = query;
         _ticket++;
+        _failed = false;
         CancelSearch();
         if (Search is null || query.Trim().Length == 0)
         {
@@ -166,12 +170,15 @@ public sealed partial class FlCommandPalette
     }
 
     // As in FlCombobox: an answer is shown only while its ticket is the newest one, so a slow answer to an older text
-    // never replaces the answer to the latest one, whether or not the host's search observes the cancellation.
+    // never replaces the answer to the latest one, whether or not the host's search observes the cancellation, and a
+    // search of the latest text that fails shows that it failed until the next text searches again.
+    [SuppressMessage("Design", "CA1031", Justification = "Whatever the host's search throws is a failed search, which the palette shows and the host hears of.")]
     private async Task SearchAsync(string query)
     {
         int ticket = _ticket;
         CancellationTokenSource cancel = _cancel = new();
         _loading = true;
+        Exception? error = null;
         try
         {
             IReadOnlyList<FlCommandPaletteItem> results = await Search!(query.Trim(), cancel.Token);
@@ -184,9 +191,16 @@ public sealed partial class FlCommandPalette
             _results = results;
             _answeredText = query;
         }
-        catch (Exception) when (ticket != _ticket)
+        catch (Exception exception)
         {
             // A search that a newer text replaced may end in a cancellation or in whatever its client makes of one.
+            if (ticket == _ticket)
+            {
+                error = exception;
+                _results = [];
+                _answeredText = query;
+                _failed = true;
+            }
         }
         finally
         {
@@ -194,6 +208,11 @@ public sealed partial class FlCommandPalette
             {
                 _loading = false;
             }
+        }
+        if (error is not null)
+        {
+            StateHasChanged();
+            await OnSearchError.InvokeAsync(error);
         }
     }
 
