@@ -30,6 +30,7 @@ internal static class GalleryIcons
         (nameof(FlIcons.CircleAlert), FlIcons.CircleAlert),
         (nameof(FlIcons.CircleCheck), FlIcons.CircleCheck),
         (nameof(FlIcons.CircleQuestionMark), FlIcons.CircleQuestionMark),
+        (nameof(FlIcons.CircleStop), FlIcons.CircleStop),
         (nameof(FlIcons.CircleX), FlIcons.CircleX),
         (nameof(FlIcons.Clock), FlIcons.Clock),
         (nameof(FlIcons.Code), FlIcons.Code),
