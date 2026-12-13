@@ -66,6 +66,14 @@
         <Example Code="@LongCode" />
     </Section>
 
+    <Section Title="Wrapped values" Id="table-wrap">
+        <p>A value that must stay whole, such as the name of the person who saved a version, can wrap onto more lines in place of pushing the other columns out of view. Put <code>fl-table__wrap</code> on the element that holds its text: a <code>span</code> around it, or the link of a title. The same class works in a table written by hand. The value breaks between words, and inside a word longer than its column. The column keeps at least 12 characters; a host sets another width with <code>--fl-table-wrap-min-width</code> in its own stylesheet, on the table or on one element.</p>
+        <Demo Column Canvas Narrow>
+            <FlTable id="table-wrap-values" Label="Version history" Columns="_wrapColumns" Rows="Versions" RowId="@(row => row.Id)" />
+        </Demo>
+        <Example Code="@WrapCode" />
+    </Section>
+
     <Section Title="Loading and empty" Id="table-states">
         <Demo Column Canvas>
             <FlTable id="table-loading" Label="Reviews being loaded" Columns="_columns" Rows="EmptyRows" RowId="@(row => row.Id)" Busy />
@@ -152,6 +160,7 @@
             <SpecRow Name="Static fallback">Sort links load the ordered page. Select individual rows and post the form when JavaScript is off. Pagination and selecting all matching records stay with the caller.</SpecRow>
             <SpecRow Name="Single choice">A column marked <code>Choice</code>, whose cell holds <code>span.fl-radio</code> around a native <code>input.fl-radio__control</code> with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.</SpecRow>
             <SpecRow Name="Long values">No table API: <code>fl-table__truncate</code> on the element that holds a value shows one line of at most <code>--fl-table-truncate-width</code>, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a <code>title</code> shows it to a pointer. The element isolates its text and has <code>dir="auto"</code>, so the cut is at the value's own end.</SpecRow>
+            <SpecRow Name="Wrapped values">No table API: <code>fl-table__wrap</code> on the element that holds a value lets it wrap, between words and inside a word longer than its column, and keeps its column at least <code>--fl-table-wrap-min-width</code>, 12 characters, wide. The element is a block, so it works at any depth in the cell.</SpecRow>
             <SpecRow Name="Row activation">No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.</SpecRow>
         </SpecTable>
     </Section>
@@ -171,6 +180,12 @@
             "https://example.com/news/2026/spring-release/whats-new-in-publishing-for-many-languages", 1840),
         new("pg-31", "دليل النشر بلغات ومناطق كثيرة في إصدار الربيع الجديد: كيف تكتب صفحاتك وتراجعها وتنشرها لكل جمهور","https://example.com/ar/news/2026/spring-release/publishing-guide", 1205),
         new("pg-07", "Field audit", "https://example.com/audits/field", 320),
+    ];
+    private static readonly PageVersion[] Versions =
+    [
+        new("v14", "Maximiliana Aurelia Montgomery-Fitzwilliam, for the editorial team", "Draft"),
+        new("v13", "عبد الرحمن بن محمد الحسيني، فريق التحرير في مكتب الشرق الأوسط", "Import"),
+        new("v12", "publishing-automation-service@editorial.example.com", "API"),
     ];
 
     [CascadingParameter] private GalleryContext Context { get; set; } = default!;
@@ -199,6 +214,7 @@
     private IReadOnlyList<FlColumn<Review>> _severalColumns = [];
     private IReadOnlyList<string> _linked = ["rv-17"];
     private IReadOnlyList<FlColumn<PublishedPage>> _longColumns = [];
+    private IReadOnlyList<FlColumn<PageVersion>> _wrapColumns = [];
     private IReadOnlyList<FlSortKey> _choiceSort = [];
     private string? _lastChoiceSortQuery;
     private string? _lastPickQuery;
@@ -241,6 +257,13 @@
             new("title", "Title", PageTitleCell) { RowHeader = true },
             new("address", "Address", AddressCell),
             new("words", "Words", WordsCell) { Numeric = true },
+        ];
+        _wrapColumns =
+        [
+            new("version", "Version", VersionCell) { RowHeader = true },
+            new("saved-by", "Saved by", SavedByCell),
+            new("origin", "Origin", OriginCell),
+            new("restore", "Restore", RestoreCell) { ActionsColumn = true },
         ];
     }
 
@@ -467,6 +490,15 @@
 
     private static RenderFragment WordsCell(PublishedPage row) => @<text>@row.Words.ToString("N0", CultureInfo.CurrentCulture)</text>;
 
+    private static RenderFragment VersionCell(PageVersion row) => @<text>@row.Id</text>;
+
+    private static RenderFragment SavedByCell(PageVersion row) => @<span class="fl-table__wrap" dir="auto">@row.SavedBy</span>;
+
+    private static RenderFragment OriginCell(PageVersion row) => @<FlBadge Tone="FlTone.Neutral">@row.Origin</FlBadge>;
+
+    private static RenderFragment RestoreCell(PageVersion row) => @<FlButton Size="FlSize.Small" Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.RefreshCw"
+        Label="@($"Restore {row.Id}")" />;
+
     private const string TableCode = """
         <FlTable Label="Reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns"
                  SelectionName="selected" RowLabel="@(row => row.Title)"
@@ -529,6 +561,24 @@
         <td><span class="fl-table__truncate" dir="auto" title="@page.Address">@page.Address</span></td>
         """;
 
+    private const string WrapCode = """
+        <FlTable Label="Version history" Rows="versions" RowId="@(row => row.Id)" Columns="columns" />
+
+        @code {
+            private readonly IReadOnlyList<FlColumn<PageVersion>> columns =
+            [
+                new("version", "Version", row => @<text>@row.Id</text>) { RowHeader = true },
+                new("saved-by", "Saved by", row => @<span class="fl-table__wrap" dir="auto">@row.SavedBy</span>),
+                new("origin", "Origin", row => @<FlBadge>@row.Origin</FlBadge>),
+                new("restore", "Restore", row => @<FlButton IconOnly Icon="FlIcons.RefreshCw" Label="@($"Restore {row.Id}")"
+                                                            OnClick="@(() => Restore(row))" />) { ActionsColumn = true },
+            ];
+        }
+
+        @* In a table written by hand *@
+        <td><span class="fl-table__wrap" dir="auto">@version.SavedBy</span></td>
+        """;
+
     private const string FailedCode = """
         <h1 class="fl-page-header__title" id="archive-title" tabindex="-1" @ref="heading">Archived reviews</h1>
         <FlTable Label="Archived reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" Busy="loading">
@@ -565,4 +615,6 @@
     private sealed record Review(string Id, string Title, string Status, int Score);
 
     private sealed record PublishedPage(string Id, string Title, string Address, int Words);
+
+    private sealed record PageVersion(string Id, string SavedBy, string Origin);
 }
