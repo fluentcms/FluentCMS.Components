@@ -91,6 +91,28 @@ The whole value stays in the page, so a screen reader reads it and a copy takes 
 <td><span class="fl-table__truncate" dir="auto" title="@page.Address">@page.Address</span></td>
 ```
 
+### Wrapped values
+
+A value that must stay whole, such as the name of the person who saved a version, can wrap onto more lines in place of pushing the other columns out of view. Put `fl-table__wrap` on the element that holds its text: a `span` around it, or the link of a title. The same class works in a table written by hand. The value breaks between words, and inside a word longer than its column. The column keeps at least 12 characters; a host sets another width with `--fl-table-wrap-min-width` in its own stylesheet, on the table or on one element.
+
+```razor
+<FlTable Label="Version history" Rows="versions" RowId="@(row => row.Id)" Columns="columns" />
+
+@code {
+    private readonly IReadOnlyList<FlColumn<PageVersion>> columns =
+    [
+        new("version", "Version", row => @<text>@row.Id</text>) { RowHeader = true },
+        new("saved-by", "Saved by", row => @<span class="fl-table__wrap" dir="auto">@row.SavedBy</span>),
+        new("origin", "Origin", row => @<FlBadge>@row.Origin</FlBadge>),
+        new("restore", "Restore", row => @<FlButton IconOnly Icon="FlIcons.RefreshCw" Label="@($"Restore {row.Id}")"
+                                                    OnClick="@(() => Restore(row))" />) { ActionsColumn = true },
+    ];
+}
+
+@* In a table written by hand *@
+<td><span class="fl-table__wrap" dir="auto">@version.SavedBy</span></td>
+```
+
 ### A failed read
 
 The table reads nothing, so a failed read is the host's to say. Pass no rows and put the failure in `Empty`, in an element with `role="alert"` around a small empty state whose action reads again: the table keeps its name, its header and its frame, the sort links stay, and the checkbox of the page is disabled while there are no rows.
@@ -163,6 +185,7 @@ Where the page is prerendered, the alert is inserted again when the page becomes
 - **Sort announcements.** Only the primary header carries `aria-sort`. Additional keys have readable rank and direction in the header.
 - **Single choice.** A column marked `Choice`, whose cell holds `span.fl-radio` around a native `input.fl-radio__control` with the group's name, the row's ID as its value and a name of its own. The browser keeps one row chosen and posts its ID; the caller keeps the chosen ID, so it holds across a sort.
 - **Long values.** No table API: `fl-table__truncate` on the element that holds a value shows one line of at most `--fl-table-truncate-width`, 40 characters, and narrows down to eight characters in a table short of room. The text stays whole in the page; a `title` shows it to a pointer. The element isolates its text and has `dir="auto"`, so the cut is at the value's own end.
+- **Wrapped values.** No table API: `fl-table__wrap` on the element that holds a value lets it wrap, between words and inside a word longer than its column, and keeps its column at least `--fl-table-wrap-min-width`, 12 characters, wide. The element is a block, so it works at any depth in the cell.
 - **Row activation.** No Enter on the row. The primary destination is an ordinary link in the row header and each other action is its own button, so each keeps its own keys.
 
 ## Throws

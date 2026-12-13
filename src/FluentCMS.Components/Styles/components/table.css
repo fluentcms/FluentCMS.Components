@@ -13,6 +13,8 @@
     --fl-table-meta: var(--fl-color-text-subtle);
     /* The most a cut value shows; a host sets another in its own stylesheet. */
     --fl-table-truncate-width: 40ch;
+    /* The least a wrapped value keeps, so that its column cannot narrow to a letter a line. */
+    --fl-table-wrap-min-width: 12ch;
 
     inline-size: 100%;
     border-collapse: separate;
@@ -186,6 +188,15 @@
       overflow: hidden;
       overflow-wrap: anywhere;
       unicode-bidi: plaintext;
+      white-space: normal;
+    }
+
+    /* A value kept whole on as many lines as it needs, on the element that holds its text. It breaks between words,
+       and inside a word that is longer than the column. */
+    & .fl-table__wrap {
+      display: block;
+      min-inline-size: var(--fl-table-wrap-min-width);
+      overflow-wrap: anywhere;
       white-space: normal;
     }
 
