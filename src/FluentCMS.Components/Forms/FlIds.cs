@@ -112,6 +112,9 @@ internal static class FlIdRefs
         return tokens.Count == 0 ? null : string.Join(" ", tokens);
     }
 
+    internal static bool Names(object? host, string id) =>
+        host?.ToString()?.Split(Whitespace, StringSplitOptions.RemoveEmptyEntries).Contains(id, StringComparer.Ordinal) == true;
+
     private static void Add(List<string> tokens, string token)
     {
         if (!tokens.Contains(token, StringComparer.Ordinal))

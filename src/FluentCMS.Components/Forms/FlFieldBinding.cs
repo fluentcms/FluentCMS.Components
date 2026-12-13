@@ -80,9 +80,18 @@ internal sealed class FlFieldBinding(IFlFieldControl owner)
         return invalid ? "true" : null;
     }
 
-    // The field's parts first, then references the input owns (such as its unit), then the host's.
-    internal string? DescribedBy(IReadOnlyDictionary<string, object>? attributes, params string?[] own) =>
-        FlIdRefs.Merge([.. InSingleField ? _field!.Descriptions : [], .. own.OfType<string>()], HostValue(attributes, "aria-describedby"));
+    // The field's parts first, then references the input owns (such as its unit), then the host's. Outside a field,
+    // a reference of its own that the host names keeps the host's place, so the host can read its error first (#371).
+    internal string? DescribedBy(IReadOnlyDictionary<string, object>? attributes, params string?[] own)
+    {
+        object? host = HostValue(attributes, "aria-describedby");
+        IEnumerable<string> owned = own.OfType<string>();
+        if (_field is null)
+        {
+            owned = owned.Where(id => !FlIdRefs.Names(host, id));
+        }
+        return FlIdRefs.Merge([.. InSingleField ? _field!.Descriptions : [], .. owned], host);
+    }
 
     // The framework's validation classes stay for hosts that use them; the stylesheet reads aria-invalid.
     internal static string WithValidationClass(string classes, EditContext? edit, FieldIdentifier identifier) =>
