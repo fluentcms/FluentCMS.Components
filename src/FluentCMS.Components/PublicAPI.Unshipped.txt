@@ -1,2 +1,4 @@
 #nullable enable
+FluentCMS.Components.FlNumberInput<TValue>.UpdateOnInput.get -> bool
+FluentCMS.Components.FlNumberInput<TValue>.UpdateOnInput.set -> void
 static FluentCMS.Components.FlIcons.CircleStop.get -> FluentCMS.Components.FlIconDefinition

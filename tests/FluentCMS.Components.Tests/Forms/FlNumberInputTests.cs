@@ -32,6 +32,7 @@ public sealed class FlNumberInputTests : IDisposable
                 Assert.Equal("5", input.GetAttribute("value"));
                 Assert.Equal("5", input.GetAttribute("data-fl-value"));
                 Assert.Equal("_model.Seats", input.GetAttribute("name"));
+                Assert.False(input.HasAttribute("data-fl-live"));
             },
             unit => Assert.Equal("fl-input__affix", unit.ClassName),
             decrease => Step(decrease, "Decrease"),
@@ -131,6 +132,85 @@ public sealed class FlNumberInputTests : IDisposable
         await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "8" });
         Assert.Equal(1, changes);
         Assert.Empty(cut.FindAll(".fl-field__error"));
+    }
+
+    [Fact]
+    public async Task UpdateOnInputCommitsAParsableTextAndKeepsItAsTyped()
+    {
+        var heard = new List<double>();
+        var cut = _context.Render<FlNumberInput<double>>(p => p.Add(n => n.Value, _model.Weight).Add(n => n.ValueChanged, heard.Add)
+            .Add(n => n.ValueExpression, () => _model.Weight).Add(n => n.UpdateOnInput, true).AddUnmatched("aria-label", "Weight"));
+        Assert.True(cut.Find("input").HasAttribute("data-fl-live"));
+
+        await cut.Find("input").InputAsync(new ChangeEventArgs { Value = "1.5" });
+        await cut.Find("input").InputAsync(new ChangeEventArgs { Value = "1.50" });
+        Assert.Equal([1.5], heard);
+        Assert.Equal("1.50", cut.Find("input").GetAttribute("value"));
+        Assert.Equal("1.5", cut.Find("input").GetAttribute("data-fl-value"));
+
+        // Change sends nothing new and shows the value as the component writes it.
+        await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "1.50" });
+        Assert.Equal([1.5], heard);
+        Assert.Equal("1.5", cut.Find("input").GetAttribute("value"));
+
+        await cut.Find("input").InputAsync(new ChangeEventArgs { Value = "2.0" });
+        cut.Render(p => p.Add(n => n.Value, 3d));
+        Assert.Equal("3", cut.Find("input").GetAttribute("value"));
+    }
+
+    [Fact]
+    public async Task UpdateOnInputCommitsNothingForAPartialTextAndShowsTheErrorOnChange()
+    {
+        var edit = new EditContext(_model);
+        int changes = 0;
+        var cut = _context.Render<EditForm>(p => p.Add(f => f.EditContext, edit).Add(f => f.ChildContent, (RenderFragment<EditContext>)(_ => builder =>
+        {
+            builder.OpenComponent<FlField>(0);
+            builder.AddComponentParameter(1, nameof(FlField.Label), "Seats");
+            builder.AddComponentParameter(2, nameof(FlField.ChildContent), (RenderFragment)(inner =>
+            {
+                inner.OpenComponent<FlNumberInput<int>>(0);
+                inner.AddComponentParameter(1, nameof(FlNumberInput<int>.Value), _model.Seats);
+                inner.AddComponentParameter(2, nameof(FlNumberInput<int>.ValueChanged), EventCallback.Factory.Create<int>(this, _ => changes++));
+                inner.AddComponentParameter(3, nameof(FlNumberInput<int>.ValueExpression), (Expression<Func<int>>)(() => _model.Seats));
+                inner.AddComponentParameter(4, nameof(FlNumberInput<int>.UpdateOnInput), true);
+                inner.CloseComponent();
+            }));
+            builder.CloseComponent();
+        })));
+
+        foreach (string text in new[] { "-", "" })
+        {
+            await cut.Find("input").InputAsync(new ChangeEventArgs { Value = text });
+            Assert.Equal(text, cut.Find("input").GetAttribute("value"));
+            Assert.Null(cut.Find("input").GetAttribute("aria-invalid"));
+            Assert.Empty(cut.FindAll(".fl-field__error"));
+        }
+        Assert.Equal(0, changes);
+        Assert.Equal(5, _model.Seats);
+
+        await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "" });
+        Assert.Equal("true", cut.Find("input").GetAttribute("aria-invalid"));
+        Assert.Equal("Enter a number for Seats.", cut.Find(".fl-field__error").TextContent);
+
+        await cut.Find("input").InputAsync(new ChangeEventArgs { Value = "8" });
+        Assert.Equal(1, changes);
+        Assert.Empty(cut.FindAll(".fl-field__error"));
+    }
+
+    [Fact]
+    public async Task UpdateOnInputCommitsAClearedNullableValue()
+    {
+        _model.Limit = 7;
+        var heard = new List<int?>();
+        var cut = _context.Render<FlNumberInput<int?>>(p => p.Add(n => n.Value, _model.Limit).Add(n => n.ValueChanged, heard.Add)
+            .Add(n => n.ValueExpression, () => _model.Limit).Add(n => n.UpdateOnInput, true).AddUnmatched("aria-label", "Limit"));
+
+        await cut.Find("input").InputAsync(new ChangeEventArgs { Value = "" });
+        Assert.Equal([null], heard);
+        Assert.Equal("", cut.Find("input").GetAttribute("value"));
+        await cut.Find("input").ChangeAsync(new ChangeEventArgs { Value = "" });
+        Assert.Equal([null], heard);
     }
 
     [Fact]

@@ -73,6 +73,48 @@ public sealed class NumberInputTests(GalleryFixture gallery)
     }
 
     [Theory]
+    [ModeData(RenderMode.Server, RenderMode.Wasm)]
+    public async Task UpdateOnInputSendsEachNumberAndKeepsAPartialTextAsTyped(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "number-input");
+        IPage page = sample.Page;
+        await FormsPage.FocusSettledAsync(page, mode);
+        await FormsPage.ScriptReadyAsync(page);
+        ILocator input = page.Locator("#number-live");
+        ILocator value = page.Locator("#number-live-value");
+        ILocator changes = page.Locator("#number-live-changes");
+
+        await input.FocusAsync();
+        await page.Keyboard.PressAsync("ControlOrMeta+a");
+        await page.Keyboard.PressAsync("Delete");
+        await Expect(value).ToHaveTextAsync("none");
+        await Expect(changes).ToHaveTextAsync("1");
+
+        // "-" is not a number yet: nothing is sent and the box keeps it, so the next digit makes -5.
+        await input.PressSequentiallyAsync("-");
+        await input.PressSequentiallyAsync("5");
+        await Expect(value).ToHaveTextAsync("-5");
+        await Expect(changes).ToHaveTextAsync("2");
+
+        // "1e" is not a number either and stays as typed: Backspace removes the "e", not the "1".
+        await page.Keyboard.PressAsync("ControlOrMeta+a");
+        await input.PressSequentiallyAsync("1e");
+        await Expect(value).ToHaveTextAsync("1");
+        await Expect(changes).ToHaveTextAsync("3");
+        Assert.True(await input.EvaluateAsync<bool>("input => input.validity.badInput"));
+        await page.Keyboard.PressAsync("Backspace");
+        await input.PressSequentiallyAsync("2");
+        await Expect(value).ToHaveTextAsync("12");
+        await Expect(changes).ToHaveTextAsync("4");
+        await Expect(input).Not.ToHaveAttributeAsync("aria-invalid", "true");
+
+        // Leaving the field sends nothing more.
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(changes).ToHaveTextAsync("4");
+        await Expect(input).ToHaveValueAsync("12");
+    }
+
+    [Theory]
     [ModeData]
     public async Task OneStepIsOneChangeAndTheLimitsTurnTheStepsOff(RenderMode mode)
     {

@@ -21,6 +21,16 @@ With the step buttons; with a unit as an affix; with a prefix and the digits at 
 <FlNumberInput @bind-Value="price" Step="0.01m" Prefix="USD" AlignEnd aria-label="Price" />
 ```
 
+### Updating while typing
+
+With `UpdateOnInput` the value reaches .NET on every input event instead of on change, as on `FlTextInput`, so a guard for unsaved changes sees a number that is typed and not yet left. A text that is not a number yet, such as `-` or `1e`, sends nothing and stays in the box as typed; the parsing error waits for change. Blank is a cleared value: `null` for a nullable type. In static mode nothing runs until the form is posted, and the form posts the native value.
+
+```razor
+<FlField Label="Requests per minute" Help="Leave blank for no limit.">
+    <FlNumberInput @bind-Value="rate" Min="1" UpdateOnInput />
+</FlField>
+```
+
 ### In a form
 
 This `EditForm` posts as an ordinary form in static mode. The browser shows a number in its own locale and posts it with a dot, so .NET reads it the same in every culture. Blank is no value; 0 is zero. Your plan allows 20 seats, so the server refuses more even where the input allows 50.
@@ -53,6 +63,7 @@ This `EditForm` posts as an ordinary form in static mode. The browser shows a nu
 | `AlignEnd` | `bool` | `false` | The digits at the end. |
 | `ReadOnly` | `bool` | `false` | Focusable and posted, but not editable; the steps are off. |
 | `Disabled` | `bool` | `false` | Not focusable and not posted. |
+| `UpdateOnInput` | `bool` | `false` | Sends the value to .NET on every input event instead of on change. A text that is not a number yet sends nothing and stays as typed; the parsing error waits for change. |
 | `ParsingErrorMessage` | `string` | `The {0} field must be a number.` | As on the framework's `InputNumber`: the message for text that is not a number. |
 | `FocusAsync(bool preventScroll = false)` | `ValueTask<bool>` | | Method. Moves focus to the input, not its step buttons. It answers `false` where nothing took focus: the page is not interactive, or it is disabled, or the element is gone. It never runs by itself. |
 | `AdditionalAttributes` | `IReadOnlyDictionary<string, object>?` | `null` | `class` goes on the box; the rest on the input. A `name` of your own, in any case, replaces the one from the expression. A `form` names the form the value posts with. |
