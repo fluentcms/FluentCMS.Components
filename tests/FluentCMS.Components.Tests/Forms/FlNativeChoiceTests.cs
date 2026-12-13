@@ -56,6 +56,57 @@ public sealed class FlNativeChoiceTests : IDisposable
         Assert.Equal("Scheduled publishing", cut.Find("label[for=schedule]").TextContent);
     }
 
+    // Outside a field, a host that names the control's own description orders it; otherwise it follows the description (#371).
+    [Theory]
+    [InlineData(null, "notify__description")]
+    [InlineData("err notify__description", "err notify__description")]
+    [InlineData("err\tnotify__description notify__description", "err notify__description")]
+    [InlineData("err", "notify__description err")]
+    public void SwitchKeepsTheHostsOrderForItsOwnDescription(string? host, string expected)
+    {
+        var cut = _context.Render<FlSwitch>(p =>
+        {
+            p.Add(s => s.Value, _settings.Schedule).Add(s => s.ValueExpression, () => _settings.Schedule)
+                .Add(s => s.Label, "Notify").Add(s => s.Description, "Send an email.").AddUnmatched("id", "notify");
+            if (host is not null)
+            {
+                p.AddUnmatched("aria-describedby", host);
+            }
+        });
+
+        Assert.Equal(expected, cut.Find("input").GetAttribute("aria-describedby"));
+    }
+
+    [Theory]
+    [InlineData(null, "notify__description")]
+    [InlineData("err notify__description", "err notify__description")]
+    [InlineData("err\tnotify__description notify__description", "err notify__description")]
+    [InlineData("err", "notify__description err")]
+    public void CheckboxKeepsTheHostsOrderForItsOwnDescription(string? host, string expected)
+    {
+        var cut = _context.Render<FlCheckbox>(p =>
+        {
+            p.Add(c => c.Value, _settings.Mail).Add(c => c.ValueExpression, () => _settings.Mail)
+                .Add(c => c.Label, "Notify").Add(c => c.Description, "Send an email.").AddUnmatched("id", "notify");
+            if (host is not null)
+            {
+                p.AddUnmatched("aria-describedby", host);
+            }
+        });
+
+        Assert.Equal(expected, cut.Find("input").GetAttribute("aria-describedby"));
+    }
+
+    [Fact]
+    public void InAFieldTheSwitchKeepsItsDescriptionBeforeTheHosts()
+    {
+        var cut = _context.Render<FlField>(p => p.Add(f => f.Label, "Notify").Add(f => f.For, "notify").Add(f => f.Help, "Off by default.")
+            .AddChildContent<FlSwitch>(s => s.Add(x => x.Value, _settings.Schedule).Add(x => x.ValueExpression, () => _settings.Schedule)
+                .Add(x => x.Description, "Send an email.").AddUnmatched("aria-describedby", "err notify__description")));
+
+        Assert.Equal("notify__help notify__description err", cut.Find("input").GetAttribute("aria-describedby"));
+    }
+
     // A switch of a form of settings draws the required mark and a mark in its own label, as a field does (#256).
     [Fact]
     public void ARequiredSwitchWithAMarkDrawsBothAfterItsLabelAndIsNotRequiredToBeOn()
