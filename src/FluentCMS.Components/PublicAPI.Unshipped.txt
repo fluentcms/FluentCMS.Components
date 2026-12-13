@@ -1,1 +1,3 @@
 #nullable enable
+FluentCMS.Components.FlNumberInput<TValue>.UpdateOnInput.get -> bool
+FluentCMS.Components.FlNumberInput<TValue>.UpdateOnInput.set -> void

@@ -521,10 +521,11 @@ function showCopied(button) {
 // A live text field sends .NET every input event. The text of an unfinished composition is not a value yet, so it is
 // held back from Blazor's listener on the document, which is added after this one, and the finished text is sent when
 // the composition ends. Where the browser sends its own input after compositionend, the second, equal value changes
-// nothing in .NET.
+// nothing in .NET. A live number field holds back a text the browser cannot read as a number yet ("-", "1e"): its value
+// would arrive as a blank, which is a cleared field. The change event still carries it, to show the parsing error.
 const liveControl = '[data-fl-live]';
 function onLiveInput(event) {
-  if (event.isComposing && event.target.matches?.(liveControl)) event.stopImmediatePropagation();
+  if ((event.isComposing || event.target.validity?.badInput) && event.target.matches?.(liveControl)) event.stopImmediatePropagation();
 }
 
 function onLiveCompositionEnd({ target }) {

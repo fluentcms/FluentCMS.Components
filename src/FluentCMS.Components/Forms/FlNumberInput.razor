@@ -8,10 +8,21 @@
     {
         <span class="fl-input__affix" id="@PartId("prefix")"><span>@Prefix</span></span>
     }
-    <input @attributes="ControlAttributes" class="@ControlClass" type="number" id="@_binding.Id" name="@NameAttribute"
-           min="@Format(Min)" max="@Format(Max)" step="@StepAttribute" data-fl-value="@CurrentValueAsString"
-           @bind="CurrentValueAsString" readonly="@ReadOnly" disabled="@Disabled" required="@IsRequired"
-           aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" @ref="_element" />
+    @if (UpdateOnInput)
+    {
+        <input @attributes="ControlAttributes" class="@ControlClass" type="number" id="@_binding.Id" name="@NameAttribute"
+               min="@Format(Min)" max="@Format(Max)" step="@StepAttribute" data-fl-value="@CurrentValueAsString"
+               @bind:get="ShownValue" @bind:set="OnLiveInput" @bind:event="oninput" @onchange="OnLiveChange" data-fl-live
+               readonly="@ReadOnly" disabled="@Disabled" required="@IsRequired" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy"
+               @ref="_element" />
+    }
+    else
+    {
+        <input @attributes="ControlAttributes" class="@ControlClass" type="number" id="@_binding.Id" name="@NameAttribute"
+               min="@Format(Min)" max="@Format(Max)" step="@StepAttribute" data-fl-value="@CurrentValueAsString"
+               @bind="CurrentValueAsString" readonly="@ReadOnly" disabled="@Disabled" required="@IsRequired"
+               aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy" @ref="_element" />
+    }
     @if (Suffix is not null)
     {
         <span class="fl-input__affix" id="@PartId("suffix")"><span>@Suffix</span></span>

@@ -23,6 +23,7 @@ public sealed partial class FlNumberInput<TValue> : IFlFieldControl
     [Parameter] public bool AlignEnd { get; set; }
     [Parameter] public bool ReadOnly { get; set; }
     [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool UpdateOnInput { get; set; }
 
     [CascadingParameter] private FlFieldContext? Field { get; set; }
     [Inject] private IServiceProvider Services { get; set; } = default!;
@@ -35,10 +36,12 @@ public sealed partial class FlNumberInput<TValue> : IFlFieldControl
     private static readonly HashSet<string> OwnedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
         "class", "id", "name", "type", "value", "min", "max", "step", "readonly", "disabled", "required", "aria-invalid", "aria-describedby",
-        "onchange", "oninput", "data-fl-value",
+        "onchange", "oninput", "data-fl-value", "data-fl-live",
     };
 
     private readonly FlFieldBinding _binding;
+    private string? _typed;
+    private string? _typedFor;
 
     public FlNumberInput() => _binding = new FlFieldBinding(this);
 
@@ -88,6 +91,29 @@ public sealed partial class FlNumberInput<TValue> : IFlFieldControl
     private string? PartId(string part) => _binding.Id is { } id ? $"{id}__{part}" : null;
 
     private static string? Format(decimal? value) => value?.ToString(CultureInfo.InvariantCulture);
+
+    // The text as typed stays in the box while the value is the one it was typed for, so "1.50" is not rewritten to "1.5".
+    private string? ShownValue => _typed is not null && string.Equals(_typedFor, CurrentValueAsString, StringComparison.Ordinal)
+        ? _typed
+        : CurrentValueAsString;
+
+    // Text that does not parse yet commits nothing and shows no error until change. The script holds back the input
+    // of a text the browser cannot read as a number ("-", "1e"), which would otherwise arrive as a blank.
+    private void OnLiveInput(string? text)
+    {
+        if (FlNumberValue.TryParse<TValue>(text, out _))
+        {
+            CurrentValueAsString = text;
+        }
+        _typed = text;
+        _typedFor = CurrentValueAsString;
+    }
+
+    private void OnLiveChange(ChangeEventArgs args)
+    {
+        _typed = null;
+        CurrentValueAsString = args.Value?.ToString();
+    }
 
     protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out TValue result,
         [NotNullWhen(false)] out string? validationErrorMessage)
