@@ -19,7 +19,7 @@ const lucide = `
 activity arrow-down arrow-left arrow-right arrow-up arrow-up-down
 bell bold book-open bot box
 calendar check chevron-down chevron-left chevron-right chevron-up chevrons-up-down
-circle circle-alert circle-check circle-question-mark circle-x clock code columns-3 command copy
+circle circle-alert circle-check circle-question-mark circle-stop circle-x clock code columns-3 command copy
 download
 ellipsis ellipsis-vertical external-link eye eye-off
 file file-text folder folder-open funnel

@@ -26,6 +26,7 @@ public static class FlIcons
     public static FlIconDefinition CircleAlert => new(@"<circle cx=""12"" cy=""12"" r=""10"" /><line x1=""12"" x2=""12"" y1=""8"" y2=""12"" /><line x1=""12"" x2=""12.01"" y1=""16"" y2=""16"" />");
     public static FlIconDefinition CircleCheck => new(@"<circle cx=""12"" cy=""12"" r=""10"" /><path d=""m16 9-5.5 5.5L8 12"" />");
     public static FlIconDefinition CircleQuestionMark => new(@"<circle cx=""12"" cy=""12"" r=""10"" /><path d=""M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5"" /><path d=""M12 17h.01"" />");
+    public static FlIconDefinition CircleStop => new(@"<circle cx=""12"" cy=""12"" r=""10"" /><rect x=""9"" y=""9"" width=""6"" height=""6"" rx=""1"" />");
     public static FlIconDefinition CircleX => new(@"<circle cx=""12"" cy=""12"" r=""10"" /><path d=""m15 9-6 6"" /><path d=""m9 9 6 6"" />");
     public static FlIconDefinition Clock => new(@"<circle cx=""12"" cy=""12"" r=""10"" /><path d=""M12 6v6l4 2"" />");
     public static FlIconDefinition Code => new(@"<path d=""m16 18 6-6-6-6"" /><path d=""m8 6-6 6 6 6"" />");
