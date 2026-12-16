@@ -191,6 +191,8 @@ FluentCMS.Components.FlCheckboxGrid.Disabled.set -> void
 FluentCMS.Components.FlCheckboxGrid.FlCheckboxGrid() -> void
 FluentCMS.Components.FlCheckboxGrid.Label.get -> string!
 FluentCMS.Components.FlCheckboxGrid.Label.set -> void
+FluentCMS.Components.FlCheckboxGrid.OnTickAll.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlCheckboxGridTickAll!>
+FluentCMS.Components.FlCheckboxGrid.OnTickAll.set -> void
 FluentCMS.Components.FlCheckboxGrid.Rows.get -> System.Collections.Generic.IReadOnlyList<FluentCMS.Components.FlCheckboxGridItem!>!
 FluentCMS.Components.FlCheckboxGrid.Rows.set -> void
 FluentCMS.Components.FlCheckboxGrid.RowTitle.get -> string!
@@ -216,8 +218,15 @@ FluentCMS.Components.FlCheckboxGridItem
 FluentCMS.Components.FlCheckboxGridItem.FlCheckboxGridItem(string! key, string! label) -> void
 FluentCMS.Components.FlCheckboxGridItem.Key.get -> string!
 FluentCMS.Components.FlCheckboxGridItem.Label.get -> string!
+FluentCMS.Components.FlCheckboxGridItem.Locked.get -> string?
+FluentCMS.Components.FlCheckboxGridItem.Locked.init -> void
 FluentCMS.Components.FlCheckboxGridItem.Value.get -> string?
 FluentCMS.Components.FlCheckboxGridItem.Value.init -> void
+FluentCMS.Components.FlCheckboxGridTickAll
+FluentCMS.Components.FlCheckboxGridTickAll.Column.get -> string!
+FluentCMS.Components.FlCheckboxGridTickAll.FlCheckboxGridTickAll(string! row, string! column, bool ticked) -> void
+FluentCMS.Components.FlCheckboxGridTickAll.Row.get -> string!
+FluentCMS.Components.FlCheckboxGridTickAll.Ticked.get -> bool
 FluentCMS.Components.FlColumn<TRow>
 FluentCMS.Components.FlColumn<TRow>.ActionsColumn.get -> bool
 FluentCMS.Components.FlColumn<TRow>.ActionsColumn.init -> void
