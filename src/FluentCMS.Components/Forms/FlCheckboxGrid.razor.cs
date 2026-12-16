@@ -15,6 +15,7 @@ public sealed partial class FlCheckboxGrid
     [Parameter] public IReadOnlyList<FlCheckboxGridCell> Cells { get; set; } = [];
     [Parameter] public RenderFragment<FlCheckboxGridCell>? CellAction { get; set; }
     [Parameter] public string? CornerValue { get; set; }
+    [Parameter] public EventCallback<FlCheckboxGridTickAll> OnTickAll { get; set; }
 
     [Inject] private IServiceProvider Services { get; set; } = default!;
 
@@ -173,14 +174,15 @@ public sealed partial class FlCheckboxGrid
         ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([value], args.Value is true))
         : default;
 
-    private EventCallback<ChangeEventArgs> AllHandler(List<FlCheckboxGridCell> cells) => Bound && !Disabled
-        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([.. cells.Where(Ticks).Select(cell => cell.Value)], args.Value is true))
+    private EventCallback<ChangeEventArgs> AllHandler(List<FlCheckboxGridCell> cells, string key, bool isRow) => Bound && !Disabled
+        ? EventCallback.Factory.Create<ChangeEventArgs>(this, args => ProposeAsync([.. cells.Where(Ticks).Select(cell => cell.Value)], args.Value is true,
+            new(isRow ? key : "", isRow ? "" : key, args.Value is true)))
         : default;
 
-    private Task ProposeAsync(string[] values, bool ticked) => _proposals = ProposeInOrderAsync(_proposals, values, ticked);
+    private Task ProposeAsync(string[] values, bool ticked, FlCheckboxGridTickAll? all = null) => _proposals = ProposeInOrderAsync(_proposals, values, ticked, all);
 
     // As in the table: a proposal is built from the caller's answer to the one before it.
-    private async Task ProposeInOrderAsync(Task previous, string[] values, bool ticked)
+    private async Task ProposeInOrderAsync(Task previous, string[] values, bool ticked, FlCheckboxGridTickAll? all)
     {
         await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
         var proposal = new HashSet<string>(_checked, StringComparer.Ordinal);
@@ -202,6 +204,10 @@ public sealed partial class FlCheckboxGrid
         {
             // A refusal must also tell the script to put the boxes back as the caller has them.
             _version++;
+        }
+        if (all is not null)
+        {
+            await OnTickAll.InvokeAsync(all);
         }
     }
 

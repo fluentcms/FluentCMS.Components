@@ -7,7 +7,7 @@ A matrix of choices, such as permissions by type and action or notifications by 
 
 ## Level and the static fallback
 
-- **Level.** Each box posts in a plain form with no script. The script ticks a row or a column and shows its mixed state; without script the boxes of rows and columns stay hidden, and each box is ticked alone. A host must still refuse a locked box on the server, since a page with no script cannot stop it from changing.
+- **Level.** Each box posts in a plain form with no script. The script ticks a row or a column and shows its mixed state; without script the boxes of rows and columns stay hidden, with the lock and the reason of one that has them, and each box is ticked alone. A host must still refuse a locked box on the server, since a page with no script cannot stop it from changing.
 
 ## Examples
 
@@ -77,9 +77,10 @@ A row, a column or the corner can hold a value of its own, a pattern such as `ar
 | --- | --- | --- | --- |
 | `Label` | `string` | `required` | Names the table and its scroll region. |
 | `RowTitle` | `string` | `required` | The header of the first column, over the names of the rows. |
-| `Rows, Columns` | `IReadOnlyList<FlCheckboxGridItem>` | `required` | A key and a label each. Keys are unique, nonblank and have no colon. An item with a `Value` has a box of its own, which posts that value, in place of the box that ticks all of it. |
+| `Rows, Columns` | `IReadOnlyList<FlCheckboxGridItem>` | `required` | A key and a label each. Keys are unique, nonblank and have no colon. An item with a `Value` has a box of its own, which posts that value, in place of the box that ticks all of it. `Locked` on an item says why the box that ticks all has nothing to tick, with a lock after it and as its description; the box then keeps its focus. It is ignored while a box of the row or the column can be ticked with the others, and on an item with a `Value`, whose box takes its marks from `Cells`. |
 | `CornerValue` | `string?` | `null` | The value of a box in the corner, such as a pattern for the whole grid. Without it the corner has no box. |
 | `Value / ValueChanged / ValueExpression` | `IReadOnlyList<string>?, callback, expression` | `null` | The ticked boxes, as `row:column`, bound as other inputs bind, with `@bind-Value`. Each change, of a box or of a row or column, proposes the whole new list and the host passes back what it keeps; in an `EditForm` it is then validated as a field. A form reset leaves the list the host holds. Without `ValueChanged`, the boxes are plain form fields. |
+| `OnTickAll` | `EventCallback<FlCheckboxGridTickAll>` | `None` | Called when the box that ticks all of a row or a column was used, with `Row`, `Column` and `Ticked`; the key of the other axis is empty, as in `Cells`. It comes after the `ValueChanged` of that change has finished, also when the host refused it, and before the `ValueChanged` of the next change; not when `ValueChanged` threw. A click on one box, or on a box with a value of its own, does not call it. It needs `ValueChanged`, and code that runs. |
 | `Disabled` | `bool` | `false` | Disables every box, also those of the rows and the columns. A disabled box posts nothing, as in HTML. |
 | `Cells` | `IReadOnlyList<FlCheckboxGridCell>` | `[]` | Marks for some cells: `Note`, hidden text for a dot after the box, and `Locked`, the reason for a lock after a box that does not change, or that stays tickable with `Tickable`; `Invalid`, the reason a box is marked invalid; `Text`, shown in place of the box, with the other marks beside it; `Alone`, a box that is ticked one by one and left out of the tick-all of its row and its column. A cell with an empty column key gives the marks of the box of its own of a row, one with an empty row key those of a column, and one with two empty keys those of the corner. |
 | `CellAction` | `RenderFragment<FlCheckboxGridCell>?` | `null` | A small action beside each ticked box that is not locked, also a box of its own in a header, such as an icon button that opens its limits. It keeps its room while the box is not ticked. For a box of its own, the `Value` of its cell is that value; to leave the action out there, render nothing for a cell with an empty key. |
@@ -87,7 +88,7 @@ A row, a column or the corner can hold a value of its own, a pattern such as `ar
 
 ## Keyboard and ARIA
 
-- **Keys.** Tab moves through the boxes of a row, then the next row; Space ticks the box in focus, also the box of a row or a column. A locked box takes focus and Space does nothing. No arrow keys: each box is a checkbox of its own, not a cell of a grid widget.
+- **Keys.** Tab moves through the boxes of a row, then the next row; Space ticks the box in focus, also the box of a row or a column. A locked box takes focus and Space does nothing, also the box of a row or a column that has a reason. No arrow keys: each box is a checkbox of its own, not a cell of a grid widget.
 
 ## Spec
 

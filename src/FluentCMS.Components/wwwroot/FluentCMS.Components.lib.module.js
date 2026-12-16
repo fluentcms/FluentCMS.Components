@@ -117,7 +117,7 @@ function onGridChange({ target }) {
 
 // A locked box keeps its focus, so that its reason is read, and does not change.
 function onGridClick(event) {
-  if (event.target.matches?.(`${gridBox}[aria-disabled="true"]`) && event.target.closest(grid)) event.preventDefault();
+  if (event.target.matches?.(`:is(${gridBox}, ${gridAll})[aria-disabled="true"]`) && event.target.closest(grid)) event.preventDefault();
 }
 
 function syncTableRows(table, recoverFocus = false) {

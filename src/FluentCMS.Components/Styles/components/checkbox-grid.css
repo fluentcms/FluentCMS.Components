@@ -44,6 +44,11 @@
       color: var(--fl-color-text-subtle);
     }
 
+    /* With no script the box that ticks all stays hidden, and its lock and its reason with it. */
+    & .fl-checkbox[hidden] ~ :is(.fl-checkbox-grid__lock, .fl-visually-hidden) {
+      display: none;
+    }
+
     /* Refused by the server: an alert after the box, which has aria-invalid and the reason as its description. */
     & .fl-checkbox-grid__invalid {
       flex: none;
