@@ -148,6 +148,10 @@ public sealed class CheckboxGridTests(GalleryFixture gallery)
         ILocator grid = page.GetByRole(AriaRole.Table, new() { Name = Grid, Exact = true });
 
         await Expect(grid.Locator("input[data-fl-grid-all]").First).ToBeHiddenAsync();
+        ILocator settings = page.Locator("#checkbox-grid-tick-all-grid tbody tr").Last.Locator("th");
+        await Expect(settings.Locator("input")).ToBeHiddenAsync();
+        await Expect(settings.Locator("svg.fl-checkbox-grid__lock")).ToBeHiddenAsync();
+        await Expect(settings.Locator(".fl-visually-hidden")).ToBeHiddenAsync();
         await Expect(grid.GetByRole(AriaRole.Checkbox, new() { Name = "Articles Read", Exact = true })).ToBeCheckedAsync();
         await grid.GetByRole(AriaRole.Checkbox, new() { Name = "Articles Read", Exact = true }).UncheckAsync();
         await grid.GetByRole(AriaRole.Checkbox, new() { Name = "Comments Edit", Exact = true }).CheckAsync();
@@ -160,6 +164,63 @@ public sealed class CheckboxGridTests(GalleryFixture gallery)
         Assert.DoesNotContain("articles%3Aread", posted.Request.PostData, StringComparison.Ordinal);
         await Expect(page.Locator("#checkbox-grid-received")).ToHaveTextAsync("articles:create, articles:edit, pages:read, pages:publish, comments:edit");
         await Expect(grid.GetByRole(AriaRole.Checkbox, new() { Name = "Comments Edit", Exact = true })).ToBeCheckedAsync();
+    }
+
+    [Theory]
+    [ModeData]
+    public async Task AHeadBoxWithNothingToTickSaysWhyAndTheHostHearsWhichOneWasUsed(RenderMode mode)
+    {
+        await using GalleryPage sample = await gallery.OpenAsync(mode, "checkbox-grid");
+        IPage page = sample.Page;
+        ILocator grid = page.GetByRole(AriaRole.Table, new() { Name = "Permissions of the Reviewers role", Exact = true });
+        ILocator Box(string name) => grid.GetByRole(AriaRole.Checkbox, new() { Name = name, Exact = true });
+        KeyboardDriver keys = page.Keys();
+        async Task AssertReportAsync(string text)
+        {
+            if (mode != RenderMode.Static)
+            {
+                await Expect(page.Locator("#checkbox-grid-tick-all-report")).ToHaveTextAsync(text);
+            }
+        }
+
+        ILocator settings = Box("All in Settings");
+        await Expect(settings).ToBeVisibleAsync();
+        await Expect(grid.Locator("th svg.fl-checkbox-grid__lock")).ToBeVisibleAsync();
+
+        // The tick-all of Media changes Read alone, and is still told from a click on Read.
+        await Box("All in Media").FocusAsync();
+        await keys.PressAsync("Space");
+        await Expect(Box("Media Read")).ToBeCheckedAsync();
+        await Expect(Box("Media Edit")).Not.ToBeCheckedAsync();
+        await AssertReportAsync("Media ticked, 2 left out");
+
+        // The box of Settings is a Tab stop that says why, and neither Space nor a click changes a box.
+        await Box("Media Delete").FocusAsync();
+        await keys.TabAsync();
+        await Expect(settings).ToBeFocusedAsync();
+        await Expect(settings).ToHaveAccessibleDescriptionAsync("You hold none of these permissions, so tick them one by one");
+        await grid.EvaluateAsync("grid => { grid.changes = 0; grid.addEventListener('change', () => grid.changes++); }");
+        await keys.PressAsync("Space");
+        await settings.ClickAsync(new() { Force = true });
+        await Expect(settings).Not.ToBeCheckedAsync();
+        await Expect(settings).ToHaveJSPropertyAsync("indeterminate", false);
+        await Expect(Box("Settings Read")).ToBeCheckedAsync();
+        await Expect(Box("Settings Edit")).Not.ToBeCheckedAsync();
+        await Expect(Box("Settings Delete")).Not.ToBeCheckedAsync();
+        Assert.Equal(0, await grid.EvaluateAsync<int>("grid => grid.changes"));
+        await AssertReportAsync("Media ticked, 2 left out");
+
+        await Box("Media Read").ClickAsync();
+        await Expect(Box("Media Read")).Not.ToBeCheckedAsync();
+        await AssertReportAsync("none");
+        await Box("All in Read").ClickAsync();
+        await Expect(Box("Media Read")).ToBeCheckedAsync();
+        await Expect(Box("All in Read")).ToBeCheckedAsync();
+        await AssertReportAsync("Read ticked, 1 left out");
+        await Box("All in Read").ClickAsync();
+        await Expect(Box("Articles Read")).Not.ToBeCheckedAsync();
+        await Expect(Box("Settings Read")).ToBeCheckedAsync();
+        await AssertReportAsync("Read cleared, 1 left out");
     }
 
     [Theory]

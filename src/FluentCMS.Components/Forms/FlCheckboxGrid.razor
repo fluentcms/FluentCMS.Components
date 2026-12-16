@@ -21,7 +21,7 @@
                 {
                     int column = c;
                     <th @key="Columns[column].Key" scope="col">
-                        @Head(Columns[column].Label, $"c{column}", "column", column, ColumnCells(column), _columnHeads[column])
+                        @Head(Columns[column], $"c{column}", "column", column, ColumnCells(column), _columnHeads[column])
                     </th>
                 }
             </tr>
@@ -32,7 +32,7 @@
                 int row = r;
                 <tr @key="Rows[row].Key">
                     <th scope="row">
-                        @Head(Rows[row].Label, $"r{row}", "row", null, RowCells(row), _rowHeads[row])
+                        @Head(Rows[row], $"r{row}", "row", null, RowCells(row), _rowHeads[row])
                     </th>
                     @for (int c = 0; c < Columns.Count; c++)
                     {
@@ -48,23 +48,31 @@
 </div>
 
 @code {
-    private RenderFragment Head(string label, string part, string axis, int? column, List<FlCheckboxGridCell> cells, FlCheckboxGridCell? own) => @<span class="fl-checkbox-grid__head">
+    private RenderFragment Head(FlCheckboxGridItem item, string part, string axis, int? column, List<FlCheckboxGridCell> cells, FlCheckboxGridCell? own) => @<span class="fl-checkbox-grid__head">
         @if (own is not null)
         {
-            @Box(own, part, null, label, null)
+            @Box(own, part, null, item.Label, null)
         }
         else
         {
             int open = cells.Count(Ticks);
             int ticked = cells.Count(cell => Ticks(cell) && _checked.Contains(cell.Value));
+            string? locked = open == 0 ? Own(item.Locked) : null;
+            string? lockId = locked is null ? null : $"{_id}__l{part}";
             <span class="fl-checkbox" hidden>
                 <input class="fl-checkbox__control" type="checkbox" data-fl-grid-all="@axis" data-fl-grid-column="@column"
-                       checked="@(open > 0 && ticked == open)" data-fl-indeterminate="@(ticked > 0 && ticked < open ? "" : null)" disabled="@(open == 0 || Disabled)"
-                       aria-label="@Services.GetText(FlText.CheckboxGridAll, label)"
-                       @onchange="AllHandler(cells)" />
+                       checked="@(open > 0 && ticked == open)" data-fl-indeterminate="@(ticked > 0 && ticked < open ? "" : null)" disabled="@(Disabled || (open == 0 && locked is null))"
+                       aria-label="@Services.GetText(FlText.CheckboxGridAll, item.Label)" aria-describedby="@lockId"
+                       aria-disabled="@(locked is not null && !Disabled ? "true" : null)"
+                       @onchange="locked is null ? AllHandler(cells, item.Key, column is null) : default" />
             </span>
+            @if (locked is not null)
+            {
+                <FlIcon Icon="FlIcons.Lock" Size="FlSize.Small" class="fl-checkbox-grid__lock" />
+                <span class="fl-visually-hidden" id="@lockId">@locked</span>
+            }
         }
-        <span id="@($"{_id}__{part}")">@label</span>
+        <span id="@($"{_id}__{part}")">@item.Label</span>
     </span>;
 
     // A cell, or the box of its own of a row, a column or the corner, with its marks. A box in a header has a value of

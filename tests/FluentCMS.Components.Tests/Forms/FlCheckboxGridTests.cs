@@ -357,6 +357,142 @@ public sealed class FlCheckboxGridTests : IDisposable
     }
 
     [Fact]
+    public async Task AHeadBoxWithNothingToTickCanSayWhyAndKeepItsFocus()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var proposals = new List<IReadOnlyList<string>>();
+        var ticks = new List<FlCheckboxGridTickAll>();
+        const string Reason = "You hold none of these permissions";
+        FlCheckboxGridItem[] rows = [new("articles", "Articles") { Locked = Reason }, new("pages", "Pages") { Locked = Reason }, new("media", "Media") { Locked = " " }];
+        FlCheckboxGridItem[] columns = [new("read", "Read") { Locked = Reason }, new("edit", "Edit") { Value = "*:edit", Locked = Reason }];
+        FlCheckboxGridCell[] cells =
+        [
+            new("pages", "read") { Alone = true }, new("pages", "edit") { Alone = true },
+            new("media", "read") { Locked = "Only an owner can grant this" }, new("media", "edit") { Text = "2 grants" },
+        ];
+        var cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)
+            .Add(c => c.Rows, rows).Add(c => c.Columns, columns).Add(c => c.Cells, cells).AddUnmatched("id", "roles")
+            .Add(c => c.ValueChanged, proposals.Add).Add(c => c.OnTickAll, ticks.Add));
+
+        var pages = cut.Find("input[aria-label='All in Pages']");
+        Assert.Equal("true", pages.GetAttribute("aria-disabled"));
+        Assert.False(pages.HasAttribute("disabled"));
+        Assert.False(pages.HasAttribute("checked"));
+        Assert.Equal(Reason, cut.Find("#" + pages.GetAttribute("aria-describedby")).TextContent);
+        Assert.Single(pages.ParentElement!.ParentElement!.QuerySelectorAll("svg.fl-checkbox-grid__lock[aria-hidden=true]"));
+        Assert.Equal("Pages", cut.Find("#roles__r1").TextContent);
+        await Assert.ThrowsAsync<MissingEventHandlerException>(() => pages.ChangeAsync(new ChangeEventArgs { Value = true }));
+        Assert.Empty(proposals);
+        Assert.Empty(ticks);
+
+        // Ignored while there is a box to tick, beside a value of its own, and when it is blank.
+        foreach (string name in new[] { "Articles", "Read", "Edit" })
+        {
+            var open = cut.Find($"input[aria-label='All in {name}']");
+            Assert.False(open.HasAttribute("aria-disabled"));
+            Assert.False(open.HasAttribute("disabled"));
+            Assert.False(open.HasAttribute("aria-describedby"));
+            Assert.Empty(open.ParentElement!.ParentElement!.QuerySelectorAll("svg"));
+        }
+        var media = cut.Find("input[aria-label='All in Media']");
+        Assert.True(media.HasAttribute("disabled"));
+        Assert.False(media.HasAttribute("aria-disabled"));
+        Assert.False(media.HasAttribute("aria-describedby"));
+
+        // In a disabled grid it is disabled like every box, and still says why.
+        cut.Render(p => p.Add(c => c.Disabled, true));
+        pages = cut.Find("input[aria-label='All in Pages']");
+        Assert.True(pages.HasAttribute("disabled"));
+        Assert.False(pages.HasAttribute("aria-disabled"));
+        Assert.Equal(Reason, cut.Find("#" + pages.GetAttribute("aria-describedby")).TextContent);
+
+        // Once a box can be ticked with the others, the reason goes.
+        cut.Render(p => p.Add(c => c.Disabled, false).Add(c => c.Cells, []));
+        pages = cut.Find("input[aria-label='All in Pages']");
+        Assert.False(pages.HasAttribute("aria-disabled"));
+        await pages.ChangeAsync(new ChangeEventArgs { Value = true });
+        Assert.Equal(["pages:edit", "pages:read"], proposals.Single().Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task ItNamesTheRowOrColumnThatWasTickedAllAndNotABoxOfItsOwn()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var heard = new List<string>();
+        IReadOnlyList<string> value = [];
+        IRenderedComponent<FlCheckboxGrid>? cut = null;
+        cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)
+            .Add(c => c.Rows, [Types[0], new("pages", "Pages") { Value = "pages:*" }]).Add(c => c.Columns, Actions).Add(c => c.CornerValue, "*:*")
+            .Add(c => c.Cells, [new("articles", "edit") { Alone = true }, new("articles", "delete") { Alone = true }])
+            .Add(c => c.ValueChanged, next =>
+            {
+                value = next;
+                heard.Add("value");
+                cut!.Render(q => q.Add(c => c.Value, value));
+            })
+            .Add(c => c.OnTickAll, all => heard.Add($"{all.Row}|{all.Column}|{all.Ticked}|{value.Count}")));
+
+        // The tick-all of Articles changes one box, as the click on that box does.
+        await cut.Find("input[aria-label='All in Articles']").ChangeAsync(new ChangeEventArgs { Value = true });
+        await cut.Find("input[value='articles:read']").ChangeAsync(new ChangeEventArgs { Value = false });
+        await cut.Find("input[aria-label='All in Read']").ChangeAsync(new ChangeEventArgs { Value = true });
+        await cut.Find("input[aria-label='All in Read']").ChangeAsync(new ChangeEventArgs { Value = false });
+        await cut.Find("input[value='pages:*']").ChangeAsync(new ChangeEventArgs { Value = true });
+        await cut.Find("input[value='*:*']").ChangeAsync(new ChangeEventArgs { Value = true });
+
+        Assert.Equal(["value", "articles||True|1", "value", "value", "|read|True|2", "value", "|read|False|0", "value", "value"], heard);
+    }
+
+    [Fact]
+    public async Task ATickAllIsToldAfterTheAnswerToItsProposalAndBeforeTheNextOne()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var edit = new EditContext(Nothing);
+        var heard = new List<string>();
+        edit.OnFieldChanged += (_, _) => heard.Add("field");
+        var answer = new TaskCompletionSource();
+        var told = new TaskCompletionSource();
+        var cut = _context.Render<CascadingValue<EditContext>>(p => p.Add(c => c.Value, edit).AddChildContent<FlCheckboxGrid>(grid => grid
+            .Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.Rows, Types).Add(c => c.Columns, Actions).Add(c => c.ValueExpression, () => Nothing.Granted)
+            .Add(c => c.ValueChanged, async _ =>
+            {
+                heard.Add("value");
+                await answer.Task;
+            })
+            .Add(c => c.OnTickAll, async all =>
+            {
+                heard.Add(all.Row + all.Column);
+                await told.Task;
+            })));
+
+        Task first = cut.Find("input[aria-label='All in Articles']").ChangeAsync(new ChangeEventArgs { Value = true });
+        Task second = cut.Find("input[aria-label='All in Edit']").ChangeAsync(new ChangeEventArgs { Value = true });
+        Assert.Equal(["value"], heard);
+        await cut.InvokeAsync(answer.SetResult);
+        cut.WaitForAssertion(() => Assert.Equal(["value", "field", "articles"], heard));
+        await cut.InvokeAsync(told.SetResult);
+        await Task.WhenAll(first, second);
+
+        // The host kept neither proposal, and heard of both.
+        Assert.Equal(["value", "field", "articles", "value", "field", "edit"], heard);
+    }
+
+    [Fact]
+    public async Task ATickAllWhoseProposalFailedIsNotToldAndTheNextOneIs()
+    {
+        _context.Renderer.SetRendererInfo(new RendererInfo("Server", true));
+        var ticks = new List<string>();
+        bool fail = true;
+        var cut = Render(p => p.Add(c => c.ValueChanged, _ => fail ? throw new TimeoutException() : Task.CompletedTask).Add(c => c.OnTickAll, all => ticks.Add(all.Row)));
+
+        await Assert.ThrowsAsync<TimeoutException>(() => cut.Find("input[aria-label='All in Articles']").ChangeAsync(new ChangeEventArgs { Value = true }));
+        Assert.Empty(ticks);
+        fail = false;
+        await cut.Find("input[aria-label='All in Pages']").ChangeAsync(new ChangeEventArgs { Value = true });
+        Assert.Equal(["pages"], ticks);
+    }
+
+    [Fact]
     public void AnIdFromTheHostIsTheStemOfItsParts()
     {
         var cut = _context.Render<FlCheckboxGrid>(p => p.Add(c => c.Label, "Roles").Add(c => c.RowTitle, "Type").Add(c => c.ValueExpression, () => Nothing.Granted)

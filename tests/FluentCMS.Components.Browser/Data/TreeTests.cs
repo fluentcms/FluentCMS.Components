@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FluentCMS.Components.Browser.Forms;
 using FluentCMS.Components.Browser.Harness;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
@@ -114,6 +115,7 @@ public sealed class TreeTests(GalleryFixture gallery)
         await page.GetByRole(AriaRole.Navigation, new() { Name = "Pages" }).GetByRole(AriaRole.Link, new() { Name = "Tree", Exact = true }).ClickAsync();
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Tree", Level = 1 })).ToBeVisibleAsync();
         Assert.True(await page.EvaluateAsync<bool>("() => window.sameDocument === true"));
+        await FormsPage.FocusSettledAsync(page, mode);
 
         KeyboardDriver keys = page.Keys();
         await Expect(page.Locator("#tree-files [tabindex='0']")).ToHaveAttributeAsync("data-fl-tree-item", "brief");
