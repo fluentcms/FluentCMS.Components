@@ -1,10 +1,1 @@
 #nullable enable
-FluentCMS.Components.FlCheckboxGrid.OnTickAll.get -> Microsoft.AspNetCore.Components.EventCallback<FluentCMS.Components.FlCheckboxGridTickAll!>
-FluentCMS.Components.FlCheckboxGrid.OnTickAll.set -> void
-FluentCMS.Components.FlCheckboxGridItem.Locked.get -> string?
-FluentCMS.Components.FlCheckboxGridItem.Locked.init -> void
-FluentCMS.Components.FlCheckboxGridTickAll
-FluentCMS.Components.FlCheckboxGridTickAll.Column.get -> string!
-FluentCMS.Components.FlCheckboxGridTickAll.FlCheckboxGridTickAll(string! row, string! column, bool ticked) -> void
-FluentCMS.Components.FlCheckboxGridTickAll.Row.get -> string!
-FluentCMS.Components.FlCheckboxGridTickAll.Ticked.get -> bool
