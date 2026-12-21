@@ -1,4 +1,4 @@
-// The gallery as an assets-only Cloudflare Worker (CONTRIBUTING.md, The static site; decision record 0023).
+// The gallery as an assets-only Cloudflare Worker (CONTRIBUTING.md, The static site; decision records 0023 and 0024).
 // The Gallery workflow publishes the site to artifacts/gallery and deploys it with this file.
 {
   "name": "fluentcms-components-gallery",
@@ -9,7 +9,7 @@
     "not_found_handling": "single-page-application"
   },
   "routes": [
-    { "pattern": "components.fluentcms.com", "custom_domain": true }
+    { "pattern": "components-gallery.fluentcms.com", "custom_domain": true }
   ],
   "workers_dev": false,
   "preview_urls": false

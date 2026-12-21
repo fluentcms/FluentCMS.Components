@@ -6,7 +6,7 @@
 
 A small, opinionated Blazor component library built on native HTML: one stylesheet, one small script, no third-party dependency. It is the user interface layer of the [FluentCMS](https://github.com/fluentcms/FluentCMS) admin, and works without the CMS.
 
-**[Live gallery](https://components.fluentcms.com)** · [Get started](#get-started) · [Components](#components) · [Guides](#guides) · [Contributing](CONTRIBUTING.md)
+**[Documentation](https://components.fluentcms.com)** · [Gallery](https://components-gallery.fluentcms.com) · [Get started](#get-started) · [Components](#components) · [Guides](#guides) · [Contributing](CONTRIBUTING.md)
 
 > **State.** Stable since `1.0.0`: every planned component is built, and the public API is reviewed, frozen and checked for compatibility on every build. Two manual passes have not been run yet and are not claimed: screen readers ([#99](https://github.com/fluentcms/FluentCMS.Components/issues/99)) and real Safari on macOS and iOS ([#142](https://github.com/fluentcms/FluentCMS.Components/issues/142)). The automated checks run in Chromium, Firefox and WebKit.
 
@@ -81,7 +81,7 @@ Then use the components. The script needs no tag: Blazor loads it. This dialog o
 
 ## Components
 
-Each has a page in the [gallery](https://components.fluentcms.com), with its variants and examples to copy, and a file in the [component reference](docs/components/README.md).
+Each has a page on the [site](https://components.fluentcms.com), with live examples to copy, a page in the [gallery](https://components-gallery.fluentcms.com), with every variant, and a file in the [component reference](docs/components/README.md).
 
 | Group | Components |
 | --- | --- |

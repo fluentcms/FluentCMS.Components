@@ -3,8 +3,8 @@ name: Gallery
 # The gallery as a static site, in WebAssembly alone (CONTRIBUTING.md, The static site). A pull request builds it, so that
 # a change that breaks the site shows before it merges, and deploys nothing. Before anything is uploaded, the build job serves
 # the published files as the Worker does and runs the PublishedStandalone browser tests against them. A push to main, and a manual run on main,
-# also deploy it to the Cloudflare Worker of gallery/wrangler.jsonc, at https://components.fluentcms.com (decision record
-# 0023). Only the deploy job runs in the gallery environment, which holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# also deploy it to the Cloudflare Worker of gallery/wrangler.jsonc, at https://components-gallery.fluentcms.com (decision records
+# 0023 and 0024). Only the deploy job runs in the gallery environment, which holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 on:
   pull_request:
   push:
@@ -69,7 +69,7 @@ jobs:
       contents: read
     environment:
       name: gallery
-      url: https://components.fluentcms.com
+      url: https://components-gallery.fluentcms.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

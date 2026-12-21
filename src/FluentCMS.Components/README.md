@@ -46,7 +46,8 @@ Then use a component. The script needs no tag: Blazor loads it.
 ## Find out more
 
 - [The component reference](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/components/README.md): a file for each component with its level, parameters, examples, keys and what makes it throw. The same files are in this package, in its `docs` folder, so they match the version you installed.
-- [The gallery](https://components.fluentcms.com): a page for each component, with every variant, its parameters and examples to copy.
+- [The site](https://components.fluentcms.com): the documentation, with a page for each component, live examples to copy, and the same documents as Markdown for a coding agent.
+- [The gallery](https://components-gallery.fluentcms.com): a page for each component, with every variant and state.
 - [The public API](https://github.com/fluentcms/FluentCMS.Components/blob/main/src/FluentCMS.Components/PublicAPI.Shipped.txt), one signature to a line.
 - [Set up a host application](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/setting-up-a-host.md), then [theming](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/theming.md), [render modes](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/render-modes.md) and [forms](https://github.com/fluentcms/FluentCMS.Components/blob/main/docs/guides/forms.md).
 - Supported browsers: the last two releases of Chrome, Edge, Firefox and Safari.
