@@ -27,5 +27,6 @@ A decision record is a short document that says what was decided, why, and what 
 | [0021](0021-a-zone-without-its-area.md) | A file drop zone without its area, and a list of files on its own | Accepted |
 | [0022](0022-a-limit-on-the-toasts-shown.md) | A limit on the toasts shown at once | Accepted |
 | [0023](0023-gallery-on-a-cloudflare-worker.md) | The gallery on a Cloudflare Worker | Accepted |
+| [0024](0024-the-site-takes-the-address.md) | The site takes the address of the gallery | Accepted |
 
 A new record takes the next number. The [implementation plan](../planning/implementation-plan.md) is the larger context.
