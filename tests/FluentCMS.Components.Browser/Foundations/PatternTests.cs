@@ -153,7 +153,9 @@ public sealed class PatternTests(GalleryFixture gallery)
     {
         await using GalleryPage sample = await gallery.OpenAsync(mode, Path, new() { Width = 320 });
         ILocator value = sample.Page.Locator("#pattern-truncate");
-        await Expect(value).ToHaveCSSAsync("text-overflow", "ellipsis");
+        // A browser that takes two values, such as Firefox, gets an ellipsis at both ends from the stylesheet.
+        bool twoEnds = await sample.Page.EvaluateAsync<bool>("() => CSS.supports('text-overflow', 'ellipsis ellipsis')");
+        await Expect(value).ToHaveCSSAsync("text-overflow", twoEnds ? "ellipsis ellipsis" : "ellipsis");
         bool cut = await value.EvaluateAsync<bool>("""
             el => {
               const box = el.getBoundingClientRect(), list = el.closest('ul').getBoundingClientRect();
