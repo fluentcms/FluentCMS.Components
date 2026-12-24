@@ -32,9 +32,11 @@ Tab enters on the selected tab, the arrow keys move along the list and select, a
 An icon before the text; a count after it, which takes the accent with the selected tab; a dot in a tone before both, as on a badge. What the dot means is read with the name of the tab, after a comma: “Access, 2 problems”.
 
 ```razor
-<FlTab Value="overview" Text="Overview" Icon="FlIcons.LayoutDashboard">…</FlTab>
-<FlTab Value="all" Text="All" Count="128">…</FlTab>
-<FlTab Value="access" Text="Access" Status="FlTabStatus.Danger" StatusText="2 problems">…</FlTab>
+<FlTabs Label="Workspace">
+    <FlTab Value="overview" Text="Overview" Icon="FlIcons.LayoutDashboard">The overview of the workspace</FlTab>
+    <FlTab Value="all" Text="All" Count="128">All 128 projects</FlTab>
+    <FlTab Value="access" Text="Access" Status="FlTabStatus.Danger" StatusText="2 problems">Two members have no role</FlTab>
+</FlTabs>
 ```
 
 ### As pages
@@ -71,7 +73,7 @@ A contained panel has no padding, which suits a flush table. For a list or a for
 
 ```razor
 <FlTabs Label="Checks" Contained>
-    <FlTab Value="open" Text="Open"><div class="fl-tabs__inset">…</div></FlTab>
+    <FlTab Value="open" Text="Open"><div class="fl-tabs__inset">Two checks need a look.</div></FlTab>
 </FlTabs>
 ```
 

@@ -431,20 +431,34 @@
         """;
 
     private const string NeverCode = """
-        <FlNavigationSection Title="Switch language" id="nav-locale">
-            <FlNavigationLink Text="English" Href="/media?locale=en" Match="FlNavigationMatch.None" />
-            <FlNavigationLink Text="Français" Href="/media?locale=fr" Match="FlNavigationMatch.None" />
-        </FlNavigationSection>
+        <FlNavigation Label="Language">
+            <FlNavigationSection Title="Switch language" id="nav-locale">
+                <FlNavigationLink Text="English" Href="/media?locale=en" Match="FlNavigationMatch.None" />
+                <FlNavigationLink Text="Français" Href="/media?locale=fr" Match="FlNavigationMatch.None" />
+            </FlNavigationSection>
+        </FlNavigation>
         """;
 
     private const string ShellCode = """
         <FlNavigation Label="Main" Collapsed="collapsed" CollapsedChanged="value => collapsed = value">
-            <ChildContent>…the sections…</ChildContent>
+            <ChildContent>
+                <FlNavigationSection>
+                    <FlNavigationLink Text="Projects" Href="/projects" Icon="FlIcons.Folder" />
+                    <FlNavigationLink Text="Settings" Icon="FlIcons.Settings">
+                        <FlNavigationLink Text="General" Href="/settings" />
+                        <FlNavigationLink Text="Roles" Href="/settings/roles" />
+                    </FlNavigationLink>
+                </FlNavigationSection>
+            </ChildContent>
             <Footer>
                 <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft" DirectionalIcon
                           Label="Collapse sidebar" aria-expanded="@(collapsed ? "false" : "true")"
                           OnClick="() => collapsed = !collapsed" />
             </Footer>
         </FlNavigation>
+
+        @code {
+            private bool collapsed;
+        }
         """;
 }

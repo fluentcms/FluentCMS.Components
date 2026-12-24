@@ -18,9 +18,10 @@ Press `Ctrl` `K` anywhere on this page, or the button. The palette opens as a mo
 The keys at the end of a row are shown for a host that has such shortcuts. The palette draws them and does not listen for them, and this page has none.
 
 ```razor
-<FlButton command="show-modal" commandfor="palette" aria-keyshortcuts="Control+K">Search</FlButton>
+<FlButton command="show-modal" commandfor="command-palette" aria-keyshortcuts="Control+K">Search</FlButton>
 
-<FlCommandPalette id="palette" Items="_items" OnRun="Run" Placeholder="Find anything" SearchAction="search" />
+<FlCommandPalette id="command-palette" Items="_items" OnRun="Run" Placeholder="Find anything" SearchAction="search" />
+<p role="status">Notes: @_notes</p>
 
 @code {
     private readonly FlCommandPaletteItem[] _items =
@@ -30,12 +31,14 @@ The keys at the end of a row are shown for a host that has such shortcuts. The p
         new("export", "Export the members") { Group = "Commands", Note = "Needs the owner role", Disabled = true },
     ];
 
+    private int _notes;
+
     // Called for a link too, before the browser follows it.
     private void Run(FlCommandPaletteItem item)
     {
         if (item.Id == "note")
         {
-            AddNote();
+            _notes++;
         }
     }
 }
@@ -46,15 +49,32 @@ The keys at the end of a row are shown for a host that has such shortcuts. The p
 With `Search`, the results for a typed text come from the host; `Items` are what the palette offers before anything is typed. While the host answers, the palette says that it is searching, and a text with no result is said back. This sample answers a text of one letter slowly and ignores cancellation, so type `p` `r` quickly: the answer for “p” arrives last and is dropped. This palette has no shortcut, and its state is bound: the second button opens it from .NET.
 
 ```razor
+<FlButton command="show-modal" commandfor="find">Search the articles</FlButton>
+<FlButton OnClick="@(() => _open = true)">Open from .NET</FlButton>
 <FlCommandPalette id="find" Label="Search the articles" Shortcut="@null" Items="_suggested" Search="FindAsync"
-                  OnRun="Open" @bind-Open="_open" />
+                  OnRun="Open" @bind-Open="_open" SearchAction="search" />
+<p role="status">Last opened: @_opened</p>
 
 @code {
+    private static readonly FlCommandPaletteItem[] Articles =
+    [
+        new("pricing", "Pricing for teams") { Href = "articles/pricing" },
+        new("webhooks", "Set up webhooks") { Href = "articles/webhooks" },
+        new("roles", "Roles and permissions") { Href = "articles/roles" },
+    ];
+
+    private readonly FlCommandPaletteItem[] _suggested = [.. Articles.Take(2)];
     private bool _open;
+    private string _opened = "none";
+
+    private void Open(FlCommandPaletteItem item) => _opened = item.Label;
 
     // An answer to an older text is dropped, whether or not this observes the token.
-    private async ValueTask<IReadOnlyList<FlCommandPaletteItem>> FindAsync(string text, CancellationToken cancellation) =>
-        [.. (await Articles.FindAsync(text, cancellation)).Select(article => new FlCommandPaletteItem(article.Id, article.Title) { Href = article.Address })];
+    private async ValueTask<IReadOnlyList<FlCommandPaletteItem>> FindAsync(string text, CancellationToken cancellation)
+    {
+        await Task.Delay(500, cancellation);   // stands for the call to the host's search
+        return [.. Articles.Where(article => article.Label.Contains(text, StringComparison.OrdinalIgnoreCase))];
+    }
 }
 ```
 
@@ -64,13 +84,23 @@ Filtering the results is .NET's, so where no code runs there is nothing to filte
 
 ```razor
 <!-- In a static page this is the same dialog with a search form in it: Enter sends "q" to the page of results. -->
-<FlCommandPalette id="palette" Items="_items" OnRun="Run" SearchAction="search" />
+<FlButton command="show-modal" commandfor="lookup">Search</FlButton>
+<FlCommandPalette id="lookup" Shortcut="@null" Items="_items" OnRun="Run" SearchAction="search" />
 
 <!-- The search of the header needs no code and no palette. -->
 <form role="search" method="get" action="search">
     <FlTextInput Type="FlTextInputType.Search" Icon="FlIcons.Search" name="q" @bind-Value="_text"
-                 aria-label="Search content, media and settings" aria-keyshortcuts="Control+K" />
+                 aria-label="Search content, media and settings" />
 </form>
+<p role="status">Last command: @_ran</p>
+
+@code {
+    private readonly FlCommandPaletteItem[] _items = [new("articles", "Articles") { Href = "content-list" }, new("note", "Add a note")];
+    private string? _text;
+    private string _ran = "none";
+
+    private void Run(FlCommandPaletteItem item) => _ran = item.Label;
+}
 ```
 
 ## Parameters

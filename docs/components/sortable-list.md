@@ -19,13 +19,18 @@ The host hears of a move once, when it is done: `ItemsChanged` with the list in 
 
 ```razor
 <FlSortableList id="columns" Label="Order of the columns" @bind-Items="_columns"
-                ItemId="column => column.Key" ItemLabel="column => column.Title" OnReorder="Save" />
+                ItemId="column => column.Key" ItemLabel="column => column.Title" OnReorder="Moved" />
+<p>Last move: @_last</p>
 
 @code {
-    private IReadOnlyList<Column> _columns = Column.All;
+    private IReadOnlyList<Column> _columns =
+        [new("project", "Project"), new("status", "Status"), new("owner", "Owner"), new("budget", "Budget")];
+    private string _last = "none";
 
     // Once for each move that is done: the item, the index it had and the index it has now.
-    private Task Save(FlSortableMove move) => Store.SaveOrderAsync(_columns.Select(column => column.Key));
+    private void Moved(FlSortableMove move) => _last = $"{move.ItemId} from {move.OldIndex} to {move.NewIndex}";
+
+    private sealed record Column(string Key, string Title);
 }
 ```
 
@@ -39,18 +44,27 @@ Give the list a `Name` and put it in a form of the page. Where no code runs the 
     <FlSortableList id="fields" Label="Order of the fields" Name="move" Items="_fields"
                     ItemId="field => field.Key" ItemLabel="field => field.Title" OnReorder="Save" />
 </form>
+<p>Saved order: @string.Join(", ", _fields.Select(field => field.Title))</p>
 
 @code {
+    private IReadOnlyList<Field> _fields = [new("title", "Title"), new("status", "Status"), new("author", "Author")];
+
     [SupplyParameterFromForm(FormName = "fields", Name = "move")] private string? Move { get; set; }
 
-    // The page that posted may be older than the order held here, so a move that does not fit is dropped.
     private void ApplyPosted()
     {
-        if (FlSortableMove.TryParse(Move, out FlSortableMove? move) && move.TryApply(_fields, field => field.Key, out var moved))
+        if (FlSortableMove.TryParse(Move, out FlSortableMove? move))
         {
-            Store.SaveOrder(moved);
+            Save(move);
         }
     }
+
+    // The page that posted may be older than the order held here, so a move that does not fit is dropped.
+    // A field lasts for one answer where no code runs: a real page keeps the order in a store or in its address.
+    private void Save(FlSortableMove move) =>
+        _fields = move.TryApply(_fields, field => field.Key, out var moved) ? moved : _fields;
+
+    private sealed record Field(string Key, string Title);
 }
 ```
 
@@ -67,6 +81,14 @@ Give the list a `Name` and put it in a form of the page. Where no code runs the 
 </FlSortableList>
 
 <FlSortableList Label="Tags" ReadOnly Items="_tags" ItemId="tag => tag.Id" ItemLabel="tag => tag.Name" />
+
+@code {
+    private IReadOnlyList<Tag> _tags = [new("releases", "Releases"), new("product", "Product"), new("guides", "Guides")];
+
+    private void Remove(Tag tag) => _tags = [.. _tags.Where(each => each != tag)];
+
+    private sealed record Tag(string Id, string Name);
+}
 ```
 
 ### Items with content
@@ -79,10 +101,21 @@ An item holds whatever `ItemTemplate` renders. An item that opens holds a `FlDis
     <ItemTemplate Context="block">
         <FlDisclosure>
             <Summary>@block.Title</Summary>
-            <ChildContent><BlockForm Block="block" /></ChildContent>
+            <ChildContent><p>@block.Text</p></ChildContent>
         </FlDisclosure>
     </ItemTemplate>
 </FlSortableList>
+
+@code {
+    private IReadOnlyList<Block> _blocks =
+    [
+        new("hero", "Hero", "A wide image with the title of the entry over it."),
+        new("quote", "Quote", "One sentence set apart, with the name of who said it."),
+        new("gallery", "Gallery", "Six images in a grid that opens each one larger."),
+    ];
+
+    private sealed record Block(string Key, string Title, string Text);
+}
 ```
 
 ### Narrow rows and long values
@@ -90,11 +123,22 @@ An item holds whatever `ItemTemplate` renders. An item that opens holds a `FlDis
 Add the class `fl-sortable-list--wrap` where a row may be narrow, as at 320 pixels, or an item holds a long value with no spaces, such as a host name. When the content and the actions of an item do not fit on one row, the move buttons and the host's actions go on a line of their own under the content, at the end, and the content takes the width of the row less the handle; a long value breaks anywhere. The buttons keep their names and their place after the content in the order of Tab, so every move is still a key away. On a wide row nothing changes.
 
 ```razor
-<FlSortableList class="fl-sortable-list--wrap" Label="Host names" @bind-Items="_hosts"
+<FlSortableList id="hosts" class="fl-sortable-list--wrap" Label="Host names" @bind-Items="_hosts"
                 ItemId="host => host" ItemLabel="host => host">
     <ItemTemplate Context="host"><span dir="ltr">@host</span></ItemTemplate>
-    <ItemActions Context="host">…</ItemActions>
+    <ItemActions Context="host">
+        <FlButton Variant="FlButtonVariant.Subtle" Size="FlSize.Small" OnClick="() => MakePrimary(host)">
+            Make primary <span class="fl-visually-hidden">@host</span>
+        </FlButton>
+    </ItemActions>
 </FlSortableList>
+
+@code {
+    private IReadOnlyList<string> _hosts = ["northwind-journal-preview-environment.example.com", "journal.example"];
+
+    // The primary host is the first of the list.
+    private void MakePrimary(string host) => _hosts = [host, .. _hosts.Where(each => each != host)];
+}
 ```
 
 ## Parameters

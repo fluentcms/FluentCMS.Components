@@ -20,17 +20,22 @@ To look at them side by side, this button raises every tone and every shape, eac
 ```razor
 @inject IFlToastService Toasts
 
-<FlButton OnClick="Delete">Delete</FlButton>
+<p>Projects: @string.Join(", ", _projects)</p>
+<FlButton Disabled="@(!RendererInfo.IsInteractive || _projects.Count == 0)" OnClick="Delete">Delete</FlButton>
+<FlButton Disabled="@(!RendererInfo.IsInteractive)" OnClick="Failed">Save without a connection</FlButton>
 
 @code {
+    private readonly List<string> _projects = ["Website", "Handbook"];
+
     private void Delete()
     {
-        Projects.Remove(_project);
+        string project = _projects[^1];
+        _projects.Remove(project);
         Toasts.Show(new FlToastMessage
         {
             Title = "Project deleted",
             ActionLabel = "Undo",
-            OnAction = EventCallback.Factory.Create(this, () => Projects.Add(_project)),
+            OnAction = EventCallback.Factory.Create(this, () => _projects.Add(project)),
         });
     }
 
@@ -48,7 +53,11 @@ To look at them side by side, this button raises every tone and every shape, eac
 A modal dialog makes the page behind it inert, and that would include the toasts: they could be seen and not pressed. So while a modal dialog is open the script of the package puts the region inside that dialog, over it, and puts it back when the dialog closes. Undo and the close button work with the pointer and with the keyboard: Tab reaches them after the last control of the dialog. This one is given twenty seconds.
 
 ```razor
+@inject IFlToastService Toasts
+
+<FlButton command="show-modal" commandfor="team">Edit the team</FlButton>
 <FlDialog id="team" Title="Edit the team" @bind-Open="_open">
+    <ChildContent>Undo ran @_restored times.</ChildContent>
     <Footer>
         <FlButton OnClick="RemoveMember">Remove a member</FlButton>
         <FlButton Variant="FlButtonVariant.Primary" OnClick="Save">Save and close</FlButton>
@@ -56,12 +65,15 @@ A modal dialog makes the page behind it inert, and that would include the toasts
 </FlDialog>
 
 @code {
+    private bool _open;
+    private int _restored;
+
     // Raised while the dialog is open: the region is in the dialog, and Undo can be pressed.
     private void RemoveMember() => Toasts.Show(new FlToastMessage
     {
         Title = "Member removed",
         ActionLabel = "Undo",
-        OnAction = EventCallback.Factory.Create(this, Restore),
+        OnAction = EventCallback.Factory.Create(this, () => _restored++),
     });
 
     // The dialog closes in the same render: the toast is drawn in the page.
@@ -78,11 +90,9 @@ A modal dialog makes the page behind it inert, and that would include the toasts
 An application has one region, in its layout or its shell, inside what is interactive. `Position` names its corner; the edges are logical, so the end is the left in a right-to-left page. The service belongs to one scope, which is one circuit or one WebAssembly application: the toasts of one user are never drawn for another. The service holds the toasts, so a region that leaves the page loses none: their time runs on, and a region that comes back draws what is left.
 
 ```razor
-// Program.cs, of the server and of the client
-builder.Services.AddFluentCmsComponents();
+@* Program.cs, of the server and of the client: builder.Services.AddFluentCmsComponents(); *@
 
-@* The layout, inside what is interactive. One region for the application. *@
-<FlAppShell>…</FlAppShell>
+@* The layout, inside what is interactive, after the shell. One region for the application. *@
 <FlToastRegion Position="FlToastPosition.BottomEnd" />
 ```
 

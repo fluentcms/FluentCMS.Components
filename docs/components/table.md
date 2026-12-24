@@ -19,13 +19,31 @@ Click a heading to make it the primary sort. Click again to reverse it, then aga
 <FlTable Label="Reviews" Rows="reviews" RowId="@(row => row.Id)" Columns="columns"
          SelectionName="selected" RowLabel="@(row => row.Title)"
          @bind-SelectedIds="selection" Sort="sort" SortChanged="ApplySort" SortHref="BuildSortUrl" />
+<p>Selected: @string.Join(", ", selection)</p>
 
 @code {
+    private static readonly Review[] All =
+        [new("rv-42", "Harbor access review", 92), new("rv-17", "Archive retention review", 18), new("rv-63", "Field audit", 71)];
     private readonly IReadOnlyList<FlColumn<Review>> columns =
     [
         new("title", "Title", row => @<span>@row.Title</span>) { RowHeader = true, Sortable = true },
         new("score", "Score", row => @<span>@row.Score</span>) { Numeric = true },
     ];
+    private Review[] reviews = All;
+    private IReadOnlyList<string> selection = ["rv-42"];
+    private IReadOnlyList<FlSortKey> sort = [];
+
+    // Title is the only sortable column, so the first key is the whole order.
+    private void ApplySort(IReadOnlyList<FlSortKey> keys)
+    {
+        sort = keys;
+        reviews = keys.Count == 0 ? All : [.. keys[0].Descending ? All.OrderByDescending(row => row.Title) : All.OrderBy(row => row.Title)];
+    }
+
+    private static string BuildSortUrl(IReadOnlyList<FlSortKey> keys) =>
+        "reviews?sort=" + string.Join(',', keys.Select(key => key.Key + (key.Descending ? ":desc" : ":asc")));
+
+    private sealed record Review(string Id, string Title, int Score);
 }
 ```
 
@@ -39,22 +57,30 @@ For a single choice, put a named native radio in the cell of a column marked `Ch
     <FlTable Label="Related review" Rows="reviews" RowId="@(row => row.Id)" Columns="columns" />
     <FlButton Type="FlButtonType.Submit">Use the chosen review</FlButton>
 </form>
+<p role="status">@message</p>
 
 @code {
-    private string? chosen;
+    private readonly Review[] reviews = [new("rv-42", "Harbor access review"), new("rv-17", "Archive retention review"), new("rv-63", "Field audit")];
+    private string? message;
     private IReadOnlyList<FlColumn<Review>> columns = [];
+    // Without script, the browser posts the chosen ID with the form.
+    [SupplyParameterFromForm(FormName = "relation", Name = "chosen")] private string? Chosen { get; set; }
 
     protected override void OnInitialized() => columns =
     [
         new("choose", "Chosen", row => @<span class="fl-radio">
             <input class="fl-radio__control" type="radio" name="chosen" value="@row.Id"
-                   checked="@(chosen == row.Id)" aria-label="@($"Choose {row.Title}")"
-                   @onchange="@(() => chosen = row.Id)" />
+                   checked="@(Chosen == row.Id)" aria-label="@($"Choose {row.Title}")"
+                   @onchange="@(() => Chosen = row.Id)" />
         </span>) { Choice = true },
         new("title", "Title", row => @<a class="fl-link fl-link--quiet" href="@($"reviews/{row.Id}")">@row.Title</a>) { RowHeader = true },
         new("actions", "Actions", row => @<FlButton IconOnly Icon="FlIcons.Eye" Label="@($"Preview {row.Title}")"
                                                     OnClick="@(() => Preview(row))" />) { ActionsColumn = true },
     ];
+
+    private void Confirm() => message = $"Related review: {reviews.FirstOrDefault(row => row.Id == Chosen)?.Title ?? "none"}.";
+    private void Preview(Review row) => message = $"Previewing {row.Title}.";
+    private sealed record Review(string Id, string Title);
 }
 ```
 
@@ -65,7 +91,21 @@ A picker chooses rows with the table's own checkboxes but without the checkbox o
 ```razor
 <FlTable Label="Reviews to link" Rows="reviews" RowId="@(row => row.Id)" Columns="columns"
          SelectionName="linked" SelectionTitle="Chosen" SelectionLabel="@(row => $"Choose {row.Title}")"
-         @bind-SelectedIds="linked" />
+         SelectedIds="linked" SelectedIdsChanged="Link" />
+
+@code {
+    private readonly Review[] reviews = [new("rv-42", "Harbor access review"), new("rv-17", "Archive retention review"), new("rv-63", "Field audit")];
+    private readonly IReadOnlyList<FlColumn<Review>> columns = [new("title", "Title", row => @<text>@row.Title</text>) { RowHeader = true }];
+    private IReadOnlyList<string> linked = ["rv-17"];
+
+    // The relation holds two reviews at most: a third is refused, and the table puts its checkbox back.
+    private void Link(IReadOnlyList<string> ids)
+    {
+        if (ids.Count <= 2) linked = ids;
+    }
+
+    private sealed record Review(string Id, string Title);
+}
 ```
 
 ### Long values
@@ -77,18 +117,30 @@ The whole value stays in the page, so a screen reader reads it and a copy takes 
 ```razor
 <FlTable Label="Published pages" Rows="pages" RowId="@(row => row.Id)" Columns="columns" />
 
+@* In a table written by hand *@
+<div class="fl-table-scroll" role="region" aria-label="Address of the first page" tabindex="0">
+    <table class="fl-table">
+        <tbody><tr><td><span class="fl-table__truncate" dir="auto" title="@pages[0].Address">@pages[0].Address</span></td></tr></tbody>
+    </table>
+</div>
+
 @code {
+    private readonly PublishedPage[] pages =
+    [
+        new("pg-12", "What's new in the spring release: our guide to publishing in many languages and regions",
+            "https://example.com/news/2026/spring-release/whats-new-in-publishing-for-many-languages", 1840),
+        new("pg-07", "Field audit", "https://example.com/audits/field", 320),
+    ];
     private readonly IReadOnlyList<FlColumn<PublishedPage>> columns =
     [
-        new("title", "Title", row => @<a class="fl-link fl-link--quiet fl-table__truncate" dir="auto" href="@row.Href"
+        new("title", "Title", row => @<a class="fl-link fl-link--quiet fl-table__truncate" dir="auto" href="@row.Address"
                                           title="@row.Title">@row.Title</a>) { RowHeader = true },
         new("address", "Address", row => @<span class="fl-table__truncate" dir="auto" title="@row.Address">@row.Address</span>),
         new("words", "Words", row => @<text>@row.Words</text>) { Numeric = true },
     ];
-}
 
-@* In a table written by hand *@
-<td><span class="fl-table__truncate" dir="auto" title="@page.Address">@page.Address</span></td>
+    private sealed record PublishedPage(string Id, string Title, string Address, int Words);
+}
 ```
 
 ### Wrapped values
@@ -97,9 +149,25 @@ A value that must stay whole, such as the name of the person who saved a version
 
 ```razor
 <FlTable Label="Version history" Rows="versions" RowId="@(row => row.Id)" Columns="columns" />
+<p role="status">@restored</p>
+
+@* In a table written by hand *@
+<div class="fl-table-scroll" role="region" aria-label="Who saved the last version" tabindex="0">
+    <table class="fl-table">
+        <tbody><tr><td><span class="fl-table__wrap" dir="auto">@versions[0].SavedBy</span></td></tr></tbody>
+    </table>
+</div>
 
 @code {
-    private readonly IReadOnlyList<FlColumn<PageVersion>> columns =
+    private readonly PageVersion[] versions =
+    [
+        new("v14", "Maximiliana Aurelia Montgomery-Fitzwilliam, for the editorial team", "Draft"),
+        new("v12", "publishing-automation-service@editorial.example.com", "API"),
+    ];
+    private string? restored;
+    private IReadOnlyList<FlColumn<PageVersion>> columns = [];
+
+    protected override void OnInitialized() => columns =
     [
         new("version", "Version", row => @<text>@row.Id</text>) { RowHeader = true },
         new("saved-by", "Saved by", row => @<span class="fl-table__wrap" dir="auto">@row.SavedBy</span>),
@@ -107,10 +175,9 @@ A value that must stay whole, such as the name of the person who saved a version
         new("restore", "Restore", row => @<FlButton IconOnly Icon="FlIcons.RefreshCw" Label="@($"Restore {row.Id}")"
                                                     OnClick="@(() => Restore(row))" />) { ActionsColumn = true },
     ];
+    private void Restore(PageVersion row) => restored = $"Restored {row.Id}.";
+    private sealed record PageVersion(string Id, string SavedBy, string Origin);
 }
-
-@* In a table written by hand *@
-<td><span class="fl-table__wrap" dir="auto">@version.SavedBy</span></td>
 ```
 
 ### A failed read
@@ -128,29 +195,29 @@ Where the page is prerendered, the alert is inserted again when the page becomes
         @if (failed)
         {
             <div role="alert">
-                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="The archived reviews could not be loaded" Text="@problem">
+                <FlEmptyState Size="FlSize.Small" Icon="FlIcons.TriangleAlert" Title="The archived reviews could not be loaded" Text="The server did not answer in time.">
                     <Actions><form method="get" action="reviews#archive-title" @onsubmit="RetryAsync">
-                        <input type="hidden" name="read" value="again" />
-                        <FlButton Type="FlButtonType.Submit" Size="FlSize.Small" Icon="FlIcons.RefreshCw">Try again</FlButton>
+                        <FlButton Type="FlButtonType.Submit" name="read" value="again" Size="FlSize.Small" Icon="FlIcons.RefreshCw">Try again</FlButton>
                     </form></Actions>
                 </FlEmptyState>
             </div>
-        }
-        else { <FlEmptyState Size="FlSize.Small" Title="No archived reviews" /> }
+        } else { <FlEmptyState Size="FlSize.Small" Title="No archived reviews" /> }
     </Empty>
 </FlTable>
-<p role="status">@result</p>
+<p role="status">@(failed || loading ? null : $"{reviews.Length} archived reviews loaded.")</p>
 @code {
+    private readonly IReadOnlyList<FlColumn<Review>> columns = [new("title", "Title", row => @<text>@row.Title</text>) { RowHeader = true }];
+    private ElementReference heading;
+    private Review[] reviews = [];
+    private bool failed = true, loading;
     private async Task RetryAsync()
     {
-        (loading, focusHeading, result) = (true, true, null);
-        (reviews, failed, problem) = await ReadAsync();
-        (loading, result) = (false, failed ? null : $"{reviews.Count} archived reviews loaded.");
+        loading = true;
+        await heading.FocusAsync();
+        await Task.Delay(600);
+        (reviews, failed, loading) = ([new("rv-17", "Archive retention review"), new("rv-63", "Field audit")], false, false);
     }
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (focusHeading) { focusHeading = false; await heading.FocusAsync(); }
-    }
+    private sealed record Review(string Id, string Title);
 }
 ```
 

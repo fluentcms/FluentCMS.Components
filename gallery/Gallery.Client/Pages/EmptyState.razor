@@ -204,6 +204,11 @@
         <FlEmptyState HeadingLevel="1" Busy="@signingIn" Icon="FlIcons.CircleCheck" Announce
                       Title="@(signingIn ? "Signing you in" : "You are signed in")"
                       Text="The page opens by itself." />
+        <FlButton OnClick="@(() => signingIn = !signingIn)">@(signingIn ? "Finish signing in" : "Sign in again")</FlButton>
+
+        @code {
+            private bool signingIn = true;
+        }
         """;
 
     private const string TableCode = """
@@ -212,9 +217,24 @@
                 <FlEmptyState Size="FlSize.Small" Title="No members" Text="Invite people to work on this project." />
             </Empty>
         </FlTable>
+
+        @code {
+            private readonly IReadOnlyList<Member> members = [];
+            private readonly IReadOnlyList<FlColumn<Member>> columns =
+            [
+                new("name", "Name", row => @<text>@row.Name</text>) { RowHeader = true },
+                new("role", "Role", row => @<text>@row.Role</text>),
+            ];
+
+            private sealed record Member(string Id, string Name, string Role);
+        }
         """;
 
     private const string HostCode = """
+        <FlButton Disabled="@(!RendererInfo.IsInteractive)"
+                  OnClick="@(() => members.Add(people[members.Count % people.Length]))">Add a member</FlButton>
+        <FlButton Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => members.Clear())">Remove all</FlButton>
+
         @* The status region is in the page from the start; the empty state comes and goes inside it. *@
         <div role="status">
             @if (members.Count == 0)
@@ -225,6 +245,11 @@
         @if (members.Count > 0)
         {
             <ul>@foreach (var member in members) { <li>@member</li> }</ul>
+        }
+
+        @code {
+            private static readonly string[] people = ["Ada Lindqvist", "Jonas Weber", "Priya Nair"];
+            private readonly List<string> members = [];
         }
         """;
 }

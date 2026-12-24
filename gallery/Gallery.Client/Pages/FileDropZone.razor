@@ -373,32 +373,63 @@
     }
 
     private const string TriggerCode = """
+        <FlButton Pressed="_overlay" OnClick="@(() => _overlay = !_overlay)">Area over the page</FlButton>
         <div class="fl-card" data-fl-file-drop="library">
             <div class="fl-card__header">
                 <h3 class="fl-card__title">Media library</h3>
-                <FlFileDropZone id="library" @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
-                                AreaOnDrag OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel">
+                <FlFileDropZone id="library" aria-label="Upload" @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
+                                AreaOnDrag="_overlay" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel">
                     <FlButton Variant="FlButtonVariant.Primary" Icon="FlIcons.Upload">Upload</FlButton>
                 </FlFileDropZone>
             </div>
             <div class="fl-card__body">
                 <FlFileList @bind-Files="_files" OnRetry="Retry" OnRemove="Cancel" />
+                <p>The host heard: @_heard</p>
             </div>
         </div>
+
+        @code {
+            private bool _overlay;
+            private string _heard = "nothing";
+            private IReadOnlyList<FlFile> _files =
+            [
+                new("invoice", "invoice-2026-11.pdf", 188416) { Status = FlFileStatus.Done },
+                new("photo", "team-photo.png", 734003) { Status = FlFileStatus.Failed, Error = "The connection was lost." },
+            ];
+
+            // A host sends the files here: it reads file.BrowserFile, and sets Status, Progress and Error as it goes.
+            private void Send(IReadOnlyList<FlFile> added) => _heard = $"added {string.Join(", ", added.Select(file => file.Name))}";
+            private void Retry(FlFile file) => _heard = $"retry {file.Name}";
+            private void Cancel(FlFile file) => _heard = $"removed {file.Name}";
+        }
         """;
 
     private const string OutsideCode = """
         @* The surface takes drops and pastes for the zone whose id it names, while _on is true. *@
-        <section tabindex="0" aria-label="Media"
-                 data-fl-file-drop="@(_on ? "media" : null)" data-fl-file-paste="@(_on ? "media" : null)">
-            <FlField Label="Media">
-                <FlFileDropZone id="media" @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
-                                Accept=".png,.jpg,.jpeg,.pdf,.txt" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
-            </FlField>
-        </section>
+        @* The element around it names no zone, as the main of a layout may: a file dropped there does not open in the page. *@
+        <div data-fl-file-drop>
+            <FlButton Pressed="_on" OnClick="@(() => _on = !_on)">Take files on the surface</FlButton>
+            <section tabindex="0" aria-label="Media"
+                     data-fl-file-drop="@(_on ? "media" : null)" data-fl-file-paste="@(_on ? "media" : null)">
+                <p>Drop files anywhere in this section, or put focus on it and paste.</p>
+                <FlField Label="Media">
+                    <FlFileDropZone id="media" @bind-Value="_files" Multiple MaxFiles="3" MaxSize="1048576"
+                                    Accept=".png,.jpg,.jpeg,.pdf,.txt" OnFilesAdded="Send" OnRetry="Retry" OnRemove="Cancel" />
+                </FlField>
+            </section>
+            <p>The host heard: @_heard</p>
+        </div>
 
-        @* In the layout: a file dropped anywhere else does not open in the page. *@
-        <main data-fl-file-drop>…</main>
+        @code {
+            private bool _on = true;
+            private string _heard = "nothing";
+            private IReadOnlyList<FlFile> _files = [];
+
+            // A host sends the files here: it reads file.BrowserFile, and sets Status, Progress and Error as it goes.
+            private void Send(IReadOnlyList<FlFile> added) => _heard = $"added {string.Join(", ", added.Select(file => file.Name))}";
+            private void Retry(FlFile file) => _heard = $"retry {file.Name}";
+            private void Cancel(FlFile file) => _heard = $"removed {file.Name}";
+        }
         """;
 
     private const string AttachmentsCode = """
@@ -449,6 +480,10 @@
             <FlFileDropZone @bind-Value="_logo" name="logo" MaxSize="1048576"
                             Accept="image/png,image/svg+xml" Help="PNG or SVG, up to 1 MB" />
         </FlField>
+
+        @code {
+            private IReadOnlyList<FlFile> _logo = [];
+        }
         """;
 
     private const string FormCode = """
@@ -459,5 +494,9 @@
             </FlField>
             <FlButton Type="FlButtonType.Submit" Variant="FlButtonVariant.Primary">Upload</FlButton>
         </form>
+
+        @code {
+            private IReadOnlyList<FlFile> _files = [];
+        }
         """;
 }

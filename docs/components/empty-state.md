@@ -45,6 +45,11 @@ Something is being done in the place of the content, such as a sign-in or the fi
 <FlEmptyState HeadingLevel="1" Busy="@signingIn" Icon="FlIcons.CircleCheck" Announce
               Title="@(signingIn ? "Signing you in" : "You are signed in")"
               Text="The page opens by itself." />
+<FlButton OnClick="@(() => signingIn = !signingIn)">@(signingIn ? "Finish signing in" : "Sign in again")</FlButton>
+
+@code {
+    private bool signingIn = true;
+}
 ```
 
 ### In a table
@@ -57,6 +62,17 @@ Inside a table it fills the one cell that spans the columns, so the table keeps 
         <FlEmptyState Size="FlSize.Small" Title="No members" Text="Invite people to work on this project." />
     </Empty>
 </FlTable>
+
+@code {
+    private readonly IReadOnlyList<Member> members = [];
+    private readonly IReadOnlyList<FlColumn<Member>> columns =
+    [
+        new("name", "Name", row => @<text>@row.Name</text>) { RowHeader = true },
+        new("role", "Role", row => @<text>@row.Role</text>),
+    ];
+
+    private sealed record Member(string Id, string Name, string Role);
+}
 ```
 
 ### Empty and populated by the host
@@ -64,6 +80,10 @@ Inside a table it fills the one cell that spans the columns, so the table keeps 
 The host decides what to show, and the empty state is simply not rendered once there is something. The empty state sits in a status region that was in the page first, so an update is a change inside a region the page already had; the state itself has no role here. Whether and how it is spoken depends on the screen reader. These buttons need an interactive mode and are disabled in static mode.
 
 ```razor
+<FlButton Disabled="@(!RendererInfo.IsInteractive)"
+          OnClick="@(() => members.Add(people[members.Count % people.Length]))">Add a member</FlButton>
+<FlButton Disabled="@(!RendererInfo.IsInteractive)" OnClick="@(() => members.Clear())">Remove all</FlButton>
+
 @* The status region is in the page from the start; the empty state comes and goes inside it. *@
 <div role="status">
     @if (members.Count == 0)
@@ -74,6 +94,11 @@ The host decides what to show, and the empty state is simply not rendered once t
 @if (members.Count > 0)
 {
     <ul>@foreach (var member in members) { <li>@member</li> }</ul>
+}
+
+@code {
+    private static readonly string[] people = ["Ada Lindqvist", "Jonas Weber", "Priya Nair"];
+    private readonly List<string> members = [];
 }
 ```
 

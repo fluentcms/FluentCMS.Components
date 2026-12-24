@@ -223,10 +223,26 @@
         <FlPagination Label="Audit event pages" Page="page" PageSize="10" TotalItems="total" PageHref="PageUrl" />
 
         @code {
-            private long page;
-            private long total;
+            private readonly IReadOnlyList<FlColumn<AuditEvent>> columns =
+            [
+                new("position", "Position", e => @<text>@e.Position.ToString("N0")</text>) { RowHeader = true, Numeric = true },
+                new("event", "Event", e => @<text>@e.Id</text>),
+            ];
+            private AuditEvent[] events = [];
+            private long page = 214_748_365;
+            private long total = 3_000_000_000;
+            private string level = "warning";
+
+            protected override void OnInitialized()
+            {
+                // The ten rows of this page fall on both sides of Int32.MaxValue.
+                long first = (page - 1) * 10 + 1;
+                events = [.. Enumerable.Range(0, 10).Select(offset => new AuditEvent($"ev-{first + offset}", first + offset))];
+            }
 
             private string PageUrl(long number) => $"events?level={level}&page={number}";
+
+            private sealed record AuditEvent(string Id, long Position);
         }
         """;
 
@@ -265,13 +281,27 @@
             <input type="hidden" name="filter" value="@filter" />
             <FlButton Type="FlButtonType.Submit">Apply page size</FlButton>
         </form>
+
+        @code {
+            // A host reads the page, the size and the filter from the address of each page it loads.
+            private long page = 2;
+            private int size = 10;
+            private long total = 128;
+            private string filter = "ready";
+            private int[] sizes = [10, 25, 50];
+
+            private string PageUrl(long number) => $"reviews?filter={filter}&page={number}&size={size}";
+        }
         """;
 
     private const string InteractiveExample = """
-        <FlPagination Label="Review pages" TotalItems="total" @bind-Page="page"
+        <FlPagination Label="Comment pages" TotalItems="total" @bind-Page="page"
                       PageSize="size" PageSizeChanged="ChangeSize" PageSizes="sizes" />
         @code {
+            private long total = 128;
             private long page = 1;
+            private int size = 10;
+            private int[] sizes = [10, 25, 50];
             private void ChangeSize(int value) => (size, page) = (value, 1);
         }
         """;
