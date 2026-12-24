@@ -107,9 +107,9 @@ internal static class VisualPage
     {
         string[] lost = await page.EvaluateAsync<string[]>("""
             () => [...document.querySelectorAll('link[rel~="stylesheet"]')]
-              .filter(link => new URL(link.href).origin === location.origin)
+              .filter(link => !URL.canParse(link.href) || new URL(link.href).origin === location.origin)
               .filter(link => { try { return link.sheet.cssRules.length === 0; } catch { return true; } })
-              .map(link => link.href)
+              .map(link => link.href || link.outerHTML)
             """);
         Assert.True(lost.Length == 0, $"{page.Url} is not the page to capture: {string.Join(", ", lost)} did not load.");
     }
