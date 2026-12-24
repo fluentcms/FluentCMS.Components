@@ -25,8 +25,12 @@ public static class VisualRun
     public const int AllowedDistance = 64;
 
     // Text without subpixel colour or hinting, and a rasterizer that does not pick its code by the
-    // processor, so that two runners draw the same page the same way.
-    public static readonly string[] BrowserArguments = ["--disable-lcd-text", "--font-render-hinting=none", "--disable-skia-runtime-opts"];
+    // processor, so that two runners draw the same page the same way. And a tile is drawn whole or not
+    // at all: the browser would otherwise draw again only the part of it that changed, and an edge that
+    // the border of that part cuts comes out a level or more apart. Which parts change together is a
+    // matter of timing (a scroll, the style that hides the caret for a capture), so two runs would differ.
+    public static readonly string[] BrowserArguments =
+        ["--disable-lcd-text", "--font-render-hinting=none", "--disable-skia-runtime-opts", "--disable-partial-raster"];
 
     public static bool Compares { get; } = Mode == "compare";
 

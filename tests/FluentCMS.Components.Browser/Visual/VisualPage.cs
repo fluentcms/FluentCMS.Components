@@ -55,6 +55,7 @@ internal static class VisualPage
     // The fixture has already checked the response, the render mode, the colour scheme and the direction.
     private static async Task AssertIsAsync(IPage page, VisualRoute route, Appearance appearance)
     {
+        await AssertStyledAsync(page);
         string json = await page.EvaluateAsync<string>("""
             async () => {
               await document.fonts.ready;
@@ -96,6 +97,21 @@ internal static class VisualPage
         }
 
         Assert.True(wrong.Count == 0, $"{page.Url} is not the page to capture: {string.Join("; ", wrong)}.");
+    }
+
+    // A page that lost a stylesheet on the way still has its heading and its attributes, and would be
+    // captured bare. The browser gives a link whose file did not come a sheet with no rules, or with
+    // rules that may not be read. Those of a sheet from another origin may never be read, so only the
+    // sheets of the page's own origin are judged; the gallery has no other.
+    public static async Task AssertStyledAsync(IPage page)
+    {
+        string[] lost = await page.EvaluateAsync<string[]>("""
+            () => [...document.querySelectorAll('link[rel~="stylesheet"]')]
+              .filter(link => !URL.canParse(link.href) || new URL(link.href).origin === location.origin)
+              .filter(link => { try { return link.sheet.cssRules.length === 0; } catch { return true; } })
+              .map(link => link.href || link.outerHTML)
+            """);
+        Assert.True(lost.Length == 0, $"{page.Url} is not the page to capture: {string.Join(", ", lost)} did not load.");
     }
 
     // Makes the window as tall as the page, or as the main region of a shell, so that nothing scrolls:

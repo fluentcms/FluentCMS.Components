@@ -112,7 +112,7 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
     }
 
     // A box under a strip whose height ends in a fraction of a pixel, as a demo is under lines of text.
-    private async Task<byte[]> ShootUnderAsync(string strip, bool snap)
+    private async Task<byte[]> ShootUnderAsync(string strip, bool snap, bool redraw = false)
     {
         await using GalleryPage page = await gallery.OpenBlankAsync(
             $"<!doctype html><body style='margin:0;background:#ffffff'><main><div style='height:{strip}'></div>"
@@ -122,21 +122,39 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
             await VisualPage.SnapAsync(page.Page.Locator("#box"));
         }
 
+        if (redraw)
+        {
+            await VisualPage.RedrawAloneAsync(page.Page.Locator("#box"));
+        }
+
         return await page.Page.Locator("#box").ScreenshotAsync(VisualPage.OfElement);
     }
 
     [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
     public async Task ACaptureDoesNotChangeWithAFractionOfAPixelAboveIt()
     {
+        string[] fractions = ["40.25px", "40.5px", "40.75px"];
         byte[] whole = await ShootUnderAsync("40px", snap: true);
 
         // Without the snap the same box is drawn differently, which is the fault the snap is there for.
         byte[] loose = await ShootUnderAsync("40.5px", snap: false);
         Assert.False(whole.SequenceEqual(loose));
-        foreach (string strip in new[] { "40.25px", "40.5px", "40.75px", "41px" })
+
+        // The snap alone, as the control of a state is captured. It holds a whole pixel above only in the
+        // browser of the Playwright package: Chrome and Edge as installed draw with the graphics processor,
+        // which draws the curve of a box of the page differently on an odd row than on an even one.
+        foreach (string strip in RunSettings.BrowserPath is null ? [.. fractions, "41px"] : fractions)
         {
             byte[] snapped = await ShootUnderAsync(strip, snap: true);
             Assert.True(whole.SequenceEqual(snapped), $"The capture under {strip} differs.");
+        }
+
+        // The snap and the redraw, as a demo is captured: in a layer of its own the box is the same on every row.
+        byte[] drawn = await ShootUnderAsync("40px", snap: true, redraw: true);
+        foreach (string strip in (string[])[.. fractions, "41px"])
+        {
+            byte[] snapped = await ShootUnderAsync(strip, snap: true, redraw: true);
+            Assert.True(drawn.SequenceEqual(snapped), $"The capture under {strip} differs after the redraw.");
         }
     }
 
@@ -177,9 +195,12 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
             Assert.True(drawn.SequenceEqual(capture), $"The capture under {strip} differs.");
         }
 
-        // Without the redraw both change the capture, which is the fault the redraw is there for.
+        // Without the redraw both change the capture, which is the fault the redraw is there for. The edge of
+        // a tile changes a curve only where the page is drawn without the graphics processor, as the browser
+        // of the Playwright package draws it. A browser of your own may draw with it, as Chrome and Edge do,
+        // and then no height above changes the icon, so only the fraction is held there.
         byte[] moved = await ShootDemoUnderAsync("40px", redraw: false);
-        foreach (string[] strips in new[] { fractions, rows })
+        foreach (string[] strips in RunSettings.BrowserPath is null ? new[] { fractions, rows } : [fractions])
         {
             bool changed = false;
             foreach (string strip in strips)
@@ -190,6 +211,80 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
 
             Assert.True(changed, $"Without the redraw no capture under {string.Join(", ", strips)} differs.");
         }
+    }
+
+    // A box with two curves, a text field and a patch over a part of it. Drawn again, the page is first
+    // drawn with a patch of another colour, which then takes the colour it has on the fresh page.
+    private static async Task<byte[]> ShootPatchAsync(IBrowser browser, bool drawnAgain)
+    {
+        await using IBrowserContext context = await browser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } });
+        IPage page = await context.NewPageAsync();
+        await page.SetContentAsync(
+            "<!doctype html><body style='margin:0;background:#ffffff'><div id='box' style='position:relative;width:240px;height:120px'>"
+            + "<svg viewBox='0 0 24 24' style='position:absolute;left:10.3px;top:9.7px;width:64px;height:64px;fill:none;stroke:#111111;stroke-width:2'><circle cx='12' cy='12' r='10' /></svg>"
+            + "<div style='position:absolute;left:100.4px;top:20.6px;width:90.5px;height:70.3px;border:1.5px solid #1d4ed8;border-radius:50%'></div>"
+            + $"<div id='patch' style='position:absolute;left:33px;top:27px;width:111px;height:37px;background:{(drawnAgain ? "#aa2244" : "#22aa44")};opacity:.5'></div>"
+            + "<input value='abc' style='position:absolute;left:20px;top:84px;width:120px'></div>");
+        if (drawnAgain)
+        {
+            await page.ScreenshotAsync(VisualPage.OfWindow);
+            await page.Locator("#patch").EvaluateAsync("patch => { patch.style.background = '#22aa44'; }");
+        }
+
+        return await page.Locator("#box").ScreenshotAsync(VisualPage.OfElement);
+    }
+
+    // The browsers are the row's own, so it holds the arguments of a visual run in every run.
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
+    public async Task APageDrawnAgainInAPartGivesTheCaptureOfAFreshPage()
+    {
+        const string whole = "--disable-partial-raster";
+        Assert.Contains(whole, VisualRun.BrowserArguments);
+
+        await using IBrowser browser = await gallery.LaunchAsync(VisualRun.BrowserArguments);
+        byte[] fresh = await ShootPatchAsync(browser, drawnAgain: false);
+        byte[] again = await ShootPatchAsync(browser, drawnAgain: true);
+        Assert.True(fresh.SequenceEqual(again), "The page drawn again in a part is not the capture of the fresh page.");
+
+        // Without the argument the curves beside the patch come out a shade apart, which is the fault it is
+        // there for. Chrome and Edge as installed do not show it on this page, so there only the half above is held.
+        if (RunSettings.BrowserPath is null)
+        {
+            await using IBrowser inParts = await gallery.LaunchAsync(VisualRun.BrowserArguments.Where(argument => argument != whole));
+            fresh = await ShootPatchAsync(inParts, drawnAgain: false);
+            again = await ShootPatchAsync(inParts, drawnAgain: true);
+            Assert.False(fresh.SequenceEqual(again), $"Without {whole} the page drawn again in a part is the capture of the fresh page.");
+        }
+    }
+
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
+    public async Task APageThatLostAStylesheetIsRefused()
+    {
+        // The page and its stylesheets are answered here, from one origin, as those of the gallery are.
+        await using GalleryPage page = await gallery.OpenBlankAsync("");
+        await page.Page.RouteAsync("**/kept.css", route => route.FulfillAsync(new() { ContentType = "text/css", Body = "body { margin: 0 }" }));
+        await page.Page.RouteAsync("**/lost.css", route => route.AbortAsync());
+        await page.Page.RouteAsync("**/gone.css", route => route.FulfillAsync(new() { Status = 404, ContentType = "text/html", Body = "<!doctype html><title>Not found</title>" }));
+        await page.Page.RouteAsync("**/with-*", route => route.FulfillAsync(new()
+        {
+            ContentType = "text/html",
+            Body = $"<!doctype html><link rel='stylesheet' href='kept.css'><link rel='stylesheet' href='{route.Request.Url.Split("with-")[1]}'><body>Sample",
+        }));
+
+        await page.Page.GotoAsync("https://sample.invalid/with-kept.css");
+        await VisualPage.AssertStyledAsync(page.Page);
+
+        foreach (string file in new[] { "lost.css", "gone.css" })
+        {
+            await page.Page.GotoAsync($"https://sample.invalid/with-{file}");
+            XunitException failure = await Assert.ThrowsAnyAsync<XunitException>(() => VisualPage.AssertStyledAsync(page.Page));
+            Assert.Contains($"https://sample.invalid/{file} did not load.", failure.Message);
+        }
+
+        await page.Page.GotoAsync("https://sample.invalid/with-kept.css");
+        await page.Page.EvaluateAsync("() => { document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet' })); }");
+        XunitException nameless = await Assert.ThrowsAnyAsync<XunitException>(() => VisualPage.AssertStyledAsync(page.Page));
+        Assert.Contains("<link rel=\"stylesheet\"> did not load.", nameless.Message);
     }
 
     [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]

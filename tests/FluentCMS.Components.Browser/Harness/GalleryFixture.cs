@@ -52,11 +52,14 @@ public sealed class GalleryFixture : IAsyncLifetime
         StopGallery();
     }
 
-    private Task<IBrowser> LaunchAsync() => RunSettings.BrowserType(_playwright!).LaunchAsync(new BrowserTypeLaunchOptions
+    // Only a run that compares the visual baselines changes how the browser draws.
+    private Task<IBrowser> LaunchAsync() => LaunchAsync(Visual.VisualRun.Skip is null ? Visual.VisualRun.BrowserArguments : null);
+
+    // A browser of its own for a test of what an argument does, whatever the browser of the run was started with.
+    public Task<IBrowser> LaunchAsync(IEnumerable<string>? arguments) => RunSettings.BrowserType(_playwright!).LaunchAsync(new BrowserTypeLaunchOptions
     {
         ExecutablePath = RunSettings.BrowserPath,
-        // Only a run that compares the visual baselines changes how the browser draws.
-        Args = Visual.VisualRun.Skip is null ? Visual.VisualRun.BrowserArguments : null,
+        Args = arguments,
     });
 
     // Opens one page of the gallery in a context of its own, in the way the options say, and
