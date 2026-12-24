@@ -414,23 +414,30 @@
 
     private const string LoadingCode = """
         <FlTree Label="Shares" Items="shares" LoadChildren="LoadAsync" OnLoadError="Report" />
+        <p>Last failure: @failure</p>
 
         @code {
             private readonly IReadOnlyList<FlTreeItem> shares =
             [
                 new("archive", "Archive") { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true },
+                new("offline", "Offline") { Icon = FlIcons.Folder, IconOpen = FlIcons.FolderOpen, Branch = true },
             ];
+
+            private string failure = "none";
 
             // Each id is unique in the whole tree. What this throws, and children with an id the tree already holds,
             // are a failed load: the branch offers to try again, and OnLoadError hears of it.
             private async Task<IReadOnlyList<FlTreeItem>> LoadAsync(FlTreeItem branch, CancellationToken cancellation)
             {
-                var files = await Files.ListAsync(branch.Id, cancellation);
-                return [.. files.Select(file => new FlTreeItem(file.Id, file.Name))];
+                await Task.Delay(300, cancellation);
+                if (branch.Id == "offline")
+                {
+                    throw new InvalidOperationException("The share did not answer.");
+                }
+                return [new($"{branch.Id}-summary", "Summary.pdf") { Icon = FlIcons.FileText }];
             }
 
-            private void Report(FlTreeLoadError error) =>
-                Logger.LogWarning(error.Exception, "The children of {Item} could not be loaded.", error.Item.Id);
+            private void Report(FlTreeLoadError error) => failure = $"{error.Item.Text}: {error.Exception.Message}";
         }
         """;
 
@@ -454,6 +461,7 @@
             ];
 
             private readonly IReadOnlyList<string> open = ["docs"];
+            private readonly string current = "theming";
         }
         """;
 }

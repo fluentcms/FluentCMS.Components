@@ -16,13 +16,27 @@ A list of actions that opens from a button. An item runs an action, goes somewhe
 The button names its menu in `popovertarget`, so the browser opens it with no script. An action closes the menu and focus goes back to the button. The item that cannot be used keeps its place under the arrow keys. Delete opens a dialog; when the dialog closes, focus goes to the button of the menu. The last button is at the end of the row, and its menu lies along its end edge.
 
 ```razor
-<FlButton IconEnd="FlIcons.ChevronDown" popovertarget="actions" aria-haspopup="menu">Actions</FlButton>
-<FlMenu id="actions" Label="Actions">
+<FlButton IconEnd="FlIcons.ChevronDown" popovertarget="project-actions" aria-haspopup="menu">Actions</FlButton>
+<FlMenu id="project-actions" Label="Actions">
     <FlMenuItem Icon="FlIcons.Pencil" Shortcut="F2" OnClick="Rename">Rename</FlMenuItem>
     <FlMenuItem Icon="FlIcons.Folder" Disabled>Move to a folder</FlMenuItem>
     <FlMenuSeparator />
     <FlMenuItem Icon="FlIcons.Trash2" Danger command="show-modal" commandfor="confirm-delete">Delete…</FlMenuItem>
 </FlMenu>
+<p role="status">Last action: @_last</p>
+
+<FlDialog id="confirm-delete" Alert Size="FlSize.Small" Title="Delete this project?" Description="This sample deletes nothing.">
+    <Footer>
+        <FlButton autofocus command="close" commandfor="confirm-delete">Cancel</FlButton>
+        <FlButton Variant="FlButtonVariant.Primary" Danger command="close" commandfor="confirm-delete">Delete</FlButton>
+    </Footer>
+</FlDialog>
+
+@code {
+    private string _last = "none";
+
+    private void Rename() => _last = "Rename";
+}
 ```
 
 ### Checked items and choices
@@ -54,10 +68,17 @@ The host owns what is checked. An item tells the host and draws what the host pa
 `Badge` puts a short code after the text of an item, such as the code of a locale, as a neutral badge. It is part of the name of the item.
 
 ```razor
-<FlMenuGroup Label="Locale" Value="en">
-    <FlMenuItem Choice="en" Badge="EN">English</FlMenuItem>
-    <FlMenuItem Choice="fr" Badge="FR">Français</FlMenuItem>
-</FlMenuGroup>
+<FlButton popovertarget="locale" aria-haspopup="menu">Locale</FlButton>
+<FlMenu id="locale" Label="Locale">
+    <FlMenuGroup Label="Locale" @bind-Value="_locale">
+        <FlMenuItem Choice="en" Badge="EN">English</FlMenuItem>
+        <FlMenuItem Choice="fr" Badge="FR">Français</FlMenuItem>
+    </FlMenuGroup>
+</FlMenu>
+
+@code {
+    private string? _locale = "en";
+}
 ```
 
 ## Parameters

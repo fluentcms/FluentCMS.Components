@@ -27,16 +27,23 @@ Tick a box, or the box of a row or a column to tick all of it; it is mixed while
     </FlCheckboxGrid>
     <FlButton Type="FlButtonType.Submit">Save permissions</FlButton>
 </form>
+<FlPopover id="limits" Title="Limits">The limits of a permission, such as the folders it reaches, are set here.</FlPopover>
+<p role="status">@saved</p>
 
 @code {
+    [SupplyParameterFromForm(FormName = "roles", Name = "grants")] private string[]? Posted { get; set; }
     private IReadOnlyList<string> granted = ["articles:read", "articles:edit"];
+    private string? saved;
     private readonly FlCheckboxGridItem[] types = [new("articles", "Articles"), new("pages", "Pages")];
     private readonly FlCheckboxGridItem[] actions = [new("read", "Read"), new("edit", "Edit"), new("delete", "Delete")];
     private readonly FlCheckboxGridCell[] marks =
-    [
-        new("articles", "read") { Note = "Given by the Readers role" },
-        new("pages", "delete") { Locked = "Only an owner can grant this" },
-    ];
+        [new("articles", "read") { Note = "Given by the Readers role" }, new("pages", "delete") { Locked = "Only an owner can grant this" }];
+
+    private void Save()
+    {
+        granted = RendererInfo.IsInteractive ? granted : Posted ?? [];
+        saved = $"Saved: {string.Join(", ", granted)}";
+    }
 }
 ```
 
@@ -49,6 +56,12 @@ With no `ValueChanged`, the boxes are plain form fields: the browser keeps what 
     <FlCheckboxGrid Label="Notifications" RowTitle="Event" Rows="events" Columns="channels"
                     name="notify" Value="saved" ValueExpression="() => saved" />
 </form>
+
+@code {
+    private readonly IReadOnlyList<string> saved = ["mention:email", "mention:app"];
+    private readonly FlCheckboxGridItem[] events = [new("comment", "New comment"), new("mention", "Mention"), new("review", "Review requested")];
+    private readonly FlCheckboxGridItem[] channels = [new("email", "Email"), new("app", "In the app"), new("digest", "Weekly digest")];
+}
 ```
 
 ### Patterns and answers of the server
@@ -60,6 +73,7 @@ A row, a column or the corner can hold a value of its own, a pattern such as `ar
                 CornerValue="*:*" name="grants" @bind-Value="granted" Cells="marks" />
 
 @code {
+    private IReadOnlyList<string> granted = ["articles:*", "articles:delete", "pages:read"];
     private readonly FlCheckboxGridItem[] types = [new("articles", "Articles") { Value = "articles:*" }, new("pages", "Pages")];
     private readonly FlCheckboxGridItem[] actions = [new("read", "Read") { Value = "*:read" }, new("edit", "Edit"), new("delete", "Delete")];
     private readonly FlCheckboxGridCell[] marks =

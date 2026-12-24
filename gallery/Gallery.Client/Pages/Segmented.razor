@@ -234,6 +234,7 @@
         <FlSegmented @bind-Value="width" Options="widths" Size="FlSize.Small" aria-label="Width" />
 
         @code {
+            private string? width = "phone";
             private static readonly FlSegmentedOption[] widths =
             [
                 new("phone", "Phone") { HiddenText = "(390 pixels)" },
@@ -248,9 +249,15 @@
             new("list", "List") { Icon = FlIcons.Rows3 },
             new("grid", "Grid") { Icon = FlIcons.LayoutGrid, Count = 12 },
         ])" />
+
+        @code {
+            private string? view = "list";
+        }
         """;
 
     private const string FormCode = """
+        @using System.ComponentModel.DataAnnotations
+
         <EditForm EditContext="editContext" FormName="report" OnValidSubmit="Save">
             <DataAnnotationsValidator />
             <FlField Label="Report period" Required>
@@ -258,5 +265,24 @@
             </FlField>
             <FlButton Type="FlButtonType.Submit">Save</FlButton>
         </EditForm>
+        <p role="status">@saved</p>
+
+        @code {
+            [SupplyParameterFromForm(FormName = "report")] private ReportSettings? Report { get; set; }
+            private static readonly FlSegmentedOption[] periods = [new("4", "4 weeks"), new("12", "12 weeks"), new("52", "52 weeks")];
+            private EditContext editContext = default!;
+            private string? saved;
+
+            protected override void OnInitialized() =>
+                editContext = new EditContext(Report ??= new()) { ShouldUseFieldIdentifiers = true };
+
+            private void Save() => saved = $"Saved: {Report!.Period} weeks.";
+
+            public sealed class ReportSettings
+            {
+                [Required(ErrorMessage = "Choose a report period.")]
+                public string? Period { get; set; }
+            }
+        }
         """;
 }

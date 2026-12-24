@@ -20,6 +20,13 @@ Outside a field, give the input a name with `aria-label`. The actions are button
 <FlTextInput @bind-Value="site" Prefix="https://" aria-label="Web address" />
 <FlTextInput @bind-Value="title" Clearable aria-label="Title" />
 <FlTextInput @bind-Value="password" Type="FlTextInputType.Password" aria-label="Password" />
+
+@code {
+    private string? query;
+    private string? site = "example.com";
+    private string? title = "Quarterly report";
+    private string? password = "correct horse battery";
+}
 ```
 
 ### An action of the host
@@ -41,10 +48,14 @@ Here the slug follows the title while it is locked. The lock is a toggle with `a
 </FlTextInput>
 
 @code {
+    private const string TitleSlug = "whats-new-in-the-spring-release";
+    private bool locked;
+    private string? slug = TitleSlug;
+
     private void ToggleLock()
     {
         locked = !locked;
-        if (locked) slug = Slugs.From(title);
+        if (locked) slug = TitleSlug;
     }
 }
 ```
@@ -63,6 +74,11 @@ Here the slug follows the title while it is locked. The lock is a toggle with `a
 
 @* Once on the page or in its layout: it announces the result of Copy in an interactive mode. *@
 <FlToastRegion />
+
+@code {
+    private readonly string clientId = "app_7f3c2a91";
+    private readonly string clientSecret = "cs-2b7e-91d4-c0ffee-5a83";
+}
 ```
 
 ### Search field

@@ -42,6 +42,11 @@ A message that arrives later is an update, and a live region reports changes to 
 @* In the page from the start: content, found where it stands. *@
 <FlAlert Tone="FlTone.Danger" Assertive Title="The changes were not saved">The connection was lost.</FlAlert>
 
+<FlButton Disabled="@(!RendererInfo.IsInteractive)"
+          OnClick="@(() => saved = [new(++next, $"The changes were saved (update {next}).")])">Save</FlButton>
+<FlButton Disabled="@(!RendererInfo.IsInteractive)"
+          OnClick="@(() => failures = [new(++next, $"The connection was lost (attempt {next}).")])">Fail</FlButton>
+
 @* Updates: the region is in the page before any message and holds the current one; the alert inside has no role of its own. *@
 <div role="status">
     @foreach (var message in saved)
@@ -55,6 +60,14 @@ A message that arrives later is an update, and a live region reports changes to 
         <FlAlert @key="message.Id" Announce="false" Tone="FlTone.Danger">@message.Text</FlAlert>
     }
 </div>
+
+@code {
+    private Message[] saved = [];
+    private Message[] failures = [];
+    private int next;
+
+    private sealed record Message(int Id, string Text);
+}
 ```
 
 ## Parameters

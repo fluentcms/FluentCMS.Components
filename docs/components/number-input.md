@@ -19,6 +19,12 @@ With the step buttons; with a unit as an affix; with a prefix and the digits at 
 <FlNumberInput @bind-Value="quantity" Min="0" Max="99" aria-label="Quantity" />
 <FlNumberInput @bind-Value="weight" Min="0" Step="0.5m" Suffix="kg" aria-label="Weight" />
 <FlNumberInput @bind-Value="price" Step="0.01m" Prefix="USD" AlignEnd aria-label="Price" />
+
+@code {
+    private int quantity = 12;
+    private decimal weight = 12.5m;
+    private decimal price = 240.00m;
+}
 ```
 
 ### Updating while typing
@@ -29,6 +35,11 @@ With `UpdateOnInput` the value reaches .NET on every input event instead of on c
 <FlField Label="Requests per minute" Help="Leave blank for no limit.">
     <FlNumberInput @bind-Value="rate" Min="1" UpdateOnInput />
 </FlField>
+<p>Value in .NET: @(rate?.ToString() ?? "none")</p>
+
+@code {
+    private int? rate = 60;
+}
 ```
 
 ### In a form
@@ -36,6 +47,8 @@ With `UpdateOnInput` the value reaches .NET on every input event instead of on c
 This `EditForm` posts as an ordinary form in static mode. The browser shows a number in its own locale and posts it with a dot, so .NET reads it the same in every culture. Blank is no value; 0 is zero. Your plan allows 20 seats, so the server refuses more even where the input allows 50.
 
 ```razor
+@using System.ComponentModel.DataAnnotations
+
 <EditForm EditContext="editContext" FormName="plan" OnValidSubmit="Save">
     <DataAnnotationsValidator />
     <FlField Label="Seats" Required Help="Up to 20 on your plan.">
@@ -46,6 +59,24 @@ This `EditForm` posts as an ordinary form in static mode. The browser shows a nu
     </FlField>
     <FlButton Type="FlButtonType.Submit">Save</FlButton>
 </EditForm>
+<p role="status">@saved</p>
+
+@code {
+    [SupplyParameterFromForm(FormName = "plan")] private PlanSettings? Plan { get; set; }
+    private EditContext editContext = default!;
+    private string? saved;
+
+    protected override void OnInitialized() =>
+        editContext = new EditContext(Plan ??= new()) { ShouldUseFieldIdentifiers = true };
+
+    private void Save() => saved = $"Saved {Plan!.Seats} seats, daily limit {Plan.Limit?.ToString() ?? "none"}.";
+
+    public sealed class PlanSettings
+    {
+        [Range(1, 20, ErrorMessage = "Your plan allows from 1 to 20 seats.")] public int Seats { get; set; } = 5;
+        public int? Limit { get; set; }
+    }
+}
 ```
 
 ## Parameters

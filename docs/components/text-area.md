@@ -17,8 +17,12 @@ The number of rows comes from `Rows`. With `MaxLength` in a field, the counter i
 
 ```razor
 <FlField Label="Description" Help="Shown under the name in lists.">
-    <FlTextArea @bind-Value="project.Description" Rows="4" MaxLength="500" />
+    <FlTextArea @bind-Value="description" Rows="4" MaxLength="500" />
 </FlField>
+
+@code {
+    private string? description = "Figures and notes for the first quarter, with the plan for the next one.";
+}
 ```
 
 ### A value to copy, and a secret
@@ -29,6 +33,13 @@ The number of rows comes from `Rows`. With `MaxLength` in a field, the counter i
 <FlField Label="Recovery codes" Help="Each code works once.">
     <FlTextArea Value="@codes" ValueExpression="() => codes" Rows="4" ReadOnly Mono Secret Copyable />
 </FlField>
+
+@* Once on the page or in its layout: it announces the result of Copy in an interactive mode. *@
+<FlToastRegion />
+
+@code {
+    private readonly string codes = "4F7K-Q2MZ\n9XTR-8C3D\nH6WB-1PLE\nZ5NV-7GYA";
+}
 ```
 
 ### In a form
@@ -36,6 +47,8 @@ The number of rows comes from `Rows`. With `MaxLength` in a field, the counter i
 This `EditForm` posts as an ordinary form in static mode. The lines you type arrive as they are; the browser sends each line break as CR LF.
 
 ```razor
+@using System.ComponentModel.DataAnnotations
+
 <EditForm EditContext="editContext" FormName="notes" OnValidSubmit="Save">
     <DataAnnotationsValidator />
     <FlField Label="Release notes" Required>
@@ -43,6 +56,26 @@ This `EditForm` posts as an ordinary form in static mode. The lines you type arr
     </FlField>
     <FlButton Type="FlButtonType.Submit">Save</FlButton>
 </EditForm>
+<p role="status">@saved</p>
+
+@code {
+    [SupplyParameterFromForm(FormName = "notes")] private ReleaseNotes? Notes { get; set; }
+    private EditContext editContext = default!;
+    private string? saved;
+
+    protected override void OnInitialized()
+    {
+        Notes ??= new() { Body = "Faster search\nA new theme" };
+        editContext = new EditContext(Notes) { ShouldUseFieldIdentifiers = true };
+    }
+
+    private void Save() => saved = $"Saved {Notes!.Body?.Split('\n').Length ?? 0} lines.";
+
+    public sealed class ReleaseNotes
+    {
+        [Required(ErrorMessage = "Write at least one change.")] public string? Body { get; set; }
+    }
+}
 ```
 
 ## Parameters
