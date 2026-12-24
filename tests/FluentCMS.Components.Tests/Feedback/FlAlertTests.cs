@@ -150,12 +150,12 @@ public sealed class FlAlertTests : IDisposable
     }
 
     [Fact]
-    public void TheAlertCanLeaveAndComeBackWithTheHostsState()
+    public async Task TheAlertCanLeaveAndComeBackWithTheHostsState()
     {
         bool open = true;
         var cut = _context.Render<FlAlert>(p => p.Add(a => a.Dismissible, true).Add(a => a.OnDismiss, () => open = false).AddChildContent("x"));
         Assert.True(open);
-        cut.WaitForElement("button").Click();
+        await cut.WaitForElement("button").ClickAsync(new());
         Assert.False(open);
     }
 
