@@ -36,6 +36,7 @@ internal static class RouteCapture
                 break;
             case Framing.Main:
                 await VisualPage.SnapAsync(page.Locator("main"));
+                await VisualPage.RedrawAloneAsync(page.Locator("main"));
                 await snapshots.CheckAsync(VisualPage.Name(route, "main", mode, appearance), await page.Locator("main").ScreenshotAsync(VisualPage.OfElement));
                 break;
             case Framing.Screen:
@@ -87,6 +88,7 @@ internal static class RouteCapture
             }
 
             await VisualPage.SnapAsync(demos.Nth(i));
+            await VisualPage.RedrawAloneAsync(demos.Nth(i));
             await snapshots.CheckAsync(nameOf(demo), await demos.Nth(i).ScreenshotAsync(VisualPage.OfElement));
 
             // A state table that is wider than its frame even in the wide window is captured a second time

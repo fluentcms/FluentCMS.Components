@@ -1,5 +1,6 @@
 using FluentCMS.Components.Browser.Harness;
 using FluentCMS.Components.Browser.Visual;
+using Microsoft.Playwright;
 using Xunit.Sdk;
 
 namespace FluentCMS.Components.Browser.Samples;
@@ -136,6 +137,58 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         {
             byte[] snapped = await ShootUnderAsync(strip, snap: true);
             Assert.True(whole.SequenceEqual(snapped), $"The capture under {strip} differs.");
+        }
+    }
+
+    // A box as a demo is, under a strip: with a sticky box in a region that scrolls, which the browser
+    // draws as a layer of its own, and an icon. The page is drawn once before the box is moved, as a gallery page is.
+    private async Task<byte[]> ShootDemoUnderAsync(string strip, bool redraw)
+    {
+        await using GalleryPage page = await gallery.OpenBlankAsync(
+            $"<!doctype html><body style='margin:0;background:#ffffff'><main><div style='height:{strip}'></div>"
+            + "<div id='box' style='width:200px;padding:8px;border:1px solid #1d4ed8'>"
+            + "<div style='overflow:auto;height:30px;background:#ffffff'><div style='width:400px'><div style='position:sticky;left:0;width:150px;padding-top:3.3px'>"
+            + "<div style='height:1px;background:#111111'></div><div style='height:7.4px'></div><div style='height:1px;background:#111111'></div></div></div></div>"
+            + "<svg viewBox='0 0 24 24' style='display:block;width:16px;height:16px;fill:none;stroke:#111111;stroke-width:2'><circle cx='12' cy='12' r='10' /></svg>"
+            + "</div></main>");
+        await page.Page.ScreenshotAsync(VisualPage.OfWindow);
+        ILocator box = page.Page.Locator("#box");
+        await VisualPage.SnapAsync(box);
+        if (redraw)
+        {
+            await VisualPage.RedrawAloneAsync(box);
+        }
+
+        return await box.ScreenshotAsync(VisualPage.OfElement);
+    }
+
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
+    public async Task ACaptureDoesNotChangeWithTheHeightAboveIt()
+    {
+        // A fraction above: the sticky box would stay as it was drawn before the box was moved.
+        string[] fractions = ["40.25px", "40.5px"];
+        // Whole pixels above: some of these put the edge of a tile, which is 254 pixels from the last, across the icon.
+        string[] rows = ["198px", "204px", "210px", "216px"];
+
+        byte[] drawn = await ShootDemoUnderAsync("40px", redraw: true);
+        foreach (string strip in fractions.Concat(rows))
+        {
+            byte[] capture = await ShootDemoUnderAsync(strip, redraw: true);
+            Assert.True(drawn.SequenceEqual(capture), $"The capture under {strip} differs.");
+        }
+
+        // Without the redraw both change the capture, which is the fault the redraw is there for.
+        byte[] moved = await ShootDemoUnderAsync("40px", redraw: false);
+        foreach (string[] strips in new[] { fractions, rows })
+        {
+            bool changed = false;
+            foreach (string strip in strips)
+            {
+                byte[] capture = await ShootDemoUnderAsync(strip, redraw: false);
+                changed |= !moved.SequenceEqual(capture);
+            }
+
+            Assert.True(changed, $"Without the redraw no capture under {string.Join(", ", strips)} differs.");
         }
     }
 

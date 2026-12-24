@@ -143,6 +143,22 @@ internal static class VisualPage
         Assert.True(snapped, $"{element} could not be put on a whole pixel.");
     }
 
+    // Has an element drawn again, by itself and for where it is now, after SnapAsync has moved it. The
+    // browser draws the page in tiles and draws a curve that a tile cuts a little differently, so an icon
+    // would change with the whole pixels above its demo: in a layer of its own the tiles start at the
+    // element. And a sticky box, which is a layer already, is not drawn again when it moves by a
+    // fraction, so it would stay as it was drawn where the page first put it: the boxes of the element
+    // are made anew.
+    public static Task RedrawAloneAsync(ILocator element) => element.EvaluateAsync("""
+        element => {
+          element.style.willChange = 'opacity';
+          const display = element.style.display;
+          element.style.display = 'none';
+          element.getBoundingClientRect();
+          element.style.display = display;
+        }
+        """);
+
     // Waits until two captures of the window in a row are the same.
     public static async Task SettleAsync(IPage page)
     {
