@@ -360,6 +360,10 @@
                 <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="rename-form">Rename</FlButton>
             </Footer>
         </FlDialog>
+
+        @code {
+            private string? _name = "Quarterly report";
+        }
         """;
 
     private const string ConfirmCode = """
@@ -376,14 +380,16 @@
                 </form>
             </Footer>
         </FlDialog>
+        <p role="status">Project @(_deleted ? "deleted" : "kept")</p>
 
         @code {
             private bool _open;
+            private bool _deleted;
 
             // Only the form calls this. In an interactive mode the same render closes the dialog.
             private void Delete()
             {
-                …
+                _deleted = true;
                 _open = false;
             }
         }
@@ -442,6 +448,10 @@
                 <FlButton Variant="FlButtonVariant.Primary" autofocus command="close" commandfor="api-key">Done</FlButton>
             </Footer>
         </FlDialog>
+
+        @code {
+            private string _key = "sample-key-0000-0000-0000";
+        }
         """;
 
     private const string PickerCode = """

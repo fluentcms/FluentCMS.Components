@@ -16,34 +16,35 @@ Says that a form was refused and lists its problems, each a link to the control 
 Press Invite with the form as it is. The summary lists three problems: one of the whole form, which belongs to no field and has no link; the name, on this tab; and the role, on the Access tab. Focus moves to the summary. Follow a link: the tab of its field opens and focus moves to the control, whose message is its description. In a static page the same form posts, the page that comes back takes focus to the summary, and with no script the links are plain links to the ids of the controls.
 
 ```razor
-<FlProblemSummary @ref="summary" Title="The person was not invited. Correct the problems and try again."
-                  Problems="problems" />
-
-<EditForm EditContext="edit" FormName="invite" OnSubmit="Invite">
-    <DataAnnotationsValidator />
-    <FlTabs Label="Invitation" @bind-Value="tab">
+<FlProblemSummary Title="The person was not invited. Correct the problems and try again." Problems="problems" />
+<form method="post" @formname="invite" @onsubmit="Invite">
+    <AntiforgeryToken />
+    <FlTabs Label="Invitation">
         <FlTab Value="person" Text="Person">
-            <FlField Label="Name" Required><FlTextInput id="invite-name" @bind-Value="Model!.Name" /></FlField>
+            <FlField Label="Name" Required Error="@Message("invite-name")"><FlTextInput id="invite-name" name="Name" @bind-Value="Name" /></FlField>
+            <FlField Label="Email address"><FlTextInput name="Email" @bind-Value="Email" /></FlField>
         </FlTab>
         <FlTab Value="access" Text="Access">
-            <FlField Label="Role" Required><FlSelect id="invite-role" @bind-Value="Model!.Role" Options="Roles" /></FlField>
+            <FlField Label="Role" Required Error="@Message("invite-role")"><FlSelect id="invite-role" name="Role" @bind-Value="Role" Options="Roles" /></FlField>
         </FlTab>
     </FlTabs>
     <FlButton Type="FlButtonType.Submit" formnovalidate>Invite</FlButton>
-</EditForm>
+</form>
 
 @code {
-    private void Invite()
-    {
-        if (edit.Validate() && HasContact) { /* Save. */ return; }
-        problems =
-        [
-            .. HasContact ? [] : new[] { new FlProblem("Give an email address or a phone number.") },
-            .. edit.GetValidationMessages(new FieldIdentifier(Model!, "Name")).Select(m => new FlProblem(m) { For = "invite-name" }),
-            .. edit.GetValidationMessages(new FieldIdentifier(Model!, "Role")).Select(m => new FlProblem(m) { For = "invite-role" }),
-        ];
-        focusSummary = true;
-    }
+    [SupplyParameterFromForm(FormName = "invite")] private string? Name { get; set; }
+    [SupplyParameterFromForm(FormName = "invite")] private string? Email { get; set; }
+    [SupplyParameterFromForm(FormName = "invite")] private string? Role { get; set; }
+    private static readonly FlSelectOption[] Roles = [new("author", "Author"), new("guest", "Guest")];
+    private IReadOnlyList<FlProblem> problems = [];
+
+    private void Invite() => problems =
+    [
+        .. !string.IsNullOrWhiteSpace(Email) || Role == "guest" ? [] : new[] { new FlProblem("Give an email address, or choose the Guest role.") },
+        .. !string.IsNullOrWhiteSpace(Name) ? [] : new[] { new FlProblem("Enter a name.") { For = "invite-name" } },
+        .. !string.IsNullOrWhiteSpace(Role) ? [] : new[] { new FlProblem("Choose a role.") { For = "invite-role" } },
+    ];
+    private string? Message(string id) => problems.FirstOrDefault(problem => problem.For == id)?.Text;
 }
 ```
 
@@ -54,7 +55,25 @@ The summary is no live region, so the refusal is heard once: when focus moves to
 A link opens the tab panel or the disclosure of the library that holds its control, as a press would, so a host that binds the tab hears the change. A part of the host's own, such as a block it collapses or a dialog, is the host's to open: open the parts that hold a problem when the summary is shown.
 
 ```razor
+<FlProblemSummary @ref="summary" Title="The entry was not published. Correct the problems and try again." Problems="problems" />
+<form method="post" @formname="publish" @onsubmit="Publish">
+    <AntiforgeryToken />
+    <FlField Label="Title" Required Error="@problems.FirstOrDefault()?.Text"><FlTextInput id="entry-title" name="Title" @bind-Value="Title" /></FlField>
+    <FlButton Type="FlButtonType.Submit" formnovalidate>Publish</FlButton>
+</form>
+
 @code {
+    [SupplyParameterFromForm(FormName = "publish")] private string? Title { get; set; }
+    private FlProblemSummary? summary;
+    private IReadOnlyList<FlProblem> problems = [];
+    private bool focusSummary;
+
+    private void Publish()
+    {
+        problems = string.IsNullOrWhiteSpace(Title) ? [new("Enter a title.") { For = "entry-title" }] : [];
+        focusSummary = problems.Count > 0;
+    }
+
     // On a static page the summary takes focus by itself; this runs only in an interactive mode.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

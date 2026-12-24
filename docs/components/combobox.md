@@ -92,13 +92,16 @@ In static rendering this is a text input whose value posts under the name, with 
 
 @code {
     private string? _scope = "media.*";
-    private string Help => $"Matches {Matching(_scope)} permissions";
+    private string Help => $"Permissions that match: {Matching(_scope)}";
     private static readonly FlComboboxOption[] Permissions =
     [
         new("media.read", "media.read") { Note = "See files" },
         new("media.write", "media.write") { Note = "Upload and edit files" },
         new("pages.read", "pages.read") { Note = "See pages" },
     ];
+
+    private static int Matching(string? scope) => Permissions.Count(permission => scope is not null
+        && (scope.EndsWith('*') ? permission.Value.StartsWith(scope[..^1], StringComparison.Ordinal) : permission.Value == scope));
 }
 ```
 
@@ -111,12 +114,22 @@ With `Search`, the list for a typed text comes from the host. `Options` are what
 
 @code {
     private string? _reviewer;
+    private static readonly FlComboboxOption[] Suggested = [new("ada", "Ada Lindqvist"), new("jonas", "Jonas Weber")];
+    private static readonly Member[] Workspace =
+    [
+        new("ada", "Ada Lindqvist"), new("jonas", "Jonas Weber"), new("priya", "Priya Nair"),
+        new("pavel", "Pavel Novak"), new("pia", "Pia Strand"),
+    ];
 
-    private async ValueTask<IReadOnlyList<FlComboboxOption>> FindAsync(string text, CancellationToken cancellation)
+    // Stands in for a slow server. One letter is answered late and ignores the cancellation: its answer is dropped.
+    private static async ValueTask<IReadOnlyList<FlComboboxOption>> FindAsync(string text, CancellationToken cancellation)
     {
-        Member[] found = await Directory.FindAsync(text, cancellation);
-        return [.. found.Select(member => new FlComboboxOption(member.Id, member.Name))];
+        await Task.Delay(text.Length == 1 ? 2000 : 300, text.Length == 1 ? CancellationToken.None : cancellation);
+        return [.. Workspace.Where(member => member.Name.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Select(member => new FlComboboxOption(member.Id, member.Name))];
     }
+
+    private sealed record Member(string Id, string Name);
 }
 ```
 

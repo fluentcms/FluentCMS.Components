@@ -34,6 +34,10 @@ With `IconOnly` each option's label, and its count, becomes the name of its radi
     new("list", "List") { Icon = FlIcons.Rows3 },
     new("grid", "Grid") { Icon = FlIcons.LayoutGrid, Count = 12 },
 ])" />
+
+@code {
+    private string? view = "list";
+}
 ```
 
 ### A hidden part of a label
@@ -44,6 +48,7 @@ With `IconOnly` each option's label, and its count, becomes the name of its radi
 <FlSegmented @bind-Value="width" Options="widths" Size="FlSize.Small" aria-label="Width" />
 
 @code {
+    private string? width = "phone";
     private static readonly FlSegmentedOption[] widths =
     [
         new("phone", "Phone") { HiddenText = "(390 pixels)" },
@@ -58,6 +63,8 @@ With `IconOnly` each option's label, and its count, becomes the name of its radi
 This `EditForm` posts one value as an ordinary form in static mode. The choice is required, so the first post without one is refused.
 
 ```razor
+@using System.ComponentModel.DataAnnotations
+
 <EditForm EditContext="editContext" FormName="report" OnValidSubmit="Save">
     <DataAnnotationsValidator />
     <FlField Label="Report period" Required>
@@ -65,6 +72,25 @@ This `EditForm` posts one value as an ordinary form in static mode. The choice i
     </FlField>
     <FlButton Type="FlButtonType.Submit">Save</FlButton>
 </EditForm>
+<p role="status">@saved</p>
+
+@code {
+    [SupplyParameterFromForm(FormName = "report")] private ReportSettings? Report { get; set; }
+    private static readonly FlSegmentedOption[] periods = [new("4", "4 weeks"), new("12", "12 weeks"), new("52", "52 weeks")];
+    private EditContext editContext = default!;
+    private string? saved;
+
+    protected override void OnInitialized() =>
+        editContext = new EditContext(Report ??= new()) { ShouldUseFieldIdentifiers = true };
+
+    private void Save() => saved = $"Saved: {Report!.Period} weeks.";
+
+    public sealed class ReportSettings
+    {
+        [Required(ErrorMessage = "Choose a report period.")]
+        public string? Period { get; set; }
+    }
+}
 ```
 
 ## Parameters

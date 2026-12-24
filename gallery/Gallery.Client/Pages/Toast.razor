@@ -290,17 +290,22 @@
     private const string RaiseCode = """
         @inject IFlToastService Toasts
 
-        <FlButton OnClick="Delete">Delete</FlButton>
+        <p>Projects: @string.Join(", ", _projects)</p>
+        <FlButton Disabled="@(!RendererInfo.IsInteractive || _projects.Count == 0)" OnClick="Delete">Delete</FlButton>
+        <FlButton Disabled="@(!RendererInfo.IsInteractive)" OnClick="Failed">Save without a connection</FlButton>
 
         @code {
+            private readonly List<string> _projects = ["Website", "Handbook"];
+
             private void Delete()
             {
-                Projects.Remove(_project);
+                string project = _projects[^1];
+                _projects.Remove(project);
                 Toasts.Show(new FlToastMessage
                 {
                     Title = "Project deleted",
                     ActionLabel = "Undo",
-                    OnAction = EventCallback.Factory.Create(this, () => Projects.Add(_project)),
+                    OnAction = EventCallback.Factory.Create(this, () => _projects.Add(project)),
                 });
             }
 
@@ -319,7 +324,11 @@
         """;
 
     private const string ModalCode = """
+        @inject IFlToastService Toasts
+
+        <FlButton command="show-modal" commandfor="team">Edit the team</FlButton>
         <FlDialog id="team" Title="Edit the team" @bind-Open="_open">
+            <ChildContent>Undo ran @_restored times.</ChildContent>
             <Footer>
                 <FlButton OnClick="RemoveMember">Remove a member</FlButton>
                 <FlButton Variant="FlButtonVariant.Primary" OnClick="Save">Save and close</FlButton>
@@ -327,12 +336,15 @@
         </FlDialog>
 
         @code {
+            private bool _open;
+            private int _restored;
+
             // Raised while the dialog is open: the region is in the dialog, and Undo can be pressed.
             private void RemoveMember() => Toasts.Show(new FlToastMessage
             {
                 Title = "Member removed",
                 ActionLabel = "Undo",
-                OnAction = EventCallback.Factory.Create(this, Restore),
+                OnAction = EventCallback.Factory.Create(this, () => _restored++),
             });
 
             // The dialog closes in the same render: the toast is drawn in the page.
@@ -345,11 +357,9 @@
         """;
 
     private const string RegionCode = """
-        // Program.cs, of the server and of the client
-        builder.Services.AddFluentCmsComponents();
+        @* Program.cs, of the server and of the client: builder.Services.AddFluentCmsComponents(); *@
 
-        @* The layout, inside what is interactive. One region for the application. *@
-        <FlAppShell>…</FlAppShell>
+        @* The layout, inside what is interactive, after the shell. One region for the application. *@
         <FlToastRegion Position="FlToastPosition.BottomEnd" />
         """;
 

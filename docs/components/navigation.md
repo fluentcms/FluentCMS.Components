@@ -39,10 +39,12 @@ A `FlNavigation` holds `FlNavigationSection`s of `FlNavigationLink`s. A link wit
 A link that is not a page of the navigation, such as a switch of the language that shows this page with another query, takes `Match="FlNavigationMatch.None"`. It is never current, even where it comes before the page's own link, and a group that holds it does not open for it. It keeps its address, icon, count and badge.
 
 ```razor
-<FlNavigationSection Title="Switch language" id="nav-locale">
-    <FlNavigationLink Text="English" Href="/media?locale=en" Match="FlNavigationMatch.None" />
-    <FlNavigationLink Text="Français" Href="/media?locale=fr" Match="FlNavigationMatch.None" />
-</FlNavigationSection>
+<FlNavigation Label="Language">
+    <FlNavigationSection Title="Switch language" id="nav-locale">
+        <FlNavigationLink Text="English" Href="/media?locale=en" Match="FlNavigationMatch.None" />
+        <FlNavigationLink Text="Français" Href="/media?locale=fr" Match="FlNavigationMatch.None" />
+    </FlNavigationSection>
+</FlNavigation>
 ```
 
 ### A rail, driven by the host
@@ -51,13 +53,25 @@ The navigation draws a rail when `Collapsed` is true: icons only, each text kept
 
 ```razor
 <FlNavigation Label="Main" Collapsed="collapsed" CollapsedChanged="value => collapsed = value">
-    <ChildContent>…the sections…</ChildContent>
+    <ChildContent>
+        <FlNavigationSection>
+            <FlNavigationLink Text="Projects" Href="/projects" Icon="FlIcons.Folder" />
+            <FlNavigationLink Text="Settings" Icon="FlIcons.Settings">
+                <FlNavigationLink Text="General" Href="/settings" />
+                <FlNavigationLink Text="Roles" Href="/settings/roles" />
+            </FlNavigationLink>
+        </FlNavigationSection>
+    </ChildContent>
     <Footer>
         <FlButton Variant="FlButtonVariant.Subtle" IconOnly Icon="FlIcons.PanelLeft" DirectionalIcon
                   Label="Collapse sidebar" aria-expanded="@(collapsed ? "false" : "true")"
                   OnClick="() => collapsed = !collapsed" />
     </Footer>
 </FlNavigation>
+
+@code {
+    private bool collapsed;
+}
 ```
 
 ## Parameters

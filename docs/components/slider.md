@@ -18,6 +18,11 @@ The value beside the track is the number the slider holds. `ValueText` is what a
 ```razor
 <FlSlider @bind-Value="volume" aria-label="Volume" />
 <FlSlider @bind-Value="opacity" Min="0" Max="1" Step="0.05m" aria-label="Opacity" ValueText="@($"{opacity * 100:0} per cent")" />
+
+@code {
+    private int volume = 40;
+    private decimal opacity = 0.8m;
+}
 ```
 
 ### In a form
@@ -25,6 +30,8 @@ The value beside the track is the number the slider holds. `ValueText` is what a
 This `EditForm` posts as an ordinary form in static mode: the browser posts the number with a dot, so .NET reads it the same in every culture. A read-only slider posts its value through a hidden input. The server refuses a quality under 30.
 
 ```razor
+@using System.ComponentModel.DataAnnotations
+
 <EditForm EditContext="editContext" FormName="image" OnValidSubmit="Save">
     <DataAnnotationsValidator />
     <FlField Label="Quality" Help="Higher is sharper and larger.">
@@ -35,6 +42,24 @@ This `EditForm` posts as an ordinary form in static mode: the browser posts the 
     </FlField>
     <FlButton Type="FlButtonType.Submit">Save</FlButton>
 </EditForm>
+<p role="status">@saved</p>
+
+@code {
+    [SupplyParameterFromForm(FormName = "image")] private ImageSettings? Image { get; set; }
+    private EditContext editContext = default!;
+    private string? saved;
+
+    protected override void OnInitialized() =>
+        editContext = new EditContext(Image ??= new()) { ShouldUseFieldIdentifiers = true };
+
+    private void Save() => saved = $"Saved quality {Image!.Quality}, width {Image.Width} px.";
+
+    public sealed class ImageSettings
+    {
+        [Range(30, 100, ErrorMessage = "Choose a quality of at least 30.")] public int Quality { get; set; } = 80;
+        public int Width { get; set; } = 1280;
+    }
+}
 ```
 
 ## Parameters

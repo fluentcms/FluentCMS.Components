@@ -17,8 +17,12 @@ The label names the control. The error, the help and the counter describe it, in
 
 ```razor
 <FlField Label="Project name" Required Help="Shown in lists and in the address of the project.">
-    <FlTextInput @bind-Value="project.Name" MaxLength="60" />
+    <FlTextInput @bind-Value="name" MaxLength="60" />
 </FlField>
+
+@code {
+    private string? name = "Northwind";
+}
 ```
 
 ### Invalid
@@ -26,9 +30,16 @@ The label names the control. The error, the help and the counter describe it, in
 Outside a form, set `Error`. The error comes first in the description and carries an icon, so colour is not its only sign. A counter past its limit turns to the danger tone.
 
 ```razor
-<FlField Label="Email" Error="@emailError" Help="Used for sign-in and for notifications.">
-    <FlTextInput Type="FlTextInputType.Email" @bind-Value="user.Email" />
+<FlField Label="Email" Error="@EmailError" Help="Used for sign-in and for notifications.">
+    <FlTextInput Type="FlTextInputType.Email" @bind-Value="email" />
 </FlField>
+
+@code {
+    private string? email = "name@example";
+
+    private string? EmailError => email?.Split('@') is [_, var domain] && domain.Contains('.')
+        ? null : "Enter an address with a domain, such as name@example.com.";
+}
 ```
 
 ### A mark in the label
@@ -37,8 +48,12 @@ An icon after the text of the label says one thing more about the value, such as
 
 ```razor
 <FlField Label="Title" Required Mark="FlIcons.Globe" MarkText="(a value per locale)">
-    <FlTextInput @bind-Value="entry.Title" />
+    <FlTextInput @bind-Value="title" />
 </FlField>
+
+@code {
+    private string? title = "Spring launch";
+}
 ```
 
 ### Actions
@@ -46,14 +61,34 @@ An icon after the text of the label says one thing more about the value, such as
 Buttons that act on the value come after the help and before the counter, such as one that formats JSON. A button says what it does to which field, since “Format” alone could be any field's. What it does is the host's: here it needs an interactive mode.
 
 ```razor
+@using System.Text.Json
+@using System.Text.Json.Nodes
+
 <FlField Label="Details" Help="A JSON object.">
     <ChildContent>
-        <FlTextArea @bind-Value="entry.Details" Rows="4" Mono MaxLength="500" dir="ltr" spellcheck="false" />
+        <FlTextArea @bind-Value="details" Rows="4" Mono MaxLength="500" dir="ltr" spellcheck="false" />
     </ChildContent>
     <Actions>
         <FlButton Size="FlSize.Small" Icon="FlIcons.Code" OnClick="Format">Format<span class="fl-visually-hidden"> the JSON of Details</span></FlButton>
     </Actions>
 </FlField>
+
+@code {
+    private string? details = "{\"venue\": \"LX Factory\", \"floor\": 2}";
+
+    // Text that is not JSON stays as it is.
+    private void Format()
+    {
+        try
+        {
+            var options = new JsonSerializerOptions { WriteIndented = true, NewLine = "\n" };
+            details = JsonNode.Parse(details ?? "")?.ToJsonString(options) ?? details;
+        }
+        catch (JsonException)
+        {
+        }
+    }
+}
 ```
 
 ### Binding
@@ -65,6 +100,12 @@ A one-way value needs its expression too. Without `ValueExpression` the framewor
 ```razor
 <FlTextInput @bind-Value="title" aria-label="Title" />
 <FlTextInput Value="@id" ValueExpression="() => id" ReadOnly aria-label="ID" />
+<p>Bound value: @title</p>
+
+@code {
+    private string? title = "First draft";
+    private readonly string id = "ws-1042";
+}
 ```
 
 ### A group of controls of your own
@@ -84,6 +125,11 @@ A one-way value needs its expression too. Without `ValueExpression` the framewor
         }
     </div>
 </FlField>
+
+@code {
+    private static readonly string[] Days = ["Monday", "Wednesday", "Friday"];
+    private string? daysError = "Choose at least one day.";
+}
 ```
 
 ## Parameters

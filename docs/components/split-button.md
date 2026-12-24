@@ -24,6 +24,16 @@ Each half is a tab stop. Enter and Space on the action run it. Enter, Space and 
         <FlMenuItem Icon="FlIcons.Undo2" Danger OnClick="Discard">Discard changes</FlMenuItem>
     </Menu>
 </FlSplitButton>
+<p role="status">Saved: @_saves · Menu action: @_chosen</p>
+
+@code {
+    private int _saves;
+    private string _chosen = "none";
+
+    private void Save() => _saves++;
+    private void SaveCopy() => _chosen = "Save as a copy";
+    private void Discard() => _chosen = "Discard changes";
+}
 ```
 
 ### A link or a post, with no script
@@ -33,13 +43,14 @@ With an `Href` the action is a link, and with `Type="Submit"` it posts its form,
 ```razor
 <form method="post" @formname="entry" @onsubmit="Save">
     <AntiforgeryToken />
-    <FlSplitButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" ActionAttributes="SaveAttributes" ToggleLabel="More ways to save">
+    <FlSplitButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" ActionAttributes="SaveAttributes" ToggleLabel="More ways to save the entry">
         <ChildContent>Save entry</ChildContent>
         <Menu>
             <FlMenuItem Type="FlButtonType.Submit" name="do" value="save-and-close">Save and close</FlMenuItem>
         </Menu>
     </FlSplitButton>
 </form>
+<p role="status">Posted: @_posted</p>
 
 @code {
     private static readonly IReadOnlyDictionary<string, object> SaveAttributes =
@@ -47,6 +58,11 @@ With an `Href` the action is a link, and with `Type="Submit"` it posts its form,
 
     [SupplyParameterFromForm(FormName = "entry", Name = "do")]
     private string? Do { get; set; }
+
+    private string _posted = "nothing yet";
+
+    // Do is null in an interactive mode: the name of the pressed button reaches .NET only with a post.
+    private void Save() => _posted = Do ?? "no name";
 }
 ```
 

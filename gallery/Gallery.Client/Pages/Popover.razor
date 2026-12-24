@@ -199,25 +199,33 @@
                 <FlButton Variant="FlButtonVariant.Primary" popovertarget="filters" popovertargetaction="hide">Apply</FlButton>
             </Footer>
         </FlPopover>
+
+        @code {
+            private string? _owner;
+        }
         """;
 
     private const string BoundCode = """
         <FlButton popovertarget="share" aria-haspopup="dialog">Share</FlButton>
         <FlPopover id="share" Title="Share this project" @bind-Open="_share">
-            <ChildContent>…</ChildContent>
+            <ChildContent>
+                <p>Anyone in the workspace who has the link can open the project.</p>
+            </ChildContent>
             <Footer>
                 <FlButton popovertarget="share" popovertargetaction="hide">Cancel</FlButton>
                 <FlButton Variant="FlButtonVariant.Primary" OnClick="CopyLink">Copy link</FlButton>
             </Footer>
         </FlPopover>
+        <p role="status">Popover @(_share ? "open" : "closed") · Links copied: @_copied</p>
 
         @code {
             private bool _share;
+            private int _copied;
 
             // A button that runs .NET first closes the popover through the model.
             private void CopyLink()
             {
-                …
+                _copied++;
                 _share = false;
             }
         }

@@ -31,6 +31,10 @@ A button names the dialog with `command="show-modal"` and `commandfor`. The dial
         <FlButton Variant="FlButtonVariant.Primary" Type="FlButtonType.Submit" form="rename-form">Rename</FlButton>
     </Footer>
 </FlDialog>
+
+@code {
+    private string? _name = "Quarterly report";
+}
 ```
 
 ### Confirmation
@@ -51,14 +55,16 @@ Set `Alert` for a question that must be answered before a thing is lost. The dia
         </form>
     </Footer>
 </FlDialog>
+<p role="status">Project @(_deleted ? "deleted" : "kept")</p>
 
 @code {
     private bool _open;
+    private bool _deleted;
 
     // Only the form calls this. In an interactive mode the same render closes the dialog.
     private void Delete()
     {
-        …
+        _deleted = true;
         _open = false;
     }
 }
@@ -80,6 +86,10 @@ Set `RequireAction` for a dialog that must not be lost by accident, such as a ke
         <FlButton Variant="FlButtonVariant.Primary" autofocus command="close" commandfor="api-key">Done</FlButton>
     </Footer>
 </FlDialog>
+
+@code {
+    private string _key = "sample-key-0000-0000-0000";
+}
 ```
 
 ## Parameters

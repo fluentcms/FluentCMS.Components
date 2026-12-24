@@ -28,6 +28,10 @@ The details or the form of one thing. The button names the drawer with `command=
         <FlButton Variant="FlButtonVariant.Primary" command="close" commandfor="edit-member">Save</FlButton>
     </Footer>
 </FlDrawer>
+
+@code {
+    private string? _name = "Ada Lindqvist";
+}
 ```
 
 ### State that .NET owns
@@ -38,19 +42,26 @@ In an interactive mode `@bind-Open` keeps a model in step with the drawer. The f
 <FlButton command="show-modal" commandfor="publish">Publish settings</FlButton>
 <FlDrawer id="publish" Title="Publish settings" Side="FlDrawerSide.Start" Size="FlSize.Small"
           @bind-Open="_open" OnClose="Reset">
-    <ChildContent>…</ChildContent>
+    <ChildContent>
+        <FlSwitch name="public" Label="Visible to everyone" autofocus @bind-Value="_draft" />
+    </ChildContent>
     <Footer>
         <FlButton Variant="FlButtonVariant.Primary" OnClick="SaveAsync">Save</FlButton>
     </Footer>
 </FlDrawer>
+<p role="status">Visible to everyone: @(_saved ? "yes" : "no")</p>
 
 @code {
-    private bool _open;
+    private bool _open, _saved, _draft;
+
+    // The page closed the drawer: the switch goes back to what is stored.
+    private void Reset() => _draft = _saved;
 
     // Closes the drawer after the work is done.
     private async Task SaveAsync()
     {
-        await Store.SaveAsync();
+        await Task.Delay(500);   // stands for the call that stores the settings
+        _saved = _draft;
         _open = false;
     }
 }
