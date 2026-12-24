@@ -112,6 +112,8 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
     }
 
     // A box under a strip whose height ends in a fraction of a pixel, as a demo is under lines of text.
+    // Snapped, it is also drawn again, as a demo is: Chrome and Edge as installed draw with the graphics
+    // processor, which draws the curve of a box of the page differently on an odd row than on an even one.
     private async Task<byte[]> ShootUnderAsync(string strip, bool snap)
     {
         await using GalleryPage page = await gallery.OpenBlankAsync(
@@ -120,6 +122,7 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
         if (snap)
         {
             await VisualPage.SnapAsync(page.Page.Locator("#box"));
+            await VisualPage.RedrawAloneAsync(page.Page.Locator("#box"));
         }
 
         return await page.Page.Locator("#box").ScreenshotAsync(VisualPage.OfElement);
@@ -177,9 +180,12 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
             Assert.True(drawn.SequenceEqual(capture), $"The capture under {strip} differs.");
         }
 
-        // Without the redraw both change the capture, which is the fault the redraw is there for.
+        // Without the redraw both change the capture, which is the fault the redraw is there for. The edge of
+        // a tile changes a curve only where the page is drawn without the graphics processor, as the browser
+        // of the Playwright package draws it. A browser of your own may draw with it, as Chrome and Edge do,
+        // and then no height above changes the icon, so only the fraction is held there.
         byte[] moved = await ShootDemoUnderAsync("40px", redraw: false);
-        foreach (string[] strips in new[] { fractions, rows })
+        foreach (string[] strips in RunSettings.BrowserPath is null ? new[] { fractions, rows } : [fractions])
         {
             bool changed = false;
             foreach (string strip in strips)
@@ -189,6 +195,31 @@ public sealed class VisualFaultTests(GalleryFixture gallery) : IDisposable
             }
 
             Assert.True(changed, $"Without the redraw no capture under {string.Join(", ", strips)} differs.");
+        }
+    }
+
+    [Fact(Skip = ChromiumOnly, SkipUnless = nameof(IsChromium))]
+    public async Task APageThatLostAStylesheetIsRefused()
+    {
+        // The page and its stylesheets are answered here, from one origin, as those of the gallery are.
+        await using GalleryPage page = await gallery.OpenBlankAsync("");
+        await page.Page.RouteAsync("**/kept.css", route => route.FulfillAsync(new() { ContentType = "text/css", Body = "body { margin: 0 }" }));
+        await page.Page.RouteAsync("**/lost.css", route => route.AbortAsync());
+        await page.Page.RouteAsync("**/gone.css", route => route.FulfillAsync(new() { Status = 404 }));
+        await page.Page.RouteAsync("**/with-*", route => route.FulfillAsync(new()
+        {
+            ContentType = "text/html",
+            Body = $"<!doctype html><link rel='stylesheet' href='kept.css'><link rel='stylesheet' href='{route.Request.Url.Split("with-")[1]}'><body>Sample",
+        }));
+
+        await page.Page.GotoAsync("https://sample.invalid/with-kept.css");
+        await VisualPage.AssertStyledAsync(page.Page);
+
+        foreach (string file in new[] { "lost.css", "gone.css" })
+        {
+            await page.Page.GotoAsync($"https://sample.invalid/with-{file}");
+            XunitException failure = await Assert.ThrowsAnyAsync<XunitException>(() => VisualPage.AssertStyledAsync(page.Page));
+            Assert.Contains($"https://sample.invalid/{file} did not load.", failure.Message);
         }
     }
 
